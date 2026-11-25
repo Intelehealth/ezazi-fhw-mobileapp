@@ -98,6 +98,17 @@ export const PatientPersonalInfoScreen: React.FC = () => {
   const [photoDialogVisible, setPhotoDialogVisible] = useState(false);
   const [datePickerVisible, setDatePickerVisible] = useState(false);
 
+  /**
+   * How many photos have been captured since this screen mounted.
+   *
+   * NOT a tripwire 9 violation — it is not form data and never leaves the
+   * screen. It is the same kind of view state as the two flags above, and the
+   * only thing that differs between a first capture and a retake: the file is
+   * named from the patient uuid, so both write to the same path and
+   * `photoPath` comes back unchanged. ProfilePhotoField explains the rest.
+   */
+  const [photoVersion, setPhotoVersion] = useState(0);
+
   const patientUuid = useRegistrationDraftStore((s) => s.patientUuid);
   const startRegistration = useRegistrationDraftStore((s) => s.startRegistration);
   const setPersonal = useRegistrationDraftStore((s) => s.setPersonal);
@@ -246,7 +257,13 @@ export const PatientPersonalInfoScreen: React.FC = () => {
     const path = await capturePhoto(source, patientUuid);
     setPhotoDialogVisible(false);
 
-    if (path !== null) setValue('photoPath', path);
+    if (path !== null) {
+      setValue('photoPath', path);
+      // Both lines are needed, and neither covers the other. The first is the
+      // value; the second is the only signal that a retake happened at all,
+      // because the first is identical every time.
+      setPhotoVersion((captures) => captures + 1);
+    }
   };
 
   return (
@@ -269,6 +286,7 @@ export const PatientPersonalInfoScreen: React.FC = () => {
           render={({ field: { value } }) => (
             <ProfilePhotoField
               photoPath={value}
+              version={photoVersion}
               onPress={() => setPhotoDialogVisible(true)}
               containerStyle={styles.photo}
             />

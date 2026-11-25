@@ -89,6 +89,17 @@ const chooseCamera = async () => {
   });
 };
 
+/**
+ * The avatar's rendered uri — which is NOT `photoPath`. The file is named from
+ * the patient uuid, so every capture writes the same path; the screen appends
+ * a capture counter for the image loader alone. The bare path is still what
+ * reaches the draft.
+ */
+const photoUri = () => screen.UNSAFE_getByType(Image).props.source.uri as string;
+
+/** What the service hands back for this patient, every single time. */
+const PHOTO_PATH = `file:///document/patient-photos/${PATIENT_UUID}.jpg`;
+
 beforeEach(() => {
   jest.clearAllMocks();
   mockCapturePhoto.mockResolvedValue(null);
@@ -273,23 +284,62 @@ describe('PatientPersonalInfoScreen', () => {
   // A cancelled camera or gallery is not an error — it is the legacy acting
   // only on RESULT_OK.
   it('keeps the previous photo when a capture is cancelled', async () => {
-    mockCapturePhoto.mockResolvedValueOnce('file:///document/patient-photos/first.jpg');
+    mockCapturePhoto.mockResolvedValueOnce(PHOTO_PATH);
     render(<PatientPersonalInfoScreen />);
 
     openPhotoChooser();
     await chooseCamera();
-    expect(screen.UNSAFE_getByType(Image).props.source.uri).toBe(
-      'file:///document/patient-photos/first.jpg',
-    );
+    const captured = photoUri();
 
     mockCapturePhoto.mockResolvedValueOnce(null);
     openPhotoChooser();
     await chooseCamera();
 
-    expect(screen.UNSAFE_getByType(Image).props.source.uri).toBe(
-      'file:///document/patient-photos/first.jpg',
-    );
+    // Byte for byte what it was: a cancel moves neither the path nor the
+    // capture counter, so the avatar is not even asked to reload.
+    expect(photoUri()).toBe(captured);
     expect(screen.queryByRole('button', { name: 'Camera' })).toBeNull();
+  });
+
+  // REGRESSION, 2026-11-25. Replacing a photo showed the first one forever.
+  // The service writes every capture to patient-photos/<uuid>.jpg, so it hands
+  // back an identical string each time — hence the same mock value twice, on
+  // purpose — and an Image whose uri has not changed is never re-requested.
+  it('shows the new photo when one is replaced at the same path', async () => {
+    mockCapturePhoto.mockResolvedValue(PHOTO_PATH);
+    render(<PatientPersonalInfoScreen />);
+
+    openPhotoChooser();
+    await chooseCamera();
+    const first = photoUri();
+
+    openPhotoChooser();
+    await chooseCamera();
+    const second = photoUri();
+
+    expect(mockCapturePhoto).toHaveBeenCalledTimes(2);
+    expect(second).not.toBe(first);
+    // Still the one file the service wrote — only the loader's view of it moved.
+    expect(second.startsWith(PHOTO_PATH)).toBe(true);
+  });
+
+  // The counter is for the image loader. What the draft gets is the bare path.
+  it('writes the bare path to the draft, with no cache buster on it', async () => {
+    mockCapturePhoto.mockResolvedValue(PHOTO_PATH);
+    render(<PatientPersonalInfoScreen />);
+
+    openPhotoChooser();
+    await chooseCamera();
+    openPhotoChooser();
+    await chooseCamera();
+
+    fillRequired();
+    pressContinue();
+
+    await waitFor(() => expect(mockSetPersonal).toHaveBeenCalled());
+    expect(mockSetPersonal).toHaveBeenCalledWith(
+      expect.objectContaining({ photoPath: PHOTO_PATH }),
+    );
   });
 
   // Coming Back from the address step re-fills the fields. AGE is in the draft

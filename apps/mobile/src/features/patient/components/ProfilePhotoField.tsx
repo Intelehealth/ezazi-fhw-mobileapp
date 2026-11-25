@@ -15,6 +15,22 @@ import { useResponsive } from '@/core/ui/hooks/useResponsive';
 interface ProfilePhotoFieldProps {
   /** A file uri. Absent until a capture resolves; null is the empty state. */
   photoPath?: string | null;
+  /**
+   * Bumped by the caller on every successful capture.
+   *
+   * THE PATH CANNOT TELL US A RETAKE HAPPENED. The photo service names the
+   * file from the patient uuid — `patient-photos/<uuid>.jpg` — so the discard
+   * can find it knowing only the uuid. A retake therefore writes new bytes to
+   * the SAME uri, `photoPath` comes back byte-identical, and an Image whose
+   * `source.uri` has not changed is never re-requested. Worse, the uri is also
+   * the image cache's key, so even a forced remount serves the first photo.
+   *
+   * This number is the only thing that differs between captures, so it is what
+   * makes the uri below differ. 0, or absent, renders the bare path — which is
+   * the seeded case, coming Back from the address step onto a photo that was
+   * never retaken in this mount.
+   */
+  version?: number;
   onPress: () => void;
   /** Placement only (margins) — never colors or sizing. */
   containerStyle?: StyleProp<ViewStyle>;
@@ -23,8 +39,19 @@ interface ProfilePhotoFieldProps {
 /** Figma draws the glyph at roughly 40% of the circle. */
 const EMPTY_GLYPH_RATIO = 0.4;
 
+/**
+ * DISPLAY ONLY. The bare `photoPath` is what the form holds, what the draft
+ * carries and what lands in `patient_photo`; the query exists between here and
+ * the image loader and nowhere else. Android resolves a `file://` uri by its
+ * path, which excludes the query, while the cache keys on the whole uri — so
+ * the file still opens and the stale bitmap is bypassed.
+ */
+const displayUri = (photoPath: string, version?: number) =>
+  version ? `${photoPath}?v=${version}` : photoPath;
+
 export const ProfilePhotoField: React.FC<ProfilePhotoFieldProps> = ({
   photoPath,
+  version,
   onPress,
   containerStyle,
 }) => {
@@ -52,7 +79,11 @@ export const ProfilePhotoField: React.FC<ProfilePhotoFieldProps> = ({
       >
         <View style={[styles.avatar, circle]}>
           {photoPath ? (
-            <Image source={{ uri: photoPath }} style={circle} resizeMode="cover" />
+            <Image
+              source={{ uri: displayUri(photoPath, version) }}
+              style={circle}
+              resizeMode="cover"
+            />
           ) : (
             <AppIcon
               name="person"
