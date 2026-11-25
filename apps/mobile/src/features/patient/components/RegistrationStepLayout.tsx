@@ -8,7 +8,7 @@ import {
   View,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { useNavigation, usePreventRemove } from '@react-navigation/native';
+import { useIsFocused, useNavigation, usePreventRemove } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { RootStackParamList } from '@/navigation/types';
@@ -71,6 +71,7 @@ export const RegistrationStepLayout: React.FC<RegistrationStepLayoutProps> = ({
     : dimens.registrationCloseSize.phone;
 
   const navigation = useNavigation<Nav>();
+  const isFocused = useIsFocused();
   const discardRegistration = useRegistrationDraftStore((s) => s.discardRegistration);
 
   // Set once the draft is actually gone. It does two jobs: it lifts the
@@ -93,7 +94,21 @@ export const RegistrationStepLayout: React.FC<RegistrationStepLayoutProps> = ({
    */
   const isFirstStep = currentStep === 'personal';
 
-  usePreventRemove(isFirstStep && !isLeaving, () => {
+  /**
+   * AND ONLY WHILE THIS SCREEN IS THE ONE ON SHOW.
+   *
+   * Both steps render this layout, so while the user is on step 2 there are
+   * two of these mounted and two dialog Modals in the tree — step 1 is still
+   * alive underneath. `isLeaving` is local to each, so step 2 deciding to
+   * leave tells step 1 nothing.
+   *
+   * Without `isFocused`, confirming the discard on step 2 showed the dialog
+   * TWICE: the confirm calls `popTo('Home')`, which removes step 1 as well,
+   * and step 1's still-armed guard did exactly what it is written to do and
+   * opened its own copy. Focus is the honest condition — guard the back
+   * gesture on the screen the user is actually looking at, and nowhere else.
+   */
+  usePreventRemove(isFirstStep && isFocused && !isLeaving, () => {
     setDiscardVisible(true);
   });
 

@@ -18,6 +18,9 @@ const mockPopTo = jest.fn();
 jest.mock('@react-navigation/native', () => ({
   ...jest.requireActual('@react-navigation/native'),
   useNavigation: () => ({ navigate: mockNavigate, goBack: jest.fn(), popTo: mockPopTo }),
+  // The layout arms its back-guard only on the focused screen, so it asks.
+  // Stubbed because the real one needs a navigation context this has none of.
+  useIsFocused: () => true,
   usePreventRemove: jest.fn(),
 }));
 

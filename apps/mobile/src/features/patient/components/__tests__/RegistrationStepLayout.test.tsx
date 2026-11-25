@@ -1,19 +1,33 @@
 import '@/core/i18n';
 import { Text } from 'react-native';
 import { render, screen, fireEvent } from '@testing-library/react-native';
+import { usePreventRemove } from '@react-navigation/native';
 import { RegistrationStepLayout } from '../RegistrationStepLayout';
 import type { RegistrationStep } from '../RegistrationStepper';
 
 // The layout owns the discard path, so it reaches for navigation and for the
 // hardware-back guard. `usePreventRemove` is stubbed rather than spread from
 // the real module: it registers against a route that does not exist here.
+// Because it is stubbed, the only thing a test can see is the CONDITION the
+// layout arms it with — which is the part that was wrong, so that is asserted
+// directly below.
 const mockPopTo = jest.fn();
+let mockIsFocused = true;
 
 jest.mock('@react-navigation/native', () => ({
   ...jest.requireActual('@react-navigation/native'),
   useNavigation: () => ({ navigate: jest.fn(), goBack: jest.fn(), popTo: mockPopTo }),
+  useIsFocused: () => mockIsFocused,
   usePreventRemove: jest.fn(),
 }));
+
+const guard = usePreventRemove as jest.MockedFunction<typeof usePreventRemove>;
+const armedWith = () => guard.mock.calls.at(-1)?.[0];
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockIsFocused = true;
+});
 
 function renderLayout(currentStep: RegistrationStep = 'personal') {
   return render(
@@ -66,5 +80,33 @@ describe('RegistrationStepLayout', () => {
     fireEvent.press(screen.getByRole('button', { name: 'No' }));
 
     expect(screen.queryByText('Close patient registration?')).toBeNull();
+  });
+
+  describe('the hardware-back guard', () => {
+    it('is armed on step 1 while it is on show', () => {
+      renderLayout('personal');
+
+      expect(armedWith()).toBe(true);
+    });
+
+    it('is not armed on step 2 — there, back and the Back button both step back', () => {
+      renderLayout('address');
+
+      expect(armedWith()).toBe(false);
+    });
+
+    it('is not armed on step 1 once step 2 is on top of it', () => {
+      mockIsFocused = false;
+
+      renderLayout('personal');
+
+      // THE DOUBLE-DIALOG BUG. Both steps render this layout, so while the
+      // user is on step 2 there are two mounted and two dialog Modals in the
+      // tree. Confirming the discard on step 2 calls popTo('Home'), which
+      // removes step 1 as well — and step 1's guard, if still armed, opened
+      // its own copy of the dialog on the way out. Focus is what tells them
+      // apart: only the screen on show guards the gesture.
+      expect(armedWith()).toBe(false);
+    });
   });
 });

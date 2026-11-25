@@ -128,6 +128,16 @@ const styles = StyleSheet.create({
 
   input: {
     flex: 1,
+    // Fills the row's height so the WHOLE field is a touch target, not just
+    // the line of text. `inputRow` centres its children, and a TextInput's
+    // natural cross-axis size is one line — about 20 of the row's 60 — which
+    // left ~20dp dead above and below and made the field feel broken unless
+    // you tapped it dead centre (Arpan, on device). `stretch` opts this one
+    // child out of that centring; the slots still centre.
+    alignSelf: 'stretch',
+    // Android lays text out from the top once the input is taller than its
+    // content, so it needs telling to keep it centred. No-op on iOS.
+    textAlignVertical: 'center',
     color: colors.textPrimary,
     padding: 0,
     fontFamily: 'Lato_400Regular',
