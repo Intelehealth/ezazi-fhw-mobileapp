@@ -62,7 +62,13 @@ export async function capturePhoto(
   // the first photo in place and the field pointing at it.
   if (target.exists) target.delete();
 
-  new File(picked.uri).copy(target);
+  // AWAIT IS LOAD-BEARING. `copy` became asynchronous in expo-file-system 56
+  // (`copySync` is the old behaviour). Returning without it hands back the uri
+  // of a file that does not exist yet, and React Native's Image fails a
+  // missing local file SILENTLY — no error, no console warning, just an avatar
+  // that never fills in. The copy lands a moment later and the Image, having
+  // already given up, never retries.
+  await new File(picked.uri).copy(target);
 
   return target.uri;
 }

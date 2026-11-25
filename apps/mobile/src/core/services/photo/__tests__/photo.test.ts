@@ -11,12 +11,28 @@ const mockExistingUris = new Set<string>();
 const mockFiles: MockFile[] = [];
 const mockDirectories: MockDirectory[] = [];
 
+/**
+ * `copy` resolves on a LATER TICK, and that is the point.
+ *
+ * It used to be `jest.fn()` — synchronous, returning undefined — which made a
+ * missing `await` in the service invisible: the fake file appeared instantly
+ * whether or not anyone waited for it. The real `copy` has been asynchronous
+ * since expo-file-system 56, and a service that does not wait hands back the
+ * uri of a file that is not there yet. A timer, not a resolved promise, is
+ * what makes that observable: microtasks alone would still have drained by
+ * the time an `await capturePhoto(...)` resumed.
+ */
+const settleOnALaterTick = () => new Promise((resolve) => setTimeout(resolve, 0));
+
 class MockFile {
   uri: string;
   delete = jest.fn(() => {
     mockExistingUris.delete(this.uri);
   });
-  copy = jest.fn();
+  copy = jest.fn(async (destination: { uri: string }) => {
+    await settleOnALaterTick();
+    mockExistingUris.add(destination.uri);
+  });
 
   constructor(...parts: unknown[]) {
     this.uri = parts.map(String).join('/');
@@ -100,6 +116,21 @@ describe('capturePhoto', () => {
 
     const source = mockFiles.find((f) => f.uri === 'file:///cache/IMG_8812.jpg');
     expect(source?.copy).toHaveBeenCalledTimes(1);
+  });
+
+  // REGRESSION, 2026-11-25. The service called `copy` without awaiting it, so
+  // it resolved with the uri of a file that did not exist yet. Nothing threw:
+  // React Native's Image fails a missing local file silently, so the avatar
+  // simply never filled in, from either source, every time.
+  //
+  // "Was it called" is not enough here — only "had it finished" catches this.
+  it('does not resolve until the copied file is actually on disk', async () => {
+    camera.mockResolvedValue(picked('file:///cache/IMG_8812.jpg') as never);
+
+    const result = await capturePhoto('camera', PATIENT_UUID);
+
+    expect(result).toBe(TARGET_URI);
+    expect(mockExistingUris.has(TARGET_URI)).toBe(true);
   });
 
   it('opens the gallery, not the camera, for the gallery source', async () => {
