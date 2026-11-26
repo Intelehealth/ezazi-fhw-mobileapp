@@ -63,8 +63,11 @@ a second patient.
 - **Edit mode.** The store, schemas and repository all take a `mode` flag, and
   `decodeCityVillage` exists for it, but nothing reaches edit yet — there is no
   patient detail or search screen to enter from.
-- **Any push.** A saved patient sits `SYNC_DIRTY`. The sync module still has no
-  production caller and `PushContext.locationUuid` has no producer.
+- **Any push.** A saved patient sits `SYNC_DIRTY`. The push half of the sync
+  module has no transport and no orchestrator, so nothing sends it — see
+  ARCHITECTURE_RULES §10. (`PushContext.locationUuid` is no longer a blocker:
+  Setup writes it to secure storage and `downloadArchive` already reads it back
+  the same way.)
 - **The Privacy Notice step.** Skipped for now; Home's Add Patient button goes
   straight to step 1. Restoring it is that one destination changing back.
 - **Gender and country as form fields.** Gender is a write-side `'F'` constant in

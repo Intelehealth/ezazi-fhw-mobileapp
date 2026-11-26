@@ -134,7 +134,7 @@ Rules:
 
 - **The app bar is mounted by the navigator only.** Never import `BrandAppBar` in a screen, and never build a screen-local top bar, logo row or "Last Refreshed" label.
 - **Defaults live on the group, exceptions on the screen.** A group's `screenOptions` is whatever most of its screens need; a screen that differs sets `options={brandAppBar}` / `options={noHeader}` where it is registered. A header that must toggle at runtime (e.g. full-screen mode) uses `navigation.setOptions({ headerShown })`.
-- **App-bar data comes from stores, not props.** "Last Refreshed" reads `core/session/syncStatus.store` (the sync engine calls `markRefreshed()`); the menu will call `navigation.openDrawer()` once the drawer navigator exists — put the `header` option on that drawer navigator then.
+- **App-bar data comes from stores, not props.** "Last Refreshed" reads `core/session/syncStatus.store` (the sync engine will call `markRefreshed()` — decided, not wired: it has no caller today); the menu will call `navigation.openDrawer()` once the drawer navigator exists — put the `header` option on that drawer navigator then.
 - **App-bar changes go in `core/ui/BrandAppBar` only**, so every screen picks them up at once.
 
 **Screen body shells** (`core/ui/`, body only — no app bar inside):
