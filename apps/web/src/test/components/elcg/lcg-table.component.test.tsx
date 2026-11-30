@@ -28,7 +28,56 @@ function rowOf(label: string): HTMLElement {
   return row;
 }
 
+/*
+ * Every rowspan ends inside its own <tbody> — a section is one row group, so
+ * printing can break between sections (elcg.print.ts) without cutting one.
+ */
+function expectRowspansWithinRowGroups(table: HTMLTableElement) {
+  for (const group of Array.from(table.tBodies)) {
+    const rows = Array.from(group.rows);
+    rows.forEach((row, index) => {
+      for (const cell of Array.from(row.cells)) {
+        expect(
+          index + cell.rowSpan,
+          cell.textContent ?? ''
+        ).toBeLessThanOrEqual(rows.length);
+      }
+    });
+  }
+}
+
 describe('LcgTableComponent', () => {
+  it('groups each section in its own <tbody>, no rowspan crossing one', () => {
+    const { container } = renderTable(buildElcgView());
+    const table = container.querySelector('table')!;
+
+    /* Header, supportive care, baby, woman, labour progress, medication, decisions, footer. */
+    expect(table.tBodies).toHaveLength(8);
+    expectRowspansWithinRowGroups(table);
+    const sectionOf = (title: string) =>
+      screen.getByText(title).closest('tbody');
+    expect(sectionOf('MEDICATION ADMINISTRATION')).toContainElement(
+      screen.getByText('IV fluids')
+    );
+    expect(sectionOf('SHARED DECISION-MAKING')).toContainElement(
+      screen.getByText('PLAN')
+    );
+  });
+
+  it("keeps a completed visit's outcome row inside the supportive care section", () => {
+    const { container } = renderTable(
+      buildElcgView({
+        completion: {
+          reason: { kind: 'other', reason: 'Self discharge' },
+          birth: null,
+          hasStage3: false,
+        },
+      })
+    );
+
+    expectRowspansWithinRowGroups(container.querySelector('table')!);
+  });
+
   it('shows the title and patient header, with NA for anything not recorded', () => {
     renderTable(
       buildElcgView({

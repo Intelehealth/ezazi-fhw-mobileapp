@@ -7,6 +7,7 @@ import { usePostpartumReport } from '../../../../hooks/queries/usePostpartumRepo
 import { PostpartumReportComponent } from '../../../../modules/dashboard/postpartum-report/postpartum-report.component';
 import { buildMockPostpartumReport } from '../../../../modules/dashboard/postpartum-report/postpartum-report.mock';
 import type { PostpartumReportView } from '../../../../modules/dashboard/postpartum-report/postpartum-report.types';
+import { printPostpartumReport } from '../../../../modules/dashboard/postpartum-report/postpartum-report.print';
 import { showToast } from '../../../../services/toast';
 
 /*
@@ -17,6 +18,10 @@ vi.mock('../../../../hooks/queries/usePostpartumReport', () => ({
   usePostpartumReport: vi.fn(),
 }));
 vi.mock('../../../../services/toast', () => ({ showToast: vi.fn() }));
+vi.mock(
+  '../../../../modules/dashboard/postpartum-report/postpartum-report.print',
+  () => ({ printPostpartumReport: vi.fn() })
+);
 
 const auth = vi.hoisted(() => ({
   user: { uuid: 'doctor-1' } as { uuid: string } | null,
@@ -88,6 +93,15 @@ describe('PostpartumReportComponent — edge states', () => {
     expect(screen.getByRole('status')).toHaveTextContent(
       'No postpartum monitoring has been recorded for this visit yet.'
     );
+  });
+
+  it('prints nothing while there is no report', async () => {
+    mockReport(null);
+    renderReport();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Print' }));
+
+    expect(printPostpartumReport).not.toHaveBeenCalled();
   });
 
   it('warns instead of opening a dialog while no encounter has been recorded', async () => {

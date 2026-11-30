@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CLIENT_ID } from '../../../config/clients';
 import { INTEL_CARD_CLASS } from '../../../components/elcg/lcg-card.component';
@@ -18,6 +18,7 @@ import { getApiErrorMessage } from '../../../utils/error-message';
 import { AddDecisionDialogComponent } from './decisions/add-decision-dialog.component';
 import type { ObsChange } from './decisions/decision.rows';
 import { decisionView, type ViewedHour } from './decisions/view-decisions';
+import { printPartogram } from './elcg.print';
 import type { ElcgView, LcgDecisionKind } from './elcg.types';
 
 /** The decision being added, and the encounter it was opened on. */
@@ -104,8 +105,8 @@ interface ElcgComponentProps {
  * "View Stage 3" (shown once a DELIVERY_OUTCOME_STAGE3 encounter exists, as
  * partogram.component.ts's hasStage3Trigger) opens the Postpartum Report.
  * The actions that need a modal or screen not yet ported — past visits,
- * print, video call and chat — are left
- * unwired. Zoom and WhatsApp sharing work as in Angular.
+ * video call and chat — are left unwired. Zoom, WhatsApp sharing and Print
+ * (the guide table alone, elcg.print.ts) work as in Angular.
  */
 export function ElcgComponent({ visitUuid }: ElcgComponentProps) {
   const { view, isLoading, error, retry } = useElcgVisit(visitUuid);
@@ -116,6 +117,8 @@ export function ElcgComponent({ visitUuid }: ElcgComponentProps) {
   const viewerUuid = useAppSelector(state => state.auth.user?.uuid ?? null);
   const [openDecision, setOpenDecision] = useState<OpenDecision | null>(null);
   const [viewedHour, setViewedHour] = useState<ViewedHour | null>(null);
+  /* partogram.component.html's `#partogram-print-table`: what Print prints. */
+  const guideTableRef = useRef<HTMLTableElement>(null);
   const { mutate: saveDecisions, isPending: isSavingDecisions } =
     useSaveDecisions(visitUuid);
 
@@ -204,10 +207,12 @@ export function ElcgComponent({ visitUuid }: ElcgComponentProps) {
           setViewResets(count => count + 1);
         }}
         onShareOnWhatsApp={() => shareOnWhatsApp(view)}
+        onPrint={() => void printPartogram(guideTableRef.current)}
       />
 
       <LcgViewportComponent key={viewResets} zoom={ZOOM_LEVELS[zoomIndex]}>
         <LcgTableComponent
+          ref={guideTableRef}
           title={guideTitle()}
           view={view}
           onViewAssessment={(stage, hourIndex) =>

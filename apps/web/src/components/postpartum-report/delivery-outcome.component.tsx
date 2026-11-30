@@ -54,10 +54,10 @@ export function DeliveryOutcomeComponent({
   const hasDisorders = outcome.congenitalDisorders.length > 0;
 
   return (
-    <div className="mb-4 w-full overflow-x-auto">
+    <div className="delivery-outcome mb-4 w-full overflow-x-auto">
       <table className="m-0 w-full border-collapse bg-white">
         <tbody>
-          <tr>
+          <tr className="delivery-title-row">
             <td
               colSpan={4}
               className="border border-[#dee2e6] p-2.5 text-center text-lg font-bold tracking-[0.5px] text-[#212529]"
@@ -65,7 +65,7 @@ export function DeliveryOutcomeComponent({
               DELIVERY OUTCOME REPORT
             </td>
           </tr>
-          <tr>
+          <tr className="page-title-row">
             <Field label="Name:" colSpan={2} highlight>
               {patient.name || 'NA'}
             </Field>
@@ -98,7 +98,10 @@ export function DeliveryOutcomeComponent({
             <Field label="Degree of Tear:">{dash(outcome.degreeOfTear)}</Field>
           </tr>
           <tr>
-            <Field label="AMTSL Medication:" className="whitespace-pre-line">
+            <Field
+              label="AMTSL Medication:"
+              className="amtsl-medication-cell whitespace-pre-line"
+            >
               {outcome.amtslMedication.length
                 ? outcome.amtslMedication.join('\n')
                 : '-'}

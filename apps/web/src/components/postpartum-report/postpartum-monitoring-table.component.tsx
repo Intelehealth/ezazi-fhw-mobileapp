@@ -10,7 +10,7 @@ import { formatDateTime24h, formatTime12h } from '../../utils/date-format';
 const CELL_CLASS =
   'min-w-[120px] border border-[#dee2e6] p-2 text-center align-middle text-sm';
 const LABEL_CLASS =
-  'min-w-[220px] border border-[#dee2e6] p-2 text-left align-middle text-sm font-semibold text-[#212529]';
+  'param-label min-w-[220px] border border-[#dee2e6] p-2 text-left align-middle text-sm font-semibold text-[#212529]';
 
 /* A section's header row: its title, then each column's label and time. */
 function HeaderRow({
@@ -31,11 +31,11 @@ function HeaderRow({
           scope="col"
           className={`${CELL_CLASS} font-semibold ${
             column.isSos
-              ? 'bg-[#d32f2f] text-white'
+              ? 'sos-col-header bg-[#d32f2f] text-white'
               : 'bg-[#f8f9fa] text-[#212529]'
           }`}
         >
-          <div className="mb-1">{column.label}</div>
+          <div className="time-label mb-1">{column.label}</div>
           {column.time && (
             <small
               className={`font-normal ${column.isSos ? 'text-white' : 'text-[#6c757d]'}`}
@@ -82,7 +82,9 @@ function SectionRows({
                   <div
                     data-alert={isAlert || undefined}
                     className={`mx-auto w-fit min-w-5 rounded px-1.5 py-0.5 ${
-                      isAlert ? 'bg-[#ffebee] text-[#d32f2f]' : 'text-[#007bff]'
+                      isAlert
+                        ? 'alert-value bg-[#ffebee] text-[#d32f2f]'
+                        : 'text-[#007bff]'
                     }`}
                   >
                     <ReadingValue rowKey={row.key} value={value} />
@@ -96,7 +98,7 @@ function SectionRows({
               {entries.map(entry => (
                 <div
                   key={entry.uuid}
-                  className="my-0.5 rounded border border-[#cfe5ff] bg-[#eef6ff] px-1.5 py-0.5 text-left text-[11px]"
+                  className="obs-chip my-0.5 rounded border border-[#cfe5ff] bg-[#eef6ff] px-1.5 py-0.5 text-left text-[11px]"
                 >
                   {entry.value}{' '}
                   <small>
@@ -138,8 +140,11 @@ export function PostpartumMonitoringTableComponent({
   ] as const;
 
   return (
-    <div className="w-full overflow-x-auto">
-      <table className="m-0 w-full min-w-[1200px] border-collapse bg-white">
+    <div className="table-responsive w-full overflow-x-auto">
+      <table
+        id="stage3-print-table"
+        className="m-0 w-full min-w-[1200px] border-collapse bg-white"
+      >
         <tbody>
           {sections.map(({ section, title, rows }) => (
             <Fragment key={section}>

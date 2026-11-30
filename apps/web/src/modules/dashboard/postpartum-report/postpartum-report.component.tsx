@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { INTEL_CARD_CLASS } from '../../../components/elcg/lcg-card.component';
+import { PrintButton } from '../../../components/elcg/lcg-toolbar.component';
 import { DeliveryOutcomeComponent } from '../../../components/postpartum-report/delivery-outcome.component';
 import { PostpartumDecisionsComponent } from '../../../components/postpartum-report/postpartum-decisions.component';
 import { PostpartumMonitoringTableComponent } from '../../../components/postpartum-report/postpartum-monitoring-table.component';
@@ -16,6 +17,7 @@ import {
   postpartumDecisionSource,
   type PostpartumDecisionTarget,
 } from './postpartum-report.decisions';
+import { printPostpartumReport } from './postpartum-report.print';
 import type { PostpartumReportView } from './postpartum-report.types';
 
 /* The decision being added, and the patient and encounter it records on. */
@@ -37,7 +39,7 @@ interface PostpartumReportComponentProps {
  * (Early PostPartum Monitoring Report) for the Stage 3 (postpartum)
  * monitoring recorded after delivery: the delivery outcome, the maternal /
  * newborn monitoring grid and the mother / newborn decision history, with
- * "View eLCG" back to the guide. Each decision panel's "Add" opens the LCG's
+ * "View eLCG" back to the guide and Print (the outcome and grid only). Each decision panel's "Add" opens the LCG's
  * own assessment / plan dialog, recording on the latest encounter
  * (addAssessment() / prescribePlan()).
  */
@@ -49,6 +51,15 @@ export function PostpartumReportComponent({
     usePostpartumReport(visitUuid);
   const viewerUuid = useAppSelector(state => state.auth.user?.uuid ?? null);
   const [openDecision, setOpenDecision] = useState<OpenDecision | null>(null);
+  /* stage3.component.html's `#stage3-print-content`: what Print prints. */
+  const printContentRef = useRef<HTMLDivElement>(null);
+
+  /* printStage3Native(): nothing to print until the report has loaded. */
+  function print() {
+    if (printContentRef.current) {
+      void printPostpartumReport(printContentRef.current);
+    }
+  }
 
   function addDecision(
     report: PostpartumReportView,
@@ -107,19 +118,22 @@ export function PostpartumReportComponent({
         >
           View eLCG
         </button>
+        <PrintButton onClick={print} />
       </div>
 
       {report ? (
         <>
-          <DeliveryOutcomeComponent
-            patient={report.patient}
-            outcome={report.deliveryOutcome}
-          />
-          <PostpartumMonitoringTableComponent
-            columns={report.columns}
-            maternal={report.maternal}
-            newborn={report.newborn}
-          />
+          <div id="stage3-print-content" ref={printContentRef}>
+            <DeliveryOutcomeComponent
+              patient={report.patient}
+              outcome={report.deliveryOutcome}
+            />
+            <PostpartumMonitoringTableComponent
+              columns={report.columns}
+              maternal={report.maternal}
+              newborn={report.newborn}
+            />
+          </div>
           <PostpartumDecisionsComponent
             report={report}
             onAdd={target => addDecision(report, target)}

@@ -18,6 +18,7 @@ import {
   buildHour,
 } from '../../../fixtures/elcg-view';
 import { showToast } from '../../../../services/toast';
+import { printPartogram } from '../../../../modules/dashboard/elcg/elcg.print';
 
 /* CLIENT_ID is resolved once at load; a getter lets a test switch client. */
 const client = vi.hoisted(() => ({ id: 'default' }));
@@ -51,6 +52,11 @@ vi.mock('../../../../store/hooks', () => ({
 }));
 
 vi.mock('../../../../services/toast', () => ({ showToast: vi.fn() }));
+
+/* Printing itself has its own suites (elcg.print / print-html). */
+vi.mock('../../../../modules/dashboard/elcg/elcg.print', () => ({
+  printPartogram: vi.fn().mockResolvedValue(undefined),
+}));
 
 function mockVisit(state: Partial<ElcgVisitState> = {}) {
   vi.mocked(useElcgVisit).mockReturnValue({
@@ -190,6 +196,18 @@ describe('ElcgComponent', () => {
 
     expect(screen.getByText('Visit Complete Details')).toBeInTheDocument();
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
+  });
+
+  it('prints the guide table', async () => {
+    render(<ElcgComponent visitUuid="visit-1" />, { wrapper: MemoryRouter });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Print' }));
+
+    expect(printPartogram).toHaveBeenCalledOnce();
+    const table = vi.mocked(printPartogram).mock.calls[0][0];
+    expect(table?.tagName).toBe('TABLE');
+    expect(table).toHaveAttribute('id', 'partogram-print-table');
+    expect(table).toBeInTheDocument();
   });
 
   it('zooms in and out one step at a time, and resets to actual size', async () => {

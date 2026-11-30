@@ -4,6 +4,13 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { PostpartumReportComponent } from '../../../../modules/dashboard/postpartum-report/postpartum-report.component';
+import { printPostpartumReport } from '../../../../modules/dashboard/postpartum-report/postpartum-report.print';
+
+/* Printing itself has its own suites (postpartum-report.print / print-html). */
+vi.mock(
+  '../../../../modules/dashboard/postpartum-report/postpartum-report.print',
+  () => ({ printPostpartumReport: vi.fn().mockResolvedValue(undefined) })
+);
 
 /* Signed in as a doctor — the author of whatever the dialogs save. */
 vi.mock('../../../../store/hooks', () => ({
@@ -192,6 +199,33 @@ describe('PostpartumReportComponent (mock data)', () => {
 
     expect(screen.getByRole('dialog', { name: 'PLAN' })).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('Enter plan');
+  });
+
+  it('prints the delivery outcome and the monitoring grid, not the decisions', async () => {
+    renderReport();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Print' }));
+
+    expect(printPostpartumReport).toHaveBeenCalledOnce();
+    const content = vi.mocked(printPostpartumReport).mock.calls[0][0];
+    expect(content).toHaveTextContent('DELIVERY OUTCOME REPORT');
+    expect(content.querySelector('#stage3-print-table')).not.toBeNull();
+    expect(content).not.toHaveTextContent('Share decision making');
+    /* The class hooks the print stylesheet targets. */
+    for (const hook of [
+      '.delivery-outcome',
+      '.delivery-title-row',
+      '.page-title-row',
+      '.amtsl-medication-cell',
+      '.table-responsive',
+      '.param-label',
+      '.time-label',
+      '.sos-col-header',
+      '.alert-value',
+      '.obs-chip',
+    ]) {
+      expect(content.querySelector(hook), hook).not.toBeNull();
+    }
   });
 
   it('goes back to the guide', async () => {

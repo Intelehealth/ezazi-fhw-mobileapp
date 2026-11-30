@@ -10,6 +10,25 @@ const BLUE_BUTTON_CLASS =
 const ICON_BUTTON_CLASS =
   'flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg bg-[#2E1E91] transition-colors hover:bg-[#231672]';
 
+/**
+ * The print icon button with its "Print" tooltip — the LCG toolbar's, and
+ * the Postpartum Report's (stage3.component.html's `.icon-action-btn`).
+ */
+export function PrintButton({ onClick }: { onClick?: () => void }) {
+  return (
+    <TooltipComponent label="Print">
+      <button
+        type="button"
+        aria-label="Print"
+        onClick={onClick}
+        className={ICON_BUTTON_CLASS}
+      >
+        <img src={printIcon} alt="" width={22} height={22} />
+      </button>
+    </TooltipComponent>
+  );
+}
+
 interface LcgToolbarComponentProps {
   pastVisitsCount: number;
   canZoomIn: boolean;
@@ -84,16 +103,7 @@ export function LcgToolbarComponent({
             <img src={whatsappIcon} alt="" width={24} height={24} />
           </button>
         </TooltipComponent>
-        <TooltipComponent label="Print">
-          <button
-            type="button"
-            aria-label="Print"
-            onClick={onPrint}
-            className={ICON_BUTTON_CLASS}
-          >
-            <img src={printIcon} alt="" width={22} height={22} />
-          </button>
-        </TooltipComponent>
+        <PrintButton onClick={onPrint} />
       </div>
     </div>
   );
