@@ -5,6 +5,7 @@ import { RootStackParamList } from './types';
 import { useAuthStore } from '@/core/session/auth.store';
 import { ApiProgressOverlay } from '@/core/ui/ApiProgressOverlay';
 import { LowBatteryDialog } from '@/core/ui/LowBatteryDialog';
+import { brandAppBar, noHeader, patientAppBar, patientCaptureAppBar } from './screenOptions';
 
 import { SplashScreen } from '@/features/auth/screens/SplashScreen';
 import { SetupScreen } from '@/features/auth/screens/SetupScreen';
@@ -14,6 +15,7 @@ import { ForgotPasswordRequestOtpScreen } from '@/features/auth/screens/ForgotPa
 import { ForgotPasswordVerifyOtpScreen } from '@/features/auth/screens/ForgotPasswordVerifyOtpScreen';
 import { ForgotPasswordResetScreen } from '@/features/auth/screens/ForgotPasswordResetScreen';
 import { HomeScreen } from '@/features/home/screens/HomeScreen';
+import { CardCaptureScreen } from '@/features/labour-care-guide/screens/CardCaptureScreen';
 import { TimelineScreen } from '@/features/labour-care-guide/screens/TimelineScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -27,7 +29,9 @@ export const RootNavigator: React.FC = () => {
     <>
     <NavigationContainer>
       <Stack.Navigator
-        screenOptions={{ headerShown: false }}
+        // Default: no header. A group opts in with screenOptions={brandAppBar};
+        // a single screen overrides its group with options={…}.
+        screenOptions={noHeader}
         // Setup vs Login is app logic (first-run vs returning-with-expired-
         // session), not screen order — both are always registered below so
         // in-stack navigation between them still works either way.
@@ -39,7 +43,9 @@ export const RootNavigator: React.FC = () => {
           <>
             <Stack.Screen name="Setup" component={SetupScreen} />
             <Stack.Screen name="Login" component={LoginScreen} />
-            <Stack.Screen name="PrivacyNotice" component={PrivacyNoticeScreen} />
+            {/* TEMPORARY — duplicate so SetupScreen's dev/QA shortcut can reach it
+                pre-login. The real registration is in the authenticated group. */}
+            <Stack.Screen name="PrivacyNotice" component={PrivacyNoticeScreen} options={brandAppBar} />
             <Stack.Screen
               name="ForgotPasswordRequest"
               component={ForgotPasswordRequestOtpScreen}
@@ -56,15 +62,17 @@ export const RootNavigator: React.FC = () => {
                 so SetupScreen's dev/QA shortcut can reach it pre-login.
                 Remove this duplicate registration once a real, authenticated
                 entry point (a patient-list screen) exists. */}
-            <Stack.Screen name="Timeline" component={TimelineScreen} />
+            <Stack.Screen name="Timeline" component={TimelineScreen} options={patientAppBar} />
           </>
         )}
 
         {status === 'authenticated' && (
-          <>
+          <Stack.Group screenOptions={brandAppBar}>
             <Stack.Screen name="Home" component={HomeScreen} />
-            <Stack.Screen name="Timeline" component={TimelineScreen} />
-          </>
+            <Stack.Screen name="PrivacyNotice" component={PrivacyNoticeScreen} />
+            <Stack.Screen name="Timeline" component={TimelineScreen} options={patientAppBar} />
+            <Stack.Screen name="CardCapture" component={CardCaptureScreen} options={patientCaptureAppBar} />
+          </Stack.Group>
         )}
       </Stack.Navigator>
     </NavigationContainer>

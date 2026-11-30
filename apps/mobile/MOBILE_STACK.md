@@ -8,7 +8,10 @@
 
 ## 1. Architecture pattern
 
+<!-- Superseded 2026-10-15 (Kaveri): adds `@ezazi/clinical-rules`, the new shared clinical rules package (commit 3083a9e), so mobile and web use one copy of the rules. Original text kept for reference:
 **Feature-modular + layered** (pragmatic MVVM / Clean-lite) inside `apps/mobile`, on top of **shared monorepo packages**. Organize by feature; layer inside each feature. Cross-app contracts (HTTP client, client config, domain types) live in `packages/*` and are shared with the doctor **web** app — not re-implemented per app.
+-->
+**Feature-modular + layered** (pragmatic MVVM / Clean-lite) inside `apps/mobile`, on top of **shared monorepo packages**. Organize by feature; layer inside each feature. Cross-app contracts (HTTP client, clinical rules, client config, domain types) live in `packages/*` and are shared with the doctor **web** app — not re-implemented per app.
 
 ## 2. Folder structure (in the monorepo)
 
@@ -18,6 +21,7 @@
 ezazi-monorepo/
 ├── packages/                         # shared across apps (mobile + web)
 │   ├── api-client/  (@ezazi/api-client)  # axios client, interceptors, ApiResult, endpoints
+│   ├── clinical-rules/ (@ezazi/clinical-rules) # pure clinical rules: cards, SOS, fields, ranges, validation; no DB, no uuids
 │   ├── config/      (@ezazi/config)      # multi-tenant client registry + env contracts
 │   └── types/       (@ezazi/types)       # shared domain types (patient, visit, obs, …)
 │
@@ -27,15 +31,19 @@ ezazi-monorepo/
 │       ├── app.config.js · eas.json · babel/metro/jest.config.js · App.tsx
 │       └── src/
 │           ├── core/                 # mobile-only shared spine
-│           │   ├── db/               #   expo-sqlite + Drizzle: schema, migrations, live queries
-│           │   │   ├── schema/ · migrations/
+│           │   ├── db/               #   expo-sqlite + Drizzle: schema, repositories, live queries
+│           │   │   ├── schema/ · repositories/ · constants/
+│           │   │   ├── seeds/        #   dev-only fake patients (EXPO_PUBLIC_DEV_SEED); never pushed
 │           │   │   └── sync/         #   the SINGLE sync engine (owns EMR-Middleware pull/push)
 │           │   ├── services/         #   long-lived singletons via hooks:
 │           │   │   ├── livekit/ (useCall) · socket/ (useChat) · fcm/ · firebase/
-│           │   │   ├── monitor/      #   labour monitor: foreground service + AlarmManager backbone (ARCHITECTURE_RULES §11)
+│           │   │   ├── monitor/      #   labour monitor: card alarms (modules/card-alarm) + scan task (ARCHITECTURE_RULES §11)
+│           │   │   ├── cardGeneration/ # minute card scan + new-card alert, run by the monitor (ARCHITECTURE_RULES §11)
 │           │   │   ├── batteryGuard/ #   low-battery dialog + notifications (ARCHITECTURE_RULES §11)
 │           │   │   └── storage/      #   secure-store (JWT) + async-storage wrappers
-│           │   ├── ui/               #   RN design-system primitives (AppButton, …)
+│           │   ├── ui/               #   RN design-system primitives (AppButton, …) + screen shells (§3.1)
+│           │   │   ├── icons/        #   one component per Figma icon + the 24×24 AppIcon registry (§2.1)
+│           │   │   ├── illustrations/ #  vector illustrations and background shapes
 │           │   │   ├── hooks/        #   UI/layout hooks (useResponsive)
 │           │   │   └── ThemeContext.tsx  # the design system's own provider
 │           │   ├── config/           #   env · theme · clients/ · app-wide remote config
@@ -50,6 +58,10 @@ ezazi-monorepo/
 │           ├── navigation/           # auth-gated root + per-feature navigators
 │           └── types/                # ambient declarations only (process.d.ts)
 ```
+
+<!-- Superseded 2026-10-22 (Kaveri): `ui/` also holds the screen body shells (§3.1), added with the shared app bar (commit e0c1511). Original tree line kept for reference:
+│           │   ├── ui/               #   RN design-system primitives (AppButton, …)
+-->
 
 ### 2.1 Settled placements (Phase 0, 2026-09-10)
 
@@ -78,6 +90,13 @@ they do not become ad-hoc calls mid-move. Tracked in [`RESTRUCTURE_PLAN.md`](RES
 | labour monitor | `core/services/monitor/` | Long-lived and app-wide: started from `App.tsx` once authenticated, and re-invoked by the OS via `index.js`. Belongs to no single feature — `features/labour-care-guide` will *read* its results, not own it. |
 | low-battery alert | `core/services/batteryGuard/` | Same lifecycle as the monitor. Its dialog (`core/ui/LowBatteryDialog`) is rendered once, from `RootNavigator`, so it can appear over any screen. |
 
+**Added 2026-10-26 — icons (Kaveri, Stage 1 observation work):**
+
+| Today | Home | Why |
+|---|---|---|
+| `core/ui/icons.tsx` | `core/ui/icons/` (import from `@/core/ui/icons`) | One file per exported Figma icon, named `<Figma icon name>Icon` (e.g. `PillIcon`), never after where it is used; `AppIcon` + `iconPaths.ts` keep the 24×24 registry. |
+| login/splash waves, splash hills | `core/ui/illustrations/backgroundShapes.ts` | Background shapes, not icons. |
+
 Two related notes:
 
 - **`config/clients/*` moves to `core/config/clients/` as-is.** Replacing that local mirror with
@@ -93,15 +112,61 @@ Two related notes:
 
 ## 3. Layer responsibilities
 
+<!-- Superseded 2026-10-23 (Kaveri): clinical logic moved to the shared @ezazi/clinical-rules
+package (ARCHITECTURE.md, commit 3083a9e), so web and mobile use one copy. Original Domain row:
+| Domain | `features/*/domain` + `@ezazi/types` | Entities, zod schemas, real logic (partograph, risk scores, LCG) | Grow thick |
+-->
+
 | Layer | Where | Does | Must NOT |
 |---|---|---|---|
 | Presentation | `features/*/screens`, `components` | Render, dispatch to stores/hooks | Contain business logic, DB, or network |
 | State | `features/*/stores` + DB live queries | Session/UI state; expose domain data | Duplicate DB rows |
-| Domain | `features/*/domain` + `@ezazi/types` | Entities, zod schemas, real logic (partograph, risk scores, LCG) | Grow thick |
+| Domain | `features/*/domain` + `@ezazi/types` | Entities, zod schemas, mapping between screens and stored data. Clinical logic (partograph, alerts, risk scores, LCG) lives only in `@ezazi/clinical-rules` | Grow thick; re-implement a clinical rule |
 | Data | `features/*/data`, `core/db`, `@ezazi/api-client` | Repositories over DB ⊕ API; the sync engine | Let features bypass it |
 | Services | `core/services` | Long-lived singletons via hooks | Live in the component tree |
 
 **Flow:** Screen → Zustand store / Drizzle `useLiveQuery` (ViewModel) → repository in `features/*/data` → `core/db` and/or `@ezazi/api-client` → the sync engine reconciles in the background. Navigation is reactive off auth state.
+
+### 3.1 App bar & screen shells — the RN "BaseActivity" (rule, 2026-10-21)
+
+Android shares a toolbar by having activities extend `BaseActivity`. In React Navigation the standard equivalent is the **navigator's `header` option**: set once on a navigator or group, every screen in it gets the app bar, and a screen that doesn't want it opts out with one line. Screens never render the app bar themselves.
+
+**Header presets** — `src/navigation/screenOptions.tsx` (the only four; the labour pair added 2026-10-27):
+
+| Preset | Gives |
+|---|---|
+| `brandAppBar` | `core/ui/BrandAppBar` (Ezazi logo · "Last Refreshed" · hamburger menu) |
+| `noHeader` | no header — the root navigator's default |
+| `patientAppBar` | labour `PatientAppBar` for the route's `visitUuid`: patient line, View LCG / Postpartum Report, close (Timeline) |
+| `patientCaptureAppBar` | the same bar with back first instead of close (card capture) |
+
+**How to apply** (`src/navigation/RootNavigator.tsx`):
+
+```tsx
+<Stack.Navigator screenOptions={noHeader}>                    {/* default: no header */}
+  <Stack.Screen name="Login" component={LoginScreen} />       {/* inherits noHeader */}
+  <Stack.Screen name="PrivacyNotice" component={PrivacyNoticeScreen} options={brandAppBar} /> {/* opts in */}
+
+  <Stack.Group screenOptions={brandAppBar}>                   {/* post-login: app bar by default */}
+    <Stack.Screen name="Home" component={HomeScreen} />       {/* inherits brandAppBar */}
+    <Stack.Screen name="Timeline" component={TimelineScreen} options={patientAppBar} /> {/* labour bar */}
+  </Stack.Group>
+</Stack.Navigator>
+```
+
+Rules:
+
+- **The app bar is mounted by the navigator only.** Never import `BrandAppBar` in a screen, and never build a screen-local top bar, logo row or "Last Refreshed" label.
+- **Defaults live on the group, exceptions on the screen.** A group's `screenOptions` is whatever most of its screens need; a screen that differs sets `options={brandAppBar}` / `options={noHeader}` (or a labour route `options={patientAppBar}`) where it is registered. A header that must toggle at runtime (e.g. full-screen mode) uses `navigation.setOptions({ headerShown })`.
+- **App-bar data comes from stores, not props.** "Last Refreshed" reads `core/session/syncStatus.store` (the sync engine calls `markRefreshed()`); the menu will call `navigation.openDrawer()` once the drawer navigator exists — put the `header` option on that drawer navigator then.
+- **App-bar changes go in `core/ui/BrandAppBar` only**, so every screen picks them up at once.
+
+**Screen body shells** (`core/ui/`, body only — no app bar inside):
+
+| Shell | Use for | Owns |
+|---|---|---|
+| `ScreenLayout` | Standard content screens (e.g. Privacy Notice) | white background, gutters, scrolling (`scroll={false}` for lists / own scroller) |
+| `FormScreenLayout` | Auth form screens with their own branded header (Setup, Login, Forgot Password) | the passed `header`, keyboard avoiding, scrolling |
 
 ## 4. State taxonomy (get this right on day one)
 
@@ -125,13 +190,19 @@ Two related notes:
 
 **This is enforced by tooling, not by reading this doc.** `npm run lint` is the source of truth — if it passes, the import is legal.
 
-**Live now** — `eslint-plugin-boundaries` in [`.eslintrc.cjs`](.eslintrc.cjs) declares each `core/*` and `features/*/*` folder as a layer and enforces four policies against the **feature-modular layout**:
+**Live now** — `eslint-plugin-boundaries` in [`.eslintrc.cjs`](.eslintrc.cjs) declares each `core/*` and `features/*/*` folder as a layer and enforces these policies against the **feature-modular layout**:
 
-1. `screens`/`components` must **not** import `src/db` or `src/services/api` — presentation goes through a store or repository.
-2. `src/screens` is a **leaf** — only `src/navigation` may import a screen.
-3. `src/db` / `src/services` must **not** depend on UI (`components`, `screens`, `navigation`).
+1. A feature may import `core/*`, `@ezazi/*` and **its own folder only** — never a sibling feature's internals.
+2. `core/*` must **not** import `features/*`. Dependencies flow features → core, never back.
+3. Screens/components must **not** import `core/db`, `core/api` or another feature's `data/` — presentation goes through a store or repository.
+4. Screens are a **leaf** — only `src/navigation` may import one.
+5. `core/db`, `core/api`, `core/services` and `features/*/data` must **not** depend on UI.
 
-Alias (`@/*`) and relative imports are both resolved, so `../../db` cannot sneak past. **Known debt:** `features/auth/screens/SetupScreen.tsx` violates (1) — it calls `authApi.login()` directly — and carries a scoped `eslint-disable` with a TODO. The fix is a `login()` action on `core/session/auth.store.ts`; it was deliberately **not** done during the restructure because no screen has test coverage and the login path is the app's critical entry point.
+**`.eslintrc.cjs` also carries five `core/db` invariants** (raw uuid literals, `z.uuid()`, `db.close()`,
+direct `.transaction(`, `getDb` in a repository). Those are `no-restricted-syntax`, not boundaries —
+see [`DB_CONVENTIONS.md`](DB_CONVENTIONS.md) §8.
+
+Alias (`@/*`) and relative imports are both resolved, so `../../db` cannot sneak past. **That debt is now closed** (2026-10-12): `core/session/auth.store.ts` exposes a `login()` action and `SetupScreen.tsx` calls it through the store, so no screen reaches `sessionApi` directly any more and the scoped `eslint-disable` for it is gone.
 
 ⚠️ **A boundary rule is only live while its `boundaries/elements` globs still match real folders.** They are literal paths: move a folder without updating them and the guarding policy silently stops firing while eslint still exits 0. This happened during Phase 1 and was caught only by an explicit probe. **After any folder move, probe a known-bad import and confirm it errors.**
 
@@ -145,10 +216,15 @@ Enforcing it immediately surfaced a real violation: `HomeScreen` imported `featu
 
 | Action | What |
 |---|---|
-| ✅ **Already extracted (shared)** | `@ezazi/api-client`, `@ezazi/config`, `@ezazi/types` — consume, don't duplicate |
+| ✅ **Already extracted (shared)** | `@ezazi/api-client`, `@ezazi/clinical-rules`, `@ezazi/config`, `@ezazi/types` — consume, don't duplicate |
 | 🔧 **Port with structural rewrite** | **Auth screens** and existing screens — keep flows/logic, rebuild to **RHF+zod**. *"Reuse" ≠ copy verbatim.* ✅ The feature-modular structure itself is **done** (restructure Phases 0–4, 2026-09-10). |
 | ✅ **Replaced (done)** | `apps/mobile/src/db` — WatermelonDB → **expo-sqlite + Drizzle** (15-table schema ported, migrations generated; landed with the SDK 57 migration) |
-| 🆕 **Build new** | `core/db/sync` — **the sync engine, hand-rolled by us; critical path** · `core/services` (LiveKit, RNFirebase, socket.io, background-task) · Drizzle **FK + dirty-flag (`sync`) indexes** and `relations()` for `with:` queries (`TODO` in `src/db/schema.ts`) · **`useMigrations`** boot wiring in `App.tsx` (once the DB gains its first consumer) · Drizzle schema/repository **tests** (the WMDB tests were removed at cutover) |
+| ✅ **DB layer (done)** | 10 repositories behind `core/db/repositories/index.ts`, `relations()` for `with:` queries, FK + dirty-flag (`sync`) indexes, and the test suite — 20 specs under `core/db/__tests__/`. Migrations run through `migrate()` inside `ensureSchema()`, **not** `useMigrations` in `App.tsx`. Verified on device 2026-10-12. |
+| 🆕 **Build new** | `core/db/sync` — **the sync engine, hand-rolled by us; critical path** · `core/services` (LiveKit, RNFirebase, socket.io, background-task) |
+
+<!-- Superseded 2026-10-15 (Kaveri): adds `@ezazi/clinical-rules`, the new shared clinical rules package (commit 3083a9e), so mobile and web use one copy of the rules. Original text kept for reference:
+| ✅ **Already extracted (shared)** | `@ezazi/api-client`, `@ezazi/config`, `@ezazi/types` — consume, don't duplicate |
+-->
 
 ## 8. Legacy Android module → `apps/mobile` / `packages` mapping
 
@@ -175,8 +251,12 @@ Enforcing it immediately surfaced a real violation: `HomeScreen` imported `featu
 2. Put shared types in `@ezazi/types`; feature-local types + zod schemas in `domain/`. Clinical semantics stay shared (ARCHITECTURE_RULES §7).
 3. New persistence: add Drizzle tables/migrations in `core/db/schema`; expose a `useLiveQuery` read.
 4. Write the **repository** in `data/` (DB ⊕ `@ezazi/api-client`). Never call sync/API from screens or stores.
+<!-- Superseded 2026-10-22 (Kaveri): screens now use the §3.1 body shells and the navigator's header presets (shared app bar, commit e0c1511). Original steps 5 and 6 kept for reference:
 5. Build screens; **RHF+zod** for forms; subscribe to live queries / Zustand.
 6. Register screens in the feature's navigator; wire into the root navigator.
+-->
+5. Build screens inside the right body shell (§3.1); **RHF+zod** for forms; subscribe to live queries / Zustand.
+6. Register screens in the feature's navigator; wire into the root navigator. App bar: inherit the group's header preset, or override with `options={brandAppBar | noHeader | patientAppBar | patientCaptureAppBar}` (§3.1).
 7. Tests: repository, critical live query, sync reconciliation.
 8. Respect boundaries: import only `core/*`, `@ezazi/*`, and this feature.
 9. From root: `turbo run typecheck lint test`; in `apps/mobile`: `npx expo-doctor`.
