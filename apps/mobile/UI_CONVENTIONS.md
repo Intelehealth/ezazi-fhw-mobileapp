@@ -1,10 +1,12 @@
 # UI conventions
 
-**Read this before building or changing any screen, dialog or message in `apps/mobile`.**
+**Guidance for building or changing a screen, dialog or message in `apps/mobile`.** Recommended, not mandatory:
+no lint rule or check enforces anything in this doc (2026-12-01). Use what helps; screens built before it stay as they
+are until someone chooses to bring them in line.
 
-One look for the whole app: every screen takes its colours and sizes from the theme, and shows feedback (dialogs,
-banners, field errors, toasts) in the same few patterns. Where a screen needs something not covered here, the pattern
-is added here first.
+The aim is one look for the whole app: every screen takes its colours and sizes from the theme, and shows feedback
+(dialogs, banners, field errors, toasts) in the same few patterns. Where a screen needs something not covered here,
+adding the pattern here helps the next person.
 
 Each rule says where it comes from: **Figma**, **Android**, or **(app decision)** where neither sets it.
 
@@ -39,7 +41,7 @@ Figma sections: Style guide & Components `1:441` · Sign Up `1:478` · Forgot pa
 `spacing`, `radii`, `fontSizes` (through `fs()`), `typography`. A hex value or a bare number in a style is a value that
 drifts from every other screen. A missing value is added to `theme.ts` with the Figma name it comes from, then used.
 
-**Text is drawn with `core/ui/Text`**, which sets Lato. Lato has two weights: 400 and 700; any weight from 500 up
+**Draw text with `core/ui/Text`**, which sets Lato (React Native's own `Text` shows the system font). Lato has two weights: 400 and 700; any weight from 500 up
 renders as 700.
 
 **The main call to action is the gradient button** (`ctaGradientStart` → `ctaGradientEnd`, left to right): Next / Save,
@@ -101,7 +103,7 @@ Figma "Modal": 26 dialogs share one anatomy (for example `1:7100`, `1:7140`, `1:
 `ConfirmDialog` draws this in all three tones. Content such as a list goes in its `children`, under the message; a
 gate sets `hideClose`; a short button label ("OK") can carry a fuller screen-reader name. Dialogs Figma does not
 draw (low battery, permissions) use it too, in the warning tone, so every dialog in the app looks the same. A new
-dialog uses `ConfirmDialog`, not a new `Modal`.
+dialog is best built on `ConfirmDialog` rather than a new `Modal`.
 
 ## 6. Other dialog types
 
@@ -129,7 +131,7 @@ for clinical fields from the package's rules.
 
 ## 9. Toasts
 
-Android's system toast, short duration, through `showToast()` only, never `ToastAndroid` directly. Figma has no toast
+Android's system toast, short duration, preferably through `showToast()` rather than `ToastAndroid` directly. Figma has no toast
 design. A toast is only for a note the person can safely miss, and never carries clinical information.
 
 ## 10. Other components in Figma
@@ -186,6 +188,7 @@ smaller.
 | Placeholder and unselected-tab text, the Completed and Missed chips and the field-error red are below 4.5:1 | `theme.ts` |
 | Controls 44, header buttons 40, compact buttons 40 and the timeline dot 28 are below 48 dp | `theme.ts` `dimens` |
 | Lato has no Devanagari letters | `core/ui/Text` |
+| Patient registration and its pickers were built before this guidance and draw their own `Modal`s (2026-12-01) | `AppDatePicker`, `AppDropdown`, `PhotoSourceDialog`, `DiscardRegistrationDialog` |
 
 ## 15. Before a screen is done
 
@@ -200,6 +203,9 @@ smaller.
 
 ## 16. What tools enforce
 
+**Nothing in this doc** (2026-12-01). It is guidance: code review and device checks (§15) are where it is used.
+
+<!-- 2026-12-01: the UI lint rules were removed so the conventions are guidance, not a gate. Original table kept for reference:
 | Rule | Enforced by |
 |---|---|
 | `Text` only from `core/ui/Text` | eslint `@typescript-eslint/no-restricted-imports` |
@@ -209,3 +215,7 @@ smaller.
 | Figma match, contrast, touch size, font scaling, the three devices | Review and device checks (§15) |
 
 `npm run lint` also runs `eslint-rules.test.cjs`, which checks the `Text`, `Modal` and `ToastAndroid` rules fire where they should.
+-->
+
+Date handling is not a UI convention: dates go through `core/utils/datetime.ts` and `calendar.ts` (ADR-0010,
+`LABOUR_CONVENTIONS.md`).

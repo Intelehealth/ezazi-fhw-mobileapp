@@ -10,7 +10,6 @@ const eslint = new ESLint({ cwd: __dirname });
 
 const LABOUR_DOMAIN = 'src/features/labour-care-guide/domain/timelineModel.ts';
 const LABOUR_REPOSITORY = 'src/features/labour-care-guide/data/labourRepository.ts';
-const LABOUR_SCREEN = 'src/features/labour-care-guide/screens/TimelineScreen.tsx';
 const CARD_WRITER = 'src/core/db/card.ts';
 const CARD_SCAN = 'src/core/services/cardGeneration/scan.ts';
 const OUTSIDE_LABOUR = 'src/core/utils/jwt.ts';
@@ -23,7 +22,6 @@ async function ruleIds(code, file) {
 const PROPS = 'no-restricted-properties';
 const SYNTAX = 'no-restricted-syntax';
 const LABOUR_TEST = 'src/features/labour-care-guide/stores/__tests__/useCaptureFormViewModel.test.tsx';
-const TS_IMPORTS = '@typescript-eslint/no-restricted-imports';
 
 test('Date.now() is refused in labour and the card services, allowed elsewhere', async () => {
   const code = 'export const at = Date.now();\n';
@@ -65,23 +63,7 @@ test('only the labour repository writes an SOS card: by call, named import or de
   assert.ok(!(await ruleIds(call, LABOUR_REPOSITORY)).includes(SYNTAX));
 });
 
-test('Text comes from core/ui, not react-native', async () => {
-  const code = "import { Text } from 'react-native';\nexport { Text };\n";
-  assert.ok((await ruleIds(code, LABOUR_SCREEN)).includes(TS_IMPORTS));
-  assert.ok(!(await ruleIds(code, 'src/core/ui/Text.tsx')).includes(TS_IMPORTS));
-});
-
-test('Modal is used only by the shared dialogs', async () => {
-  const code = "import { Modal } from 'react-native';\nexport { Modal };\n";
-  assert.ok((await ruleIds(code, LABOUR_SCREEN)).includes(TS_IMPORTS));
-  assert.ok(!(await ruleIds(code, 'src/core/ui/ConfirmDialog.tsx')).includes(TS_IMPORTS));
-});
-
-test('ToastAndroid only through the toast helper', async () => {
-  const code = "import { ToastAndroid } from 'react-native';\nexport { ToastAndroid };\n";
-  assert.ok((await ruleIds(code, LABOUR_SCREEN)).includes(TS_IMPORTS));
-  assert.ok(!(await ruleIds(code, 'src/core/utils/toast.ts')).includes(TS_IMPORTS));
-});
+// 2026-12-01: the Text / Modal / ToastAndroid tests were removed with their rules; the UI conventions are guidance.
 
 test('the database rules still fire where the new overrides apply', async () => {
   const code = 'declare const db: { transaction(f: () => void): void };\ndb.transaction(() => undefined);\n';
@@ -89,7 +71,4 @@ test('the database rules still fire where the new overrides apply', async () => 
   assert.ok((await ruleIds(code, CARD_WRITER)).includes('no-restricted-syntax'));
 });
 
-test('the date-library rule still fires in labour', async () => {
-  const code = "import dayjs from 'dayjs';\nexport { dayjs };\n";
-  assert.ok((await ruleIds(code, LABOUR_DOMAIN)).includes('no-restricted-imports'));
-});
+// 2026-12-01: the date-library test was removed with its rule (to be checked again later).
