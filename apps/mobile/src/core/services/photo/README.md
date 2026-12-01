@@ -20,7 +20,7 @@ Import from `@/core/services/photo`, never from `./photo` or `./constants`.
 | `constants.ts` | the directory name, the extension, the capture quality |
 | `photo.ts` | both functions, and `photoFile()` — the one place the on-disk name is decided |
 | `index.ts` | the public surface |
-| `__tests__/photo.test.ts` | 12 tests over an in-memory filesystem |
+| `__tests__/photo.test.ts` | 13 tests over an in-memory filesystem |
 
 ## Why it is built this way
 

@@ -2,7 +2,7 @@
 
 > **Read this when:** adding or moving a file, creating a new feature, or deciding where code belongs. **Do not read it to answer "may X import Y" — that is enforced by eslint; run `npm run lint`.** Always-loaded summary: [`CLAUDE.md`](CLAUDE.md).
 >
-> Companion to [`ARCHITECTURE_RULES.md`](ARCHITECTURE_RULES.md) (stack + versions) and the monorepo overview [`../../ARCHITECTURE.md`](../../ARCHITECTURE.md). Defines **how `apps/mobile` is organized** and **why**. Pattern is **LOCKED**. (The sync engine is **ours to hand-roll** — the single-seam rule is locked; only its implementation is outstanding.)
+> Companion to [`ARCHITECTURE_RULES.md`](ARCHITECTURE_RULES.md) (stack + versions) and the monorepo overview [`../../ARCHITECTURE.md`](../../ARCHITECTURE.md). Defines **how `apps/mobile` is organized** and **why**. Pattern is **LOCKED**. (The sync engine is **ours to hand-roll** — the single-seam rule is locked; the pull half is built and runs on first launch; the push transport and the orchestrator are not.)
 >
 > **Current state:** `apps/mobile/src` **is** feature-modular — the layout below is live, not aspirational (restructure Phases 0–4, 2026-09-10; see [`RESTRUCTURE_PLAN.md`](RESTRUCTURE_PLAN.md)). Import boundaries are enforced by eslint (§6), so `npm run lint` is the source of truth for "may X import Y".
 
@@ -12,7 +12,7 @@
 
 ## 2. Folder structure (in the monorepo)
 
-> This is the **live** layout. Feature folders beyond `auth/` and `home/` (`patient/`, `visit/`, …) are still to be built — they follow the same shape (§9).
+> This is the **live** layout. Built today: `auth/`, `home/`, `patient/`, `labour-care-guide/`. The rest (`visit/`, `postpartum/`, `prescription/`, `teleconsult/`) are still to be built — they follow the same shape (§9).
 
 ```
 ezazi-monorepo/
@@ -32,7 +32,7 @@ ezazi-monorepo/
 │           │   │   ├── schema/ · repositories/ · constants/
 │           │   │   └── sync/         #   the SINGLE sync engine (owns EMR-Middleware pull/push)
 │           │   ├── services/         #   long-lived singletons via hooks:
-│           │   │   ├── livekit/ (useCall) · socket/ (useChat) · fcm/ · firebase/
+│           │   │   ├── photo/        #   camera + gallery capture (livekit/ · socket/ · fcm/ · firebase/ are not built — §7)
 │           │   │   ├── monitor/      #   labour monitor: foreground service + AlarmManager backbone (ARCHITECTURE_RULES §11)
 │           │   │   ├── batteryGuard/ #   low-battery dialog + notifications (ARCHITECTURE_RULES §11)
 │           │   │   └── storage/      #   secure-store (JWT) + async-storage wrappers
@@ -49,7 +49,7 @@ ezazi-monorepo/
 │           │   │   ├── screens/ components/ data/   ( + stores/ domain/ as needed )
 │           │   ├── home/             #   post-login landing (legacy HomeActivity)
 │           │   ├── patient/ · visit/ · labour-care-guide/ · postpartum/ · prescription/ · teleconsult/
-│           ├── navigation/           # auth-gated root + per-feature navigators
+│           ├── navigation/           # auth-gated root navigator + the two header presets (no per-feature navigators yet)
 │           └── types/                # ambient declarations only (process.d.ts)
 ```
 
@@ -87,7 +87,7 @@ Two related notes:
 - **`src/types/` survives, but for ambient declarations only** (`process.d.ts`). Domain types belong in
   `@ezazi/types`; feature-local types belong in that feature's `domain/`.
 
-**What moved to shared packages:** the pre-monorepo `core/api`, `core/config`, and shared types are now `@ezazi/api-client`, `@ezazi/config`, `@ezazi/types`. `apps/mobile/src/core/api` is now just a **thin adapter** (inject the auth token from secure storage, wire the mobile error/Result handling) over `@ezazi/api-client`.
+**What moved to shared packages:** the pre-monorepo `core/api` is now `@ezazi/api-client`. `@ezazi/config` and `@ezazi/types` exist as packages but mobile does not import them yet — `core/config/clients/*` is still a local mirror (ARCHITECTURE_RULES §10).. `apps/mobile/src/core/api` is now just a **thin adapter** (inject the auth token from secure storage, wire the mobile error/Result handling) over `@ezazi/api-client`.
 
 **What stays mobile-only:** `db` (offline SQLite/Drizzle — the web app is online), `services` (native RN: LiveKit, socket, FCM, Firebase), `ui` (RN primitives), `navigation`, and all `features/*`.
 
@@ -170,7 +170,7 @@ Rules:
 
 1. A feature may import `core/*`, `@ezazi/*` and **its own folder only** — never a sibling feature's internals.
 2. `core/*` must **not** import `features/*`. Dependencies flow features → core, never back.
-3. Screens/components must **not** import `core/db`, `core/api` or another feature's `data/` — presentation goes through a store or repository.
+3. Screens/components must **not** import `core/db`, `core/api` or any `features/*/data` — its own feature's included — presentation goes through a store or repository.
 4. Screens are a **leaf** — only `src/navigation` may import one.
 5. `core/db`, `core/api`, `core/services` and `features/*/data` must **not** depend on UI.
 
@@ -195,8 +195,8 @@ Enforcing it immediately surfaced a real violation: `HomeScreen` imported `featu
 | ✅ **Already extracted (shared)** | `@ezazi/api-client`, `@ezazi/clinical-rules`, `@ezazi/config`, `@ezazi/types` — consume, don't duplicate |
 | 🔧 **Port with structural rewrite** | **Auth screens** and existing screens — keep flows/logic, rebuild to **RHF+zod**. *"Reuse" ≠ copy verbatim.* ✅ The feature-modular structure itself is **done** (restructure Phases 0–4, 2026-09-10). |
 | ✅ **Replaced (done)** | `apps/mobile/src/db` — WatermelonDB → **expo-sqlite + Drizzle** (15-table schema ported, migrations generated; landed with the SDK 57 migration) |
-| ✅ **DB layer (done)** | 10 repositories behind `core/db/repositories/index.ts`, `relations()` for `with:` queries, FK + dirty-flag (`sync`) indexes, and the test suite — 20 specs under `core/db/__tests__/`. Migrations run through `migrate()` inside `ensureSchema()`, **not** `useMigrations` in `App.tsx`. Verified on device 2026-10-12. |
-| 🆕 **Build new** | `core/db/sync` — **the sync engine, hand-rolled by us; critical path** · `core/services` (LiveKit, RNFirebase, socket.io, background-task) |
+| ✅ **DB layer (done)** | 12 repositories behind `core/db/repositories/index.ts`, `relations()` for `with:` queries, FK + dirty-flag (`sync`) indexes, and the test suite — 22 specs under `core/db/__tests__/`. Migrations run through `migrate()` inside `ensureSchema()`, **not** `useMigrations` in `App.tsx`. Verified on device 2026-10-12. |
+| 🔧 **Part built** | `core/db/sync` — the pull runs end to end on first launch; the push has every piece except the network call and the orchestrator. **Still to build:** `core/services` LiveKit, RNFirebase, socket.io (the background-task half — `monitor/`, `batteryGuard/` — is done). |
 
 ## 8. Legacy Android module → `apps/mobile` / `packages` mapping
 
@@ -224,10 +224,10 @@ Enforcing it immediately surfaced a real violation: `HomeScreen` imported `featu
 3. New persistence: add Drizzle tables/migrations in `core/db/schema`; expose a `useLiveQuery` read.
 4. Write the **repository** in `data/` (DB ⊕ `@ezazi/api-client`). Never call sync/API from screens or stores.
 5. Build screens inside the right body shell (§3.1); **RHF+zod** for forms; subscribe to live queries / Zustand.
-6. Register screens in the feature's navigator; wire into the root navigator. App bar: inherit the group's header preset, or override with `options={brandAppBar | noHeader}` (§3.1).
+6. Register screens in `src/navigation/RootNavigator.tsx` — inside the authenticated `Stack.Group` if they need a session. (There are no per-feature navigators yet; add one only when a feature needs its own nested stack.) App bar: inherit the group's header preset, or override with `options={brandAppBar | noHeader}` (§3.1).
 7. Tests: repository, critical live query, sync reconciliation.
 8. Respect boundaries: import only `core/*`, `@ezazi/*`, and this feature.
-9. From root: `turbo run typecheck lint test`; in `apps/mobile`: `npx expo-doctor`.
+9. In `apps/mobile`: `npx tsc --noEmit && npx eslint "src/**/*.{ts,tsx}" App.tsx && npx jest`, then `npx expo-doctor`. Do not use the root `turbo run typecheck lint test` as the gate — it is red for `apps/web` reasons mobile must not fix.
 
 **Adding a background service instead of a feature** (anything that must keep running with the app backgrounded):
 

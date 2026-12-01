@@ -32,12 +32,12 @@ inside a transaction silently writes *outside* that transaction and compiles cle
 given. If you find yourself importing it, the function is doing something it should not.
 
 **Return rows, never payload shapes.** `Patient`, not `PatientDTO`. Push/pull field names belong to
-the sync mapper — the repository must not know that `sync` is called `syncd` on the wire.
+the sync mapper — the repository must not know which names the wire uses for its fields.
 
 **Return `null` on a miss, never `''`.** The legacy returned empty strings, so a failed attribute-type
 lookup wrote rows with a blank `person_attribute_type_uuid` instead of failing.
 
-One file per entity under `repositories/`, mirroring `schema/` and `constants/`.
+One file per table under `repositories/`. `schema/` and `constants/` group by domain instead, so the file names do not line up one to one.
 
 ---
 
@@ -46,9 +46,12 @@ One file per entity under `repositories/`, mirroring `schema/` and `constants/`.
 ```ts
 transact((tx) => {
   insertAdmission({ ... }, tx);
-  writeAdmissionObs(..., tx);   // same tx — both land, or neither does
+  obsRepo.writeAdmissionValues({ ... }, tx);   // same tx — both land, or neither does
 }, db);
 ```
+
+That composition belongs in `core/useCases` — `obsWrites.recordAdmissionValues`
+is this exact pair. A screen calls the use case, never the two writers.
 
 **The callback must be synchronous.** `transact` rejects an async callback at compile time
 (`Type 'Promise<void>' is not assignable to type 'never'`). This is not a style preference: drizzle
@@ -68,8 +71,11 @@ the moment `foreign_keys = ON`.
 
 ## 3. Non-negotiables — breaking these corrupts clinical data
 
-**Flip `sync` in the same statement that changes server-visible state.** Miss it and the change never
-reaches OpenMRS. `closeVisit` sets `enddate` and `SYNC_DIRTY` together; anything new must too.
+**Flip `sync` in the same statement that changes server-visible state — and for a child row, flip the parent's too.** Miss it and the change never
+reaches OpenMRS. `closeVisit` sets `enddate` and `SYNC_DIRTY` together; anything new must too. A child row (obs, patient attribute, visit
+attribute) is collected only through its parent, so never call a repository writer for one —
+go through `core/useCases`, which pairs the child write and the parent's flag in one
+transaction (`CLAUDE.md` tripwire 10).
 
 **Explicit column sets on conflict. Never a whole-row replace.**
 
@@ -80,11 +86,20 @@ reaches OpenMRS. `closeVisit` sets `enddate` and `SYNC_DIRTY` together; anything
 SQLite's `INSERT OR REPLACE` is DELETE+INSERT, so any column the server omitted reverts to its DDL
 default. That is the legacy bug that un-voids a server-voided visit on **every re-sync**.
 
+⚠️ **Known gap, not yet fixed.** An explicit column set is necessary but not sufficient: every
+pull writer builds ONE `values` object carrying `sync: SYNC_CLEAN` and passes it to both
+`.values()` and `onConflictDoUpdate({ set })` (`repositories/visit.ts:76-80`), so a pull
+overwrites a locally dirty row **and** clears its flag, leaving the local edit unpushable.
+All six pull-path repositories do this. It is harmless only while the first sync is gated on
+`hasNeverPulled` (`core/session/dbBootstrap.store.ts:59`); wiring an incremental pull makes it
+live. The conflict policy that settles it is still unwritten — see the gap marker after
+`.notes/SYNC_CONTRACT.md` §4 rule 8.
+
 **Never overwrite `tbl_obs.comment`.** It is not a note. It holds an alert code — `'R'` severe,
 `'Y'` warning, `''` — and is the **sole input to the risk score**. The legacy's
 `markedAsVoidedObsToDb` stomps it, destroying whatever alert was there.
 
-**No hard deletes. Anywhere.** Deletion is the `voided` flag. No repository gets a `delete()`.
+**No hard deletes of clinical data. Anywhere.** Deletion is the `voided` flag. The one exception is `tbl_user_credentials`, which has neither a `voided` nor a `sync` column and syncs with nothing: `replaceCurrentUser` clears the single row before inserting the new one.
 
 **The 15 admission values are obs, not patient attributes** — bed number, admission date/time,
 gravida, parity, LMP, EDD, labour onset, membrane rupture, risk factors, hospital, doctors.
@@ -101,7 +116,7 @@ number, profile-image timestamp, alternate number, registration start time.
 
 **`getDb()` is lazy and memoised. Never cache it in a module const.** The database must not exist for
 a logged-out user; an eager open silently creates `localrecords.db` at import time. A cached handle
-also survives logout pointing at a deleted file.
+also survives Reset app, pointing at a deleted file — logout itself deletes nothing.
 
 **Never call `db.close()` outside `teardown.ts`.** The legacy `getAllVisits` closes the shared handle
 and breaks every call after it.
@@ -211,4 +226,4 @@ Four behaviours that are not guessable from the schema.
 
 **`tbl_location` is write-only.** Pull-sync fills it and nothing in the legacy app reads it — it appears in zero JOINs. The `location` repository is insert-only plus the two reads added to make the writes testable. Do not build a read API for it on spec.
 
-**`constants/roles.ts` is exempt from the uuid sweep.** It holds role NAME strings (`'Organizational: Doctor'`), not uuids, so the eslint rule banning raw uuid literals and the test asserting every value in `constants/` is a well-formed 36-char uuid would both fail on it. The exemption is closed by its own test, which asserts `roles.ts` holds no uuid-shaped values.
+**`constants/literals.ts` and `constants/patient.ts` sit outside the uuid sweep.** They hold column values and attribute NAMES (`'Organizational: Doctor'`, `'AlternateNo'`), not uuids, so the test asserting every value in `constants/` is a well-formed 36-char uuid would fail on them. Each is closed by its own test in `__tests__/constants.test.ts`, which asserts that file holds no uuid-shaped value.

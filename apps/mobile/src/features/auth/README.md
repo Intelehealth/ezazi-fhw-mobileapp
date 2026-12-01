@@ -11,9 +11,9 @@
 | EZ-940 | Biometric unlock | (composed inside Splash + Login) — uses `expo-local-authentication` | (new — not in legacy) |
 | EZ-941 | Privacy / DPDPA notice | `PrivacyNoticeScreen.tsx` | `PrivacyNoticeActivity` |
 | EZ-942 | Transparent session refresh | inside `src/core/api/client.ts` (axios interceptor) | (new — was less robust in legacy) |
-| EZ-943 | Logout with JWT blacklist | inside `src/core/session/auth.store.ts` `.logout()` + HomeScreen menu | menu item in `HomeActivity` |
+| EZ-943 | Logout with JWT blacklist | inside `src/core/session/auth.store.ts` `.logout()` + the HomeScreen logout button | menu item in `HomeActivity` |
 
-Each `*.tsx` is a compile-ready stub. Wire up the form + API call as each ticket is picked up.
+Every screen on this list is built, wired and tested. The forms are zod schemas in `domain/`, the API calls are in `data/`, and each screen has a spec in `screens/__tests__/`.
 
 ### Lift-and-shift checklist (per screen)
 

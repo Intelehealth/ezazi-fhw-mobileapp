@@ -23,7 +23,7 @@ anything a step forgot to copy back before navigating was lost.
 Here the two halves are named and separate:
 
 ```
-domain/        personalInfoForm.schema.ts   AddressInfoForm.schema.ts
+domain/        personalInfoForm.schema.ts   addressInfoForm.schema.ts
                addressMaster.ts  +  state_district_tehsil.json
 stores/        registrationDraft.store.ts   { mode, patientUuid, startedAt, personal, address, isSaving }
 data/          registration.repository.ts   the mapper — the ONE place a field becomes a column
