@@ -213,10 +213,11 @@ export const colors = {
   primaryDark: clientConfig.theme.primaryDark,
   secondary: clientConfig.theme.secondary,
   onPrimary: palette.white,
-  // Figma "Main CTA" fill (Next, Record Now, End First Stage; file 8kkAB3TRzBFY2mSRJzkTiy, 251:709 / 251:555):
-  // left to right. Android draws these buttons flat in colorPrimary.
-  ctaGradientStart: '#2E1E91',
-  ctaGradientEnd: '#3922CF',
+  // 2026-12-01: was hardcoded '#2E1E91' → '#3922CF', so every client got the eZAZI purple; now per client.
+  // Main CTA gradient, left to right, from the client (Figma "Main CTA" for eZAZI). A client without one gets a
+  // flat primary button, as Android draws it.
+  ctaGradientStart: clientConfig.theme.ctaGradient?.start ?? clientConfig.theme.primary,
+  ctaGradientEnd: clientConfig.theme.ctaGradient?.end ?? clientConfig.theme.primary,
   black: palette.colorBlack,
   error: palette.error_red,
   // Network-error banner only (core/ui/ApiErrorBanner) — a separate, exact

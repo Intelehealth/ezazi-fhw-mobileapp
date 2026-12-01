@@ -43,7 +43,10 @@ drifts from every other screen. A missing value is added to `theme.ts` with the 
 renders as 700.
 
 **The main call to action is the gradient button** (`ctaGradientStart` → `ctaGradientEnd`, left to right): Next / Save,
-Record Now, End Stage, a dialog's primary button.
+Record Now, End Stage, a dialog's primary button. Its colours come **from the client** (`theme.ctaGradient` in
+`src/core/config/clients/<id>.ts`); a client without one gets a flat `primary` button. Use these two
+tokens rather than a screen's own gradient colours or `primary` as a stop, so the button follows the client
+(2026-12-01).
 
 ## 3. Devices, orientation and sizes
 

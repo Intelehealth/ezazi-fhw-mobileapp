@@ -77,6 +77,10 @@ describe('NEPAL_CLIENT_CONFIG', () => {
     it('primary colors differ from eZAZI default (distinct brand)', () => {
       expect(NEPAL_CLIENT_CONFIG.theme.primary).not.toBe('#2E1E91');
     });
+
+    it('has no call-to-action gradient yet, so the button is flat primary (never the eZAZI purple)', () => {
+      expect(NEPAL_CLIENT_CONFIG.theme.ctaGradient).toBeUndefined();
+    });
   });
 
   // ── Assets ────────────────────────────────────────────────────────────────

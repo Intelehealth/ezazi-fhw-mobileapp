@@ -22,6 +22,8 @@ export const DEFAULT_CLIENT_CONFIG: ClientConfig = {
     primary: '#2E1E91',
     primaryDark: '#241871',
     secondary: '#FD8C3E',
+    // Figma "Main CTA" fill (Next, Record Now, End First Stage): left to right.
+    ctaGradient: { start: '#2E1E91', end: '#3922CF' },
   },
   assets: {
     logo: require('../../../../assets/clients/default/logo.png'),
