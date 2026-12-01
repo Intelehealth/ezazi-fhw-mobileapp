@@ -1,39 +1,34 @@
 import React, { useState } from 'react';
 import {
   Linking,
-  Platform,
-  ScrollView,
   StyleSheet,
-  ToastAndroid,
   TouchableOpacity,
   View,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/navigation/types';
-import { ScreenHeader } from '@/core/ui/ScreenHeader';
-import { commonStyles } from '@/core/ui/commonStyles';
+import { ScreenLayout } from '@/core/ui/ScreenLayout';
 import { AppButton } from '@/core/ui/AppButton';
 import { AppIcon } from '@/core/ui/icons';
 import { Text } from '@/core/ui/Text';
-import { colors } from '@/core/config/theme';
+import { colors, dimens, fontSizes, radii, spacing } from '@/core/config/theme';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
-import { useAuthStore } from '@/core/session/auth.store';
+import { AUTH_TEST_IDS } from '../testIds';
+import { showToast } from '@/core/utils/toast';
 
 // config.json → privacyNoticeText
 const PRIVACY_URL = 'https://www.intelehealth.org/privacy-policy';
 
-const TABLET_MAX_W = 680;
-
-type Section = { heading?: string; body: string; link?: string; linkSuffix?: string };
+type Section = { heading?: string; body: string; bullets?: string[]; link?: string; linkSuffix?: string };
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PrivacyNotice'>;
 
 export const PrivacyNoticeScreen: React.FC<Props> = ({ navigation }) => {
   const { t } = useTranslation();
-  const { isTablet, cornerRadius, scale } = useResponsive();
-  const setAuthenticated = useAuthStore(s => s.setAuthenticated);
+  const { isTablet, scale } = useResponsive();
   const [checked, setChecked] = useState(false);
+  const consent = t('privacy.consent');
 
   const sections: Section[] = [
     {
@@ -43,6 +38,7 @@ export const PrivacyNoticeScreen: React.FC<Props> = ({ navigation }) => {
     {
       heading: t('privacy.sections.useHeading'),
       body: t('privacy.sections.useBody'),
+      bullets: [t('privacy.sections.useBulletTreat'), t('privacy.sections.useBulletReminders')],
     },
     {
       body: t('privacy.sections.disclosureBody'),
@@ -59,184 +55,238 @@ export const PrivacyNoticeScreen: React.FC<Props> = ({ navigation }) => {
     },
   ];
 
-  const toast = (msg: string) => {
-    if (Platform.OS === 'android') ToastAndroid.show(msg, ToastAndroid.SHORT);
-  };
-
-  // Mirrors PrivacyNoticeActivity.java onClick() exactly
+  // Accept stays disabled until the consent box is ticked (design) —
+  // Reject keeps PrivacyNoticeActivity.java's read-first toast.
   const handleAccept = () => {
-    if (!checked) { toast(t('privacy.toastReadFirst')); return; }
-    setAuthenticated('mock', 'fhw'); // TODO: real POST /audit + navigate to AddNewPatient
-  };
-
-  const handleReject = () => {
-    if (!checked) { toast(t('privacy.toastReadFirst')); return; }
-    toast(t('privacy.toastReject'));
+    // TODO: POST /audit + navigate to AddNewPatient once that screen exists.
     navigation.goBack();
   };
 
-  // ── Responsive values ──────────────────────────────────────────────────────
-  const WRAP_PAD = isTablet ? scale(16) : 12;
-  const CARD_PAD = isTablet ? scale(20) : 16;
-  const TEXT_SZ  = isTablet ? scale(16) : 12;
-  const LINE_H   = isTablet ? scale(26) : 19;
-  const SEC_GAP  = isTablet ? scale(20) : 16;
-  const CHECK_SZ = isTablet ? scale(24) : 22;
-  const BTN_GAP  = isTablet ? scale(14) : 12;
-  const BOT_PAD  = isTablet ? scale(32) : 24;
+  const handleReject = () => {
+    if (!checked) { showToast(t('privacy.toastReadFirst')); return; }
+    showToast(t('privacy.toastReject'));
+    navigation.goBack();
+  };
+
+  // ── Responsive values — tablet = design (600dp reference), phone scaled down ──
+  const TEXT_INSET  = isTablet ? scale(40) : spacing.lg; // sections stop short of the card's right edge
+  const BACK_SZ     = isTablet ? scale(40) : dimens.privacyBackButton;
+  const BACK_ICON   = isTablet ? scale(20) : dimens.privacyBackIcon;
+  const TITLE_SZ    = isTablet ? scale(25) : fontSizes.privacyTitle.phone;
+  const HEAD_SZ     = isTablet ? scale(15) : fontSizes.privacyHeading.phone;
+  const BODY_SZ     = isTablet ? scale(14) : fontSizes.privacyBody.phone;
+  const BODY_LH     = isTablet ? scale(20) : dimens.privacyBodyLineHeight;
+  const SEC_PAD     = isTablet ? scale(15) : dimens.privacySectionPad;
+  const CHECK_SZ    = isTablet ? scale(24) : dimens.privacyCheckbox;
+  const CONSENT_SZ  = isTablet ? scale(15) : fontSizes.privacyConsent.phone;
+  const BLOCK_GAP   = isTablet ? scale(26) : dimens.privacyBlockGap;
+  const BTN_GAP     = isTablet ? scale(24) : spacing.md;
+
+  const bodyText = { fontSize: BODY_SZ, lineHeight: BODY_LH };
 
   return (
-    <View style={styles.root}>
-      <ScreenHeader
-        title={t('privacy.title')}
-        onBack={() => navigation.goBack()}
-      />
+    <ScreenLayout>
+      {/* ── Back button + title ── */}
+      <View style={styles.titleRow}>
+        <TouchableOpacity
+          style={[styles.backBtn, { width: BACK_SZ, height: BACK_SZ, borderRadius: isTablet ? scale(10) : radii.md }]}
+          onPress={() => navigation.goBack()}
+          testID={AUTH_TEST_IDS.privacy.back}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.a11y.goBack')}
+          activeOpacity={0.7}
+        >
+          <AppIcon name="chevronLeft" size={BACK_ICON} color={colors.primary} />
+        </TouchableOpacity>
 
-      <View style={[styles.contentWrap, { padding: WRAP_PAD }]}>
+        <Text style={[styles.title, { fontSize: TITLE_SZ, lineHeight: Math.round(TITLE_SZ * 1.3) }]}>
+          {t('privacy.title')}
+        </Text>
+      </View>
 
-        {/* ── White scrollable card ── */}
-        <View style={[styles.card, { borderRadius: cornerRadius }, isTablet && styles.cardTablet]}>
-          <ScrollView
-            contentContainerStyle={{ padding: CARD_PAD }}
-            showsVerticalScrollIndicator={false}
+      {/* ── Notice sections, hairline-separated ── */}
+      <View style={{ marginTop: BLOCK_GAP - SEC_PAD, marginRight: TEXT_INSET }}>
+        {sections.map((sec, i) => (
+          <View
+            key={sec.body}
+            style={[
+              { paddingVertical: SEC_PAD },
+              i < sections.length - 1 && styles.sectionDivider,
+            ]}
           >
-            {sections.map((sec, i) => (
-              <View key={i} style={i > 0 ? { marginTop: SEC_GAP } : undefined}>
+            {sec.heading != null && (
+              <Text style={[styles.heading, { fontSize: HEAD_SZ, lineHeight: BODY_LH, marginBottom: dimens.privacyHeadingGap }]}>
+                {sec.heading}
+              </Text>
+            )}
 
-                {sec.heading != null && (
-                  <Text style={[styles.captionTxt, { fontSize: TEXT_SZ, lineHeight: LINE_H }]}>
-                    {'• '}{sec.heading}
+            <Text style={[styles.body, bodyText]}>
+              {sec.body}
+              {sec.link != null && (
+                <>
+                  <Text
+                    style={styles.link}
+                    onPress={() => Linking.openURL(sec.link!)}
+                    accessibilityRole="link"
+                  >
+                    {sec.link}
                   </Text>
-                )}
+                  {sec.linkSuffix}
+                </>
+              )}
+            </Text>
 
-                {sec.link != null ? (
-                  <Text style={[styles.captionTxt, { fontSize: TEXT_SZ, lineHeight: LINE_H }]}>
-                    {sec.body}
-                    <Text style={commonStyles.link} onPress={() => Linking.openURL(sec.link!)}>
-                      {sec.link}
-                    </Text>
-                    {sec.linkSuffix}
-                  </Text>
-                ) : (
-                  <Text style={[styles.captionTxt, { fontSize: TEXT_SZ, lineHeight: LINE_H }]}>
-                    {sec.body}
-                  </Text>
-                )}
-
+            {sec.bullets?.map(b => (
+              <View key={b} style={[styles.bulletRow, { marginTop: spacing.xs }]}>
+                <Text style={[styles.bulletDot, bodyText]}>{'•'}</Text>
+                <Text style={[styles.body, bodyText, styles.flex1]}>{b}</Text>
               </View>
             ))}
-          </ScrollView>
-        </View>
-
-        {/* ── Fixed bottom: checkbox + Accept + Reject ── */}
-        <View style={[styles.bottomArea, { paddingBottom: BOT_PAD }, isTablet && styles.bottomTablet]}>
-
-          <TouchableOpacity
-            style={styles.checkRow}
-            onPress={() => setChecked(v => !v)}
-            activeOpacity={0.7}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked }}
-            accessibilityLabel={t('privacy.consent')}
-          >
-            <View style={[
-              styles.checkbox,
-              { width: CHECK_SZ, height: CHECK_SZ },
-              checked && styles.checkboxChecked,
-            ]}>
-              {checked && (
-                <AppIcon name="check" size={isTablet ? scale(15) : 13} color={colors.white} />
-              )}
-            </View>
-            <Text style={[styles.captionTxt, { fontSize: TEXT_SZ, lineHeight: LINE_H, flex: 1 }]}>
-              {t('privacy.consent')}
-            </Text>
-          </TouchableOpacity>
-
-          <AppButton
-            label={t('privacy.accept')}
-            onPress={handleAccept}
-          />
-
-          <AppButton
-            label={t('privacy.reject')}
-            onPress={handleReject}
-            variant="outline"
-            style={{ marginTop: BTN_GAP }}
-          />
-
-        </View>
+          </View>
+        ))}
       </View>
-    </View>
+
+      {/* ── Consent card ── */}
+      <TouchableOpacity
+        style={[
+          styles.consentCard,
+          {
+            marginTop: BLOCK_GAP - SEC_PAD,
+            padding: isTablet ? scale(16) : dimens.privacyConsentPad,
+            borderRadius: isTablet ? scale(12) : radii.consentCard,
+          },
+        ]}
+        onPress={() => setChecked(v => !v)}
+        testID={AUTH_TEST_IDS.privacy.consent}
+        activeOpacity={0.7}
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked }}
+        accessibilityLabel={t('privacy.consent')}
+      >
+        <View style={[
+          styles.checkbox,
+          { width: CHECK_SZ, height: CHECK_SZ, borderRadius: isTablet ? scale(5) : radii.sm },
+          checked && styles.checkboxChecked,
+        ]}>
+          {checked && (
+            <AppIcon name="check" size={isTablet ? scale(16) : dimens.privacyCheckIcon} color={colors.white} />
+          )}
+        </View>
+
+        {/* Android string verbatim; its leading "*" required marker is drawn red */}
+        <Text style={[styles.consentTxt, styles.flex1, { fontSize: CONSENT_SZ, lineHeight: Math.round(CONSENT_SZ * 1.4) }]}>
+          {consent.startsWith('*') && <Text style={styles.required}>*</Text>}
+          {consent.replace(/^\*/, '')}
+        </Text>
+      </TouchableOpacity>
+
+      {/* ── Accept + Reject ── */}
+      <AppButton
+        label={t('privacy.accept')}
+        testID={AUTH_TEST_IDS.privacy.accept}
+        onPress={handleAccept}
+        disabled={!checked}
+        disabledTone="brand"
+        style={{ marginTop: BLOCK_GAP }}
+      />
+
+      <AppButton
+        label={t('privacy.reject')}
+        testID={AUTH_TEST_IDS.privacy.reject}
+        onPress={handleReject}
+        variant="secondary"
+        style={{ marginTop: BTN_GAP }}
+      />
+    </ScreenLayout>
   );
 };
 
 // ─── Styles ──────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
 
-  root: {
-    flex:            1,
-    backgroundColor: colors.containerBg,
-  },
-
-  contentWrap: {
+  flex1: {
     flex: 1,
   },
 
-  // White rounded card — Android ScrollView + white_child_container_bg drawable
-  card: {
-    flex:            1,
-    backgroundColor: colors.white,
-    elevation:       2,
-    shadowColor:     colors.black,
-    shadowOffset:    { width: 0, height: 1 },
-    shadowOpacity:   0.1,
-    shadowRadius:    3,
-  },
-
-  cardTablet: {
-    alignSelf: 'center',
-    width:     '100%',
-    maxWidth:  TABLET_MAX_W,
-  },
-
-  // Theme.EZazi.Caption — gray_4, inter-word justification
-  captionTxt: {
-    color:     colors.gray_4,
-    textAlign: 'justify',
-  },
-
-  bottomArea: {
-    paddingTop: 12,
-  },
-
-  bottomTablet: {
-    alignSelf: 'center',
-    width:     '100%',
-    maxWidth:  TABLET_MAX_W,
-  },
-
-  checkRow: {
+  titleRow: {
     flexDirection: 'row',
-    alignItems:    'flex-start',
-    gap:           10,
-    marginBottom:  14,
+    alignItems:    'center',
+    gap:           dimens.privacyTitleGap,
   },
 
-  checkbox: {
-    borderRadius:    4,
-    borderWidth:     1.5,
-    borderColor:     colors.gray_2,
+  backBtn: {
+    borderWidth:     1,
+    borderColor:     colors.borderFigma,
     backgroundColor: colors.white,
     alignItems:      'center',
     justifyContent:  'center',
-    marginTop:       2,
+  },
+
+  title: {
+    flex:       1,
+    color:      colors.primaryTextFigma,
+    fontWeight: '700',
+  },
+
+  sectionDivider: {
+    borderBottomWidth: 1,
+    borderBottomColor: colors.colorContainer,
+  },
+
+  heading: {
+    color:      colors.primary,
+    fontWeight: '700',
+  },
+
+  body: {
+    color: colors.secondaryTextFigma,
+  },
+
+  bulletRow: {
+    flexDirection: 'row',
+    gap:           spacing.sm,
+  },
+
+  bulletDot: {
+    color: colors.primary,
+  },
+
+  link: {
+    color:              colors.primary,
+    fontWeight:         '700',
+    textDecorationLine: 'underline',
+  },
+
+  consentCard: {
+    flexDirection:   'row',
+    alignItems:      'flex-start',
+    gap:             dimens.privacyConsentGap,
+    borderWidth:     1,
+    borderColor:     colors.borderFigma,
+    backgroundColor: colors.white,
+  },
+
+  checkbox: {
+    borderWidth:     dimens.privacyCheckboxBorder,
+    borderColor:     colors.borderFigma,
+    backgroundColor: colors.white,
+    alignItems:      'center',
+    justifyContent:  'center',
+    marginTop:       dimens.privacyCheckboxTop,
     flexShrink:      0,
   },
 
-  // colorAccent — MaterialCheckBox checked fill
   checkboxChecked: {
-    backgroundColor: colors.colorAccent,
-    borderColor:     colors.colorAccent,
+    backgroundColor: colors.primary,
+    borderColor:     colors.primary,
+  },
+
+  consentTxt: {
+    color:      colors.primaryTextFigma,
+    fontWeight: '700',
+  },
+
+  required: {
+    color: colors.error,
   },
 });

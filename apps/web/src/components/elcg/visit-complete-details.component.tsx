@@ -3,6 +3,7 @@ import type {
   LcgCompletionReason,
   LcgVisitCompletion,
 } from '../../modules/dashboard/elcg/elcg.types';
+import { COMING_SOON, TooltipComponent } from '../common/tooltip.component';
 import { LcgCardComponent } from './lcg-card.component';
 
 /** partogram.component.scss's `.table-stripped td` — the value in green, its label in black. */
