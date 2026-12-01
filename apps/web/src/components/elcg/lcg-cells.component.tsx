@@ -7,7 +7,6 @@ import type {
 } from '../../modules/dashboard/elcg/elcg.types';
 import { formatTime } from '../../utils/date-format';
 import openInNewIcon from '../../assets/svgs/open-in-new.svg';
-import { COMING_SOON, TooltipComponent } from '../common/tooltip.component';
 
 /**
  * The building blocks of lcg-table.component.tsx — partogram.component.scss's

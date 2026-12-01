@@ -10,7 +10,6 @@ import type {
 } from '../../modules/dashboard/elcg/elcg.types';
 import { formatDayMonthYearTime } from '../../utils/date-format';
 import { formatMedicine } from './lcg-cells.component';
-import { COMING_SOON, TooltipComponent } from '../common/tooltip.component';
 import { LcgCardComponent } from './lcg-card.component';
 import chevronIcon from '../../assets/svgs/chevron-down.svg';
 import diagnosisIcon from '../../assets/svgs/diagnosis.svg';
