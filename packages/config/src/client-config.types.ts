@@ -35,6 +35,8 @@ export interface ClientBrandConfig<TAsset> {
     primary: string;
     primaryDark: string;
     secondary: string;
+    /** Main call-to-action gradient, left to right. Absent: a flat `primary` button. */
+    ctaGradient?: { start: string; end: string };
   };
   assets: {
     logo: TAsset;

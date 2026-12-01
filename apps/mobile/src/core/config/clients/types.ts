@@ -40,6 +40,11 @@ export interface ClientConfig {
     primary: string;
     primaryDark: string;
     secondary: string;
+    /**
+     * The main call-to-action gradient (Next / Save, Record Now, End Stage, a dialog's primary button), left
+     * to right. Absent: the button is flat `primary`, as Android draws it, until this client's design gives one.
+     */
+    ctaGradient?: { start: string; end: string };
   };
   assets: {
     /** In-app brand text/emblem logo (home screen header, etc.). */

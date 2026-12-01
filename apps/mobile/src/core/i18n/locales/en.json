@@ -317,6 +317,15 @@
       "sosMissedBody": "You have missed the collection of SOS observations",
       "sosDueNowBody": "Tap here to capture the SOS observations"
     },
+    "vitals": {
+      "fhr": "FHR",
+      "bp": "BP",
+      "temp": "Temp",
+      "fhrValue": "{{value}} bpm",
+      "bpValue": "{{systolic}}/{{diastolic}}",
+      "missingPart": "-",
+      "a11y": "{{label}} {{value}}"
+    },
     "sosDialog": {
       "title": "SOS Data Entry!",
       "message": "Are you sure to capture the data now?",

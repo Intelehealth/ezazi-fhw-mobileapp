@@ -68,6 +68,10 @@ describe('DEFAULT_CLIENT_CONFIG', () => {
       expect(DEFAULT_CLIENT_CONFIG.theme.primary).toBe('#2E1E91');
     });
 
+    it('call-to-action gradient is Figma "Main CTA", left to right', () => {
+      expect(DEFAULT_CLIENT_CONFIG.theme.ctaGradient).toEqual({ start: '#2E1E91', end: '#3922CF' });
+    });
+
     it('primaryDark is darker than primary (lower numeric value)', () => {
       const primary = parseInt(DEFAULT_CLIENT_CONFIG.theme.primary.slice(1), 16);
       const dark    = parseInt(DEFAULT_CLIENT_CONFIG.theme.primaryDark.slice(1), 16);

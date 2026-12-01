@@ -68,6 +68,41 @@ describe('RootNavigator', () => {
     expect(screen.queryByText('SetupScreen')).toBeNull();
   });
 
+  // The real start-up path: the stack mounts with Splash ('unknown'), THEN bootstrap() decides.
+  // initialRouteName is ignored after the first mount, so the first registered screen wins.
+  it('moves from Splash to Login (not Setup) when bootstrap finds an expired session', () => {
+    setStatus('unknown');
+    const { rerender } = render(<RootNavigator />);
+
+    setStatus('needsLogin');
+    rerender(<RootNavigator />);
+
+    expect(screen.getByText('LoginScreen')).toBeTruthy();
+    expect(screen.queryByText('SetupScreen')).toBeNull();
+  });
+
+  it('moves from Splash to Setup when bootstrap finds a first-run device', () => {
+    setStatus('unknown');
+    const { rerender } = render(<RootNavigator />);
+
+    setStatus('needsSetup');
+    rerender(<RootNavigator />);
+
+    expect(screen.getByText('SetupScreen')).toBeTruthy();
+    expect(screen.queryByText('LoginScreen')).toBeNull();
+  });
+
+  it('lands on Login (not Setup) after logout', () => {
+    setStatus('authenticated');
+    const { rerender } = render(<RootNavigator />);
+
+    setStatus('needsLogin');
+    rerender(<RootNavigator />);
+
+    expect(screen.getByText('LoginScreen')).toBeTruthy();
+    expect(screen.queryByText('SetupScreen')).toBeNull();
+  });
+
   it('shows no app bar on the auth screens (navigator default is noHeader)', () => {
     setStatus('needsLogin');
     render(<RootNavigator />);

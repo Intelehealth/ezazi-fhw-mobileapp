@@ -139,30 +139,34 @@ const palette = {
   appBarBorder: '#F3F4F4', // BrandAppBar bottom hairline (Privacy Notice design)
 
   // ── Timeline, Figma Observation flow "First Iteration" (251:364), 2026-10-26 ──
-  // Header values are Figma variables; the rest were read off the frame's render.
+  // Header values are Figma variables. The card colours below were re-read on 30 Nov 2026 from the
+  // Backend-Developer-file frame "First Iteration" (1:2227, card list 1:2272), exact values.
   primaryTextDarkFigma: '#171334', // patient name, close icon
   headerDividerFigma: '#F1EFFA', // header bottom border, action-bar top border
   headerPillBg: '#F8F7FE', // View LCG / Postpartum Report
-  timelineBg: '#FCFCFC',
-  timelineAccent: '#460092', // completed dot, Due Now chip text
-  timelineRail: '#EAE4F2',
-  timelineBody: '#6F6381', // card body text
-  timelineCompletedBg: '#F1FAF5',
-  timelineCompletedBorder: '#DCF3E9',
-  timelineCompletedChipBg: '#CEFFEC',
-  timelineCompletedChipText: '#00A04B',
-  timelineMissedBorder: '#FF71A3',
-  timelineMissedDot: '#F50060',
-  timelineMissedChipBg: '#FFE7EF',
-  timelineMissedChipText: '#F0004A',
-  timelineDueBg: '#F9F6FE',
-  timelineDueBorder: '#9D7CC8',
-  timelineDueDot: '#885FBC',
-  timelineDueChipBg: '#EFE1FF',
-  timelineUpcomingBorder: '#ECE3F5',
-  timelineUpcomingDot: '#E8DEF3',
-  timelineUpcomingDotFill: '#F6F2F9',
+  timelineBg: '#FCFCFC', // screen; also the missed / upcoming card and dot fill
+  timelineAccent: '#2E1E91', // completed dot, Due Now chip text, dot and border, completed rail
+  timelineRail: '#DED9F0',
+  timelineBody: '#4A4665', // card body text
+  timelineCompletedBg: '#F3F9F5',
+  timelineCompletedBorder: '#1F8E5633', // rgba(31,142,86,0.2)
+  timelineCompletedChipBg: '#DCFCEC',
+  timelineCompletedChipText: '#02924C',
+  timelineMissedBorder: '#D4154A',
+  timelineMissedDot: '#D4154A',
+  timelineMissedChipBg: '#FEEAEF',
+  timelineMissedChipText: '#D4154A',
+  timelineDueBg: '#F8F7FE',
+  timelineDueBorder: '#2E1E91',
+  timelineDueDot: '#2E1E91',
+  timelineDueChipBg: '#EBE6FF',
+  timelineUpcomingBorder: '#DED9F0',
+  timelineUpcomingDot: '#DED9F0',
+  timelineUpcomingDotFill: '#FCFCFC',
   timelineUpcomingChipBg: '#EFEFEF',
+  timelineVitalBg: '#FFFFFF', // captured-value chip on a completed card (FHR / BP / Temp)
+  timelineVitalAccent: '#10D196', // its left edge
+  timelineVitalText: '#1B163A', // its label and value
   timelineActionBorder: '#EAE4F2',
   timelineActionText: '#1E023B',
   timelineSos: '#F0004A',
@@ -209,10 +213,11 @@ export const colors = {
   primaryDark: clientConfig.theme.primaryDark,
   secondary: clientConfig.theme.secondary,
   onPrimary: palette.white,
-  // Figma "Main CTA" fill (Next, Record Now, End First Stage; file 8kkAB3TRzBFY2mSRJzkTiy, 251:709 / 251:555):
-  // left to right. Android draws these buttons flat in colorPrimary.
-  ctaGradientStart: '#2E1E91',
-  ctaGradientEnd: '#3922CF',
+  // 2026-12-01: was hardcoded '#2E1E91' → '#3922CF', so every client got the eZAZI purple; now per client.
+  // Main CTA gradient, left to right, from the client (Figma "Main CTA" for eZAZI). A client without one gets a
+  // flat primary button, as Android draws it.
+  ctaGradientStart: clientConfig.theme.ctaGradient?.start ?? clientConfig.theme.primary,
+  ctaGradientEnd: clientConfig.theme.ctaGradient?.end ?? clientConfig.theme.primary,
   black: palette.colorBlack,
   error: palette.error_red,
   // Network-error banner only (core/ui/ApiErrorBanner) — a separate, exact
@@ -266,6 +271,8 @@ export const dimens = {
   timelineDateColumn: 76, // TimelineCheckpointCard date column
   timelineRailLine: 2, // the line joining checkpoint circles
   timelineDotBorder: 1.5, // checkpoint circle border
+  timelineVitalChip: { width: 96, height: 48 }, // captured-value chip on a completed card
+  timelineVitalEdge: 1.6, // its coloured left edge (Figma 1:2296)
   timelineChipHeight: 22, // status chip
   timelineSosBadgeHeight: 26, // SOS badge
   timelineSosIcon: 14, // icon in the SOS badge
@@ -420,6 +427,8 @@ export const fontSizes = {
   timelineDate: { phone: 11, tablet: 13 }, // "25 Aug 2026" date
   timelineCardLabel: { phone: 11, tablet: 13 }, // "COMPLETED" / "MISSED" / "DUE NOW" / "UPCOMING" badge
   timelineCardBody: { phone: 13, tablet: 15 }, // checkpoint card description line
+  timelineVitalLabel: { phone: 11, tablet: 13 }, // "FHR" / "BP" / "Temp" on a completed card
+  timelineVitalValue: { phone: 12, tablet: 14 }, // "150 bpm" / "145/92" / "36.7"
   timelineActionLabel: { phone: 11, tablet: 13 }, // SOS / Chat / Video Call / Rx captions
   compactButton: { phone: 14, tablet: 14 }, // AppButton size 'compact' ("Record Now")
 
@@ -456,6 +465,7 @@ export const fontSizes = {
 
 export const letterSpacing = {
   caps: 0.5, // capitalised labels: kickers, chips, section labels
+  timelineChip: 1.1, // COMPLETED / MISSED / DUE NOW / UPCOMING (Figma 1:2272)
   button: 0.5, // AppButton label
   splashTagline: 1.2, // SplashScreen tagline
 } as const;

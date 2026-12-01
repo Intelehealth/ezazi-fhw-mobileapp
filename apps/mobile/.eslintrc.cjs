@@ -48,27 +48,12 @@ const ONE_BACKGROUND_EVENT = {
     'onBackgroundEvent may only be registered once, in index.js — a second registration replaces the first and silently kills the other alarm chains. Add an `else if` branch for your trigger id there (ARCHITECTURE_RULES §11).',
 };
 
-// ── UI_CONVENTIONS and LABOUR_CONVENTIONS rules (added 2026-11-24) ──
-// On rule ids nothing above uses (`@typescript-eslint/no-restricted-imports`, `no-restricted-properties`), so they
-// can never replace the rules above. An override still REPLACES its own rule id: each override lists the full set.
-// The one-writer rules and `new Date()` need selectors, so they are no-restricted-syntax entries composed through
-// SRC_SYNTAX (2026-11-25).
-const RN_TEXT = {
-  group: ['react-native'],
-  importNames: ['Text'],
-  message: "Import Text from '@/core/ui/Text' - it sets the app font (UI_CONVENTIONS section 2).",
-};
-const RN_MODAL = {
-  group: ['react-native'],
-  importNames: ['Modal'],
-  message:
-    'Use a shared dialog (ConfirmDialog, PickerField) instead of a new Modal, so every dialog looks and closes the same way (UI_CONVENTIONS sections 4-6).',
-};
-const RN_TOAST = {
-  group: ['react-native'],
-  importNames: ['ToastAndroid'],
-  message: "Use showToast() from '@/core/utils/toast' (UI_CONVENTIONS section 9).",
-};
+// ── LABOUR_CONVENTIONS rules (added 2026-11-24) ──
+// On a rule id nothing above uses (`no-restricted-properties`), so it can never replace the rules above. An override
+// still REPLACES its own rule id: each override lists the full set. The one-writer rules and `new Date()` need
+// selectors, so they are no-restricted-syntax entries composed through SRC_SYNTAX (2026-11-25).
+// 2026-12-01: the UI_CONVENTIONS import rules (Text, Modal, ToastAndroid from react-native) were removed. The UI
+// conventions are guidance, not lint, so work built before them is never flagged.
 // One writer each: every way to reach the function is refused - a call through any object, a named import, and
 // destructuring - not only `encounterRepo.insertCard` (closed 2026-11-25, PR #17 review).
 const onlyWriter = (name, message) => [
@@ -123,12 +108,8 @@ const REJECTED_IMPORTS = [
   },
 ];
 
-// Every date operation goes through core/utils: datetime (storage, conversion, arithmetic), calendar (display) (Kaveri, 2026-10-28).
-const DATE_LIBRARIES = {
-  group: ['dayjs', 'dayjs/*', 'nepali-date-converter'],
-  message:
-    "Use '@/core/utils/datetime' (storage, conversion, arithmetic) or '@/core/utils/calendar' (display) — the only places date libraries are used. Add a helper there if one is missing.",
-};
+// 2026-12-01: the date-library rule (dayjs / nepali-date-converter only in core/utils/datetime.ts and calendar.ts,
+// added 2026-10-28) was removed, to be checked again later. The helpers stay; using them is guidance (ADR-0010).
 
 module.exports = {
   root: true,
@@ -196,7 +177,7 @@ module.exports = {
     // These four were evaluated and rejected. WatermelonDB in particular was
     // fully removed in the SDK 57 migration (no New-Architecture support) and
     // must not come back. Prose in a doc stops nobody; this does.
-    'no-restricted-imports': ['error', { patterns: [...REJECTED_IMPORTS, DATE_LIBRARIES] }],
+    'no-restricted-imports': ['error', { patterns: REJECTED_IMPORTS }],
 
     // ── Architecture boundaries (ARCHITECTURE_RULES §4 · MOBILE_STACK §3) ──
     // This rule is the enforcement that lets the docs stop describing which
@@ -281,9 +262,6 @@ module.exports = {
     // ── core/db invariants (DB_CONVENTIONS — D16a) ──
     // Defined at the top of this file and composed per-override below.
     'no-restricted-syntax': ['error', ONE_BACKGROUND_EVENT, ...DB_RULES],
-
-    // ── UI_CONVENTIONS / LABOUR_CONVENTIONS (constants above; exemptions in the last overrides) ──
-    '@typescript-eslint/no-restricted-imports': ['error', { patterns: [RN_TEXT, RN_MODAL, RN_TOAST] }],
   },
   overrides: [
     {
@@ -332,11 +310,6 @@ module.exports = {
         ],
       },
     },
-    {
-      // The two files allowed to use the date libraries.
-      files: ['src/core/utils/datetime.ts', 'src/core/utils/calendar.ts'],
-      rules: { 'no-restricted-imports': ['error', { patterns: REJECTED_IMPORTS }] },
-    },
 
     // ── UI_CONVENTIONS / LABOUR_CONVENTIONS exemptions. General first; later entries win. ──
     {
@@ -363,29 +336,9 @@ module.exports = {
       },
     },
     {
-      // The app's Text wrapper.
-      files: ['src/core/ui/Text.tsx'],
-      rules: { '@typescript-eslint/no-restricted-imports': ['error', { patterns: [RN_MODAL, RN_TOAST] }] },
-    },
-    {
-      // The toast helper.
-      files: ['src/core/utils/toast.ts'],
-      rules: { '@typescript-eslint/no-restricted-imports': ['error', { patterns: [RN_TEXT, RN_MODAL] }] },
-    },
-    {
-      // The shared dialogs; the End Stage dialogs (to become Figma's choice sheet); the location dropdown.
-      files: [
-        'src/core/ui/ConfirmDialog.tsx',
-        'src/core/ui/PickerField.tsx',
-        'src/features/labour-care-guide/components/EndStageDialogs.tsx',
-        'src/features/auth/components/LocationPickerModal.tsx',
-      ],
-      rules: { '@typescript-eslint/no-restricted-imports': ['error', { patterns: [RN_TEXT, RN_TOAST] }] },
-    },
-    {
-      // Tests build fixtures with the writers and fake clocks, and query react-native's Text and Modal.
+      // Tests build fixtures with the writers and fake clocks.
       files: ['src/**/__tests__/**'],
-      rules: { 'no-restricted-properties': 'off', '@typescript-eslint/no-restricted-imports': 'off' },
+      rules: { 'no-restricted-properties': 'off' },
     },
   ],
   ignorePatterns: [

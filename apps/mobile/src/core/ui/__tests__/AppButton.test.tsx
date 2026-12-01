@@ -33,6 +33,19 @@ describe('AppButton', () => {
     expect(labelColor('Brand')).toBe(colors.onPrimary);
   });
 
+  // Device test 30 Nov 2026: Save → 'saving' (disabled, borderWidth 0) → enabled again reset the border
+  // width to "no value", and Android then clipped the gradient and the label away (a blank bar).
+  it('keeps a set border width when a filled button is enabled again', () => {
+    const borderWidth = () => StyleSheet.flatten(screen.getByRole('button').props.style).borderWidth;
+    for (const variant of ['primary', 'destructive'] as const) {
+      const { rerender, unmount } = render(<AppButton label="Save" onPress={jest.fn()} variant={variant} gradient />);
+      rerender(<AppButton label="Save" onPress={jest.fn()} variant={variant} gradient disabled disabledTone="brand" />);
+      rerender(<AppButton label="Save" onPress={jest.fn()} variant={variant} gradient />);
+      expect(borderWidth()).toBe(0);
+      unmount();
+    }
+  });
+
   it('draws the Figma Main CTA gradient only when asked, on an enabled primary button', () => {
     const { rerender } = render(<AppButton label="Next" onPress={jest.fn()} gradient />);
     expect(screen.getByTestId('app-button-gradient')).toBeTruthy();
