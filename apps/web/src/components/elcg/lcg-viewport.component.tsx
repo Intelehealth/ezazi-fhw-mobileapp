@@ -153,9 +153,15 @@ export function LcgViewportComponent({
         className="w-max"
         style={{ transform: `translateX(${panX}px)` }}
       >
+        {/*
+          items-start: a stretched flex item gets a fixed height, and Chrome
+          then spreads it over each of the guide's <tbody> sections again —
+          the table renders taller than this box and its last rows (Initials,
+          the footer) are clipped by the frame.
+        */}
         <div
           ref={contentRef}
-          className={`flex ${layoutWidth ? 'max-w-max' : 'w-max'}`}
+          className={`flex items-start ${layoutWidth ? 'max-w-max' : 'w-max'}`}
           style={{ zoom, width: layoutWidth || undefined }}
         >
           {children}
