@@ -77,6 +77,10 @@ export const TabPager: React.FC<TabPagerProps> = ({ tabs, index, onIndexChange, 
         ref={pager}
         style={styles.pager}
         initialPage={index}
+        // Every page stays attached. With the default, the pager detaches and re-attaches a page when its height
+        // changes, and the keyboard opening changes it (KeyboardSafeView): the field just tapped lost focus and
+        // the first digits typed after a tab change went nowhere (device test, 30 Nov 2026).
+        offscreenPageLimit={children.length}
         onPageSelected={(event) => onIndexChange(event.nativeEvent.position)}
       >
         {children.map((page, position) => (
