@@ -1,5 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/core/ui/Text';
 import { AppButton } from '@/core/ui/AppButton';
@@ -10,6 +11,7 @@ import { formatClockTime, formatDate } from '@/core/utils/calendar';
 import { minutesUntil } from '@/core/utils/datetime';
 import type { CheckpointStatus, TimelineCheckpoint } from '../domain/timeline.types';
 import { LABOUR_TEST_IDS } from '../testIds';
+import { TimelineVitalChips } from './TimelineVitalChips';
 
 interface TimelineCheckpointCardProps {
   checkpoint: TimelineCheckpoint;
@@ -27,9 +29,10 @@ interface StatusLook {
   chipText: string;
   dotBorder: string;
   dotFill: string;
+  dotBorderWidth: number; // Figma units
 }
 
-// Figma 251:364, one look per card state.
+// Figma "First Iteration" card list (1:2272), one look per card state.
 const STATUS_LOOK: Record<CheckpointStatus, StatusLook> = {
   completed: {
     cardBg: colors.timelineCompletedBg,
@@ -38,14 +41,16 @@ const STATUS_LOOK: Record<CheckpointStatus, StatusLook> = {
     chipText: colors.timelineCompletedChipText,
     dotBorder: colors.timelineAccent,
     dotFill: colors.timelineAccent,
+    dotBorderWidth: 0,
   },
   missed: {
-    cardBg: colors.white,
+    cardBg: colors.timelineBg,
     cardBorder: colors.timelineMissedBorder,
     chipBg: colors.timelineMissedChipBg,
     chipText: colors.timelineMissedChipText,
     dotBorder: colors.timelineMissedDot,
-    dotFill: colors.white,
+    dotFill: colors.timelineBg,
+    dotBorderWidth: 1.6,
   },
   dueNow: {
     cardBg: colors.timelineDueBg,
@@ -54,23 +59,48 @@ const STATUS_LOOK: Record<CheckpointStatus, StatusLook> = {
     chipText: colors.timelineAccent,
     dotBorder: colors.timelineDueDot,
     dotFill: colors.white,
+    dotBorderWidth: 2,
   },
   upcoming: {
-    cardBg: colors.white,
+    cardBg: colors.timelineBg,
     cardBorder: colors.timelineUpcomingBorder,
     chipBg: colors.timelineUpcomingChipBg,
     chipText: colors.secondaryTextFigma,
     dotBorder: colors.timelineUpcomingDot,
     dotFill: colors.timelineUpcomingDotFill,
+    dotBorderWidth: 1.6,
   },
 };
 
 // An SOS card keeps its state's chip; the card and dot turn pink (Figma timeline, SOS card).
-const SOS_LOOK: Pick<StatusLook, 'cardBg' | 'cardBorder' | 'dotBorder' | 'dotFill'> = {
+const SOS_LOOK: Pick<StatusLook, 'cardBg' | 'cardBorder' | 'dotBorder' | 'dotFill' | 'dotBorderWidth'> = {
   cardBg: colors.white,
   cardBorder: colors.timelineMissedBorder,
   dotBorder: colors.timelineMissedDot,
   dotFill: colors.white,
+  dotBorderWidth: 1.6,
+};
+
+/**
+ * The rail through a completed card fades in and out around its dot (Figma 1:2279): accent at 20 %
+ * at the row's ends, full at the dot. `toDot` is the half above the dot.
+ */
+const FadingRail: React.FC<{ toDot: boolean; hidden: boolean; id: string }> = ({ toDot, hidden, id }) => {
+  if (hidden) return <View style={[styles.railLine, styles.railLineHidden]} />;
+  const gradientId = `rail-${id}-${toDot ? 'top' : 'bottom'}`;
+  return (
+    <View style={styles.railLine}>
+      <Svg width="100%" height="100%" preserveAspectRatio="none">
+        <Defs>
+          <LinearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={colors.timelineAccent} stopOpacity={toDot ? 0.2 : 1} />
+            <Stop offset="1" stopColor={colors.timelineAccent} stopOpacity={toDot ? 1 : 0.2} />
+          </LinearGradient>
+        </Defs>
+        <Rect width="100%" height="100%" fill={`url(#${gradientId})`} />
+      </Svg>
+    </View>
+  );
 };
 
 // Android `getSosContentRes` / `getNormalContentRes`: the body line per state.
@@ -97,8 +127,9 @@ export const TimelineCheckpointCard: React.FC<TimelineCheckpointCardProps> = ({
   const look = isSos ? { ...STATUS_LOOK[checkpoint.status], ...SOS_LOOK } : STATUS_LOOK[checkpoint.status];
 
   const dotSize = isTablet ? fromFigma(42) : dimens.timelineDotSize.phone;
-  const bodySize = isTablet ? fromFigma(16) : fs('timelineCardBody');
+  const bodySize = isTablet ? fromFigma(18) : fs('timelineCardBody');
   const bodyStyle = [styles.body, { fontSize: bodySize }];
+  const fadingRail = checkpoint.status === 'completed' && !isSos;
   const sizes = isTablet
     ? {
         dateColumn: { width: fromFigma(96) },
@@ -106,16 +137,18 @@ export const TimelineCheckpointCard: React.FC<TimelineCheckpointCardProps> = ({
         time: { fontSize: fromFigma(24), marginTop: fromFigma(3) },
         rail: { width: dotSize, marginHorizontal: fromFigma(30) },
         card: {
-          paddingHorizontal: fromFigma(19),
-          paddingVertical: fromFigma(18),
+          paddingHorizontal: fromFigma(18),
+          paddingVertical: fromFigma(16),
           marginVertical: fromFigma(10),
           borderRadius: fromFigma(16),
         },
-        chip: { height: fromFigma(32), paddingHorizontal: fromFigma(11), borderRadius: fromFigma(8) },
+        chip: { height: fromFigma(32), paddingHorizontal: fromFigma(10), borderRadius: radii.pill },
         sosBadge: { height: fromFigma(40), paddingHorizontal: fromFigma(12), gap: fromFigma(8), borderRadius: fromFigma(8) },
         sosIcon: fromFigma(24),
         sosText: { fontSize: fromFigma(20) },
-        chipText: { fontSize: fromFigma(16) },
+        chipText: { fontSize: fromFigma(18) },
+        upcomingBody: { fontSize: fromFigma(20) },
+        recordedAt: { fontSize: fromFigma(16) },
         bodyGap: { marginTop: fromFigma(16) },
         buttonGap: { marginTop: fromFigma(16) },
         lockBadge: fromFigma(40),
@@ -127,11 +160,13 @@ export const TimelineCheckpointCard: React.FC<TimelineCheckpointCardProps> = ({
         time: { fontSize: fs('timelineTime'), marginTop: spacing.xs / 2 },
         rail: { width: dotSize, marginHorizontal: spacing.sm },
         card: { padding: spacing.md, marginVertical: spacing.sm, borderRadius: radii.card },
-        chip: { height: dimens.timelineChipHeight, paddingHorizontal: spacing.sm, borderRadius: radii.chip },
+        chip: { height: dimens.timelineChipHeight, paddingHorizontal: spacing.sm, borderRadius: radii.pill },
         sosBadge: { height: dimens.timelineSosBadgeHeight, paddingHorizontal: spacing.sm, gap: spacing.xs, borderRadius: radii.chip },
         sosIcon: dimens.timelineSosIcon,
         sosText: { fontSize: fs('timelineCardLabel') },
         chipText: { fontSize: fs('timelineCardLabel') },
+        upcomingBody: { fontSize: fs('timelineCardBody') },
+        recordedAt: { fontSize: fs('timelineCardBody') },
         bodyGap: { marginTop: spacing.sm },
         buttonGap: { marginTop: spacing.md },
         lockBadge: dimens.timelineLockBadge,
@@ -159,7 +194,11 @@ export const TimelineCheckpointCard: React.FC<TimelineCheckpointCardProps> = ({
       </View>
 
       <View style={[styles.rail, sizes.rail]}>
-        <View style={[styles.railLine, isFirst && styles.railLineHidden]} />
+        {fadingRail ? (
+          <FadingRail toDot hidden={isFirst} id={checkpoint.id} />
+        ) : (
+          <View style={[styles.railLine, isFirst && styles.railLineHidden]} />
+        )}
         <View
           style={[
             styles.dot,
@@ -168,6 +207,7 @@ export const TimelineCheckpointCard: React.FC<TimelineCheckpointCardProps> = ({
               height: dotSize,
               borderRadius: dotSize / 2,
               borderColor: look.dotBorder,
+              borderWidth: isTablet ? fromFigma(look.dotBorderWidth) : look.dotBorderWidth,
               backgroundColor: look.dotFill,
             },
           ]}
@@ -176,7 +216,11 @@ export const TimelineCheckpointCard: React.FC<TimelineCheckpointCardProps> = ({
             <AppIcon name="check" size={sizes.checkIcon} color={colors.onPrimary} />
           )}
         </View>
-        <View style={[styles.railLine, isLast && styles.railLineHidden]} />
+        {fadingRail ? (
+          <FadingRail toDot={false} hidden={isLast} id={checkpoint.id} />
+        ) : (
+          <View style={[styles.railLine, isLast && styles.railLineHidden]} />
+        )}
       </View>
 
       <View style={[styles.card, sizes.card, { backgroundColor: look.cardBg, borderColor: look.cardBorder }]}>
@@ -200,19 +244,21 @@ export const TimelineCheckpointCard: React.FC<TimelineCheckpointCardProps> = ({
               <View style={[styles.completedBodyRow, sizes.bodyGap]}>
                 <Text style={bodyStyle}>{t(BODY_KEY.completed[isSos ? 'sos' : 'normal'])}</Text>
                 {checkpoint.recordedAt && (
-                  <Text style={bodyStyle}>
+                  <Text style={[styles.recordedAt, sizes.recordedAt]}>
                     {t('timeline.checkpoint.completedRecordedAt', { time: formatClockTime(checkpoint.recordedAt) })}
                   </Text>
                 )}
               </View>
             )}
 
+            {checkpoint.status === 'completed' && <TimelineVitalChips checkpointId={checkpoint.id} vitals={checkpoint.vitals} />}
+
             {(checkpoint.status === 'missed' || checkpoint.status === 'dueNow') && (
               <Text style={[bodyStyle, sizes.bodyGap]}>{t(BODY_KEY[checkpoint.status][isSos ? 'sos' : 'normal'])}</Text>
             )}
 
             {checkpoint.status === 'upcoming' && (
-              <Text style={[bodyStyle, styles.upcomingBody, sizes.bodyGap]}>
+              <Text style={[bodyStyle, styles.upcomingBody, sizes.upcomingBody, sizes.bodyGap]}>
                 {t('timeline.checkpoint.upcomingBody', {
                   time: formatClockTime(checkpoint.scheduledAt),
                   minutes: minutesUntil(checkpoint.scheduledAt),
@@ -265,7 +311,7 @@ const styles = StyleSheet.create({
     color: colors.secondaryTextFigma,
   },
   time: {
-    color: colors.primaryTextDarkFigma,
+    color: colors.primaryTextFigma,
     fontWeight: '700',
   },
   rail: {
@@ -282,7 +328,6 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
   },
   dot: {
-    borderWidth: dimens.timelineDotBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -314,7 +359,7 @@ const styles = StyleSheet.create({
   },
   chipText: {
     fontWeight: '700',
-    letterSpacing: letterSpacing.caps,
+    letterSpacing: letterSpacing.timelineChip,
   },
   body: {
     color: colors.timelineBody,
@@ -328,5 +373,8 @@ const styles = StyleSheet.create({
   },
   upcomingBody: {
     color: colors.secondaryTextFigma,
+  },
+  recordedAt: {
+    color: colors.primaryTextFigma,
   },
 });

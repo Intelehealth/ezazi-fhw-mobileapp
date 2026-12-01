@@ -3,6 +3,8 @@ import type { TimelineVisitFacts, VisitOutcomeObs, VisitOutcomeSummary } from '@
 
 import { LCG_SOS, encounterTypeName } from '@/core/db/constants/encounter';
 import {
+  BASELINE_FHR,
+  DIASTOLIC_BP,
   END_2ND_STAGE_OTHER,
   ENCOUNTER_TYPE,
   MISSED_ENCOUNTER,
@@ -11,11 +13,14 @@ import {
   OBS_GRAVIDA,
   REFER_TYPE,
   SOS_STAGE_HOUR,
+  SYSTOLIC_BP,
+  TEMPERATURE,
 } from '@/core/db/constants/obs';
 import { DECISION_PENDING } from '@/core/db/constants/visit';
 import { encounterRepo, obsRepo, patientRepo, visitAttributeRepo, visitRepo } from '@/core/db/repositories';
 import type { DbHandle } from '@/core/db/tx';
 
+import type { CardVitals } from '../domain/timeline.types';
 import type { PatientRow, TimelineCardRow } from '../domain/timelineModel';
 
 /** Everything the timeline needs about one visit, read in one go. */
@@ -47,16 +52,32 @@ function readOutcome(visitCompleteUuid: string, on: DbHandle): VisitOutcomeSumma
 // Rows that describe the card rather than record an observation.
 const NOT_OBSERVATIONS = new Set<string>([ENCOUNTER_TYPE, SOS_STAGE_HOUR, MISSED_ENCOUNTER]);
 
+// The values a completed card shows as chips, by concept.
+const VITAL_BY_CONCEPT = new Map<string, keyof CardVitals>([
+  [BASELINE_FHR, 'fhr'],
+  [SYSTOLIC_BP, 'systolic'],
+  [DIASTOLIC_BP, 'diastolic'],
+  [TEMPERATURE, 'temperature'],
+]);
+
 function readCard(row: { uuid: string; encounter_type_uuid: string | null; encounter_time: string | null }, on: DbHandle): TimelineCardRow {
   const hasRealObs = obsRepo.hasRealObs(row.uuid, on);
-  const recorded = hasRealObs
-    ? obsRepo
-        .listByEncounter(row.uuid, on)
-        .filter((obs) => obs.conceptuuid && !NOT_OBSERVATIONS.has(obs.conceptuuid) && obs.created_date)
-        .map((obs) => obs.created_date as string)
-        .sort()
-        .at(-1) ?? null
-    : null;
+  const observations = hasRealObs
+    ? obsRepo.listByEncounter(row.uuid, on).filter((obs) => obs.conceptuuid && !NOT_OBSERVATIONS.has(obs.conceptuuid))
+    : [];
+  const recorded =
+    observations
+      .filter((obs) => obs.created_date)
+      .map((obs) => obs.created_date as string)
+      .sort()
+      .at(-1) ?? null;
+
+  const vitals: CardVitals = {};
+  for (const obs of observations) {
+    const key = obs.conceptuuid ? VITAL_BY_CONCEPT.get(obs.conceptuuid) : undefined;
+    const value = obs.value?.trim();
+    if (key && value && vitals[key] === undefined) vitals[key] = value;
+  }
 
   return {
     encounterUuid: row.uuid,
@@ -66,6 +87,7 @@ function readCard(row: { uuid: string; encounter_type_uuid: string | null; encou
     hasRealObs,
     hasMissedMarker: !hasRealObs && obsRepo.hasDataObs(row.uuid, on),
     recordedAt: recorded,
+    vitals,
   };
 }
 
