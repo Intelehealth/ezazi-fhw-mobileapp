@@ -195,7 +195,15 @@ describe('AppRoutes', () => {
     await renderAtPath('/dashboard/hw-profile');
 
     expect(await screen.findByText('Loading profile…')).toBeInTheDocument();
-    expect(screen.queryByText('Dashboard')).not.toBeInTheDocument();
+    /* No Dashboard menu item for a nurse — only the breadcrumb's, as in Angular. */
+    expect(
+      screen
+        .queryAllByText('Dashboard')
+        .filter(node => !node.closest('nav[aria-label="breadcrumb"]'))
+    ).toHaveLength(0);
+    expect(
+      screen.getByRole('navigation', { name: 'breadcrumb' })
+    ).toHaveTextContent('DashboardProfile');
   });
 
   it('sends a nurse who opens /dashboard/profile to /dashboard/hw-profile', async () => {

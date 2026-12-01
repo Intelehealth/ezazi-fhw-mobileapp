@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useIsNurse } from '../../../hooks/useIsNurse';
@@ -72,8 +72,8 @@ describe('DashboardLayoutComponent', () => {
     expect(screen.queryByText('My Profile')).not.toBeInTheDocument();
   });
 
-  it('shows the patient search by default and hides it when showPatientSearch is false', () => {
-    const { rerender } = render(
+  it('shows the patient search on the Dashboard and the breadcrumb on other pages', () => {
+    render(
       <MemoryRouter initialEntries={['/dashboard']}>
         <DashboardLayoutComponent userName="Demo Doctor" onLogout={vi.fn()}>
           <p>dashboard content</p>
@@ -83,20 +83,20 @@ describe('DashboardLayoutComponent', () => {
     expect(
       screen.getByPlaceholderText('Search by patient name or ID')
     ).toBeInTheDocument();
+    cleanup();
 
-    rerender(
-      <MemoryRouter initialEntries={['/dashboard']}>
-        <DashboardLayoutComponent
-          userName="Demo Doctor"
-          onLogout={vi.fn()}
-          showPatientSearch={false}
-        >
-          <p>dashboard content</p>
+    render(
+      <MemoryRouter initialEntries={['/dashboard/change-password']}>
+        <DashboardLayoutComponent userName="Demo Doctor" onLogout={vi.fn()}>
+          <p>change password content</p>
         </DashboardLayoutComponent>
       </MemoryRouter>
     );
     expect(
       screen.queryByPlaceholderText('Search by patient name or ID')
     ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('navigation', { name: 'breadcrumb' })
+    ).toHaveTextContent('DashboardChange Password');
   });
 });

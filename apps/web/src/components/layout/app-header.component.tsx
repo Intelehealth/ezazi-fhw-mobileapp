@@ -1,29 +1,32 @@
-import { Link } from 'react-router-dom';
+import { Link, matchPath, useLocation } from 'react-router-dom';
 import userIcon from '../../assets/svgs/user.svg';
 import { useIsNurse } from '../../hooks/useIsNurse';
+import { buildBreadcrumbs } from '../../routes/breadcrumbs';
 import { ROUTES } from '../../routes/paths';
+import { BreadcrumbComponent } from './breadcrumb.component';
 import { PatientSearchComponent } from './patient-search.component';
 
 interface AppHeaderComponentProps {
   userName: string;
   avatarUrl?: string;
-  /** Pages that have no use for the global patient search (e.g. Change Password) turn it off. */
-  showPatientSearch?: boolean;
 }
 
 /**
- * Ports main-container.component.html's sticky top bar — "Search by
- * patient name or ID" box and the "Hello, {name} 👋" greeting. The search
- * box is live (see patient-search.component.tsx). The Angular notification
- * bell is left out until this app has the notification service its menu
- * depends on.
+ * Ports main-container.component.html's sticky top bar — on the left the
+ * "Search by patient name or ID" box on the Dashboard, the breadcrumb on
+ * every other page; on the right the "Hello, {name} 👋" greeting. As in
+ * Angular, where only the Dashboard sets a page title (the search bar) and
+ * every untitled page shows its breadcrumb instead. The search box is live
+ * (see patient-search.component.tsx). The Angular notification bell is left
+ * out until this app has the notification service its menu depends on.
  */
 export function AppHeaderComponent({
   userName,
   avatarUrl,
-  showPatientSearch = true,
 }: AppHeaderComponentProps) {
   const isNurse = useIsNurse();
+  const { pathname } = useLocation();
+  const isDashboard = matchPath(ROUTES.DASHBOARD, pathname) !== null;
 
   return (
     // px-5 matches dashboard-layout.component.tsx's content wrapper
@@ -33,7 +36,11 @@ export function AppHeaderComponent({
     <nav className="sticky top-0 z-10 flex items-center justify-between gap-4 bg-white px-10 py-4">
       {/* Nurses don't get the global patient search (the Angular header only
           renders it on the doctor Dashboard page). */}
-      {!isNurse && showPatientSearch && <PatientSearchComponent />}
+      {isDashboard ? (
+        !isNurse && <PatientSearchComponent />
+      ) : (
+        <BreadcrumbComponent crumbs={buildBreadcrumbs(pathname)} />
+      )}
 
       <div className="ml-auto flex shrink-0 items-center gap-3">
         {/* Ports main-container.component.html's greeting-links-to-profile
