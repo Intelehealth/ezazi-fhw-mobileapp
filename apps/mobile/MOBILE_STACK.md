@@ -196,7 +196,7 @@ Enforcing it immediately surfaced a real violation: `HomeScreen` imported `featu
 | 🔧 **Port with structural rewrite** | **Auth screens** and existing screens — keep flows/logic, rebuild to **RHF+zod**. *"Reuse" ≠ copy verbatim.* ✅ The feature-modular structure itself is **done** (restructure Phases 0–4, 2026-09-10). |
 | ✅ **Replaced (done)** | `apps/mobile/src/db` — WatermelonDB → **expo-sqlite + Drizzle** (15-table schema ported, migrations generated; landed with the SDK 57 migration) |
 | ✅ **DB layer (done)** | 12 repositories behind `core/db/repositories/index.ts`, `relations()` for `with:` queries, FK + dirty-flag (`sync`) indexes, and the test suite — 22 specs under `core/db/__tests__/`. Migrations run through `migrate()` inside `ensureSchema()`, **not** `useMigrations` in `App.tsx`. Verified on device 2026-10-12. |
-| 🔧 **Part built** | `core/db/sync` — the pull runs end to end on first launch; the push has every piece except the network call and the orchestrator. **Still to build:** `core/services` LiveKit, RNFirebase, socket.io (the background-task half — `monitor/`, `batteryGuard/` — is done). |
+| 🔴 **Removed, being rebuilt** | `core/sync` — the sync module was deleted on 2026-12-02 and is being rebuilt at that path (it used to be `core/db/sync`). Nothing of it is running. The plan is `.notes/SYNC_PLAN.md`; read it before building any part of sync. **Still to build:** `core/services` LiveKit, RNFirebase, socket.io (the background-task half — `monitor/`, `batteryGuard/` — is done). |
 
 ## 8. Legacy Android module → `apps/mobile` / `packages` mapping
 
@@ -211,7 +211,7 @@ Enforcing it immediately surfaced a real violation: `HomeScreen` imported `featu
 | `ui/prescription` | `features/prescription` |
 | `ui/rtc`, `:klivekit` | `features/teleconsult` + `core/services/{livekit,socket}` |
 | `database/` + DAOs | `core/db` (expo-sqlite + Drizzle) |
-| `syncModule`, `optimized_sync`, `SyncDAO` | `core/db/sync` |
+| `syncModule`, `optimized_sync`, `SyncDAO` | `core/sync` (moved out of `core/db/` on 2026-12-02) |
 | `firebase/`, `:fcm` | `core/services/{fcm,firebase}` |
 | `networkApiCalls/ApiClient` | `@ezazi/api-client` (shared) |
 | `AppConstants`, whitelabel config | `@ezazi/config` (shared) |

@@ -72,10 +72,11 @@ item 6.
 
 ## Known gap
 
-`ROADMAP_NEXT` records a deliberate **two-quality split** in the legacy capture
-that "would be lost by default". Nothing available specifies what the split is,
-so `PHOTO_QUALITY` is a single value (1, the legacy's 100). Revisit when the
-split is specified; it belongs here rather than at a call site.
+A local note recorded a deliberate **two-quality split** in the legacy capture
+that "would be lost by default". That note was deleted on 2026-12-02 and nothing
+else specifies what the split is, so `PHOTO_QUALITY` stays a single value (1, the
+legacy's 100). Revisit if the split is ever specified against the legacy source;
+it belongs here rather than at a call site.
 
 ## Tests
 

@@ -86,14 +86,14 @@ transaction (`CLAUDE.md` tripwire 10).
 SQLite's `INSERT OR REPLACE` is DELETE+INSERT, so any column the server omitted reverts to its DDL
 default. That is the legacy bug that un-voids a server-voided visit on **every re-sync**.
 
-⚠️ **Known gap, not yet fixed.** An explicit column set is necessary but not sufficient: every
-pull writer builds ONE `values` object carrying `sync: SYNC_CLEAN` and passes it to both
-`.values()` and `onConflictDoUpdate({ set })` (`repositories/visit.ts:76-80`), so a pull
-overwrites a locally dirty row **and** clears its flag, leaving the local edit unpushable.
-All six pull-path repositories do this. It is harmless only while the first sync is gated on
-`hasNeverPulled` (`core/session/dbBootstrap.store.ts:59`); wiring an incremental pull makes it
-live. The conflict policy that settles it is still unwritten — see the gap marker after
-`.notes/SYNC_CONTRACT.md` §4 rule 8.
+⚠️ **This looks like a second bug and is not — settled 2026-12-02. Do not "fix" it.** Every pull
+writer builds ONE `values` object carrying `sync: SYNC_CLEAN` and passes it to both `.values()`
+and `onConflictDoUpdate({ set })` (`repositories/visit.ts`, and six more files do the same). Read
+on its own that says a pull overwrites a locally dirty row and clears its flag. It cannot happen:
+**the pull is a delta and patient rows are device-written only**, so the server never sends back a
+newer copy of a row this device is still holding unsent. Leave the reused `values` object exactly
+as it is, and do not add a conflict guard — read the settled note at the top of Group 7 in
+`.notes/SYNC_PLAN.md` first. Only evidence from a real pull reopens it.
 
 **Never overwrite `tbl_obs.comment`.** It is not a note. It holds an alert code — `'R'` severe,
 `'Y'` warning, `''` — and is the **sole input to the risk score**. The legacy's
