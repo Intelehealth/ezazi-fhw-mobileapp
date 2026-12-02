@@ -80,8 +80,25 @@ const NO_NEW_DATE_NOW = {
   message: "Use nowMs() from '@/core/utils/datetime' (`new Date(nowMs())` when a Date is needed) - one clock read per action (LABOUR_CONVENTIONS section 4).",
 };
 
+// ── CONFIG_CONVENTIONS (server-driven config, added 2026-11-26) ──
+const ONE_CONFIG_CALLER = {
+  selector: "Literal[value='/api/config/getPublishedConfig']",
+  message:
+    'Only core/config/published/runtime/configApi.ts calls the published-config endpoint. Read config through the hooks in @/core/config/published (CONFIG_CONVENTIONS section 2).',
+};
+const configFallback = (operator) => [
+  `LogicalExpression[operator='${operator}'][left.type='CallExpression'][left.callee.name=/^use(Feature|Field)$/]`,
+  `LogicalExpression[operator='${operator}'][left.type='MemberExpression'][left.object.callee.name=/^use(Feature|Field)$/]`,
+];
+const NO_CONFIG_FALLBACK = [...configFallback('??'), ...configFallback('||')].map((selector) => ({
+  selector,
+  message:
+    'No fallback on a config read: a missing key already means the bundled default, so `?? true` / `|| false` can only hide a bug (CONFIG_CONVENTIONS section 3).',
+}));
+const CONFIG_SYNTAX = [ONE_CONFIG_CALLER, ...NO_CONFIG_FALLBACK];
+
 // The no-restricted-syntax set for every non-test file under src/; each override below starts from it.
-const SRC_SYNTAX = [ONE_BACKGROUND_EVENT, ...DB_RULES, NO_RAW_UUID, ...ONE_CARD_WRITER, ...ONE_SOS_WRITER];
+const SRC_SYNTAX = [ONE_BACKGROUND_EVENT, ...DB_RULES, NO_RAW_UUID, ...ONE_CARD_WRITER, ...ONE_SOS_WRITER, ...CONFIG_SYNTAX];
 
 /** @type {import("eslint").Linter.Config} */
 // Rejected dependencies; composed into the no-restricted-imports rule and its date-utils override.
@@ -156,6 +173,9 @@ module.exports = {
       { type: 'core-api', pattern: 'src/core/api/**' },
       { type: 'core-db', pattern: 'src/core/db/**' },
       { type: 'core-services', pattern: 'src/core/services/**' },
+      // Server-driven config: runtime internals, then the public hooks (CONFIG_CONVENTIONS).
+      { type: 'core-config-runtime', pattern: 'src/core/config/published/runtime/**' },
+      { type: 'core-config-hooks', pattern: 'src/core/config/published/**' },
       { type: 'core-config', pattern: 'src/core/config/**' },
       { type: 'core-ui', pattern: 'src/core/ui/**' },
       { type: 'core-i18n', pattern: 'src/core/i18n/**' },
@@ -221,7 +241,7 @@ module.exports = {
             // JS has no module graph to stop it, so this rule is the only guard.
             // Without it, core silently launders cross-feature coupling: anything
             // importing core inherits every feature core touches.
-            from: { element: { types: { anyOf: ['core-api', 'core-db', 'core-services', 'core-config', 'core-session', 'core-ui', 'core-i18n', 'core-utils'] } } },
+            from: { element: { types: { anyOf: ['core-api', 'core-db', 'core-services', 'core-config', 'core-config-runtime', 'core-config-hooks', 'core-session', 'core-ui', 'core-i18n', 'core-utils'] } } },
             disallow: { to: { element: { types: { anyOf: ['feature-screens', 'feature-components', 'feature-stores', 'feature-data', 'feature-domain'] } } } },
             message:
               'core/ must not import features/ ({{from.type}} may not depend on a feature). Dependencies flow features -> core, never back. If core needs it, it belongs in core (move it); if it is genuinely feature-owned, invert - declare the contract in core and let the feature register its implementation at the composition root (App.tsx / navigation).',
@@ -240,7 +260,7 @@ module.exports = {
                 types: {
                   anyOf: [
                     'feature-components', 'feature-stores', 'feature-data', 'feature-domain',
-                    'core-api', 'core-db', 'core-services', 'core-config', 'core-session', 'core-ui', 'core-i18n', 'core-utils',
+                    'core-api', 'core-db', 'core-services', 'core-config', 'core-config-runtime', 'core-config-hooks', 'core-session', 'core-ui', 'core-i18n', 'core-utils',
                   ],
                 },
               },
@@ -250,11 +270,34 @@ module.exports = {
           },
           {
             // Data and service layers must not depend on UI.
-            from: { element: { types: { anyOf: ['core-db', 'core-api', 'core-services', 'feature-data'] } } },
+            from: { element: { types: { anyOf: ['core-db', 'core-api', 'core-services', 'core-config-runtime', 'feature-data'] } } },
             disallow: {
               to: { element: { types: { anyOf: ['core-ui', 'feature-screens', 'feature-components', 'navigation'] } } },
             },
             message: 'The data/service layers must not depend on UI (core/ui, feature screens/components, navigation).',
+          },
+          {
+            // Only core/session (start, refresh) and core/services (loader) reach the config runtime.
+            from: {
+              element: {
+                types: {
+                  anyOf: [
+                    'feature-screens', 'feature-components', 'feature-stores', 'feature-data', 'feature-domain',
+                    'navigation', 'core-ui', 'core-db', 'core-api',
+                  ],
+                },
+              },
+            },
+            disallow: { to: { element: { type: 'core-config-runtime' } } },
+            message:
+              "Read config through '@/core/config/published' (useFeature, useField, useRangeTable, ConfigField). The runtime (store, cache, API) belongs to core/session and core/services (CONFIG_CONVENTIONS section 2).",
+          },
+          {
+            // Headless code has no React: it reads the snapshot, never a hook.
+            from: { element: { types: { anyOf: ['core-services', 'core-db', 'core-api', 'core-config-runtime'] } } },
+            disallow: { to: { element: { type: 'core-config-hooks' } } },
+            message:
+              "Headless code never uses the config hooks: services read config with loadConfigSnapshot() from '@/core/config/published/runtime/loader'; core/db and core/api take the tables from their caller (CONFIG_CONVENTIONS section 5).",
           },
         ],
       },
@@ -270,6 +313,11 @@ module.exports = {
       files: ['src/**/*.ts', 'src/**/*.tsx'],
       excludedFiles: ['src/core/db/constants/**', 'src/core/db/seeds/**', 'src/**/__tests__/**'],
       rules: { 'no-restricted-syntax': ['error', ...SRC_SYNTAX] },
+    },
+    {
+      // The one caller of the published-config endpoint.
+      files: ['src/core/config/published/runtime/configApi.ts'],
+      rules: { 'no-restricted-syntax': ['error', ...SRC_SYNTAX.filter((rule) => rule !== ONE_CONFIG_CALLER)] },
     },
     {
       // A repository reaches the database ONLY through the handle it is given.
@@ -292,6 +340,7 @@ module.exports = {
           NO_RAW_UUID,
           ...ONE_CARD_WRITER,
           ...ONE_SOS_WRITER,
+          ...CONFIG_SYNTAX,
         ],
       },
     },
@@ -307,6 +356,7 @@ module.exports = {
           NO_RAW_UUID,
           ...ONE_CARD_WRITER,
           ...ONE_SOS_WRITER,
+          ...CONFIG_SYNTAX,
         ],
       },
     },
@@ -325,14 +375,14 @@ module.exports = {
       // The one card writer.
       files: ['src/core/db/card.ts'],
       rules: {
-        'no-restricted-syntax': ['error', ONE_BACKGROUND_EVENT, ...DB_RULES, NO_RAW_UUID, ...ONE_SOS_WRITER, NO_NEW_DATE_NOW],
+        'no-restricted-syntax': ['error', ONE_BACKGROUND_EVENT, ...DB_RULES, NO_RAW_UUID, ...ONE_SOS_WRITER, NO_NEW_DATE_NOW, ...CONFIG_SYNTAX],
       },
     },
     {
       // The one SOS writer.
       files: ['src/features/labour-care-guide/data/labourRepository.ts'],
       rules: {
-        'no-restricted-syntax': ['error', ONE_BACKGROUND_EVENT, ...DB_RULES, NO_RAW_UUID, ...ONE_CARD_WRITER, NO_NEW_DATE_NOW],
+        'no-restricted-syntax': ['error', ONE_BACKGROUND_EVENT, ...DB_RULES, NO_RAW_UUID, ...ONE_CARD_WRITER, NO_NEW_DATE_NOW, ...CONFIG_SYNTAX],
       },
     },
     {
@@ -349,8 +399,10 @@ module.exports = {
     'android/',
     'ios/',
     'drizzle/',
+    'drizzle-configdb/',
     '*.config.js',
     '*.config.cjs',
     'drizzle.config.ts',
+    'drizzle.configdb.ts',
   ],
 };

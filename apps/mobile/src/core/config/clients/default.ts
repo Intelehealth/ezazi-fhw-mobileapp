@@ -11,6 +11,7 @@ export const DEFAULT_CLIENT_CONFIG: ClientConfig = {
   // this is displayName's only consumer today (SplashScreen.tsx).
   displayName: 'Ezazi',
   countryCode: 'IN',
+  postalCodeLength: 6,
   calendar: 'AD',
   locale: 'en',
   phone: {

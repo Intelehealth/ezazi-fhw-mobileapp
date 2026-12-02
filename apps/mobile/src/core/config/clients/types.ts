@@ -22,11 +22,13 @@ export interface ClientConfig {
   displayName: string;
   /** ISO 3166-1 alpha-2, e.g. 'NP' — deployment/locale identity. */
   countryCode: string;
+  /** Exact postal-code length (India 6, Nepal 5). The config fallback's postal rule; the server's rule wins when sent. */
+  postalCodeLength: number;
   /** Default calendar system for date entry and display. */
   calendar: 'BS' | 'AD';
   /** Default i18n language, used before device-locale detection. */
   locale: string;
-  /** Phone-number input defaults (Forgot Password, patient registration, ...). */
+  /** Phone defaults: the config fallback's calling code and length, and the flag. Screens read the phone rule from config (`phoneRuleOf`), never from here. */
   phone: {
     /** Dialing code with leading '+', e.g. '+977'. */
     dialCode: string;

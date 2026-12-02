@@ -14,7 +14,7 @@
 <!-- Superseded 2026-10-15 (Kaveri): adds `@ezazi/clinical-rules`, the new shared clinical rules package (commit 3083a9e), so mobile and web use one copy of the rules. Original text kept for reference:
 **Every change for the FHW mobile app is made within the `apps/mobile/` workspace.** Do not modify other workspaces (`apps/web`) as part of mobile work. The shared `packages/*` (`@ezazi/api-client`, `@ezazi/config`, `@ezazi/types`) are consumed by the mobile app but **owned cross-app** — they also affect the web app, so change them only deliberately and in coordination, never as an incidental side effect of a mobile task. When in doubt, keep the change local to `apps/mobile/`.
 -->
-**Every change for the FHW mobile app is made within the `apps/mobile/` workspace.** Do not modify other workspaces (`apps/web`) as part of mobile work. The shared `packages/*` (`@ezazi/api-client`, `@ezazi/clinical-rules`, `@ezazi/config`, `@ezazi/types`) are consumed by the mobile app but **owned cross-app** — they also affect the web app, so change them only deliberately and in coordination, never as an incidental side effect of a mobile task. When in doubt, keep the change local to `apps/mobile/`.
+**Every change for the FHW mobile app is made within the `apps/mobile/` workspace.** Do not modify other workspaces (`apps/web`) as part of mobile work. The shared `packages/*` (`@ezazi/api-client`, `@ezazi/clinical-rules`, `@ezazi/config`, `@ezazi/schemas`, `@ezazi/services`, `@ezazi/types`) are consumed by the mobile app but **owned cross-app** — they also affect the web app, so change them only deliberately and in coordination, never as an incidental side effect of a mobile task. When in doubt, keep the change local to `apps/mobile/`.
 
 ## 0. Verify on session start (rule)
 
@@ -54,6 +54,7 @@ Before dependency/architecture work in `apps/mobile`:
 | `apps/mobile/package.json` | Mobile deps (§3) + workspace deps on `@ezazi/*` |
 | `apps/mobile/{babel,metro,jest}.config.js` | Bundler/test config — **required for Drizzle:** `metro.config.js` pushes `sql` onto `resolver.sourceExts`; `babel.config.js` runs `['inline-import', { extensions: ['.sql'] }]` (and must stay **before** `react-native-worklets/plugin` when that is added) so bundled `.sql` migrations resolve. Missing either = an empty DB in a release build. |
 | `apps/mobile/drizzle/` | **Generated** migrations (`drizzle-kit generate`) + `migrations.js` — committed, applied on-device |
+| `apps/mobile/drizzle-configdb/` · `drizzle.configdb.ts` | **Generated** migrations of `config.db`, the published-config cache (its own journal, `drizzle-kit generate --config drizzle.configdb.ts`), applied at app start by `ensureConfigDb()` (ADR-0003) |
 | `apps/mobile/.env` | `EXPO_PUBLIC_*` config (no secrets) |
 <!-- 2026-11-06 Kaveri: the foreground-service runner is gone.
 | `apps/mobile/index.js` | App entry. Registers the monitor's foreground-service runner and the **one** app-wide notify-kit `onBackgroundEvent` handler — both must run at boot, outside the component tree, so the OS can re-invoke them after killing the process (§11). |
@@ -63,9 +64,12 @@ Before dependency/architecture work in `apps/mobile`:
 <!-- Superseded 2026-10-15 (Kaveri): adds `@ezazi/clinical-rules`, the new shared clinical rules package (commit 3083a9e), so mobile and web use one copy of the rules. Original text kept for reference:
 **Shared packages (consumed by mobile *and* the web app):** `@ezazi/api-client` (HTTP client + `ApiResult` + endpoints), `@ezazi/config` (multi-tenant client registry + env contracts), `@ezazi/types` (domain types).
 -->
-**Shared packages (consumed by mobile *and* the web app):** `@ezazi/api-client` (HTTP client + `ApiResult` + endpoints), `@ezazi/clinical-rules` (pure clinical rules: card schedule, partogram fields, validation ranges — no DB, no uuids, no clock; see its README), `@ezazi/config` (multi-tenant client registry + env contracts), `@ezazi/types` (domain types).
+**Shared packages (consumed by mobile *and* the web app):** `@ezazi/api-client` (HTTP client + `ApiResult` + endpoints), `@ezazi/clinical-rules` (pure clinical rules: card schedule, partogram fields, validation ranges — no DB, no uuids, no clock; see its README), `@ezazi/config` (multi-tenant client registry + env contracts), `@ezazi/schemas` (zod contracts shared with the backend: the published-config document), `@ezazi/services` (pure business logic: `resolveConfig`), `@ezazi/types` (domain types).
 
+<!-- Superseded 2026-12-01: module switches now come from the published config, not FEATURE_FLAG_* env vars (CONFIG_CONVENTIONS). Original text kept for reference:
 **Env vars (`EXPO_PUBLIC_*`)** — gate every API/service call: `AUTH_GATEWAY_URL`, `PORTAL_URL`, `WEBRTC_URL`, `CONFIG_URL`, `CLIENT_ID`, `APP_ENV`, `DEFAULT_COUNTRY/LOCALE/CALENDAR`, `FEATURE_FLAG_*` (presentational only — §7), `SENTRY_DSN`.
+-->
+**Env vars (`EXPO_PUBLIC_*`)** — gate every API/service call: `AUTH_GATEWAY_URL`, `PORTAL_URL`, `WEBRTC_URL`, `CONFIG_URL`, `CLIENT_ID`, `APP_ENV`, `DEFAULT_COUNTRY/LOCALE/CALENDAR`, `SENTRY_DSN`. Module switches (Stage 4, chat, video call, …; Stage 3 is always on) are not env vars: they come from the published config (`useFeature`, [`CONFIG_CONVENTIONS.md`](CONFIG_CONVENTIONS.md)).
 
 ## 3. Version manifest
 
@@ -141,6 +145,7 @@ Before adding/bumping any native package: (1) check **reactnative.directory** fo
 - **SQLite has a single writer.** Async DB APIs do **not** make writes parallel — concurrent writers serialise at best and throw `SQLITE_BUSY` at worst. "Async" here means "does not block the JS thread", never "concurrent".
 - **Rows arriving from the server are written with `sync = true` (clean).** The column default is *dirty*, which is correct for locally-created rows, so pull-apply must set clean **explicitly** — otherwise the push engine re-uploads the entire initial pull. Map the server's `syncd` field deliberately; never write the deserialised value through. Note the wire name is **`syncd`**, not `sync`, and it is absent entirely from six of the nine pull lists.
 - **`tbl_user_credentials` is unused.** It exists only because it existed in the native Android app; its purpose is not documented and **nothing is designed around it**. Do not infer one.
+- **Exception — `config.db`, the published-config cache (decided 2026-12-01, [ADR-0003](docs/adr/0003-config-cache-in-config-db.md)):** a second, separate SQLite file holding no patient or staff data. Unlike `localrecords.db` it is **created before login** (Setup and Login read config), **migrated at app start** (its own `drizzle-configdb/` journal, `ensureConfigDb()`), and **kept at logout**; Reset app must delete it (`deleteConfigDb()`; Reset app is on another branch, agreed for the merge). It is a disposable cache: a corrupt file or failed migration deletes it through expo-sqlite (never the filesystem) and creates it again, at most once per run; busy, locked, I/O, disk-full, read-only and cannot-open errors never delete. Code: `src/core/config/published/runtime/storage/` only — never `core/db`, never its handle or `transact()`. Rules: [`DB_CONVENTIONS.md`](DB_CONVENTIONS.md) §10.
 
 ## 6b. Comment budget (hard limits)
 
@@ -165,14 +170,23 @@ Ships as **eZAZI (India)** and **eLCG (Nepal)** from one codebase (`@ezazi/confi
 
 **Rule:** a new client = one new `ClientConfig` entry + assets. Clinical meaning goes in shared code, never a client config.
 
+**Runtime server config (decided 2026-11-26, packages 2026-12-01):** `GET /api/config/getPublishedConfig`, validated by `@ezazi/schemas` and resolved by `@ezazi/services` ([ADR-0002](docs/adr/0002-config-code-in-hld-packages.md)), may change per deployment, without a release: module switches, showing/hiding fields outside clinical screens, mandatory flags, labels (as overrides of the translations), options, text rules. Clinical numbers (range min/max, alert thresholds, risk numbers) follow §7a and are **received but not applied** until clinical sign-off. Every field on a clinical screen is locked (interim). Everything else in the "MUST be identical" list above stays in code. Rules: [`CONFIG_CONVENTIONS.md`](CONFIG_CONVENTIONS.md).
+
 ### 7a. Per-client validation ranges — the one clinical exception (decided 2026-10-14)
 
 Requirement: every client captures **the same fields**, but a client may need **different validation ranges** (e.g. the allowed pulse). This is the only clinical value allowed to differ, and only in this shape:
 
+<!-- Superseded 2026-12-01: alert thresholds and risk numbers may now differ per client profile and, after clinical sign-off, per server config ([ADR-0004](docs/adr/0004-clinical-numbers-in-three-layers.md)). Original text kept for reference:
 - **Identical for every client:** fields, sections, options and their stored values, which card shows which field, card schedule, cross-field rules (e.g. diastolic < systolic), the validation functions themselves, and **alert thresholds** (WHO LCG — they drive `obs.comment` and the risk score). Only the numeric **min/max of a validation range** may differ.
+-->
+- **Identical for every client:** fields, sections, options and their stored values, which card shows which field, card schedule, cross-field rules (e.g. diastolic < systolic), the validation functions themselves, and **how** an alert compares (the bound kinds of WHO LCG / Android). Only **numbers** may differ: a validation range's min/max, an existing alert bound's value, and the risk-score numbers (not the cervix hour limits).
+<!-- Superseded 2026-11-26: server config may now send range min/max (configurability decision 1). Original text kept for reference:
 - **Where the values live:** only in `@ezazi/clinical-rules`, as named **range profiles**. `BASE_RANGES` holds the Android values; every profile, `default` included, lists **only the ranges it changes** and inherits the rest from `BASE_RANGES`. Never in `@ezazi/config`, never in an app, never fetched at runtime.
+-->
+- **Where the values live — three layers, highest wins, per field and per bound ([ADR-0004](docs/adr/0004-clinical-numbers-in-three-layers.md)):** (1) the Android base in `@ezazi/clinical-rules` (`BASE_RANGES`, `ALERT_THRESHOLDS`, `RISK_SCORE`); (2) the client's **profile** there (`RANGE_PROFILES`, `ALERT_PROFILES`, `RISK_PROFILES`), listing **only what it changes**; (3) server config, applied only through the package's resolvers (`resolveRangeTable`, `resolveAlertTable`, `resolveRiskScore`) and only when `APPLY_CLINICAL_OVERRIDES` is on (off until clinical sign-off). Never in `@ezazi/config`, never written in an app; the app's fallback config document carries none of these numbers.
 - **How a client gets its profile:** the validation functions take the profile id as an input. Each app maps its client to a profile id in **one place**, and a test checks that every registered client maps to an existing profile. Mobile: `src/core/config/rangeProfile.ts` (`RANGE_PROFILE` is the build client's profile, picked automatically).
-- **Guard rails (enforced by the package's tests):** an override may change only `min`/`max` — never the unit, the decimals or the field; `min < max`; the range must fit the field's input limit.
+- **Resolved tables reach the checks** as `ResolvedRangeTable` / `ResolvedAlertTable` / `ResolvedRiskScore`, passed wherever a profile id or table is accepted (`getCardErrors`, `getStepperSpec`, the typing checks, `getAlertCode`, `computeVisitRisk`). Mobile reads them per stage from the published-config store (`useRangeTable`, `useAlertTable`, `useRiskScore`, `loadConfigSnapshot`), never builds one itself.
+- **Guard rails (enforced by the package's tests):** ranges — only `min`/`max`, `min < max`, inside `RANGE_OUTER_LIMITS` (clamped; interim: the input box), sent with their unit and decimals, and an override without them, in another unit or with other decimals is not used; one range sent from two places must match in both; alerts — only the number of a bound Android already has, inside the stage's input range, bounds not crossed, a strict bound never on the range's edge; risk — numbers ≥ 0, `mediumFrom` below `highAbove`. A bad value drops only itself.
 - **Change control:** a profile change is a clinical change — it needs clinical review, like any other rule in the package.
 
 ## 8. Version bump policy
@@ -190,7 +204,13 @@ Requirement: every client captures **the same fields**, but a client may need **
 <!-- Superseded 2026-10-15 (Kaveri): adds the §7a exception, per-client validation range values kept only in `@ezazi/clinical-rules`. Original text kept for reference:
 - **DO NOT** put anything affecting clinical meaning in a per-client config (§7).
 -->
+<!-- Superseded 2026-11-26: server config may now send range min/max (configurability decision 1). Original text kept for reference:
 - **DO NOT** put anything affecting clinical meaning in a per-client config (§7). Per-client validation range values are the single exception, and they live only in `@ezazi/clinical-rules` range profiles (§7a).
+-->
+<!-- Superseded 2026-12-01: alert and risk numbers join the exception (ADR-0004). Original text kept for reference:
+- **DO NOT** put anything affecting clinical meaning in a per-client config (§7). Validation range min/max is the single exception: profiles in `@ezazi/clinical-rules`, and server values resolved only through its `resolveRangeTable` (§7a).
+-->
+- **DO NOT** put anything affecting clinical meaning in a per-client config (§7). The only exceptions are clinical **numbers** (range min/max, alert bound values, risk numbers): profiles in `@ezazi/clinical-rules`, and server values resolved only through its resolvers, after clinical sign-off (§7a).
 - **DO NOT** write clinical rules or clinical values (card schedule, fields and options, validation ranges, alert thresholds) inside an app. They live in `@ezazi/clinical-rules`, which mobile and web both import — import from the package root only (eslint).
 - **DO NOT** make mobile changes outside `apps/mobile/` — `apps/web` is off-limits for mobile work; shared `packages/*` are changed deliberately/coordinated (they affect web), never incidentally (see **Scope** above).
 - **DO NOT** make a `packages/*` depend on an `apps/*` — dependencies flow apps → packages, never the reverse.
@@ -205,6 +225,7 @@ Requirement: every client captures **the same fields**, but a client may need **
 
 - **⏳ UNBUILT — the sync engine:** hand-rolled and owned by us (`apps/mobile/src/core/db/sync`). The single-seam design (§4) is **locked**; the implementation is the remaining critical-path work. Trigger backbone: foreground/on-write + FCM silent-push, with `expo-background-task` as a best-effort tier.
 - **✅ DONE — the DB layer:** FK/dirty-flag indexes, `relations()`, the `schema/` split, 10 repositories behind `core/db/repositories/index.ts`, and 19 test specs. Migrations apply through `migrate()` inside `ensureSchema()`, **not** `useMigrations`. Rules that no tool could enforce are in [`DB_CONVENTIONS.md`](DB_CONVENTIONS.md); five of them are now eslint rules.
+- **🟠 IN PROGRESS — server-driven config (`getPublishedConfig`):** plan steps 1–3 done 2026-12-01 (contract in `@ezazi/schemas`, resolver in `@ezazi/services`, clinical layers in `@ezazi/clinical-rules`, `config.db`, runtime and guards, device-checked on the 8.7" tablet); decisions in [`docs/adr/`](docs/adr/README.md), plan in [`configurability/IMPLEMENTATION_PLAN.md`](configurability/IMPLEMENTATION_PLAN.md). Open: joint sign-off of the contract (ADR-0001), clinical outer limits and core fields, the web Dockerfile lines, wiring screens (plan step 4 onward).
 - **⏳ REMAINING build-out** (LiveKit / Firebase / background-task services) — tracked in [`MOBILE_STACK.md`](MOBILE_STACK.md) §7. *(The feature-modular restructure itself is ✅ done — 2026-09-10.)*
 - **✅ VALIDATED — Drizzle at runtime:** confirmed on hardware 2026-10-12 on a fresh install — both migrations applied, 17 tables, 23 indexes, `tbl_app_state` seeded `pending`. No repository call has run on-device yet, because nothing consumes the layer: the tests exercise it against sql.js, not expo-sqlite.
 - **🟠 PARTIAL — shared-package adoption: `@ezazi/api-client` ✅ done, `@ezazi/config` + `@ezazi/types` ❌ not yet.**

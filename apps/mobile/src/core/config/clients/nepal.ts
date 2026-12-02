@@ -4,6 +4,7 @@ export const NEPAL_CLIENT_CONFIG: ClientConfig = {
   id: 'nepal',
   displayName: 'eLCG Nepal',
   countryCode: 'NP',
+  postalCodeLength: 5,
   calendar: 'BS',
   locale: 'en',
   phone: {
