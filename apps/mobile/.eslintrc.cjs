@@ -83,6 +83,38 @@ const NO_DIRECT_API_CLIENT = {
     'Use createAppApiClient() from core/api — it is the one place an axios instance is made, so every client gets trackApiActivity and the debug traffic log. Importing createApiClient directly produces a client invisible to both, and nothing fails (ARCHITECTURE_RULES §9).',
 };
 
+/**
+ * No network code under src/core/sync/ — SYNC_PLAN spec 3.0.
+ *
+ * This is the replacement for the deleted transport.ts, which tried to state
+ * the same boundary as a TypeScript type with one member: 34 lines, 33 of them
+ * comment, and a type cannot stop anyone. Four lines here fail the build.
+ *
+ * The sync module orchestrates; the endpoints live in core/api/sync.api.ts and
+ * core/api/syncArchive.api.ts. Composed into the src/core/sync override below,
+ * which must also re-list REJECTED_DEPENDENCIES — an override REPLACES
+ * no-restricted-imports rather than merging it.
+ */
+const NO_NETWORK_UNDER_SYNC = [
+  {
+    group: ['axios', 'axios/*'],
+    message:
+      'No HTTP client under core/sync — the sync module orchestrates, it does not call the network. Endpoints belong in core/api/sync.api.ts (SYNC_PLAN Part 0.3). This replaces the deleted transport.ts.',
+  },
+  {
+    group: ['expo-file-system', 'expo-file-system/*'],
+    message:
+      'No expo-file-system under core/sync — the archive download streams to disk in core/api/syncArchive.api.ts and hands back a PATH. Reading that path belongs here; fetching it does not (SYNC_PLAN Part 0.3).',
+  },
+];
+
+const NO_GLOBAL_FETCH_UNDER_SYNC = {
+  selector:
+    "CallExpression[callee.name='fetch'], MemberExpression[object.name=/^(global|globalThis|window|self)$/][property.name='fetch']",
+  message:
+    'No global fetch under core/sync — the sync module orchestrates, it does not call the network. Endpoints belong in core/api/sync.api.ts (SYNC_PLAN Part 0.3).',
+};
+
 // ARCHITECTURE_RULES §11. Composed into every no-restricted-syntax entry below: a second
 // 'no-restricted-syntax' key in `rules` silently replaced this rule (fixed 2026-10-14).
 const ONE_BACKGROUND_EVENT = {
@@ -136,6 +168,11 @@ module.exports = {
       { type: 'core-session', pattern: 'src/core/session/**' },
       { type: 'core-api', pattern: 'src/core/api/**' },
       { type: 'core-db', pattern: 'src/core/db/**' },
+      // Sync is its own element, NOT part of core-db. It moved out of
+      // src/core/db/sync on 2026-12-02 - syncing uses the database, it is not
+      // part of it. Every policy that named core-db to reach sync has to name
+      // core-sync too now; the data-layer policy below is the one that matters.
+      { type: 'core-sync', pattern: 'src/core/sync/**' },
       { type: 'core-services', pattern: 'src/core/services/**' },
       { type: 'core-config', pattern: 'src/core/config/**' },
       { type: 'core-ui', pattern: 'src/core/ui/**' },
@@ -205,17 +242,22 @@ module.exports = {
             // JS has no module graph to stop it, so this rule is the only guard.
             // Without it, core silently launders cross-feature coupling: anything
             // importing core inherits every feature core touches.
-            from: { element: { types: { anyOf: ['core-api', 'core-db', 'core-services', 'core-config', 'core-session', 'core-ui', 'core-i18n', 'core-utils'] } } },
+            from: { element: { types: { anyOf: ['core-api', 'core-db', 'core-sync', 'core-services', 'core-config', 'core-session', 'core-ui', 'core-i18n', 'core-utils'] } } },
             disallow: { to: { element: { types: { anyOf: ['feature-screens', 'feature-components', 'feature-stores', 'feature-data', 'feature-domain'] } } } },
             message:
               'core/ must not import features/ ({{from.type}} may not depend on a feature). Dependencies flow features -> core, never back. If core needs it, it belongs in core (move it); if it is genuinely feature-owned, invert - declare the contract in core and let the feature register its implementation at the composition root (App.tsx / navigation).',
           },
           {
             // Presentation must never touch the data layer directly.
+            // This `to` list IS the data layer. core-sync is on it: a screen
+            // importing the sync engine used to be caught only because sync
+            // sat under core/db and inherited core-db. After the move that is
+            // no longer true, and without this line the rule would stop
+            // applying while lint still passed - silently.
             from: { element: { types: { anyOf: ['feature-screens', 'feature-components'] } } },
-            disallow: { to: { element: { types: { anyOf: ['core-db', 'core-api', 'feature-data'] } } } },
+            disallow: { to: { element: { types: { anyOf: ['core-db', 'core-api', 'core-sync', 'feature-data'] } } } },
             message:
-              'Presentation (screens/components) must not import the data layer (core/db, core/api, features/*/data) directly - go through a store or a repository. See CLAUDE.md.',
+              'Presentation (screens/components) must not import the data layer (core/db, core/api, core/sync, features/*/data) directly - go through a store or a repository. See CLAUDE.md.',
           },
           {
             // Screens are leaves: only navigation may pull one in.
@@ -288,6 +330,30 @@ module.exports = {
       files: ['src/core/db/tx.ts'],
       rules: {
         'no-restricted-syntax': ['error', ONE_BACKGROUND_EVENT, NO_ZOD_UUID, NO_DB_CLOSE, NO_RAW_UUID],
+      },
+    },
+    {
+      // No network code under core/sync — the replacement for transport.ts.
+      // Both rules are re-listed in full: an override REPLACES
+      // no-restricted-imports and no-restricted-syntax rather than merging
+      // them, so leaving either short would quietly disable it for these files.
+      files: ['src/core/sync/**/*.ts', 'src/core/sync/**/*.tsx'],
+      excludedFiles: ['src/**/__tests__/**'],
+      rules: {
+        'no-restricted-imports': [
+          'error',
+          {
+            paths: [NO_DIRECT_API_CLIENT],
+            patterns: [...REJECTED_DEPENDENCIES, ...NO_NETWORK_UNDER_SYNC],
+          },
+        ],
+        'no-restricted-syntax': [
+          'error',
+          ONE_BACKGROUND_EVENT,
+          ...DB_RULES,
+          NO_RAW_UUID,
+          NO_GLOBAL_FETCH_UNDER_SYNC,
+        ],
       },
     },
     {
