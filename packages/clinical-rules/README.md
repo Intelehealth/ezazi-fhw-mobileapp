@@ -12,7 +12,7 @@ Ported from the Android app in production (`elcg-fhw-mobileapp` @ `ezazi_sprint_
   - Fields name their concept by the app's **constant name** (`conceptKey: 'BASELINE_FHR'`).
   - Each app resolves uuids from its own constants (mobile: `core/db/constants/`).
 - **Returns plain data.** `decideNextStep` says "create card X"; the app decides how to store it.
-- **Same for every client, with one exception:** only the min/max of a validation range may differ per client, through named **range profiles** in this package (ARCHITECTURE_RULES §7a). The package never reads `@ezazi/config`; the app passes the profile id.
+- **Same for every client, except numbers:** a validation range's min/max, an existing alert bound's value, and the risk-score numbers may differ, in three layers (ARCHITECTURE_RULES §7a): the Android base, the client's **profile** in this package (`RANGE_PROFILES`, `ALERT_PROFILES`, `RISK_PROFILES`; empty = Android), and server config resolved by `resolveRangeTable` / `resolveAlertTable` / `resolveRiskScore`. Fields, options, comparisons and checks are the same everywhere.
 - **One public API:** import from `@ezazi/clinical-rules` only, never from an internal file.
 
 ### Enforced by eslint
@@ -175,11 +175,40 @@ Each draft carries the field's `conceptKey`; the app resolves it to the concept 
 | Oxytocin strength | 1–10 U/L | **while typing only**: the value is cleared. Save only checks it is not empty |
 | Infusion rate | 5–60 drops/min | while typing and on Save |
 
-- **Profiles:** `RANGE_PROFILES` has one profile per client (`default`, `nepal`). Both are empty today, so every client uses Android's values.
+- **Profiles:** `RANGE_PROFILES` has one profile per client (`default`, `nepal`). Both are empty today, so every client uses Android's values. The numbers of all three profile kinds (ranges, alerts, risk) are written in one file, `ranges/clientProfiles.ts`; a test replaces it with non-empty profiles to prove the layer order (`clientProfileLayers.test.ts`).
 - **Which profile:** the app passes it. Mobile uses `RANGE_PROFILE` from `src/core/config/rangeProfile.ts`, which follows the build client automatically.
 - **One place for numbers:** every min/max is in `ranges/baseRanges.ts`, every keystroke limit in `ranges/inputLimits.ts` (`INPUT_LIMITS` for fields, `INFUSION_INPUT_LIMITS` for the Oxytocin and IV Fluids inputs). Change a value there and every field and rule follows.
-- **Reading a range:** `getRangeFor(profile, fieldOrInputId)` (null when it has none), `getValidationRanges(profile)`, `getValidationRange(profile, id)`.
+- **Reading a range:** `getRangeFor(source, fieldOrInputId)` (null when it has none), `getValidationRanges(source)`, `getValidationRange(source, id)`. A `source` is a profile id or a `ResolvedRangeTable` (`RangeSource`); every check that takes a profile id takes either.
 - **Guard rails (types and tests):** a profile can only name known ranges, can only change min/max, and must keep `0 ≤ min < max` within the field's input box and decimals.
+
+### Ranges from server config (decided 2026-11-26)
+
+An admin may change the min and max of a range through server config. `resolveRangeTable(profile, overrides)` applies them on top of the build profile and returns `{ table, issues }`:
+
+| Server value | Result | Issue |
+|---|---|---|
+| Missing or `null` | The profile's value | none |
+| Inside the outer limit | Used | none |
+| Outside the outer limit | Clamped to the limit | `clamped` |
+| Not a number, or more decimals than the input box takes | The profile's value | `invalidValue` |
+| `min ≥ max` after the above | The profile's range, both bounds | `minNotBelowMax` |
+| `min` or `max` sent without both `unit` and `decimals` | The profile's range | `unitOrDecimalsMissing` |
+| Sent with a `unit` other than the package's | The profile's range | `unitMismatch` |
+| Sent with `decimals` other than the input box's | The profile's range | `decimalsMismatch` |
+| An id the package has no range for | Ignored | `unknownRange` |
+
+- **Outer limits:** `RANGE_OUTER_LIMITS` / `getRangeOuterLimit(id)`. Interim: 0 to the largest value the Android input box takes (pulse 0–999, temperature 0–999.9, strength 0–99.99). The clinical team will replace them; only `ranges/rangeLimits.ts` changes.
+- **Only `resolveRangeTable` makes a `ResolvedRangeTable`** (a branded type), so an app can't hand a check an unchecked table.
+- **Unchanged:** unit, decimals, check point, Android source, and every check.
+- **Locked fields:** `LOCKED_FIELD_IDS` / `isLockedField(id)` are the fields config may not hide, nor disable an option of. Interim: every Stage 1/2 field, until the clinical team names the core ones. (`@ezazi/services` also locks every field and section of the other clinical screens.)
+
+### Alert thresholds and risk numbers from server config (decided 2026-12-01)
+
+- **Profiles:** `ALERT_PROFILES` / `getAlertThresholds(source)` and `RISK_PROFILES` / `getRiskScore(profile)`, like range profiles: each lists only what it changes; empty = Android.
+- **`resolveAlertTable(profile, overrides, ranges)`** returns `{ table, issues }`. Only the number of a bound the threshold already has may change (`unknownBound` otherwise), so the comparison stays Android's. The number must be finite, with the field's decimals (`invalidValue`), and inside what a nurse can enter (the same stage's `ranges`, else the input box; `outsideInputRange`). A strict bound on the edge (`below` equal to the range's min, `above` equal to its max) could never fire and is refused (`neverFires`). Bounds that cross keep the profile's threshold (`boundsCrossed`).
+- **`resolveRiskScore(profile, overrides)`** returns `{ score, issues }`: `redObs`, `cervixStalled`, `highAbove`, `mediumFrom` must be finite and ≥ 0 (`invalidValue`); `mediumFrom` below `highAbove` (`cutOffsCrossed`, both kept). `cervixLimitHoursByCm` is not configurable. No upper limit is invented: the clinical team sets one before server values apply.
+- **Using them:** `getAlertCode(fieldId, value, source?)` and `computeVisitRisk(…, now, score?)` take the resolved table or numbers; without them, the Android base (unchanged behaviour).
+- **Server values stay off** until clinical sign-off: the app resolves them only when its `APPLY_CLINICAL_OVERRIDES` is on (apps/mobile/docs/adr/0004).
 
 ## Validation rules (Stage 1 and Stage 2)
 
