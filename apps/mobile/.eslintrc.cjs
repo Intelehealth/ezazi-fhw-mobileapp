@@ -266,7 +266,7 @@ module.exports = {
                 types: {
                   anyOf: [
                     'feature-components', 'feature-stores', 'feature-data', 'feature-domain',
-                    'core-api', 'core-db', 'core-services', 'core-config', 'core-session', 'core-ui', 'core-i18n', 'core-utils',
+                    'core-api', 'core-db', 'core-sync', 'core-services', 'core-config', 'core-session', 'core-ui', 'core-i18n', 'core-utils',
                   ],
                 },
               },
@@ -276,7 +276,7 @@ module.exports = {
           },
           {
             // Data and service layers must not depend on UI.
-            from: { element: { types: { anyOf: ['core-db', 'core-api', 'core-services', 'feature-data'] } } },
+            from: { element: { types: { anyOf: ['core-db', 'core-api', 'core-sync', 'core-services', 'feature-data'] } } },
             disallow: {
               to: { element: { types: { anyOf: ['core-ui', 'feature-screens', 'feature-components', 'navigation'] } } },
             },
