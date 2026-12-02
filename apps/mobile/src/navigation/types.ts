@@ -26,6 +26,17 @@ export type RootStackParamList = {
   // registrationDraft.store, not in navigation. Edit mode adds a param here.
   AddPatientPersonal: undefined;
   AddPatientAddress: undefined;
+  // Where a completed registration lands. The first app-stack route to take a
+  // required param, and for a specific reason: `submitRegistration` clears the
+  // draft the moment the write succeeds, so the uuid on its result is the only
+  // thing about the patient that survives the hop. The screen re-reads the row
+  // it names rather than carrying patient data through navigation state, which
+  // React Navigation persists.
+  //
+  // The file is `PatientDetailScreen.tsx` while the route is `PatientRegistered`
+  // - deliberate. Renaming the route touches every navigate call, and nothing
+  // has earned that yet.
+  PatientRegistered: { patientUuid: string };
   // All optional — TimelineScreen falls back to sample data when omitted
   // (no patient/checkpoint repository exists yet; see MOBILE_STACK.md §9).
   Timeline:

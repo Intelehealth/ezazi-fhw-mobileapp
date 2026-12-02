@@ -153,6 +153,15 @@ const palette = {
   // colorMediumAlert at alpha, in the #RRGGBBAA order this file already uses.
   warningTint: '#FD8C3E1A', // warning @ 10%
   warningHalo: '#FD8C3E0D', // warning @ 5%
+
+  // ── Patient registered successfully ────────────────────────────────────────
+  // Figma "Backend Developer file" → 1:22972, measured 2026-12-02. The screen
+  // title and every field value are #171334 in the frame — one hex digit off
+  // `primaryTextFigma` (#17133B), which is what they use. A fourth
+  // near-identical near-black does not earn a token.
+  successTextDark: '#1B163A', // patient name on the identity card (Figma `Text / Dark`)
+  successSectionHeaderBg: '#EFEDF9', // violet strip behind PERSONAL DETAILS / ADDRESS
+  successSectionBorder: '#E7E3F4', // 1.333dp border around each section card
 } as const;
 
 export const colors = {
@@ -206,6 +215,13 @@ export const colors = {
   stepperConnector: palette.stepperConnector, // dashed connector
   warningTint: palette.warningTint, // glyph circle behind a warning icon
   warningHalo: palette.warningHalo, // the soft ring around it
+
+  // Patient registered successfully — Figma 1:22972. The title, the field
+  // values and the section headings all read `primaryTextFigma` / `primary`;
+  // only these three are this screen's own.
+  successTextDark: palette.successTextDark, // identity-card patient name
+  successSectionHeaderBg: palette.successSectionHeaderBg, // section header strip
+  successSectionBorder: palette.successSectionBorder, // section card border
 } as const;
 
 // ── dimens.xml equivalent — structural sizes shared across screens ───────────
@@ -234,6 +250,15 @@ export const dimens = {
   registrationSectionGap: { phone: 20, tablet: 20 }, // header → stepper → card
   registrationFooterGap: { phone: 30, tablet: 30 }, // card → pinned footer
   stepperCircle: { phone: 56, tablet: 56 }, // RegistrationStepper — step circle
+
+  // ── Patient registered successfully ────────────────────────────────────────
+  // Figma 1:22972, the same 800dp artboard, so the same ÷1.3333 rule. Measured
+  // 2026-12-02. Gutter, close target, field icon, button height and corner
+  // radius all reuse the pairs above — these four had no home.
+  successAvatar: { phone: 44, tablet: 45 }, // identity-card photo circle (Figma 60)
+  successCardChevron: { phone: 14, tablet: 15 }, // identity-card chevron (Figma 20)
+  successSectionRadius: { phone: 14, tablet: 15 }, // section card corner (Figma 20)
+  successSectionGap: { phone: 16, tablet: 20 }, // gap between the stacked cards (Figma 26)
 } as const;
 
 export const spacing = {
@@ -281,6 +306,14 @@ export const fontSizes = {
   // inputs, errors and the button label all reuse the existing ones.
   registrationTitle: { phone: 20, tablet: 24 }, // "Personal Details" / "Address"
   registrationSubtitle: { phone: 14, tablet: 18 }, // subtitle, "Add a picture", stepper labels
+
+  // Patient registered successfully — Figma 1:22972. The screen title and
+  // subtitle reuse the two pairs above; the footer labels reuse `button`.
+  // Lato ships 400/700 only, so every size here renders Lato 700 (core/ui/Text).
+  successSectionTitle: { phone: 13, tablet: 15 }, // header strip + "Edit" (Figma 20)
+  successFieldLabel: { phone: 11, tablet: 11 }, // field caption (Figma 14 ÷ 1.3333 = 10.5, up)
+  successFieldValue: { phone: 14, tablet: 14 }, // field value (Figma 18 ÷ 1.3333 = 13.5, up)
+  successPatientName: { phone: 15, tablet: 18 }, // identity-card name (Figma 24)
 } as const;
 
 export const typography = {

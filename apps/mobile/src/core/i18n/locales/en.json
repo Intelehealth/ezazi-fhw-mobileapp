@@ -393,5 +393,21 @@
         "selectDistrict": "Select district"
       }
     }
+  },
+  "patientDetail": {
+    "title": "Patient Registered Successfully",
+    "subtitle": "Patient details have been saved. Review the information or start a visit.",
+    "name": "Name",
+    "fullAddress": "Address",
+    "patientId": "ID-{{id}}",
+    "patientIdUnavailable": "N/A",
+    "edit": "Edit",
+    "backToDashboard": "Back to Dashboard",
+    "startVisit": "Start Visit",
+    "a11y": {
+      "expandSection": "Expand {{section}}",
+      "collapseSection": "Collapse {{section}}",
+      "editSection": "Edit {{section}}"
+    }
   }
 }
