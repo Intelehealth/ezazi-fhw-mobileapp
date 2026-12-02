@@ -39,7 +39,45 @@ const CLINICAL_RULES_IMPORTS = [
   {
     group: ['@ezazi/config', '@ezazi/config/*'],
     message:
-      'clinical-rules must not read client config - clinical meaning is identical for every client. Per-client validation ranges are range profiles inside this package (ARCHITECTURE_RULES §7a).',
+      'clinical-rules must not read client config - clinical meaning is identical for every client. Ranges come from a range profile or a table built by resolveRangeTable (ARCHITECTURE_RULES §7a).',
+  },
+];
+
+/**
+ * @ezazi/schemas (contracts such as getPublishedConfig) and @ezazi/services (pure business logic over
+ * them) stay pure for the same reasons: mobile, web, an admin panel and the backend can all run them.
+ * They validate and resolve documents; the app fetches and stores them.
+ */
+const PURE_SHARED_IMPORTS = [
+  NO_APP_IMPORTS,
+  {
+    group: ['react', 'react-*', 'react/*', 'expo', 'expo-*', '@expo/*', '@react-native*/*'],
+    message: 'Shared schemas and services must not depend on a UI or native runtime. Return plain data; the app renders it.',
+  },
+  {
+    group: ['drizzle-orm', 'drizzle-orm/*', 'axios', 'axios/*', '@ezazi/api-client', '@ezazi/api-client/*'],
+    message: 'Shared schemas and services never fetch or store. The app owns the request and the cache (CONFIG_CONVENTIONS.md).',
+  },
+  {
+    group: ['node:*', 'fs', 'fs/*', 'path', 'os', 'crypto', 'child_process', 'http', 'https', 'net', 'url', 'util', 'events', 'stream', 'buffer'],
+    message: 'Shared schemas and services run in Hermes and the browser too - no Node built-ins in their source.',
+  },
+  {
+    group: ['@ezazi/config', '@ezazi/config/*'],
+    message: 'Build-time client config stays in the apps; contracts and services never read it.',
+  },
+  {
+    group: ['@ezazi/types', '@ezazi/types/*'],
+    message: '@ezazi/types will be generated from the backend OpenAPI and may re-export these contracts; importing it here would make a cycle.',
+  },
+];
+
+/** @ezazi/schemas is the contract only: zod and nothing clinical, so the backend can use it as is. */
+const SCHEMAS_IMPORTS = [
+  ...PURE_SHARED_IMPORTS,
+  {
+    group: ['@ezazi/clinical-rules', '@ezazi/clinical-rules/*', '@ezazi/services', '@ezazi/services/*'],
+    message: '@ezazi/schemas depends on zod only. Clinical checks and resolving belong in @ezazi/services.',
   },
 ];
 
@@ -113,6 +151,27 @@ module.exports = {
         'no-restricted-imports': ['error', { patterns: CLINICAL_RULES_IMPORTS }],
         'no-restricted-syntax': ['error', ...CLINICAL_RULES_SYNTAX],
         'no-restricted-globals': ['error', ...CLINICAL_RULES_GLOBALS],
+      },
+    },
+    {
+      files: ['packages/schemas/src/**/*.ts'],
+      excludedFiles: ['packages/schemas/src/**/__tests__/**'],
+      rules: {
+        'no-restricted-imports': ['error', { patterns: SCHEMAS_IMPORTS }],
+        'no-restricted-syntax': [
+          'error',
+          {
+            selector: "CallExpression[callee.property.name='uuid']",
+            message: 'z.uuid() rejects OpenMRS/Java uuids - use z.guid().',
+          },
+        ],
+      },
+    },
+    {
+      files: ['packages/services/src/**/*.ts'],
+      excludedFiles: ['packages/services/src/**/__tests__/**'],
+      rules: {
+        'no-restricted-imports': ['error', { patterns: PURE_SHARED_IMPORTS }],
       },
     },
   ],
