@@ -17,6 +17,7 @@ import { ForgotPasswordResetScreen } from '@/features/auth/screens/ForgotPasswor
 import { HomeScreen } from '@/features/home/screens/HomeScreen';
 import { PatientPersonalInfoScreen } from '@/features/patient/screens/PatientPersonalInfoScreen';
 import { PatientAddressInfoScreen } from '@/features/patient/screens/PatientAddressInfoScreen';
+import { PatientDetailScreen } from '@/features/patient/screens/PatientDetailScreen';
 import { TimelineScreen } from '@/features/labour-care-guide/screens/TimelineScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -77,6 +78,11 @@ export const RootNavigator: React.FC = () => {
                 stepper inside RegistrationStepLayout, below the bar. */}
             <Stack.Screen name="AddPatientPersonal" component={PatientPersonalInfoScreen} />
             <Stack.Screen name="AddPatientAddress" component={PatientAddressInfoScreen} />
+            {/* Where step 2's save lands. In the group for the same reason as
+                the two steps above it - it draws its own title and footer but
+                the eZazi bar at the top is the group's. No options of its
+                own. */}
+            <Stack.Screen name="PatientRegistered" component={PatientDetailScreen} />
             {/* Has its own PatientHeader — opts out of the app bar */}
             <Stack.Screen name="Timeline" component={TimelineScreen} options={noHeader} />
           </Stack.Group>

@@ -236,15 +236,27 @@ export const PatientAddressInfoScreen: React.FC = () => {
     const result = await submitRegistration();
 
     if (result.ok) {
-      // `popTo`, not `navigate` - tripwire 6: navigate() behaves like push()
-      // in nav v7, so it would leave a second Home stacked behind the first
-      // and both registration screens alive underneath. One call clears them.
+      // `reset`, not popTo-then-navigate, and not `navigate` on its own.
       //
-      // The toast comes after, so it is not dismissed by the transition. The
-      // draft is already cleared by submitRegistration on success, so nothing
-      // of this patient survives the hop.
-      navigation.popTo('Home');
-      showToast(t('patient.address.saveSuccess'));
+      // It is one atomic call, so there is no frame where Home is mounted and
+      // the detail screen is not. It leaves exactly two entries, so hardware
+      // back lands on Home for free and nothing can go back into a half-filled
+      // form whose draft has already been cleared. And it states the stack
+      // outright instead of manipulating it, which sidesteps tripwire 6 -
+      // navigate() behaving like push() in nav v7 is why popTo was here.
+      //
+      // No toast any more: the screen this lands on IS the success message,
+      // and a toast over it would say the same thing twice.
+      //
+      // The uuid is the only thing about the patient that survives -
+      // submitRegistration clears the draft on success.
+      navigation.reset({
+        index: 1,
+        routes: [
+          { name: 'Home' },
+          { name: 'PatientRegistered', params: { patientUuid: result.patientUuid } },
+        ],
+      });
       return;
     }
 

@@ -14,12 +14,19 @@ import { useRegistrationDraftStore } from '../../stores/registrationDraft.store'
 const mockNavigate = jest.fn();
 const mockGoBack = jest.fn();
 const mockPopTo = jest.fn();
+const mockReset = jest.fn();
 
 // `popTo` and `usePreventRemove` are for the layout this screen renders, which
-// owns the discard path — the screen itself only uses `goBack`.
+// owns the discard path. The screen itself uses `goBack` for the footer's Back
+// and `reset` for the landing after a successful save.
 jest.mock('@react-navigation/native', () => ({
   ...jest.requireActual('@react-navigation/native'),
-  useNavigation: () => ({ navigate: mockNavigate, goBack: mockGoBack, popTo: mockPopTo }),
+  useNavigation: () => ({
+    navigate: mockNavigate,
+    goBack: mockGoBack,
+    popTo: mockPopTo,
+    reset: mockReset,
+  }),
   // The layout arms its back-guard only on the focused screen, so it asks.
   // Stubbed because the real one needs a navigation context this has none of.
   useIsFocused: () => true,
@@ -500,19 +507,39 @@ describe('PatientAddressInfoScreen - the form', () => {
       expect(mockSetAddress).toHaveBeenCalled();
     });
 
-    it('goes to Home and says so on success', async () => {
+    it('lands on the detail screen, with Home underneath it, on success', async () => {
+      render(<PatientAddressInfoScreen />);
+
+      fillValidForm();
+      pressSave();
+
+      // Both entries matter. Home underneath is what hardware back lands on,
+      // and the uuid is the only thing about this patient that survives the
+      // hop - submitRegistration clears the draft the moment it succeeds.
+      await waitFor(() => {
+        expect(mockReset).toHaveBeenCalledWith({
+          index: 1,
+          routes: [
+            { name: 'Home' },
+            { name: 'PatientRegistered', params: { patientUuid: PATIENT_UUID } },
+          ],
+        });
+      });
+    });
+
+    it('shows no toast on success, because the screen it lands on says it', async () => {
       render(<PatientAddressInfoScreen />);
 
       fillValidForm();
       pressSave();
 
       await waitFor(() => {
-        expect(mockPopTo).toHaveBeenCalledWith('Home');
+        expect(mockReset).toHaveBeenCalled();
       });
-      expect(showToast).toHaveBeenCalledWith('Patient registered.');
+      expect(showToast).not.toHaveBeenCalled();
     });
 
-    it('does not use navigate on success, which would stack a second Home', async () => {
+    it('states the stack outright rather than pushing onto it', async () => {
       render(<PatientAddressInfoScreen />);
 
       fillValidForm();
@@ -520,10 +547,13 @@ describe('PatientAddressInfoScreen - the form', () => {
 
       // Tripwire 6: navigate() behaves like push() in nav v7, so it would
       // leave a second Home behind the first with both steps alive under it.
+      // `reset` names the two entries it wants instead of manipulating them,
+      // which is why neither of the other two calls may appear here.
       await waitFor(() => {
-        expect(mockPopTo).toHaveBeenCalled();
+        expect(mockReset).toHaveBeenCalled();
       });
       expect(mockNavigate).not.toHaveBeenCalled();
+      expect(mockPopTo).not.toHaveBeenCalled();
     });
 
     it('is blocked while a save is already in flight', () => {
@@ -611,7 +641,7 @@ describe('PatientAddressInfoScreen - the form', () => {
         );
       });
       expect(mockGoBack).not.toHaveBeenCalled();
-      expect(mockPopTo).not.toHaveBeenCalled();
+      expect(mockReset).not.toHaveBeenCalled();
     });
 
     it('stays silent when the store says a save was already running', async () => {
