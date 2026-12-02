@@ -1,5 +1,5 @@
-import { renameKeys } from '../mappers/renameKeys';
-import type { KeyMap } from '../mappers/renameKeys';
+import { renameKeys } from '../../mappers/renameKeys';
+import type { KeyMap } from '../../mappers/renameKeys';
 
 /**
  * `obslist` — one row of the pull's observation list.

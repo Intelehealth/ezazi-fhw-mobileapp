@@ -1,5 +1,5 @@
-import { renameKeys } from '../mappers/renameKeys';
-import type { KeyMap } from '../mappers/renameKeys';
+import { renameKeys } from '../../mappers/renameKeys';
+import type { KeyMap } from '../../mappers/renameKeys';
 
 /**
  * `providerlist` — one row of the pull's provider list.

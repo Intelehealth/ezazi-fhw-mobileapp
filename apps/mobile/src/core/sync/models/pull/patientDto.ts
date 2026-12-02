@@ -1,5 +1,5 @@
-import { renameKeys } from '../mappers/renameKeys';
-import type { KeyMap } from '../mappers/renameKeys';
+import { renameKeys } from '../../mappers/renameKeys';
+import type { KeyMap } from '../../mappers/renameKeys';
 
 /**
  * `patientlist` — one row of the pull's patient list.
