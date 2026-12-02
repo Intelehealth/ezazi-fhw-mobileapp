@@ -1,22 +1,9 @@
+import { NEPAL_CLIENT } from '@ezazi/config';
 import type { ClientConfig } from './types';
 
 export const NEPAL_CLIENT_CONFIG: ClientConfig = {
-  id: 'nepal',
+  ...NEPAL_CLIENT,
   displayName: 'eLCG Nepal',
-  countryCode: 'NP',
-  postalCodeLength: 5,
-  calendar: 'BS',
-  locale: 'en',
-  phone: {
-    dialCode: '+977',
-    flag: '🇳🇵',
-    numberLength: 10,
-  },
-  theme: {
-    primary: '#1F6F78',
-    primaryDark: '#15565D',
-    secondary: '#FD8C3E',
-  },
   assets: {
     logo: require('../../../../assets/clients/nepal/logo.png'),
     // Client-neutral shield + padlock badge (Figma) — shared with default so
@@ -52,8 +39,5 @@ export const NEPAL_CLIENT_CONFIG: ClientConfig = {
       webrtcUrl: 'https://webrtc.nepal.example.org',
       configUrl: 'https://config.nepal.example.org',
     },
-  },
-  branding: {
-    showPoweredByLogo: false,
   },
 };

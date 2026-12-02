@@ -157,7 +157,7 @@ Full rules: [DB_CONVENTIONS §10](DB_CONVENTIONS.md) and [ADR-0003](docs/adr/000
 
 1. **Add it to the contract** in `packages/schemas/src/publishedConfig/schema.ts` if it uses a new property, and its path to `FIELD_PATHS` in `paths.ts` if it is a new field. Run `npm run export:json-schema -w @ezazi/schemas` (a test fails until you do). A clinical number in the example is sent with its `unit` and `decimals`.
 2. **Add it to both documents:**
-   - the fallback `apps/mobile/src/core/config/published/runtime/default.json`, with no label and no clinical number, in validated form (a test checks `publishedConfigSchema.parse` changes nothing, for every client). Give it the value the admin panel ships as its default, so a fallback looks like a fresh server config. A per-country value goes in the client profile and `withClientValues` (`runtime/fallback.ts`), never in the file.
+   - the fallback `apps/mobile/src/core/config/published/runtime/default.json`, with no label and no clinical number, in validated form (a test checks `publishedConfigSchema.parse` changes nothing, for every client). Give it the value the admin panel ships as its default, so a fallback looks like a fresh server config. A per-country value goes in the shared client profile (`@ezazi/config`, `src/clients/`, ADR-0006) and `withClientValues` (`runtime/fallback.ts`), never in the file.
    - the example `packages/schemas/examples/publishedConfig.example.json`, with an English label
 3. **Clinical numbers:** add them to `@ezazi/clinical-rules` first (§4).
 4. **Fields on a clinical screen are locked** until the clinical team names the core ones.
