@@ -1,10 +1,10 @@
 import { clientConfig } from '@/core/config/clients';
-import { patientAttributeNames } from '@/core/db/constants';
+import { patientAttributeTypes } from '@/core/db/constants';
 import type { PatientInput } from '@/core/db/repositories/patient';
 import type { DbHandle } from '@/core/db/tx';
 import { useAuthStore } from '@/core/session/auth.store';
 import { patientWrites } from '@/core/useCases';
-import type { NamedAttribute } from '@/core/useCases/patientWrites';
+import type { AttributeInput } from '@/core/useCases/patientWrites';
 import { localIsoTimestamp } from '@/core/utils/datetime';
 
 import { encodeCityVillage } from '../domain/addressMaster';
@@ -79,13 +79,13 @@ function attributesFor(
   snapshot: RegistrationSnapshot,
   country: string,
   cityVillage: string,
-): NamedAttribute[] {
-  const attributes: NamedAttribute[] = [];
+): AttributeInput[] {
+  const attributes: AttributeInput[] = [];
   const { personal, address, mode, startedAt } = snapshot;
 
   if (personal.alternateMobileNumber.trim() !== '') {
     attributes.push({
-      name: patientAttributeNames.ATTR_ALTERNATE_NUMBER,
+      typeUuid: patientAttributeTypes.ATTR_ALTERNATE_NUMBER,
       value: personal.alternateMobileNumber,
     });
   }
@@ -93,19 +93,19 @@ function attributesFor(
   // The legacy writes this unconditionally, even with no photo — it is the
   // save time, not the photo time. Ported as-is.
   attributes.push({
-    name: patientAttributeNames.ATTR_PROFILE_IMAGE_TIMESTAMP,
+    typeUuid: patientAttributeTypes.ATTR_PROFILE_IMAGE_TIMESTAMP,
     value: localIsoTimestamp(),
   });
 
   if (mode === 'create') {
     attributes.push({
-      name: patientAttributeNames.ATTR_REGISTRATION_NUMBER,
+      typeUuid: patientAttributeTypes.ATTR_REGISTRATION_NUMBER,
       value: registrationNumber(country, address.state, cityVillage),
     });
 
     if (startedAt !== null) {
       attributes.push({
-        name: patientAttributeNames.ATTR_REGISTRATION_START,
+        typeUuid: patientAttributeTypes.ATTR_REGISTRATION_START,
         value: startedAt,
       });
     }

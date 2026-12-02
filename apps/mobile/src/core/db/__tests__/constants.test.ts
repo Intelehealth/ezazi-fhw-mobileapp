@@ -1,7 +1,7 @@
 import * as encounterTypes from '../constants/encounter';
 import * as obsConcepts from '../constants/obs';
 import * as dbLiterals from '../constants/literals';
-import * as patientAttributeNames from '../constants/patient';
+import * as patientAttributeTypes from '../constants/patient';
 import * as providerAttributes from '../constants/provider';
 import * as visitAttributes from '../constants/visit';
 import * as wireConstants from '../constants/wire';
@@ -15,6 +15,7 @@ import * as wireConstants from '../constants/wire';
 const FILES = {
   'constants/encounter.ts': encounterTypes,
   'constants/obs.ts': obsConcepts,
+  'constants/patient.ts': patientAttributeTypes,
   'constants/provider.ts': providerAttributes,
   'constants/visit.ts': visitAttributes,
   'constants/wire.ts': wireConstants,
@@ -29,8 +30,9 @@ const entries = Object.entries(FILES).flatMap(([file, mod]) =>
 describe('uuid constants', () => {
   it('exports the full ported set', () => {
     // Deliberately brittle: a changed count means a constant was added or lost.
-    // 105 = 103 + ENCOUNTER_EMERGENCY + OPENMRS_IDENTIFIER_TYPE.
-    expect(entries).toHaveLength(105);
+    // 109 = the 105 counted before 2026-12-03, plus the four patient attribute
+    // type uuids that replaced the names in constants/patient.ts.
+    expect(entries).toHaveLength(109);
   });
 
   it('gives every uuid exactly one name, with no exceptions', () => {
@@ -61,26 +63,20 @@ describe('uuid constants', () => {
     expect(uuidShaped).toEqual([]);
   });
 
-  it('keeps uuids out of patient.ts, the other file the sweep does not cover', () => {
-    // Same hole, same guard. patient.ts holds attribute type NAMES; the uuids
-    // behind them are resolved from tbl_patient_attribute_master, which only
-    // the pull fills, so a uuid hard-coded here would be both unguarded and
-    // wrong.
-    const uuidShaped = Object.values(patientAttributeNames).filter(
-      (value) => typeof value === 'string' && value.length === 36 && !/\s/.test(value),
-    );
+  it('pins the four patient attribute type uuids', () => {
+    // These were NAMES until 2026-12-03, looked up against
+    // tbl_patient_attribute_master, and patient.ts was excluded from the sweep
+    // because a uuid there would have been wrong. Now they ARE uuids and
+    // patient.ts is in FILES above, so the collision and malformed-shape
+    // sweeps cover them. What they cannot cover is whether a value is the
+    // RIGHT uuid, so pin all four. Measured from a pull captured 2026-12-02;
+    // a wrong one writes an attribute row that nothing can read back.
+    const types = patientAttributeTypes;
 
-    expect(uuidShaped).toEqual([]);
-  });
-
-  it('spells the four patient attribute names exactly as the legacy does', () => {
-    // The lookup matches on the name. A typo yields a null type uuid, writes a
-    // row that resolves to nothing on read-back, and ships an empty attribute
-    // type on push — all silently.
-    expect(patientAttributeNames.ATTR_ALTERNATE_NUMBER).toBe('AlternateNo');
-    expect(patientAttributeNames.ATTR_PROFILE_IMAGE_TIMESTAMP).toBe('ProfileImageTimestamp');
-    expect(patientAttributeNames.ATTR_REGISTRATION_NUMBER).toBe('Ezazi Registration Number');
-    expect(patientAttributeNames.ATTR_REGISTRATION_START).toBe('patientRegistrationStartDateTime');
+    expect(types.ATTR_ALTERNATE_NUMBER).toBe('10720d1a-1471-431b-be28-285d64767093');
+    expect(types.ATTR_PROFILE_IMAGE_TIMESTAMP).toBe('9b4b0eee-bffc-4078-9313-2ad22f9f947e');
+    expect(types.ATTR_REGISTRATION_NUMBER).toBe('d37dee12-e575-42bd-995e-0a62759643b8');
+    expect(types.ATTR_REGISTRATION_START).toBe('d2050806-33b5-47ee-b72e-ff9230222ea6');
   });
 
   it('keeps the admission set at 15, matching the obs it writes', () => {

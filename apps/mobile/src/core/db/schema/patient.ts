@@ -46,12 +46,9 @@ export const patientAttribute = sqliteTable('tbl_patient_attribute', {
   index('idx_tbl_patient_attribute_sync').on(table.sync),
 ]);
 
-export const patientAttributeMaster = sqliteTable('tbl_patient_attribute_master', {
-  uuid: text('uuid').primaryKey(),
-  name: text('name'),
-  modified_date: text('modified_date'),
-  voided: integer('voided').notNull().default(0),
-  sync: integer('sync', { mode: 'boolean' }).notNull().default(false),
-}, (table) => [
-  index('idx_tbl_patient_attribute_master_sync').on(table.sync),
-]);
+// `tbl_patient_attribute_master` stood here until 2026-12-03. It held the
+// server's patient-attribute type list, filled only by the pull, and existed to
+// resolve a type NAME to a uuid at write time. The four types this app writes
+// are constants in `constants/patient.ts` now, so the table had one caller and
+// then none. Do not bring it back to "mirror the server": the pull sends
+// `patientAttributeTypeListMaster` on an initial sync only, and we ignore it.

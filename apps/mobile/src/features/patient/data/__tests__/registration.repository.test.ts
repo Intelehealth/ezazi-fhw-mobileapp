@@ -2,8 +2,7 @@ import { eq } from 'drizzle-orm';
 
 import { clientConfig } from '@/core/config/clients';
 import { createTestDb, type TestDb } from '@/core/db/__tests__/helpers/testDb';
-import { patientAttributeNames } from '@/core/db/constants';
-import { patientRepo } from '@/core/db/repositories';
+import { patientAttributeTypes } from '@/core/db/constants';
 import { imageRecords, patient, patientAttribute } from '@/core/db/schema';
 import { SYNC_DIRTY } from '@/core/db/syncFlags';
 import type { DbHandle } from '@/core/db/tx';
@@ -32,13 +31,6 @@ import { saveRegistration, type RegistrationSnapshot } from '../registration.rep
 const PATIENT_UUID = '6f3c1b2a-0d5e-4a87-9c11-2b7f8e4d6a30';
 const PROVIDER_UUID = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
 const STARTED_AT = '2026-11-25T09:15:00.000+0530';
-
-const ATTRIBUTE_TYPES = [
-  { uuid: 'type-alternate', name: patientAttributeNames.ATTR_ALTERNATE_NUMBER },
-  { uuid: 'type-photo-ts', name: patientAttributeNames.ATTR_PROFILE_IMAGE_TIMESTAMP },
-  { uuid: 'type-reg-no', name: patientAttributeNames.ATTR_REGISTRATION_NUMBER },
-  { uuid: 'type-started', name: patientAttributeNames.ATTR_REGISTRATION_START },
-];
 
 const PHOTO_PATH = `file:///document/patient-photos/${PATIENT_UUID}.jpg`;
 
@@ -87,18 +79,12 @@ describe('saveRegistration', () => {
   const row = () => db.select().from(patient).where(eq(patient.uuid, PATIENT_UUID)).get();
   const attributes = () =>
     db.select().from(patientAttribute).where(eq(patientAttribute.patientuuid, PATIENT_UUID)).all();
-  const valueOf = (name: string) => {
-    const type = ATTRIBUTE_TYPES.find((t) => t.name === name);
-    return attributes().find((a) => a.person_attribute_type_uuid === type?.uuid)?.value;
-  };
+  const valueOf = (typeUuid: string) =>
+    attributes().find((a) => a.person_attribute_type_uuid === typeUuid)?.value;
 
   beforeEach(async () => {
     ctx = await createTestDb();
     db = ctx.db;
-    // The master table is filled only by the pull, and the type uuids are
-    // resolved from it by NAME at write time. Without this every attribute
-    // row would be skipped.
-    patientRepo.upsertAttributeTypes(ATTRIBUTE_TYPES, db);
     useAuthStore.setState({ userUuid: PROVIDER_UUID });
   });
 
@@ -190,7 +176,7 @@ describe('saveRegistration', () => {
     it('writes the alternate number', async () => {
       await saveRegistration(snapshot(), db);
 
-      expect(valueOf(patientAttributeNames.ATTR_ALTERNATE_NUMBER)).toBe('9123456780');
+      expect(valueOf(patientAttributeTypes.ATTR_ALTERNATE_NUMBER)).toBe('9123456780');
     });
 
     it('skips the alternate number when it was left blank', async () => {
@@ -198,7 +184,7 @@ describe('saveRegistration', () => {
 
       // An empty attribute row resolves to nothing on read-back and ships an
       // empty value on push, so it is not written at all.
-      expect(valueOf(patientAttributeNames.ATTR_ALTERNATE_NUMBER)).toBeUndefined();
+      expect(valueOf(patientAttributeTypes.ATTR_ALTERNATE_NUMBER)).toBeUndefined();
     });
 
     it('stamps the profile image timestamp even with no photo', async () => {
@@ -206,7 +192,7 @@ describe('saveRegistration', () => {
 
       // The legacy writes it unconditionally — it is the save time, not the
       // photo time. Ported as-is.
-      expect(valueOf(patientAttributeNames.ATTR_PROFILE_IMAGE_TIMESTAMP)).toEqual(
+      expect(valueOf(patientAttributeTypes.ATTR_PROFILE_IMAGE_TIMESTAMP)).toEqual(
         expect.any(String),
       );
     });
@@ -215,7 +201,7 @@ describe('saveRegistration', () => {
       await saveRegistration(snapshot(), db);
 
       // country[0:2]/state[0:2]/cityVillage[0:2]/<random>, ported verbatim.
-      expect(valueOf(patientAttributeNames.ATTR_REGISTRATION_NUMBER)).toMatch(
+      expect(valueOf(patientAttributeTypes.ATTR_REGISTRATION_NUMBER)).toMatch(
         /^In\/Ma\/Pu\/\d+$/,
       );
     });
@@ -223,7 +209,7 @@ describe('saveRegistration', () => {
     it('carries the moment the registration started', async () => {
       await saveRegistration(snapshot(), db);
 
-      expect(valueOf(patientAttributeNames.ATTR_REGISTRATION_START)).toBe(STARTED_AT);
+      expect(valueOf(patientAttributeTypes.ATTR_REGISTRATION_START)).toBe(STARTED_AT);
     });
 
     it('does not re-mint the registration number or the start time on an edit', async () => {
@@ -231,32 +217,14 @@ describe('saveRegistration', () => {
 
       // Both are create-only in the legacy, so the number stays stable for
       // the life of the patient rather than changing on every edit.
-      expect(valueOf(patientAttributeNames.ATTR_REGISTRATION_NUMBER)).toBeUndefined();
-      expect(valueOf(patientAttributeNames.ATTR_REGISTRATION_START)).toBeUndefined();
+      expect(valueOf(patientAttributeTypes.ATTR_REGISTRATION_NUMBER)).toBeUndefined();
+      expect(valueOf(patientAttributeTypes.ATTR_REGISTRATION_START)).toBeUndefined();
     });
 
     it('writes every attribute needing send', async () => {
       await saveRegistration(snapshot(), db);
 
       expect(attributes().every((a) => a.sync === SYNC_DIRTY)).toBe(true);
-    });
-
-    it('skips an attribute whose type the pull has not delivered, and still writes the patient', async () => {
-      ctx.close();
-      ctx = await createTestDb();
-      db = ctx.db;
-      // Only one of the four seeded — the master table is pull-filled, so a
-      // device can genuinely be missing types.
-      patientRepo.upsertAttributeTypes([ATTRIBUTE_TYPES[0]], db);
-
-      await saveRegistration(snapshot(), db);
-
-      // Losing an attribute beats failing the registration the patient is
-      // the point of. Never written with an empty type uuid, as the legacy
-      // did — those rows resolve to nothing on read-back.
-      expect(row()?.uuid).toBe(PATIENT_UUID);
-      expect(attributes()).toHaveLength(1);
-      expect(attributes().every((a) => a.person_attribute_type_uuid !== '')).toBe(true);
     });
   });
 

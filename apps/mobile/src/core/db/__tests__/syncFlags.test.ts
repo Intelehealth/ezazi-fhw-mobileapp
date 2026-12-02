@@ -85,11 +85,13 @@ describe('constants match the column types they are written into', () => {
 });
 
 describe('coverage canary', () => {
-  it('still covers 10 sync and 12 voided columns', () => {
+  it('still covers 9 sync and 11 voided columns', () => {
     // Deliberately brittle: a changed count means a table gained or lost a flag.
+    // Both dropped by one on 2026-12-03, when tbl_patient_attribute_master left
+    // the schema — it carried a `sync` and a `voided` like every other table.
     expect({ sync: syncColumns.length, voided: voidedColumns.length }).toEqual({
-      sync: 10,
-      voided: 12,
+      sync: 9,
+      voided: 11,
     });
   });
 });

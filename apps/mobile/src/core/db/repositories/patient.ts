@@ -1,15 +1,15 @@
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 
 import { localIsoTimestamp } from '@/core/utils/datetime';
 
-import { patient, patientAttribute, patientAttributeMaster } from '../schema';
+import { patient, patientAttribute } from '../schema';
 import type { Patient, PatientAttribute } from '../schema';
 import { SYNC_CLEAN, SYNC_DIRTY } from '../syncFlags';
 import type { DbHandle } from '../tx';
 import { newUuid } from '../uuid';
 
 /**
- * `tbl_patient`, `tbl_patient_attribute` and `tbl_patient_attribute_master`.
+ * `tbl_patient` and `tbl_patient_attribute`.
  * Every function is synchronous and takes an optional handle, so it runs alone
  * or joins a caller's transaction — see `tx.ts`. Returns rows, never payload
  * shapes: push/pull field names belong to the sync mapper, not here.
@@ -105,20 +105,6 @@ function writeAttributes(rows: PatientAttributeInput[], sync: boolean, on: DbHan
     on.insert(patientAttribute)
       .values(values)
       .onConflictDoUpdate({ target: patientAttribute.uuid, set: values })
-      .run();
-  }
-}
-
-/** Pull-path write of the name-to-uuid lookup every attribute read depends on. */
-export function upsertAttributeTypes(
-  rows: { uuid: string; name: string }[],
-  on: DbHandle,
-): void {
-  for (const row of rows) {
-    const values = { ...row, modified_date: localIsoTimestamp(), sync: SYNC_CLEAN };
-    on.insert(patientAttributeMaster)
-      .values(values)
-      .onConflictDoUpdate({ target: patientAttributeMaster.uuid, set: values })
       .run();
   }
 }
@@ -234,27 +220,6 @@ export function getPatientHeader(
   );
 }
 
-export function getAttributeName(attributeTypeUuid: string, on: DbHandle): string | null {
-  const row = on
-    .select({ name: patientAttributeMaster.name })
-    .from(patientAttributeMaster)
-    .where(eq(patientAttributeMaster.uuid, attributeTypeUuid))
-    .get();
-
-  return row?.name ?? null;
-}
-
-/** Inverse of `getAttributeName`. Case-insensitive, matching the legacy COLLATE NOCASE. */
-export function getAttributeTypeUuid(name: string, on: DbHandle): string | null {
-  const row = on
-    .select({ uuid: patientAttributeMaster.uuid })
-    .from(patientAttributeMaster)
-    .where(sql`lower(${patientAttributeMaster.name}) = lower(${name})`)
-    .get();
-
-  return row?.uuid ?? null;
-}
-
 /**
  * Rows the server has not seen. The legacy predicate had to match four string
  * spellings and still missed NULL; `sync` is a non-null boolean since D2, so
@@ -314,27 +279,4 @@ export function getDateOfBirth(uuid: string, on: DbHandle): string | null {
     .get();
 
   return row?.date_of_birth ?? null;
-}
-
-/** Resolves the attribute type by name, then reads that patient's value. */
-export function getAttributeValue(
-  patientUuid: string,
-  attributeName: string,
-  on: DbHandle,
-): string | null {
-  const typeUuid = getAttributeTypeUuid(attributeName, on);
-  if (!typeUuid) return null;
-
-  const row = on
-    .select({ value: patientAttribute.value })
-    .from(patientAttribute)
-    .where(
-      and(
-        eq(patientAttribute.patientuuid, patientUuid),
-        eq(patientAttribute.person_attribute_type_uuid, typeUuid),
-      ),
-    )
-    .get();
-
-  return row?.value ?? null;
 }

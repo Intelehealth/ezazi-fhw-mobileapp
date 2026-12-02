@@ -2,8 +2,6 @@ import { eq } from 'drizzle-orm';
 
 import {
   createPatient,
-  getAttributeTypeUuid,
-  getAttributeValue,
   getPatientHeader,
   listAttributes,
   listDirtyAttributes,
@@ -13,7 +11,6 @@ import {
   setPatientAttribute,
   updatePatient,
   updatePatientPhoto,
-  upsertAttributeTypes,
   upsertPatientAttributes,
   upsertPatientAttributesFromServer,
   upsertPatients,
@@ -194,27 +191,6 @@ describe('patient repository', () => {
       upsertPatients([{ uuid: 'clean', first_name: 'B' }], db);
 
       expect(listDirtyPatients(db).map((p) => p.uuid)).toEqual(['dirty']);
-    });
-
-    it('resolves an attribute type by name, ignoring case', () => {
-      // The legacy matched COLLATE NOCASE; callers pass inconsistent casing.
-      upsertAttributeTypes([{ uuid: 't1', name: 'Bed Number' }], db);
-
-      expect(getAttributeTypeUuid('bed number', db)).toBe('t1');
-      expect(getAttributeTypeUuid('BED NUMBER', db)).toBe('t1');
-    });
-
-    it('returns null for an unknown attribute name rather than an empty uuid', () => {
-      // Legacy returned "", which wrote attribute rows with a blank type uuid.
-      expect(getAttributeTypeUuid('nope', db)).toBeNull();
-      expect(getAttributeValue('p1', 'nope', db)).toBeNull();
-    });
-
-    it('reads an attribute value through its type name', () => {
-      upsertAttributeTypes([{ uuid: 't1', name: 'Bed Number' }], db);
-      setPatientAttribute('p1', 't1', '12B', db);
-
-      expect(getAttributeValue('p1', 'Bed Number', db)).toBe('12B');
     });
 
     it('returns every attribute row, voided included, as the push expects', () => {
