@@ -10,7 +10,6 @@ import { usePasswordResetStore } from '@/features/auth/stores/passwordReset.stor
 import {
   createForgotPasswordRequestFormSchema,
   HEALTH_WORKER_ROLE,
-  PHONE_REGEX,
   type ForgotPasswordRequestFormValues,
 } from '@/features/auth/domain/forgotPasswordRequestForm.schema';
 import { ApiErrorBanner } from '@/core/ui/ApiErrorBanner';
@@ -20,6 +19,7 @@ import { AppIcon } from '@/core/ui/icons';
 import { Text } from '@/core/ui/Text';
 import { commonStyles } from '@/core/ui/commonStyles';
 import { clientConfig } from '@/core/config/clients';
+import { isPhoneNumber, usePhoneRule } from '@/core/config/published';
 import { colors, dimens, fontSizes, letterSpacing, spacing } from '@/core/config/theme';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
 import { logger } from '@/core/utils/logger';
@@ -43,7 +43,8 @@ export const ForgotPasswordRequestOtpScreen: React.FC<Props> = ({ navigation, ro
 
   const [banner, setBanner] = useState<ErrorBanner | null>(null);
 
-  const schema = useMemo(() => createForgotPasswordRequestFormSchema(t), [t]);
+  const phone = usePhoneRule();
+  const schema = useMemo(() => createForgotPasswordRequestFormSchema(t, phone), [t, phone]);
   const {
     control,
     handleSubmit,
@@ -62,7 +63,7 @@ export const ForgotPasswordRequestOtpScreen: React.FC<Props> = ({ navigation, ro
     const phoneNumber = data.phoneNumber.trim();
     // Bare digits, no "+" — matches the legacy CountryCodePicker.getSelectedCountryCode()
     // value the real auth-gateway expects (confirmed via its VALIDATION_ERROR field names).
-    const countryCode = clientConfig.phone.dialCode.replace('+', '');
+    const countryCode = phone.callingCode.replace('+', '');
 
     const result = await requestOtp({ phoneNumber, countryCode });
 
@@ -101,7 +102,7 @@ export const ForgotPasswordRequestOtpScreen: React.FC<Props> = ({ navigation, ro
     void handleSubmit(onValidSubmit)();
   };
 
-  const isFormValid = PHONE_REGEX.test(watch('phoneNumber').trim());
+  const isFormValid = isPhoneNumber(watch('phoneNumber').trim(), phone);
 
   return (
     <FormScreenLayout
@@ -136,9 +137,10 @@ export const ForgotPasswordRequestOtpScreen: React.FC<Props> = ({ navigation, ro
             isTablet && { paddingHorizontal: scale(14) },
           ]}
         >
-          <Text style={styles.flag}>{clientConfig.phone.flag}</Text>
+          {/* The build's flag, only while the server's calling code is the build's own. */}
+          {phone.callingCode === clientConfig.phone.dialCode && <Text style={styles.flag}>{clientConfig.phone.flag}</Text>}
           <Text style={[styles.countryCode, { fontSize: fs('input') }]}>
-            {clientConfig.phone.dialCode}
+            {phone.callingCode}
           </Text>
           <View style={styles.countryChevron}>
             <AppIcon name="chevronDown" size={dimens.countryChevronIcon} color={colors.darkGray} />
@@ -168,7 +170,7 @@ export const ForgotPasswordRequestOtpScreen: React.FC<Props> = ({ navigation, ro
                     if (errors.phoneNumber) clearErrors('phoneNumber');
                   }}
                   keyboardType="number-pad"
-                  maxLength={clientConfig.phone.numberLength}
+                  maxLength={phone.maxLength}
                   returnKeyType="done"
                   onSubmitEditing={handleContinue}
                 />
