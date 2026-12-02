@@ -134,7 +134,7 @@ Rules:
 
 - **The app bar is mounted by the navigator only.** Never import `BrandAppBar` in a screen, and never build a screen-local top bar, logo row or "Last Refreshed" label.
 - **Defaults live on the group, exceptions on the screen.** A group's `screenOptions` is whatever most of its screens need; a screen that differs sets `options={brandAppBar}` / `options={noHeader}` where it is registered. A header that must toggle at runtime (e.g. full-screen mode) uses `navigation.setOptions({ headerShown })`.
-- **App-bar data comes from stores, not props.** "Last Refreshed" reads `core/session/syncStatus.store` (the sync engine will call `markRefreshed()` — decided, not wired: it has no caller today); the menu will call `navigation.openDrawer()` once the drawer navigator exists — put the `header` option on that drawer navigator then.
+- **App-bar data comes from stores, not props.** "Last Refreshed" has **no source today** — `core/session/syncStatus.store` was deleted with the sync module on 2026-12-02 and `BrandAppBar` renders a literal em dash (`BrandAppBar.tsx:66`). The store, its `markRefreshed()` caller and the date formatting come back together; `.notes/SYNC_PLAN.md` Group 13 carries the deleted formatter verbatim. Do not rebuild it from scratch or wire the label to anything else. The menu will call `navigation.openDrawer()` once the drawer navigator exists — put the `header` option on that drawer navigator then.
 - **App-bar changes go in `core/ui/BrandAppBar` only**, so every screen picks them up at once.
 
 **Screen body shells** (`core/ui/`, body only — no app bar inside):
