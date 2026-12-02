@@ -4,9 +4,10 @@
 // a patient structurally cannot have two profile photos and tbl_image_records
 // keys on the patient uuid for the same reason.
 //
-// Paths.document is app-private and survives eviction, unlike Paths.cache —
-// the same reasoning as the sync archive (core/api/archive.api.ts). A photo
-// the system deleted would leave patient_photo pointing at nothing.
+// Paths.document is app-private and survives eviction, unlike Paths.cache — a
+// photo the system deleted would leave patient_photo pointing at nothing. The
+// first-sync archive is held to the same rule for the same reason; it was
+// removed 2026-12-02 and comes back with SYNC_PLAN.md 6.3.
 export const PHOTO_DIRECTORY = 'patient-photos';
 export const PHOTO_EXTENSION = 'jpg';
 

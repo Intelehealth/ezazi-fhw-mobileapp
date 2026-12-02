@@ -1,14 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BackHandler, Platform } from 'react-native';
 
-import { deleteArchive } from '@/core/api/archive.api';
 import { teardownDb } from '@/core/db/teardown';
 import { secureStorage } from '@/core/services/storage/secure-storage';
 import { useAuthStore } from '@/core/session/auth.store';
 
 jest.mock('@react-native-async-storage/async-storage', () => ({ clear: jest.fn() }));
 jest.mock('@/core/db/teardown', () => ({ teardownDb: jest.fn() }));
-jest.mock('@/core/api/archive.api', () => ({ deleteArchive: jest.fn() }));
 jest.mock('@/core/services/storage/secure-storage', () => ({
   secureStorage: { get: jest.fn(), set: jest.fn(), remove: jest.fn(), clearSession: jest.fn(), clearAll: jest.fn() },
 }));
@@ -39,13 +37,12 @@ describe('resetApp', () => {
     useAuthStore.setState({ status: 'authenticated', userUuid: 'user-1', role: 'fhw' });
   });
 
-  it('clears all three stores and the archive', async () => {
+  it('clears all three stores', async () => {
     await resetApp();
 
     expect(secureStorage.clearAll).toHaveBeenCalledTimes(1);
     expect(teardownDb).toHaveBeenCalledTimes(1);
     expect(AsyncStorage.clear).toHaveBeenCalledTimes(1);
-    expect(deleteArchive).toHaveBeenCalledTimes(1);
   });
 
   it('takes the keystore even when async storage refuses to clear', async () => {
@@ -70,15 +67,6 @@ describe('resetApp', () => {
     (secureStorage.clearAll as jest.Mock).mockRejectedValue(new Error('keystore locked'));
 
     await expect(resetApp()).resolves.toBeUndefined();
-  });
-
-  it('still wipes when the archive refuses to delete', async () => {
-    (deleteArchive as jest.Mock).mockImplementation(() => {
-      throw new Error('in use');
-    });
-
-    await expect(resetApp()).resolves.toBeUndefined();
-    expect(secureStorage.clearAll).toHaveBeenCalledTimes(1);
   });
 
   it('leaves the app needing setup, not login', async () => {

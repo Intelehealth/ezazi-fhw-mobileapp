@@ -35,9 +35,10 @@ patient (`IMAGE_PATH/<uuid>/`) and wrote one file into it. Not carried: a
 patient structurally cannot have two profile photos, which is the same reason
 `tbl_image_records` keys on the patient uuid.
 
-**`Paths.document`, not `Paths.cache`.** App-private and survives eviction —
-the same reasoning as the sync archive in `core/api/archive.api.ts`. A photo the
-system deleted would leave `patient_photo` pointing at nothing.
+**`Paths.document`, not `Paths.cache`.** App-private and survives eviction. A
+photo the system deleted would leave `patient_photo` pointing at nothing. The
+first-sync archive is held to the same rule for the same reason; it was removed
+2026-12-02 and comes back with `.notes/SYNC_PLAN.md` 6.3.
 
 **A retake deletes before it copies.** `copy` onto an existing file is not
 defined to replace it, so without the delete the first photo survives and the

@@ -1,7 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BackHandler, Platform } from 'react-native';
 
-import { deleteArchive } from '@/core/api/archive.api';
 import { teardownDb } from '@/core/db/teardown';
 import { secureStorage } from '@/core/services/storage/secure-storage';
 import { useAuthStore } from '@/core/session/auth.store';
@@ -44,13 +43,10 @@ export async function resetApp(): Promise<void> {
     if (result.status === 'rejected') logger.warn('[reset] a store did not clear', result.reason);
   }
 
-  // A first-sync archive can be the whole location's data. Leaving it behind
-  // would also hand the next launch a zip to apply against an empty database.
-  try {
-    deleteArchive();
-  } catch (error: unknown) {
-    logger.warn('[reset] the archive did not delete', error);
-  }
+  // The archive delete goes back here with SYNC_PLAN.md 6.3, and the reason it
+  // was here survives the rebuild: a first-sync archive can be the whole
+  // location's data, and leaving it behind would hand the next launch a zip to
+  // apply against an empty database.
 
   useDbBootstrapStore.getState().reset();
   // needsSetup, not needsLogin: the setup keys are gone, so this device is no

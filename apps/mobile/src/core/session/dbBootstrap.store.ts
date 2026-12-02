@@ -1,23 +1,23 @@
 import { create } from 'zustand';
 
-import { deleteArchive, downloadArchive, existingArchive } from '@/core/api/archive.api';
 import { ensureSchema, resetSchemaInit } from '@/core/db/init';
-import { appStateRepo, userCredentialsRepo, type UserCredentialsRow } from '@/core/db/repositories';
-import { readArchive } from '@/core/db/sync/readArchive';
+import { userCredentialsRepo, type UserCredentialsRow } from '@/core/db/repositories';
 import { transact } from '@/core/db/tx';
-import { i18n } from '@/core/i18n';
 import { secureStorage } from '@/core/services/storage/secure-storage';
 import { logger } from '@/core/utils/logger';
-import { showToast } from '@/core/utils/toast';
 
 /**
  * Readiness of the local offline store.
  *
- * `hydrating` is the first sync: the archive downloading and landing. It is
- * also the re-entrancy guard — Home's effect runs on every mount, and a second
- * run would download the same archive over the top of the one being applied.
+ * `preparing` is the re-entrancy guard — Home's effect runs on every mount,
+ * and zustand's set is synchronous, so a second caller in the same tick sees
+ * it and returns.
+ *
+ * There is no sync phase: the module was removed 2026-12-02 and is being
+ * rebuilt. `hydrating` comes back with the first sync (SYNC_PLAN.md 10.2),
+ * which is also what restores the reason that guard matters.
  */
-export type DbPhase = 'idle' | 'preparing' | 'hydrating' | 'ready' | 'failed';
+export type DbPhase = 'idle' | 'preparing' | 'ready' | 'failed';
 
 interface DbBootstrapState {
   phase: DbPhase;
@@ -48,7 +48,7 @@ export const useDbBootstrapStore = create<DbBootstrapState>((set, get) => ({
     // Already running, or already done — nothing to do. zustand's set is
     // synchronous, so a second caller in the same tick sees 'preparing'.
     const { phase } = get();
-    if (phase === 'preparing' || phase === 'hydrating' || phase === 'ready') return;
+    if (phase === 'preparing' || phase === 'ready') return;
 
     set({ phase: 'preparing' });
 
@@ -56,12 +56,9 @@ export const useDbBootstrapStore = create<DbBootstrapState>((set, get) => ({
       await ensureSchema();
       await writePendingCredentials();
 
-      if (transact((tx) => appStateRepo.hasNeverPulled(tx))) {
-        set({ phase: 'hydrating' });
-        await runFirstSync();
-        showToast(i18n.t('home.initialSyncComplete'));
-      }
-
+      // The first sync ran here, gated on appStateRepo.hasNeverPulled. It went
+      // with the sync module; SYNC_PLAN.md 10.2 wires it back as initialSync().
+      // Reaching 'ready' without it is deliberate — the app runs with no sync.
       set({ phase: 'ready' });
     } catch (error: unknown) {
       // Console-only. Nothing surfaces this to the user by design — the Toast
@@ -93,35 +90,4 @@ async function writePendingCredentials(): Promise<void> {
   // Only once the row is in. Cleared first, a crash in between would lose it
   // until the next login, and nothing would say so.
   await secureStorage.remove('pendingCredentials');
-}
-
-/**
- * Download, apply, delete — in that order, and the order is the point.
- *
- * `readArchive` commits the pull cursor LAST, inside the same transaction as
- * the rows, so until it returns the cursor still says "nothing pulled". That
- * is what makes a crash part-way safe: the zip is still on disk and the next
- * launch redoes it rather than skipping records that never landed. Deleting
- * before the cursor moves would lose them for good, because the server has no
- * reason to send them again.
- */
-async function runFirstSync(): Promise<void> {
-  // A zip from an interrupted run is applied as it stands. Re-downloading it
-  // would be correct but wasteful — it is the whole location's data.
-  const onDisk = existingArchive();
-
-  let path = onDisk;
-  if (!path) {
-    const cursor = transact((tx) => appStateRepo.getPullCursor(tx));
-    const downloaded = await downloadArchive(cursor);
-    if (!downloaded.ok) throw downloaded.error;
-    path = downloaded.data;
-  } else {
-    logger.info('[sync] applying the archive an earlier run left behind');
-  }
-
-  const result = await readArchive(path);
-  logger.info('[sync] first sync applied', result);
-
-  deleteArchive();
 }

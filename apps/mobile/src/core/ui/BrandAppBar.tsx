@@ -8,14 +8,11 @@ import {
   View,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import dayjs from 'dayjs';
 import { AppIcon } from '@/core/ui/icons';
 import { Text } from './Text';
 import { colors } from '@/core/config/theme';
 import { clientConfig } from '@/core/config/clients';
-import { formatDate, isBsDefault } from '@/core/utils/calendar';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
-import { useSyncStatusStore } from '@/core/session/syncStatus.store';
 
 /**
  * The app bar — client wordmark, "Last Refreshed" + hamburger menu. Mounted by
@@ -31,13 +28,8 @@ interface BrandAppBarProps {
   onMenuPress?: () => void;
 }
 
-/** "15 Bhadra 2083 BS 01:19" (Nepal) / "15 Aug 2026 01:19" (AD clients). */
-const formatLastRefreshed = (date: Date, bsSuffix: string): string =>
-  `${formatDate(date)}${isBsDefault() ? ` ${bsSuffix}` : ''} ${dayjs(date).format('HH:mm')}`;
-
 export const BrandAppBar: React.FC<BrandAppBarProps> = ({ onMenuPress }) => {
   const { t } = useTranslation();
-  const lastRefreshedAt = useSyncStatusStore(s => s.lastRefreshedAt);
   const { isTablet, scale } = useResponsive();
 
   const statusBarH = Platform.OS === 'android' ? (StatusBar.currentHeight ?? 24) : 0;
@@ -65,8 +57,13 @@ export const BrandAppBar: React.FC<BrandAppBarProps> = ({ onMenuPress }) => {
             <Text style={[styles.refreshTxt, { fontSize: textSize, lineHeight: textLineH }]}>
               {t('appBar.lastRefreshed')}
             </Text>
+            {/*
+              A dash until SYNC_PLAN.md 13.2 puts a real timestamp back. Better
+              than what was here: the old value was `new Date()` at module load,
+              so every cold start claimed a refresh that never happened.
+            */}
             <Text style={[styles.refreshTxt, { fontSize: textSize, lineHeight: textLineH }]}>
-              {formatLastRefreshed(lastRefreshedAt, t('appBar.bsSuffix'))}
+              {'—'}
             </Text>
           </View>
 
