@@ -2,9 +2,10 @@
  * The push body types, in one place.
  *
  * This barrel is load-bearing, not tidiness. Four of these names — `Patient`,
- * `Visit`, `Encounter` and `Obs` — are ALREADY exported from
- * `src/core/db/schema` as database row types. Java kept the two sets apart with
- * a package; we keep them apart with a namespace import through this file:
+ * `Visit`, `Encounter` and `VisitAttribute` — are ALREADY exported from
+ * `src/core/db/schema` as database row types. Not `Obs`: the push type here is
+ * `Ob`, so that one does not collide. Java kept the two sets apart with a
+ * package; we keep them apart with a namespace import through this file:
  *
  *     import type * as Push from '@/core/sync/models/push';
  *     import type { Patient } from '@/core/db/schema';

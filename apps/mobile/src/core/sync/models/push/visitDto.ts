@@ -8,9 +8,10 @@
  * `Patient.person` is. Nothing nests inside a visit except its attributes.
  *
  * `stopDatetime` is OMITTED ENTIRELY while a visit is open. It is optional for
- * that reason and no other. Sending it as null closes the visit on the server,
- * so a builder that fills every field "for completeness" ends every open visit
- * the device knows about. Leave the key off until the visit really ends.
+ * that reason and no other: an open visit does not carry a null end date, it
+ * carries no key at all. What the server would do with an explicit null has
+ * never been tested here, so do not find out by sending one. Leave the key off
+ * until the visit really ends.
  *
  * `Visit` has NO voided field, unlike `Encounter` and `Ob`. Voiding a visit is
  * server-only, so there is nothing for this app to send. Do not add one.
