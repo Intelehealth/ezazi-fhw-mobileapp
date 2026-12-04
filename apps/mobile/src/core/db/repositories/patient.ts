@@ -4,7 +4,7 @@ import { localIsoTimestamp } from '@/core/utils/datetime';
 
 import { patient, patientAttribute } from '../schema';
 import type { Patient, PatientAttribute } from '../schema';
-import { SYNC_CLEAN, SYNC_DIRTY } from '../syncFlags';
+import { SYNC_CLEAN, SYNC_DIRTY, VOIDED_NO } from '../syncFlags';
 import type { DbHandle } from '../tx';
 import { newUuid } from '../uuid';
 
@@ -83,10 +83,7 @@ export function upsertPatients(rows: PatientUpsert[], on: DbHandle): void {
 }
 
 /** Local attribute write. Marks rows dirty, so the next push sends them. */
-export function upsertPatientAttributes(
-  rows: PatientAttributeInput[],
-  on: DbHandle,
-): void {
+export function upsertPatientAttributes(rows: PatientAttributeInput[], on: DbHandle): void {
   writeAttributes(rows, SYNC_DIRTY, on);
 }
 
@@ -189,6 +186,24 @@ export function updatePatientPhoto(uuid: string, photoPath: string, on: DbHandle
 
 // ── reads ─────────────────────────────────────────────────────────────────
 
+/**
+ * The whole row, by uuid. The narrow getters below stay as they are: they
+ * exist so a caller after two columns does not read twenty-eight.
+ *
+ * Voided rows are filtered, so a deleted patient reads as absent rather than
+ * as a row with data still in it. A miss returns null and never throws -
+ * there is nothing useful a caller can do with a thrown "no such patient".
+ */
+export function findByUuid(uuid: string, on: DbHandle): Patient | null {
+  return (
+    on
+      .select()
+      .from(patient)
+      .where(and(eq(patient.uuid, uuid), eq(patient.voided, VOIDED_NO)))
+      .get() ?? null
+  );
+}
+
 /** Every attribute row, voided ones included — the push sends those too. */
 export function listAttributes(patientUuid: string, on: DbHandle): PatientAttribute[] {
   return on
@@ -231,11 +246,7 @@ export function listDirtyPatients(on: DbHandle): Patient[] {
 
 /** Attribute rows the server has not seen, across all patients. */
 export function listDirtyAttributes(on: DbHandle): PatientAttribute[] {
-  return on
-    .select()
-    .from(patientAttribute)
-    .where(eq(patientAttribute.sync, SYNC_DIRTY))
-    .all();
+  return on.select().from(patientAttribute).where(eq(patientAttribute.sync, SYNC_DIRTY)).all();
 }
 
 export function getOpenmrsId(uuid: string, on: DbHandle): string | null {

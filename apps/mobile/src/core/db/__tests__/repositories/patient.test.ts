@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 
 import {
   createPatient,
+  findByUuid,
   getPatientHeader,
   listAttributes,
   listDirtyAttributes,
@@ -16,7 +17,7 @@ import {
   upsertPatients,
 } from '../../repositories/patient';
 import { patient, patientAttribute } from '../../schema';
-import { SYNC_CLEAN, SYNC_DIRTY } from '../../syncFlags';
+import { SYNC_CLEAN, SYNC_DIRTY, VOIDED_NO, VOIDED_YES } from '../../syncFlags';
 import { transact, type DbHandle } from '../../tx';
 import { createTestDb, type TestDb } from '../helpers/testDb';
 
@@ -218,6 +219,70 @@ describe('patient repository', () => {
 
     it('returns null rather than throwing for a patient that is not there', () => {
       expect(getPatientHeader('ghost', db)).toBeNull();
+    });
+  });
+
+  describe('findByUuid', () => {
+    it('reads back every column of a patient written through createPatient', () => {
+      createPatient(
+        'p1',
+        {
+          openmrs_id: null,
+          first_name: 'Asha',
+          middle_name: 'Ravi',
+          last_name: 'Patil',
+          date_of_birth: '1998-04-28',
+          phone_number: '9876543210',
+          address1: '12 Market Road',
+          address2: '',
+          city_village: 'Pune:Sinnar',
+          state_province: 'Maharashtra',
+          postal_code: '411038',
+          country: 'India',
+          sdw: null,
+          creatoruuid: 'prov1',
+          occupation: null,
+          patient_photo: '/photos/p1.jpg',
+          economic_status: null,
+          education_status: null,
+          caste: null,
+          dead: '0',
+          dateCreated: '2026-12-03T10:00:00.000+0530',
+        },
+        db,
+      );
+
+      // The whole row, not a projection: this is the one reader a screen can
+      // fill itself from.
+      expect(findByUuid('p1', db)).toMatchObject({
+        uuid: 'p1',
+        first_name: 'Asha',
+        middle_name: 'Ravi',
+        last_name: 'Patil',
+        date_of_birth: '1998-04-28',
+        phone_number: '9876543210',
+        address1: '12 Market Road',
+        city_village: 'Pune:Sinnar',
+        state_province: 'Maharashtra',
+        postal_code: '411038',
+        country: 'India',
+        patient_photo: '/photos/p1.jpg',
+        gender: 'F',
+        voided: VOIDED_NO,
+        sync: SYNC_DIRTY,
+      });
+    });
+
+    it('returns null rather than throwing for a uuid that is not there', () => {
+      expect(findByUuid('ghost', db)).toBeNull();
+    });
+
+    it('returns null for a voided patient', () => {
+      createPatient('p1', { first_name: 'Asha' }, db);
+      db.update(patient).set({ voided: VOIDED_YES }).where(eq(patient.uuid, 'p1')).run();
+
+      // A deleted patient reads as absent, not as a row with data in it.
+      expect(findByUuid('p1', db)).toBeNull();
     });
   });
 
