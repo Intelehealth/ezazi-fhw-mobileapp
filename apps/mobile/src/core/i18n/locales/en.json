@@ -355,6 +355,7 @@
       "lastNamePlaceholder": "Enter last name",
       "gender": "Gender",
       "genderValue": "Female",
+      "genderValueMale": "Male",
       "dateOfBirth": "Date of Birth",
       "dateOfBirthPlaceholder": "DD-MM-YY",
       "age": "Age",

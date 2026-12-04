@@ -1,0 +1,201 @@
+import '@/core/i18n';
+import dayjs from 'dayjs';
+
+import { clientConfig } from '@/core/config/clients';
+import { createTestDb, type TestDb } from '@/core/db/__tests__/helpers/testDb';
+import { patientRepo } from '@/core/db/repositories';
+import type { DbHandle } from '@/core/db/tx';
+import { useAuthStore } from '@/core/session/auth.store';
+
+import type {
+  AddressDraft,
+  PersonalDraft,
+} from '../../stores/registrationDraft.store';
+import { saveRegistration, type RegistrationSnapshot } from '../registration.repository';
+import { loadRegisteredPatient } from '../patientSummary.repository';
+
+/**
+ * The read mapper against a real SQLite engine, with the WRITE mapper standing
+ * in for the device.
+ *
+ * The first case is the one that matters: it saves a registration and reads it
+ * straight back, so the two mappers are checked against each other rather than
+ * against a fixture that agrees with whichever one was written last. Change
+ * the city_village encoding on one side and this fails.
+ */
+
+// Raw uuid literals are banned under src/ by eslint's NO_RAW_UUID rule, which
+// excludes src/**/__tests__/**.
+const PATIENT_UUID = '6f3c1b2a-0d5e-4a87-9c11-2b7f8e4d6a30';
+const PROVIDER_UUID = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+const PHOTO_PATH = `file:///document/patient-photos/${PATIENT_UUID}.jpg`;
+
+const BASE_PERSONAL: PersonalDraft = {
+  firstName: 'Asha',
+  middleName: '',
+  lastName: 'Patil',
+  dateOfBirth: '1998-04-28',
+  age: '28',
+  mobileNumber: '9876543210',
+  alternateMobileNumber: '9123456780',
+  photoPath: PHOTO_PATH,
+};
+
+const BASE_ADDRESS: AddressDraft = {
+  state: 'Maharashtra',
+  district: 'Pune',
+  village: 'Sinnar',
+  addressLine1: '12 Market Road',
+  addressLine2: '',
+  postalCode: '411038',
+};
+
+function snapshot(
+  overrides: { personal?: Partial<PersonalDraft>; address?: Partial<AddressDraft> } = {},
+): RegistrationSnapshot {
+  return {
+    mode: 'create',
+    patientUuid: PATIENT_UUID,
+    startedAt: '2026-11-25T09:15:00.000+0530',
+    personal: { ...BASE_PERSONAL, ...overrides.personal },
+    address: { ...BASE_ADDRESS, ...overrides.address },
+  };
+}
+
+/** Age is derived on every read, so the expectation has to be too. */
+const ageOf = (dateOfBirth: string) => String(dayjs().diff(dayjs(dateOfBirth), 'year'));
+
+describe('loadRegisteredPatient', () => {
+  let ctx: TestDb;
+  let db: DbHandle;
+
+  beforeEach(async () => {
+    ctx = await createTestDb();
+    db = ctx.db;
+    useAuthStore.setState({ userUuid: PROVIDER_UUID });
+  });
+
+  afterEach(() => ctx.close());
+
+  // 1 -------------------------------------------------------------------------
+
+  describe('the round trip', () => {
+    it('reads back every line of a patient the write path saved', async () => {
+      await saveRegistration(snapshot(), db);
+
+      expect(loadRegisteredPatient(PATIENT_UUID, db)).toEqual({
+        name: 'Asha Patil',
+        photoPath: PHOTO_PATH,
+        gender: 'Female',
+        dateOfBirth: '28 Apr 1998',
+        age: ageOf('1998-04-28'),
+        mobileNumber: '9876543210',
+        alternateMobileNumber: '9123456780',
+        country: clientConfig.countryName,
+        state: 'Maharashtra',
+        district: 'Pune',
+        village: 'Sinnar',
+        postalCode: '411038',
+        fullAddress: '12 Market Road, Sinnar, Pune, Maharashtra, 411038',
+      });
+    });
+
+    /**
+     * The case above saves a patient with no middle name and no second address
+     * line - BASE_PERSONAL and BASE_ADDRESS carry both as '' - so it already
+     * pins the DROP side of both joins: one space between the two name parts
+     * rather than two, and no stray ', ' where the second line would have been.
+     *
+     * This is the KEEP side, and it has to pass non-empty values in to be one.
+     * Overriding them with '' would restate the fixtures and save an identical
+     * patient, which is what this case used to do.
+     */
+    it('keeps a middle name and a second address line when the patient has them', async () => {
+      await saveRegistration(
+        snapshot({
+          personal: { middleName: 'Ravi' },
+          address: { addressLine2: 'Near Bus Stand' },
+        }),
+        db,
+      );
+
+      const summary = loadRegisteredPatient(PATIENT_UUID, db);
+
+      expect(summary?.name).toBe('Asha Ravi Patil');
+      expect(summary?.fullAddress).toBe(
+        '12 Market Road, Near Bus Stand, Sinnar, Pune, Maharashtra, 411038',
+      );
+    });
+  });
+
+  // 2 -------------------------------------------------------------------------
+
+  describe('city_village', () => {
+    it('splits the encoded pair back into district and village', async () => {
+      await saveRegistration(snapshot(), db);
+
+      expect(loadRegisteredPatient(PATIENT_UUID, db)).toMatchObject({
+        district: 'Pune',
+        village: 'Sinnar',
+      });
+    });
+
+    it('reads a bare village as a village with no district', async () => {
+      // A state with no district list stores the village on its own.
+      await saveRegistration(snapshot({ address: { district: '' } }), db);
+
+      expect(loadRegisteredPatient(PATIENT_UUID, db)).toMatchObject({
+        district: '',
+        village: 'Sinnar',
+      });
+    });
+  });
+
+  // 3 -------------------------------------------------------------------------
+
+  describe('gender', () => {
+    it('shows the word, never the stored letter', () => {
+      patientRepo.createPatient(PATIENT_UUID, { first_name: 'Asha' }, db);
+
+      expect(loadRegisteredPatient(PATIENT_UUID, db)?.gender).toBe('Female');
+    });
+  });
+
+  // 4 -------------------------------------------------------------------------
+
+  describe('the alternate number', () => {
+    it("is '' when the attribute row was never written, never null", async () => {
+      // The write path SKIPS a blank alternate number rather than storing an
+      // empty attribute row, so this is the normal case, not an edge one.
+      await saveRegistration(snapshot({ personal: { alternateMobileNumber: '' } }), db);
+
+      expect(loadRegisteredPatient(PATIENT_UUID, db)?.alternateMobileNumber).toBe('');
+    });
+  });
+
+  // 5 -------------------------------------------------------------------------
+
+  describe('a date of birth that will not parse', () => {
+    it('is handed back as it was stored, with no age beside it', () => {
+      // The column's format is not uniform across rows this app did not write.
+      //
+      // 'NA' and not prose: dayjs falls back to the JS Date parser, which
+      // reads 'sometime in 1998' as 1 Jan 1998 and calls it valid. Only a
+      // string Date itself rejects reaches the raw-value branch.
+      patientRepo.createPatient(PATIENT_UUID, { date_of_birth: 'NA' }, db);
+
+      expect(loadRegisteredPatient(PATIENT_UUID, db)).toMatchObject({
+        dateOfBirth: 'NA',
+        age: '',
+      });
+    });
+  });
+
+  // 6 -------------------------------------------------------------------------
+
+  describe('a uuid with no patient behind it', () => {
+    it('returns null', () => {
+      expect(loadRegisteredPatient('ghost', db)).toBeNull();
+    });
+  });
+});

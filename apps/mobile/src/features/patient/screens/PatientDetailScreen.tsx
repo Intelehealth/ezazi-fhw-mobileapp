@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import type { RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { RootStackParamList } from '@/navigation/types';
@@ -14,6 +15,7 @@ import { PatientIdentityCard } from '../components/PatientIdentityCard';
 import { PatientRegistrationButton } from '../components/PatientRegistrationButton';
 import { SummaryField } from '../components/SummaryField';
 import { SummarySection } from '../components/SummarySection';
+import { useRegisteredPatient } from '../stores/useRegisteredPatient';
 
 /**
  * What the user lands on once a patient is written — photo, id, and the
@@ -33,32 +35,70 @@ import { SummarySection } from '../components/SummarySection';
  * are auth's and neither has a pinned footer. So the structure below is that
  * layout minus the stepper, the dialog and the back guard.
  *
- * EVERY VALUE IS STILL A PLACEHOLDER. The screen is routed and both ways out
- * of it work, but no repository, no store and no route param have been wired
- * yet — the name, the id and all twelve fields are literals. Those arrive
- * later and replace the literals only, so that the markup does not move when
- * they do.
+ * TWO STATES, AND ONLY TWO. `useRegisteredPatient` reports loading or ready,
+ * and a read that finds nothing or throws is ready with no row - it renders
+ * the dashes the fields already draw. There is no error state on this screen,
+ * no error branch and no failure copy: the title is a heading, so there is
+ * nothing for a failure to contradict. Do not add a third status.
+ *
+ * The twelve fields are read once, because nothing here writes them. Only
+ * `openmrs_id` is live, and it arrives when the push lands.
  */
 
 /**
- * Stands in for all twelve values until the read path is wired. One const, not
- * twelve literals, so the handoff is a single search.
+ * What a field shows when there is no row behind it at all - a read that
+ * found nothing, or one that threw. A field that IS backed by a row shows what
+ * the row holds, blank included: the mapper coalesces every missing column to
+ * '', and an empty line under a label is the honest rendering of something the
+ * user never entered.
  */
-const PLACEHOLDER_VALUE = '—';
-
-/** The frame's patient. Replaced by the stored row, not re-laid-out. */
-const PLACEHOLDER_NAME = 'Shravani Manish Lande';
+const NO_VALUE = '—';
 
 /** Back to Dashboard : Start Visit — 263 : 437 off the frame. */
 const START_VISIT_FLEX = 1.66;
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'PatientRegistered'>;
 
+/**
+ * The route carries the uuid and nothing else. The draft is cleared the moment
+ * the write succeeds, so the uuid is all that survives the step before this
+ * one - everything on screen is read back out of the database under it.
+ *
+ * The file is PatientDetailScreen and the route is PatientRegistered. That is
+ * deliberate: this is a patient detail view that registration happens to land
+ * on, and renaming the route would move RootStackParamList and every navigate
+ * call with it.
+ */
+type Route = RouteProp<RootStackParamList, 'PatientRegistered'>;
+
 export const PatientDetailScreen: React.FC = () => {
   const { t } = useTranslation();
   const { fs, isTablet, scale } = useResponsive();
   const { bottom: bottomInset } = useSafeAreaInsets();
   const navigation = useNavigation<Nav>();
+
+  const { patientUuid } = useRoute<Route>().params;
+  const state = useRegisteredPatient(patientUuid);
+
+  /**
+   * The row, or null while it is still being read AND when the read came back
+   * with nothing. Both render the same way, which is why there is no third
+   * status to branch on.
+   */
+  const row = state.status === 'ready' ? state.patient : null;
+
+  /** A value off the row, or the dash when there is no row. */
+  const field = (stored: string | undefined): string => stored ?? NO_VALUE;
+
+  /**
+   * The screen owns this fallback, not the hook: the hook returns data and the
+   * screen owns `t`. N/A covers loading too, so the card never draws a blank
+   * where an ID goes.
+   */
+  const patientId =
+    state.status === 'ready' && state.patientId !== null
+      ? t('patientDetail.patientId', { id: state.patientId })
+      : t('patientDetail.patientIdUnavailable');
 
   /**
    * The X and Back to Dashboard are one destination drawn twice, which is how
@@ -144,114 +184,136 @@ export const PatientDetailScreen: React.FC = () => {
         showsVerticalScrollIndicator={false}
       >
         <PatientIdentityCard
-          name={PLACEHOLDER_NAME}
-          patientId={t('patientDetail.patientIdUnavailable')}
-          photoPath={null}
+          name={field(row?.name)}
+          patientId={patientId}
+          photoPath={row?.photoPath ?? null}
           containerStyle={cardSpacing}
         />
 
-        <SummarySection
-          title={personalTitle}
-          expanded={personalOpen}
-          onToggle={() => setPersonalOpen((open) => !open)}
-          onEdit={() => {}}
-          editLabel={t('patientDetail.edit')}
-          a11yToggleLabel={toggleLabel(personalTitle, personalOpen)}
-          a11yEditLabel={t('patientDetail.a11y.editSection', { section: personalTitle })}
-          containerStyle={cardSpacing}
-        >
-          {/* Left to right, top to bottom, read straight off the frame. */}
-          <View style={styles.grid}>
-            <View style={styles.row}>
-              <View style={styles.column}>
-                <SummaryField label={t('patientDetail.name')} value={PLACEHOLDER_VALUE} />
-              </View>
-              <View style={styles.column}>
-                <SummaryField label={t('patient.personal.gender')} value={PLACEHOLDER_VALUE} />
-              </View>
-            </View>
+        {/* The chrome stays up while the read runs. The patient IS saved and
+            the heading saying so is already true, so this is a spinner where
+            the cards go rather than a blank screen - and the footer below is
+            live either way, so there is always a way off this screen. */}
+        {state.status === 'loading' ? (
+          <ActivityIndicator size="large" color={colors.primary} style={cardSpacing} />
+        ) : (
+          <>
+            <SummarySection
+              title={personalTitle}
+              expanded={personalOpen}
+              onToggle={() => setPersonalOpen((open) => !open)}
+              onEdit={() => {}}
+              editLabel={t('patientDetail.edit')}
+              a11yToggleLabel={toggleLabel(personalTitle, personalOpen)}
+              a11yEditLabel={t('patientDetail.a11y.editSection', { section: personalTitle })}
+              containerStyle={cardSpacing}
+            >
+              {/* Left to right, top to bottom, read straight off the frame. */}
+              <View style={styles.grid}>
+                <View style={styles.row}>
+                  <View style={styles.column}>
+                    <SummaryField label={t('patientDetail.name')} value={field(row?.name)} />
+                  </View>
+                  <View style={styles.column}>
+                    <SummaryField label={t('patient.personal.gender')} value={field(row?.gender)} />
+                  </View>
+                </View>
 
-            <View style={styles.row}>
-              <View style={styles.column}>
+                <View style={styles.row}>
+                  <View style={styles.column}>
+                    <SummaryField
+                      label={t('patient.personal.dateOfBirth')}
+                      value={field(row?.dateOfBirth)}
+                    />
+                  </View>
+                  <View style={styles.column}>
+                    <SummaryField label={t('patient.personal.age')} value={field(row?.age)} />
+                  </View>
+                </View>
+
+                {/* ALTERNATE MOBILE NUMBER is 24 characters and wraps to two lines
+                    in a half-width column on a phone while MOBILE NUMBER beside it
+                    stays on one. `alignItems: 'flex-start'` on the row is what
+                    keeps that from stretching the left column to match. */}
+                <View style={styles.row}>
+                  <View style={styles.column}>
+                    <SummaryField
+                      label={t('patient.personal.mobileNumber')}
+                      value={field(row?.mobileNumber)}
+                    />
+                  </View>
+                  <View style={styles.column}>
+                    <SummaryField
+                      label={t('patient.personal.alternateMobileNumber')}
+                      value={field(row?.alternateMobileNumber)}
+                    />
+                  </View>
+                </View>
+              </View>
+            </SummarySection>
+
+            <SummarySection
+              title={addressTitle}
+              expanded={addressOpen}
+              onToggle={() => setAddressOpen((open) => !open)}
+              onEdit={() => {}}
+              editLabel={t('patientDetail.edit')}
+              a11yToggleLabel={toggleLabel(addressTitle, addressOpen)}
+              a11yEditLabel={t('patientDetail.a11y.editSection', { section: addressTitle })}
+              containerStyle={cardSpacing}
+            >
+              <View style={styles.grid}>
+                <View style={styles.row}>
+                  <View style={styles.column}>
+                    <SummaryField
+                      label={t('patient.address.country')}
+                      value={field(row?.country)}
+                    />
+                  </View>
+                  <View style={styles.column}>
+                    <SummaryField label={t('patient.address.state')} value={field(row?.state)} />
+                  </View>
+                </View>
+
+                <View style={styles.row}>
+                  <View style={styles.column}>
+                    <SummaryField
+                      label={t('patient.address.district')}
+                      value={field(row?.district)}
+                    />
+                  </View>
+                  <View style={styles.column}>
+                    <SummaryField
+                      label={t('patient.address.village')}
+                      value={field(row?.village)}
+                    />
+                  </View>
+                </View>
+
+                <View style={styles.row}>
+                  <View style={styles.column}>
+                    <SummaryField
+                      label={t('patient.address.postalCode')}
+                      value={field(row?.postalCode)}
+                    />
+                  </View>
+                  {/* A real empty cell, not an omission. The frame leaves this
+                      slot blank, and without the View POSTAL CODE stretches the
+                      full width and stops lining up with DISTRICT above it. */}
+                  <View style={styles.column} />
+                </View>
+
+                {/* Full width, below the grid's rows and outside any of them. The
+                    composed address is long and must wrap — SummaryField draws no
+                    numberOfLines, deliberately. */}
                 <SummaryField
-                  label={t('patient.personal.dateOfBirth')}
-                  value={PLACEHOLDER_VALUE}
+                  label={t('patientDetail.fullAddress')}
+                  value={field(row?.fullAddress)}
                 />
               </View>
-              <View style={styles.column}>
-                <SummaryField label={t('patient.personal.age')} value={PLACEHOLDER_VALUE} />
-              </View>
-            </View>
-
-            {/* ALTERNATE MOBILE NUMBER is 24 characters and wraps to two lines
-                in a half-width column on a phone while MOBILE NUMBER beside it
-                stays on one. `alignItems: 'flex-start'` on the row is what
-                keeps that from stretching the left column to match. */}
-            <View style={styles.row}>
-              <View style={styles.column}>
-                <SummaryField
-                  label={t('patient.personal.mobileNumber')}
-                  value={PLACEHOLDER_VALUE}
-                />
-              </View>
-              <View style={styles.column}>
-                <SummaryField
-                  label={t('patient.personal.alternateMobileNumber')}
-                  value={PLACEHOLDER_VALUE}
-                />
-              </View>
-            </View>
-          </View>
-        </SummarySection>
-
-        <SummarySection
-          title={addressTitle}
-          expanded={addressOpen}
-          onToggle={() => setAddressOpen((open) => !open)}
-          onEdit={() => {}}
-          editLabel={t('patientDetail.edit')}
-          a11yToggleLabel={toggleLabel(addressTitle, addressOpen)}
-          a11yEditLabel={t('patientDetail.a11y.editSection', { section: addressTitle })}
-          containerStyle={cardSpacing}
-        >
-          <View style={styles.grid}>
-            <View style={styles.row}>
-              <View style={styles.column}>
-                <SummaryField label={t('patient.address.country')} value={PLACEHOLDER_VALUE} />
-              </View>
-              <View style={styles.column}>
-                <SummaryField label={t('patient.address.state')} value={PLACEHOLDER_VALUE} />
-              </View>
-            </View>
-
-            <View style={styles.row}>
-              <View style={styles.column}>
-                <SummaryField label={t('patient.address.district')} value={PLACEHOLDER_VALUE} />
-              </View>
-              <View style={styles.column}>
-                <SummaryField label={t('patient.address.village')} value={PLACEHOLDER_VALUE} />
-              </View>
-            </View>
-
-            <View style={styles.row}>
-              <View style={styles.column}>
-                <SummaryField
-                  label={t('patient.address.postalCode')}
-                  value={PLACEHOLDER_VALUE}
-                />
-              </View>
-              {/* A real empty cell, not an omission. The frame leaves this
-                  slot blank, and without the View POSTAL CODE stretches the
-                  full width and stops lining up with DISTRICT above it. */}
-              <View style={styles.column} />
-            </View>
-
-            {/* Full width, below the grid's rows and outside any of them. The
-                composed address is long and must wrap — SummaryField draws no
-                numberOfLines, deliberately. */}
-            <SummaryField label={t('patientDetail.fullAddress')} value={PLACEHOLDER_VALUE} />
-          </View>
-        </SummarySection>
+            </SummarySection>
+          </>
+        )}
       </ScrollView>
 
       {/* Both buttons already exist exactly as the frame draws them: the

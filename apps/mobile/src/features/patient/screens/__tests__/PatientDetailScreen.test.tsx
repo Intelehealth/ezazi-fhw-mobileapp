@@ -1,6 +1,10 @@
 import '@/core/i18n';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { PatientDetailScreen } from '../PatientDetailScreen';
+import {
+  useRegisteredPatient,
+  type RegisteredPatientSummary,
+} from '../../stores/useRegisteredPatient';
 
 // The screen calls useNavigation for its two ways out. Same shape as
 // PatientAddressInfoScreen.test.tsx.
@@ -10,15 +14,47 @@ const mockPopTo = jest.fn();
 jest.mock('@react-navigation/native', () => ({
   ...jest.requireActual('@react-navigation/native'),
   useNavigation: () => ({ navigate: mockNavigate, popTo: mockPopTo }),
+  useRoute: () => ({ params: { patientUuid: PATIENT_UUID } }),
 }));
+
+// The read is the hook’s job and it has its own test. What this file pins
+// is what the screen DOES with each state the hook can report.
+jest.mock('../../stores/useRegisteredPatient', () => ({
+  useRegisteredPatient: jest.fn(),
+}));
+
+const mockHook = useRegisteredPatient as jest.MockedFunction<typeof useRegisteredPatient>;
+
+// Raw uuid literals are banned under src/ by eslint's NO_RAW_UUID rule, which
+// excludes src/**/__tests__/**.
+const PATIENT_UUID = '6f3c1b2a-0d5e-4a87-9c11-2b7f8e4d6a30';
+
+/** A row with every line filled, so an empty one on screen is a bug. */
+const SUMMARY: RegisteredPatientSummary = {
+  name: 'Asha Patil',
+  photoPath: null,
+  gender: 'Female',
+  dateOfBirth: '28 Apr 1998',
+  age: '28',
+  mobileNumber: '9876543210',
+  alternateMobileNumber: '9123456780',
+  country: 'India',
+  state: 'Maharashtra',
+  district: 'Pune',
+  village: 'Sinnar',
+  postalCode: '411038',
+  fullAddress: '12 Market Road, Sinnar, Pune, Maharashtra, 411038',
+};
+
+const ready = (patient: RegisteredPatientSummary | null, patientId: string | null = null) =>
+  mockHook.mockReturnValue({ status: 'ready', patient, patientId });
 
 /**
  * Part A, plus the two ways off the screen.
  *
  * The screen renders bare: `render(<PatientDetailScreen />)`, no container and
- * no props. There is still no store and no route param behind it — every value
- * on screen is a literal, and the tests that assert real patient data arrive
- * with the read path that supplies it.
+ * no props. The uuid comes off a mocked route and every value off a mocked
+ * hook, so each of the two states it can report goes on screen directly.
  *
  * Labels are stored title case and uppercased by `textTransform`, which is a
  * style. The rendered tree still carries the string table's own casing, so
@@ -47,6 +83,9 @@ const ADDRESS_LABELS = [
 describe('PatientDetailScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    // Most cases are about the laid-out screen rather than about the read, so
+    // the default is a filled row. The cases that care say so themselves.
+    ready(SUMMARY);
   });
 
   // 1 -------------------------------------------------------------------------
@@ -196,6 +235,155 @@ describe('PatientDetailScreen', () => {
       PERSONAL_LABELS.forEach((label) => {
         expect(screen.getByText(label)).toBeTruthy();
       });
+    });
+  });
+  // 6 -------------------------------------------------------------------------
+
+  describe('while the read is still running', () => {
+    it('keeps the chrome up and draws no fields', () => {
+      mockHook.mockReturnValue({ status: 'loading' });
+
+      render(<PatientDetailScreen />);
+
+      // The patient IS saved, so the heading saying so is true before the row
+      // comes back. A spinner goes where the cards go; a blank screen does not.
+      expect(screen.getByText('Patient Registered Successfully')).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Back to Dashboard' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Start Visit' })).toBeTruthy();
+      expect(screen.queryByText('Gender')).toBeNull();
+      expect(screen.queryByText('Country')).toBeNull();
+    });
+  });
+
+  // 7 -------------------------------------------------------------------------
+
+  /**
+   * A read that found nothing, or one that threw. Both arrive here as a ready
+   * state with no row, and there is NO failure copy to assert — the title is a
+   * heading, so there is nothing for a failure to contradict.
+   */
+  describe('when the read came back with nothing', () => {
+    it('keeps every label and leaves the dash beside it', () => {
+      ready(null);
+
+      render(<PatientDetailScreen />);
+
+      [...PERSONAL_LABELS, ...ADDRESS_LABELS].forEach((label) => {
+        expect(screen.getByText(label)).toBeTruthy();
+      });
+
+      // Twelve fields, plus the name on the identity card.
+      expect(screen.getAllByText('—')).toHaveLength(13);
+    });
+
+    it('leaves both ways off the screen working', () => {
+      ready(null);
+
+      render(<PatientDetailScreen />);
+
+      fireEvent.press(screen.getByRole('button', { name: 'Back to Dashboard' }));
+      expect(mockPopTo).toHaveBeenCalledWith('Home');
+
+      mockPopTo.mockClear();
+
+      fireEvent.press(screen.getByLabelText('Close'));
+      expect(mockPopTo).toHaveBeenCalledWith('Home');
+    });
+
+    /**
+     * The footer is rendered outside the loading branch and outside the row,
+     * so both of its buttons are live whatever the read did. Start Visit is
+     * the one that would be easy to gate on `row === null` later, and every
+     * other case that touches it runs against a row that loaded — so without
+     * this one, gating it would leave the whole file green.
+     */
+    it('leaves Start Visit live as well, with no row behind it', () => {
+      ready(null);
+
+      render(<PatientDetailScreen />);
+
+      const startVisit = screen.getByRole('button', { name: 'Start Visit' });
+      expect(startVisit.props.accessibilityState?.disabled).toBeFalsy();
+
+      fireEvent.press(startVisit);
+
+      expect(mockPopTo).not.toHaveBeenCalled();
+      expect(mockNavigate).not.toHaveBeenCalled();
+    });
+  });
+
+  // 8 -------------------------------------------------------------------------
+
+  describe('when the row is there', () => {
+    it('renders all twelve values', () => {
+      render(<PatientDetailScreen />);
+
+      // The name is on the identity card as well as in the first field.
+      expect(screen.getAllByText('Asha Patil')).toHaveLength(2);
+      expect(screen.getByText('Female')).toBeTruthy();
+      expect(screen.getByText('28 Apr 1998')).toBeTruthy();
+      expect(screen.getByText('28')).toBeTruthy();
+      expect(screen.getByText('9876543210')).toBeTruthy();
+      expect(screen.getByText('9123456780')).toBeTruthy();
+      expect(screen.getByText('India')).toBeTruthy();
+      expect(screen.getByText('Maharashtra')).toBeTruthy();
+      expect(screen.getByText('Pune')).toBeTruthy();
+      expect(screen.getByText('Sinnar')).toBeTruthy();
+      expect(screen.getByText('411038')).toBeTruthy();
+      expect(screen.getByText('12 Market Road, Sinnar, Pune, Maharashtra, 411038')).toBeTruthy();
+      expect(screen.queryByText('—')).toBeNull();
+    });
+
+    it('renders a blank line, not a dash, for a value the user left empty', () => {
+      // The mapper coalesces a missing column to the empty string and the
+      // screen prints it. The dash means "no row at all", and the two must
+      // not look the same.
+      ready({ ...SUMMARY, alternateMobileNumber: '' });
+
+      render(<PatientDetailScreen />);
+
+      expect(screen.queryByText('—')).toBeNull();
+    });
+  });
+
+  // 9 -------------------------------------------------------------------------
+
+  describe('the ID line', () => {
+    it('reads N/A while the read is running', () => {
+      mockHook.mockReturnValue({ status: 'loading' });
+
+      render(<PatientDetailScreen />);
+
+      expect(screen.getByText('N/A')).toBeTruthy();
+    });
+
+    it('reads N/A when the patient has no openmrs_id yet', () => {
+      render(<PatientDetailScreen />);
+
+      // Nothing writes openmrs_id until the push orchestrator lands, so this
+      // is what the screen shows today.
+      expect(screen.getByText('N/A')).toBeTruthy();
+    });
+
+    // 10 ---------------------------------------------------------------------
+
+    it('reads the id once a push has filled it', () => {
+      ready(SUMMARY, 'EZ-00412');
+
+      render(<PatientDetailScreen />);
+
+      expect(screen.getByText('ID-EZ-00412')).toBeTruthy();
+      expect(screen.queryByText('N/A')).toBeNull();
+    });
+  });
+
+  // 14 ------------------------------------------------------------------------
+
+  describe('the route param', () => {
+    it('reads the patient off the uuid the route carries, and no other', () => {
+      render(<PatientDetailScreen />);
+
+      expect(mockHook).toHaveBeenCalledWith(PATIENT_UUID);
     });
   });
 });
