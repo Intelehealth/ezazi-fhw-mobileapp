@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import {
   BABY_SECTION,
   CERVIX_PLOT_ROWS,
@@ -63,6 +63,8 @@ interface LcgTableComponentProps {
   view: ElcgView;
   onViewAssessment?: (stage: LcgStageNo, hourIndex: number) => void;
   onViewPlan?: (stage: LcgStageNo, hourIndex: number) => void;
+  /** The guide's <table> — what Print prints. */
+  ref?: Ref<HTMLTableElement>;
 }
 
 /** "NA" for anything not recorded, like Angular's `noValue:'NA'` pipe. */
@@ -389,12 +391,16 @@ function BirthOutcomeOverlay({
  * Angular sizes its spacer rows with fixed colspans (55, 47, 46) and a
  * `rowspan="52"` stage-gap cell, which drift out of line as soon as an SOS
  * encounter widens an hour; here every span is derived from the stages.
+ *
+ * Each section is its own <tbody> (no rowspan crosses one), so a printed
+ * guide taller than a page breaks between sections (elcg.print.ts).
  */
 export function LcgTableComponent({
   title,
   view,
   onViewAssessment,
   onViewPlan,
+  ref,
 }: LcgTableComponentProps) {
   const { stage1, stage2, readings, medication, completion } = view;
   const stage1Columns = stage1.columns.length;
@@ -436,6 +442,7 @@ export function LcgTableComponent({
 
   return (
     <table
+      ref={ref}
       id="partogram-print-table"
       className="w-full border-collapse border border-black bg-white font-['DM_Sans']"
     >
@@ -470,7 +477,8 @@ export function LcgTableComponent({
           </td>
         </tr>
         <DividerRow colSpan={totalColumns} />
-
+      </tbody>
+      <tbody>
         {/* Supportive care — the completed visit's outcome row sits between
             Pain Relief and Oral Fluid, as in the Angular template. */}
         {supportiveCareRows.slice(0, 2).map((row, index) => (
@@ -504,17 +512,19 @@ export function LcgTableComponent({
           <ReadingRow key={row.key} row={row} values={readings[row.key]} />
         ))}
         <DividerRow colSpan={totalColumns} />
+      </tbody>
 
-        {[BABY_SECTION, WOMAN_SECTION].map(section => (
-          <SectionRows
-            key={section.title}
-            title={section.title}
-            rows={section.rows}
-            readings={readings}
-            totalColumns={totalColumns}
-          />
-        ))}
+      {[BABY_SECTION, WOMAN_SECTION].map(section => (
+        <SectionRows
+          key={section.title}
+          title={section.title}
+          rows={section.rows}
+          readings={readings}
+          totalColumns={totalColumns}
+        />
+      ))}
 
+      <tbody>
         {/* Labour progress: contractions, then the cervix and descent plots. */}
         {CONTRACTION_ROWS.map((row, index) => (
           <ReadingRow
@@ -610,7 +620,8 @@ export function LcgTableComponent({
           );
         })}
         <DividerRow colSpan={totalColumns} />
-
+      </tbody>
+      <tbody>
         <tr>
           <VerticalHeaderCell title="MEDICATION ADMINISTRATION" rowSpan={3} />
           <td colSpan={3} className={CELL_CLASS}>
@@ -655,7 +666,8 @@ export function LcgTableComponent({
           />
         </tr>
         <DividerRow colSpan={totalColumns} />
-
+      </tbody>
+      <tbody>
         <tr>
           <VerticalHeaderCell title="SHARED DECISION-MAKING" rowSpan={3} />
           <td colSpan={3} className={CELL_CLASS}>
@@ -675,7 +687,8 @@ export function LcgTableComponent({
           {decisionCells(2, 'plan')}
         </tr>
         <DividerRow colSpan={totalColumns} />
-
+      </tbody>
+      <tbody>
         <tr>
           <td className={BORDERLESS_CELL_CLASS} />
           <td colSpan={3} className={CELL_CLASS}>
@@ -720,7 +733,10 @@ export function LcgTableComponent({
   );
 }
 
-/** A plain section: its rows of single readings under one vertical header. */
+/**
+ * A plain section: its rows of single readings under one vertical header,
+ * in its own <tbody> like every section, so printing breaks between them.
+ */
 function SectionRows({
   title,
   rows,
@@ -733,7 +749,7 @@ function SectionRows({
   totalColumns: number;
 }) {
   return (
-    <>
+    <tbody>
       {rows.map((row, index) => (
         <ReadingRow
           key={row.key}
@@ -747,6 +763,6 @@ function SectionRows({
         />
       ))}
       <DividerRow colSpan={totalColumns} />
-    </>
+    </tbody>
   );
 }

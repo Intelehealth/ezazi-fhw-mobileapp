@@ -7,7 +7,6 @@ import type {
 } from '../../modules/dashboard/elcg/elcg.types';
 import { formatTime } from '../../utils/date-format';
 import openInNewIcon from '../../assets/svgs/open-in-new.svg';
-import { COMING_SOON, TooltipComponent } from '../common/tooltip.component';
 
 /**
  * The building blocks of lcg-table.component.tsx — partogram.component.scss's
@@ -211,23 +210,40 @@ export function DecisionNotes({
   onView?: () => void;
 }) {
   return (
-    <div className={NOTE_ITEM_CLASS}>
-      {entries.map(entry => (
-        <p key={entry.uuid} className="m-0">
-          {entry.value} <Signature entry={entry} />
-        </p>
-      ))}
-      <TooltipComponent label={onView ? '' : COMING_SOON}>
+    /*
+     * Centred by a flex row: a vertical-writing block in a table cell
+     * stretches to the cell's width despite `mx-auto w-fit`, leaving the
+     * entries and the button against its left edge. As a flex item it takes
+     * its content's width, so the group sits in the middle of the hour.
+     */
+    <div className="flex justify-center">
+      <div className={NOTE_ITEM_CLASS}>
+        {entries.map(entry => (
+          <p key={entry.uuid} className="m-0">
+            {entry.value} <Signature entry={entry} />
+          </p>
+        ))}
         <button
           type="button"
           aria-label={viewLabel}
-          disabled={!onView}
           onClick={onView}
-          className="cursor-pointer rounded-full p-2 enabled:hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-50"
+          className="cursor-pointer rounded-full p-2 hover:bg-black/5"
         >
-          <img src={openInNewIcon} alt="" width={24} height={24} />
+          {/*
+          Angular's open_in_new is an icon-font glyph, which the cell's
+          vertical writing turns a further 90° on top of its 180° rotation —
+          leaving the arrow pointing up-left. An image is not turned by the
+          writing mode, so it takes that 90° itself.
+        */}
+          <img
+            src={openInNewIcon}
+            alt=""
+            width={24}
+            height={24}
+            className="rotate-90"
+          />
         </button>
-      </TooltipComponent>
+      </div>
     </div>
   );
 }

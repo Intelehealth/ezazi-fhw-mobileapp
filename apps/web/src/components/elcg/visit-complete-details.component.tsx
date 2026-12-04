@@ -3,7 +3,7 @@ import type {
   LcgCompletionReason,
   LcgVisitCompletion,
 } from '../../modules/dashboard/elcg/elcg.types';
-import { COMING_SOON, TooltipComponent } from '../common/tooltip.component';
+import { USE_POSTPARTUM_MOCK } from '../../modules/dashboard/postpartum-report/postpartum-report.mock';
 import { LcgCardComponent } from './lcg-card.component';
 
 /** partogram.component.scss's `.table-stripped td` — the value in green, its label in black. */
@@ -148,17 +148,19 @@ export function VisitCompleteDetailsComponent({
       id="vcd"
       title="Visit Complete Details"
       actions={
-        completion.hasStage3 && (
-          <TooltipComponent label={onViewStage3 ? '' : COMING_SOON}>
-            <button
-              type="button"
-              disabled={!onViewStage3}
-              onClick={onViewStage3}
-              className="cursor-pointer rounded-lg bg-[#2E1E91] p-2.5 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              View Stage 3
-            </button>
-          </TooltipComponent>
+        /*
+         * Only once a Stage 3 outcome was recorded — except in development
+         * builds, where the Postpartum Report runs on its mock data and
+         * every completed visit can open it to test with.
+         */
+        (completion.hasStage3 || USE_POSTPARTUM_MOCK) && (
+          <button
+            type="button"
+            onClick={onViewStage3}
+            className="cursor-pointer rounded-lg bg-[#2E1E91] p-2.5 text-sm font-bold text-white"
+          >
+            View Stage 3
+          </button>
         )
       }
     >

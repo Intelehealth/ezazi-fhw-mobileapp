@@ -8,7 +8,26 @@ const BLUE_BUTTON_CLASS =
 
 /** partogram.component.scss's `.icon-action-btn`. */
 const ICON_BUTTON_CLASS =
-  'flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg bg-[#2E1E91] transition-colors enabled:hover:bg-[#231672] disabled:cursor-not-allowed disabled:opacity-50';
+  'flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg bg-[#2E1E91] transition-colors hover:bg-[#231672]';
+
+/**
+ * The print icon button with its "Print" tooltip — the LCG toolbar's, and
+ * the Postpartum Report's (stage3.component.html's `.icon-action-btn`).
+ */
+export function PrintButton({ onClick }: { onClick?: () => void }) {
+  return (
+    <TooltipComponent label="Print">
+      <button
+        type="button"
+        aria-label="Print"
+        onClick={onClick}
+        className={ICON_BUTTON_CLASS}
+      >
+        <img src={printIcon} alt="" width={22} height={22} />
+      </button>
+    </TooltipComponent>
+  );
+}
 
 interface LcgToolbarComponentProps {
   pastVisitsCount: number;
@@ -94,20 +113,7 @@ export function LcgToolbarComponent({
             <img src={whatsappIcon} alt="" width={24} height={24} />
           </button>
         </TooltipComponent>
-        <TooltipComponent
-          label={onPrint ? 'Print' : `Print — ${COMING_SOON}`}
-          position="below-end"
-        >
-          <button
-            type="button"
-            aria-label="Print"
-            disabled={!onPrint}
-            onClick={onPrint}
-            className={ICON_BUTTON_CLASS}
-          >
-            <img src={printIcon} alt="" width={22} height={22} />
-          </button>
-        </TooltipComponent>
+        <PrintButton onClick={onPrint} />
       </div>
     </div>
   );

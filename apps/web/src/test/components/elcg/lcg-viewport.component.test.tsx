@@ -58,6 +58,17 @@ function panX(): string {
 }
 
 describe('LcgViewportComponent', () => {
+  /*
+   * jsdom has no layout, so this pins the fix rather than measuring it: a
+   * stretched guide renders taller than its box in Chrome (one stretch per
+   * <tbody> section) and the frame clips its last rows.
+   */
+  it('does not stretch the guide, so its last rows are never clipped', () => {
+    renderInScrollingPage();
+
+    expect(screen.getByText('guide').parentElement).toHaveClass('items-start');
+  });
+
   it('pans the guide sideways and scrolls the page up and down on a mouse drag', () => {
     const { page, frame } = renderInScrollingPage();
 
