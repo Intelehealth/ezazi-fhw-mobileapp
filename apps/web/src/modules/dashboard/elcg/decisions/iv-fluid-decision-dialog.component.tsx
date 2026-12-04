@@ -20,9 +20,13 @@ import {
   type IvFluidRow,
   recordedBy,
 } from './decision.rows';
+import { RANGE_PROFILE } from '../../../../config/rangeProfile';
 import { ivFluidFormSchema } from './decision.validation';
 import type { DecisionDialogProps } from './decision-dialog.types';
 import { useDecisionForm } from './use-decision-form';
+
+/* Checked against the build client's range profile (@ezazi/clinical-rules). */
+const IV_FLUID_SCHEMA = ivFluidFormSchema(RANGE_PROFILE);
 
 /**
  * Ports prescribe-iv-fluid.component — fluid type (with its own name when
@@ -44,7 +48,7 @@ export function IvFluidDecisionDialogComponent({
     toRow: ivFluidRow,
     emptyRow: emptyIvFluidRow,
     serialize: serializeIvFluid,
-    schema: ivFluidFormSchema,
+    schema: IV_FLUID_SCHEMA,
     onSave,
   });
   const rows = form.watch('rows');

@@ -17,6 +17,7 @@ import {
   postpartumDecisionSource,
   type PostpartumDecisionTarget,
 } from './postpartum-report.decisions';
+import { USE_POSTPARTUM_MOCK } from './postpartum-report.mock';
 import { printPostpartumReport } from './postpartum-report.print';
 import type { PostpartumReportView } from './postpartum-report.types';
 
@@ -124,6 +125,17 @@ export function PostpartumReportComponent({
       {report ? (
         <>
           <div id="stage3-print-content" ref={printContentRef}>
+            {USE_POSTPARTUM_MOCK && (
+              /* Inside the print block, so a printout says it too. */
+              <p
+                role="note"
+                className="m-0 mb-4 rounded-lg border-2 border-[#d32f2f] bg-[#fdecea] p-3 text-center text-sm font-bold text-[#d32f2f]"
+              >
+                MOCK DATA — not a real patient. This report shows invented
+                sample data for testing, and decisions added here are not saved:
+                they are lost when you leave this page.
+              </p>
+            )}
             <DeliveryOutcomeComponent
               patient={report.patient}
               outcome={report.deliveryOutcome}

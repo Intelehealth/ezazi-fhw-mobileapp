@@ -6,12 +6,14 @@ import type {
 
 /*
  * Mock data for the Postpartum Report until real Stage 3 (postpartum)
- * encounters are available to test against. While this flag is on, the
- * report renders this mock instead of the visit's data, and the Add dialogs
- * save into it (in memory, until the page is left) instead of OpenMRS. Turn
- * it off once the API integration lands.
+ * encounters are available to test against. Development builds only
+ * (`vite` dev server): there the report renders this mock instead of the
+ * visit's data, under a banner saying so, and the Add dialogs save into it
+ * (in memory, until the page is left) instead of OpenMRS. Every built
+ * bundle has `import.meta.env.DEV` false, so no doctor ever sees it.
+ * Remove once the API integration lands.
  */
-export const USE_POSTPARTUM_MOCK = true;
+export const USE_POSTPARTUM_MOCK: boolean = import.meta.env.DEV;
 
 /* stage3.component.ts's COL_OFFSETS / COL_LABELS — minutes after delivery. */
 export const POSTPARTUM_CHECKS = [

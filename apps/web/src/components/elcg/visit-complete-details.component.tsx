@@ -3,6 +3,7 @@ import type {
   LcgCompletionReason,
   LcgVisitCompletion,
 } from '../../modules/dashboard/elcg/elcg.types';
+import { USE_POSTPARTUM_MOCK } from '../../modules/dashboard/postpartum-report/postpartum-report.mock';
 import { LcgCardComponent } from './lcg-card.component';
 
 /** partogram.component.scss's `.table-stripped td` — the value in green, its label in black. */
@@ -148,19 +149,19 @@ export function VisitCompleteDetailsComponent({
       title="Visit Complete Details"
       actions={
         /*
-         * TEMP: shown on every completed visit so the Postpartum Report's mock
-         * data can be reached — no visit has a DELIVERY_OUTCOME_STAGE3
-         * encounter to test with yet. Restore the condition once one does:
-         * completion.hasStage3 && (
+         * Only once a Stage 3 outcome was recorded — except in development
+         * builds, where the Postpartum Report runs on its mock data and
+         * every completed visit can open it to test with.
          */
-        <button
-          type="button"
-          onClick={onViewStage3}
-          className="cursor-pointer rounded-lg bg-[#2E1E91] p-2.5 text-sm font-bold text-white"
-        >
-          View Stage 3
-        </button>
-        /* ) */
+        (completion.hasStage3 || USE_POSTPARTUM_MOCK) && (
+          <button
+            type="button"
+            onClick={onViewStage3}
+            className="cursor-pointer rounded-lg bg-[#2E1E91] p-2.5 text-sm font-bold text-white"
+          >
+            View Stage 3
+          </button>
+        )
       }
     >
       <div className="w-full overflow-x-auto">

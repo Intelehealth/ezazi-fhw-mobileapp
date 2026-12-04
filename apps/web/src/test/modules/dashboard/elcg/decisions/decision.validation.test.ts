@@ -50,6 +50,8 @@ describe('noteFormSchema', () => {
 });
 
 describe('oxytocinFormSchema', () => {
+  /* The default profile's ranges — the Android values in @ezazi/clinical-rules. */
+  const oxytocinSchema = oxytocinFormSchema('default');
   const valid = {
     ...emptyOxytocinRow(),
     strength: '5',
@@ -58,11 +60,11 @@ describe('oxytocinFormSchema', () => {
   };
 
   it('accepts a full order in range', () => {
-    expect(issues(oxytocinFormSchema, valid)).toEqual({});
+    expect(issues(oxytocinSchema, valid)).toEqual({});
   });
 
   it('requires every field', () => {
-    expect(issues(oxytocinFormSchema, emptyOxytocinRow())).toEqual({
+    expect(issues(oxytocinSchema, emptyOxytocinRow())).toEqual({
       strength: 'Enter strength',
       infusionRate: 'Enter infusion rate',
       infusionStatus: 'Select infusion status',
@@ -75,18 +77,19 @@ describe('oxytocinFormSchema', () => {
     ['abc', '20'],
   ])('holds the strength to 1–10 (%s)', (strength, infusionRate) => {
     expect(
-      issues(oxytocinFormSchema, { ...valid, strength, infusionRate })
+      issues(oxytocinSchema, { ...valid, strength, infusionRate })
     ).toEqual({ strength: 'Strength should be between 1 to 10' });
   });
 
   it.each(['4', '61'])('holds the rate to 5–60 (%s)', infusionRate => {
-    expect(issues(oxytocinFormSchema, { ...valid, infusionRate })).toEqual({
+    expect(issues(oxytocinSchema, { ...valid, infusionRate })).toEqual({
       infusionRate: 'Infusion rate should be between 5 to 60',
     });
   });
 });
 
 describe('ivFluidFormSchema', () => {
+  const ivFluidSchema = ivFluidFormSchema('default');
   const valid = {
     ...emptyIvFluidRow(),
     type: 'Normal Saline',
@@ -95,11 +98,11 @@ describe('ivFluidFormSchema', () => {
   };
 
   it('accepts a full order, with no other type unless the type is "Other"', () => {
-    expect(issues(ivFluidFormSchema, valid)).toEqual({});
+    expect(issues(ivFluidSchema, valid)).toEqual({});
   });
 
   it('requires every field', () => {
-    expect(issues(ivFluidFormSchema, emptyIvFluidRow())).toEqual({
+    expect(issues(ivFluidSchema, emptyIvFluidRow())).toEqual({
       type: 'Enter type',
       infusionRate: 'Enter infusion rate',
       infusionStatus: 'Select infusion status',
@@ -108,21 +111,21 @@ describe('ivFluidFormSchema', () => {
 
   it('asks for the other type, up to 15 characters', () => {
     const other = { ...valid, type: 'Other' };
-    expect(issues(ivFluidFormSchema, other)).toEqual({
+    expect(issues(ivFluidSchema, other)).toEqual({
       otherType: 'Enter other type',
     });
     expect(
-      issues(ivFluidFormSchema, { ...other, otherType: 'A'.repeat(16) })
+      issues(ivFluidSchema, { ...other, otherType: 'A'.repeat(16) })
     ).toEqual({ otherType: 'Other type should be less than 15 characters' });
-    expect(
-      issues(ivFluidFormSchema, { ...other, otherType: 'Mannitol' })
-    ).toEqual({});
+    expect(issues(ivFluidSchema, { ...other, otherType: 'Mannitol' })).toEqual(
+      {}
+    );
   });
 
   it('holds the rate to 5–60', () => {
-    expect(issues(ivFluidFormSchema, { ...valid, infusionRate: '70' })).toEqual(
-      { infusionRate: 'Infusion rate should be between 5 to 60' }
-    );
+    expect(issues(ivFluidSchema, { ...valid, infusionRate: '70' })).toEqual({
+      infusionRate: 'Infusion rate should be between 5 to 60',
+    });
   });
 });
 
@@ -180,5 +183,42 @@ describe('medicationFormSchema', () => {
       dosage: 'Dosage cannot be negative',
       duration: 'Duration cannot be negative',
     });
+  });
+
+  /* The stored `Form | Name | Strength | dosage::unit | …` is split on these. */
+  it('rejects | and :: in the free-text fields, which would shift the stored prescription', () => {
+    expect(
+      issues(medicationFormSchema, {
+        ...valid,
+        medicineName: 'Paracetamol | IV',
+        strength: '5::10 mg',
+        remark: 'after|food',
+      })
+    ).toEqual({
+      medicineName: 'Medicine name cannot contain | or ::',
+      strength: 'Strength cannot contain | or ::',
+      remark: 'Remark cannot contain | or ::',
+    });
+  });
+
+  it('still accepts a single colon, as in a 1:1000 strength', () => {
+    expect(
+      issues(medicationFormSchema, {
+        ...valid,
+        medicineName: 'Adrenaline',
+        strength: '1:1000',
+        remark: 'at 10:30',
+      })
+    ).toEqual({});
+  });
+
+  it('does not check a removed row for separators', () => {
+    expect(
+      issues(medicationFormSchema, {
+        ...valid,
+        medicineName: 'Paracetamol | IV',
+        isDeleted: true,
+      })
+    ).toEqual({});
   });
 });

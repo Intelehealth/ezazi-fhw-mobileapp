@@ -1,8 +1,24 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { VisitCompleteDetailsComponent } from '../../../components/elcg/visit-complete-details.component';
 import type { LcgVisitCompletion } from '../../../modules/dashboard/elcg/elcg.types';
+
+/* USE_POSTPARTUM_MOCK is a constant; a getter lets a test switch it on. */
+const flags = vi.hoisted(() => ({ mock: false }));
+vi.mock(
+  '../../../modules/dashboard/postpartum-report/postpartum-report.mock',
+  async importOriginal => ({
+    ...(await importOriginal<object>()),
+    get USE_POSTPARTUM_MOCK() {
+      return flags.mock;
+    },
+  })
+);
+
+afterEach(() => {
+  flags.mock = false;
+});
 
 const BIRTH = {
   birthWeight: '3.1 kg',
@@ -112,11 +128,7 @@ describe('VisitCompleteDetailsComponent', () => {
     );
   });
 
-  /*
-   * TEMP: skipped while "View Stage 3" is shown on every completed visit for
-   * the Postpartum Report's mock data — re-enable with the hasStage3 condition.
-   */
-  it.skip('links to Stage 3 only when a Stage 3 outcome was recorded', async () => {
+  it('links to Stage 3 only when a Stage 3 outcome was recorded', async () => {
     const onViewStage3 = vi.fn();
     const { rerender } = render(
       <VisitCompleteDetailsComponent
@@ -140,6 +152,7 @@ describe('VisitCompleteDetailsComponent', () => {
   });
 
   it('links to Stage 3 on any completed visit while the report shows mock data', async () => {
+    flags.mock = true;
     const onViewStage3 = vi.fn();
     render(
       <VisitCompleteDetailsComponent

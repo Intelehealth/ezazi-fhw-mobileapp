@@ -2,9 +2,28 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PostpartumReportComponent } from '../../../../modules/dashboard/postpartum-report/postpartum-report.component';
 import { printPostpartumReport } from '../../../../modules/dashboard/postpartum-report/postpartum-report.print';
+
+/*
+ * USE_POSTPARTUM_MOCK is a constant (import.meta.env.DEV); a getter pins it
+ * here, so each test states which build it is checking.
+ */
+const flags = vi.hoisted(() => ({ mock: true }));
+vi.mock(
+  '../../../../modules/dashboard/postpartum-report/postpartum-report.mock',
+  async importOriginal => ({
+    ...(await importOriginal<object>()),
+    get USE_POSTPARTUM_MOCK() {
+      return flags.mock;
+    },
+  })
+);
+
+afterEach(() => {
+  flags.mock = true;
+});
 
 /* Printing itself has its own suites (postpartum-report.print / print-html). */
 vi.mock(
@@ -228,11 +247,36 @@ describe('PostpartumReportComponent (mock data)', () => {
     }
   });
 
+  it('says, on screen and in print, that it is mock data and nothing is saved', async () => {
+    renderReport();
+
+    const banner = screen.getByRole('note');
+    expect(banner).toHaveTextContent('MOCK DATA — not a real patient.');
+    expect(banner).toHaveTextContent('decisions added here are not saved');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Print' }));
+    const content = vi.mocked(printPostpartumReport).mock.calls.at(-1)![0];
+    expect(content).toContainElement(banner);
+  });
+
   it('goes back to the guide', async () => {
     renderReport();
 
     await userEvent.click(screen.getByRole('button', { name: 'View eLCG' }));
 
     expect(screen.getByText('eLCG page')).toBeInTheDocument();
+  });
+});
+
+describe('PostpartumReportComponent (mock data off)', () => {
+  it('never shows the invented patient or the mock banner', () => {
+    flags.mock = false;
+    renderReport();
+
+    expect(screen.queryByText('Priya Devi')).not.toBeInTheDocument();
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'No postpartum monitoring has been recorded for this visit yet.'
+    );
   });
 });

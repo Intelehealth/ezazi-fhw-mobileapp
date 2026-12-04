@@ -9,6 +9,12 @@ const isYes = (text: string) => text === 'y' || text === 'yes';
 /*
  * Whether a monitoring reading is out of range — ports stage3.component.ts's
  * isAlert(). Temperatures are in °F; BP arrives as "systolic/diastolic".
+ *
+ * TEMPORARY — known architecture debt (PR #20 review): these postpartum alert
+ * thresholds are clinical values, which ARCHITECTURE.md keeps only in
+ * @ezazi/clinical-rules. They must move into that package (next to its
+ * labour ALERT_THRESHOLDS), with this file reading them from there, before
+ * the Postpartum Report goes live — while the report still runs on mock data.
  */
 export function isPostpartumAlert(
   section: PostpartumSection,

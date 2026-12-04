@@ -1,3 +1,10 @@
+import {
+  INFUSION_INPUT_ID,
+  getRangeFor,
+  type InfusionInputId,
+  type RangeProfileId,
+  type ValidationRange,
+} from '@ezazi/clinical-rules';
 import { z } from 'zod';
 import { OTHER_IV_FLUID_TYPE } from './decision.catalog';
 import type {
@@ -10,6 +17,10 @@ import type {
 /**
  * The Shared Decision Making dialogs' validators, with the Angular forms'
  * messages. A row the user removed is not checked — it is only voided.
+ *
+ * Clinical ranges (oxytocin strength, infusion rate) are never written here:
+ * they come from @ezazi/clinical-rules for the client's range profile
+ * (ARCHITECTURE_RULES §7a), so the schemas that check them take the profile.
  */
 
 type Issue<TRow> = (field: keyof TRow & string, message: string) => void;
@@ -36,19 +47,33 @@ function rowsSchema<TRow extends { isDeleted: boolean }>(
 const isBlank = (value: string) => value.trim() === '';
 
 /**
- * A number between `min` and `max`, as the number inputs' Validators.min/max
- * read it. Returns the message to show, or null.
+ * An input's range for the client's profile. Throws when the package has
+ * none: never guess clinical ranges.
+ */
+function rangeOf(
+  profile: RangeProfileId,
+  id: InfusionInputId
+): ValidationRange {
+  const range = getRangeFor(profile, id);
+  if (!range) {
+    throw new Error(`No validation range for "${id}" in profile "${profile}"`);
+  }
+  return range;
+}
+
+/**
+ * A number within `range` (inclusive), as the number inputs'
+ * Validators.min/max read it. Returns the Angular message to show, or null.
  */
 function rangeError(
   value: string,
-  min: number,
-  max: number,
-  message: string
+  label: string,
+  { min, max }: ValidationRange
 ): string | null {
   const number = Number(value);
   return Number.isFinite(number) && number >= min && number <= max
     ? null
-    : message;
+    : `${label} should be between ${min} to ${max}`;
 }
 
 /** Validators.min(0) on a number input: a non-number or a negative amount fails. */
@@ -64,69 +89,83 @@ export function noteFormSchema(requiredMessage: string) {
   });
 }
 
-export const oxytocinFormSchema = rowsSchema<OxytocinRow>(
-  {
-    strength: z.string(),
-    infusionRate: z.string(),
-    infusionStatus: z.string(),
-  },
-  (row, issue) => {
-    if (isBlank(row.strength)) issue('strength', 'Enter strength');
-    else {
-      const error = rangeError(
-        row.strength,
-        1,
-        10,
-        'Strength should be between 1 to 10'
-      );
-      if (error) issue('strength', error);
-    }
-    if (isBlank(row.infusionRate)) issue('infusionRate', 'Enter infusion rate');
-    else {
-      const error = rangeError(
-        row.infusionRate,
-        5,
-        60,
-        'Infusion rate should be between 5 to 60'
-      );
-      if (error) issue('infusionRate', error);
-    }
-    if (isBlank(row.infusionStatus)) {
-      issue('infusionStatus', 'Select infusion status');
-    }
-  }
-);
-
-export const ivFluidFormSchema = rowsSchema<IvFluidRow>(
-  {
-    type: z.string(),
-    otherType: z.string(),
-    infusionRate: z.string(),
-    infusionStatus: z.string(),
-  },
-  (row, issue) => {
-    if (isBlank(row.type)) issue('type', 'Enter type');
-    if (row.type === OTHER_IV_FLUID_TYPE) {
-      if (isBlank(row.otherType)) issue('otherType', 'Enter other type');
-      else if (row.otherType.trim().length > 15) {
-        issue('otherType', 'Other type should be less than 15 characters');
+/** prescribe-oxytocin: strength and infusion rate within the profile's ranges, and a status. */
+export function oxytocinFormSchema(profile: RangeProfileId) {
+  const strengthRange = rangeOf(profile, INFUSION_INPUT_ID.STRENGTH);
+  const infusionRateRange = rangeOf(profile, INFUSION_INPUT_ID.INFUSION_RATE);
+  return rowsSchema<OxytocinRow>(
+    {
+      strength: z.string(),
+      infusionRate: z.string(),
+      infusionStatus: z.string(),
+    },
+    (row, issue) => {
+      if (isBlank(row.strength)) issue('strength', 'Enter strength');
+      else {
+        const error = rangeError(row.strength, 'Strength', strengthRange);
+        if (error) issue('strength', error);
+      }
+      if (isBlank(row.infusionRate)) {
+        issue('infusionRate', 'Enter infusion rate');
+      } else {
+        const error = rangeError(
+          row.infusionRate,
+          'Infusion rate',
+          infusionRateRange
+        );
+        if (error) issue('infusionRate', error);
+      }
+      if (isBlank(row.infusionStatus)) {
+        issue('infusionStatus', 'Select infusion status');
       }
     }
-    if (isBlank(row.infusionRate)) issue('infusionRate', 'Enter infusion rate');
-    else {
-      const error = rangeError(
-        row.infusionRate,
-        5,
-        60,
-        'Infusion rate should be between 5 to 60'
-      );
-      if (error) issue('infusionRate', error);
+  );
+}
+
+/** prescribe-iv-fluid: a type (named when "Other"), the profile's infusion rate range, and a status. */
+export function ivFluidFormSchema(profile: RangeProfileId) {
+  const infusionRateRange = rangeOf(profile, INFUSION_INPUT_ID.INFUSION_RATE);
+  return rowsSchema<IvFluidRow>(
+    {
+      type: z.string(),
+      otherType: z.string(),
+      infusionRate: z.string(),
+      infusionStatus: z.string(),
+    },
+    (row, issue) => {
+      if (isBlank(row.type)) issue('type', 'Enter type');
+      if (row.type === OTHER_IV_FLUID_TYPE) {
+        if (isBlank(row.otherType)) issue('otherType', 'Enter other type');
+        else if (row.otherType.trim().length > 15) {
+          issue('otherType', 'Other type should be less than 15 characters');
+        }
+      }
+      if (isBlank(row.infusionRate)) {
+        issue('infusionRate', 'Enter infusion rate');
+      } else {
+        const error = rangeError(
+          row.infusionRate,
+          'Infusion rate',
+          infusionRateRange
+        );
+        if (error) issue('infusionRate', error);
+      }
+      if (isBlank(row.infusionStatus)) {
+        issue('infusionStatus', 'Select infusion status');
+      }
     }
-    if (isBlank(row.infusionStatus)) {
-      issue('infusionStatus', 'Select infusion status');
-    }
-  }
-);
+  );
+}
+
+/*
+ * A prescription is stored as one string,
+ * `Form | Name | Strength | dosage::unit | … | Remark` (serializeMedication()),
+ * and the web, Android and mobile apps all read it back by splitting on
+ * these. One typed into a free-text field shifts every field after it.
+ */
+const MEDICINE_SEPARATORS = ['|', '::'] as const;
+const hasMedicineSeparator = (value: string) =>
+  MEDICINE_SEPARATORS.some(separator => value.includes(separator));
 
 export const medicationFormSchema = rowsSchema<MedicationRow>(
   {
@@ -215,6 +254,18 @@ export const medicationFormSchema = rowsSchema<MedicationRow>(
     );
     if (row.remark.trim().length > 15) {
       issue('remark', 'Remark should be less than 15 characters');
+    }
+
+    /* The free-text fields: the medicine name and strength accept custom text. */
+    const freeText: [keyof MedicationRow & string, string][] = [
+      ['medicineName', 'Medicine name'],
+      ['strength', 'Strength'],
+      ['remark', 'Remark'],
+    ];
+    for (const [field, label] of freeText) {
+      if (hasMedicineSeparator(String(row[field]))) {
+        issue(field, `${label} cannot contain | or ::`);
+      }
     }
   }
 );
