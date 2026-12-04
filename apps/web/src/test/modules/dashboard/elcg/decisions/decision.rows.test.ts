@@ -1,3 +1,4 @@
+import { decodeMedicine, encodeMedicine } from '@ezazi/clinical-rules';
 import { describe, expect, it } from 'vitest';
 import {
   emptyIvFluidRow,
@@ -54,14 +55,49 @@ describe('medication values', () => {
     });
   });
 
-  it('reads a short or malformed value without failing', () => {
-    expect(parseMedicine('Tablet | Iron')).toMatchObject({
-      typeOfMedicine: 'Tablet',
-      medicineName: 'Iron',
+  it('keeps a value too short to read whole, as the name, so it is still seen', () => {
+    expect(parseMedicine(' Tablet | Iron ')).toMatchObject({
+      medicineName: 'Tablet | Iron',
+      typeOfMedicine: '',
+      strength: '',
       dosage: '',
       duration: '',
       remark: '',
     });
+  });
+
+  /* The shared @ezazi/clinical-rules codec: the same text Android and mobile write and read. */
+  it('writes and reads exactly what the shared package does', () => {
+    const value = serializeMedication({ ...PARACETAMOL, remark: 'After food' });
+    expect(value).toBe(
+      encodeMedicine({
+        form: 'Tablet',
+        name: 'Paracetamol',
+        strength: '650 mg',
+        dosage: '1',
+        dosageUnit: 'Tab',
+        frequency: 'Thrice daily (TID)',
+        route: 'Oral',
+        duration: '3',
+        durationUnit: 'Days',
+        remark: 'After food',
+      })
+    );
+    expect(decodeMedicine(value)).toMatchObject({
+      name: parseMedicine(value).medicineName,
+      remark: parseMedicine(value).remark,
+    });
+  });
+
+  it('trims the free-text fields and leaves out a blank remark', () => {
+    expect(
+      serializeMedication({
+        ...PARACETAMOL,
+        medicineName: '  Paracetamol ',
+        strength: ' 650 mg ',
+        remark: '   ',
+      })
+    ).toBe(serializeMedication(PARACETAMOL));
   });
 
   it('labels a prescription as the dialog history lists it', () => {
@@ -223,11 +259,14 @@ describe('reading saved entries into rows', () => {
     ).toBeNull();
   });
 
-  it('reads a medicine value that holds only its form', () => {
-    expect(parseMedicine('Tablet')).toMatchObject({
-      typeOfMedicine: 'Tablet',
-      medicineName: '',
-      strength: '',
+  it('reads an amount stored without its unit separator as the amount alone', () => {
+    expect(
+      parseMedicine('Tablet | Iron | 5 mg | 2 | OD | Oral | 3')
+    ).toMatchObject({
+      dosage: '2',
+      dosageUnit: '',
+      duration: '3',
+      durationUnit: '',
     });
   });
 

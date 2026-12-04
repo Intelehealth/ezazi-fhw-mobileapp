@@ -86,12 +86,12 @@ beforeEach(() => {
 });
 
 describe('PostpartumReportComponent — edge states', () => {
-  it('says so when there is no postpartum monitoring to report', () => {
+  it('says the report is not available yet when there is none to show', () => {
     mockReport(null);
     renderReport();
 
     expect(screen.getByRole('status')).toHaveTextContent(
-      'No postpartum monitoring has been recorded for this visit yet.'
+      'The Postpartum Report is not available in the web app yet.'
     );
   });
 

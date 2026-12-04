@@ -73,7 +73,7 @@ export function usePostpartumReport(visitUuid: string) {
   });
 
   return {
-    /* Null when the visit has no postpartum monitoring to report. */
+    /* Null outside development until the visit's Stage 3 data is read. */
     report,
     saveDecision: save.mutate,
     isSavingDecision: save.isPending,

@@ -275,8 +275,18 @@ describe('PostpartumReportComponent (mock data off)', () => {
 
     expect(screen.queryByText('Priya Devi')).not.toBeInTheDocument();
     expect(screen.queryByRole('note')).not.toBeInTheDocument();
+  });
+
+  /* The real data is not read yet: "nothing recorded" would be untrue. */
+  it('says the report is not available yet, never that no checks were recorded', () => {
+    flags.mock = false;
+    renderReport();
+
     expect(screen.getByRole('status')).toHaveTextContent(
-      'No postpartum monitoring has been recorded for this visit yet.'
+      'The Postpartum Report is not available in the web app yet. Postpartum checks recorded for this visit cannot be shown here.'
     );
+    expect(
+      screen.queryByText(/No postpartum monitoring/)
+    ).not.toBeInTheDocument();
   });
 });

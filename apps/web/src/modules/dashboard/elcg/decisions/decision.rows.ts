@@ -1,3 +1,4 @@
+import { decodeMedicine, encodeMedicine } from '@ezazi/clinical-rules';
 import type {
   LcgIvFluidEntry,
   LcgNoteEntry,
@@ -156,10 +157,10 @@ export function ivFluidLabel(entry: LcgIvFluidEntry): string {
 
 /* ----------------------------------------------------------- medication */
 
-export function emptyMedicationRow(): MedicationRow {
+type MedicineFields = Omit<MedicationRow, 'obsUuid' | 'isDeleted'>;
+
+function emptyMedicineFields(): MedicineFields {
   return {
-    obsUuid: null,
-    isDeleted: false,
     medicineName: '',
     typeOfMedicine: '',
     strength: '',
@@ -173,36 +174,37 @@ export function emptyMedicationRow(): MedicationRow {
   };
 }
 
-/** `amount::unit` → [amount, unit]; anything without the separator has neither. */
-function splitAmount(part: string | undefined): [string, string] {
-  if (!part?.includes('::')) return ['', ''];
-  /* Holds the separator, so there is always an amount and a unit (maybe empty). */
-  const [amount, unit] = part.split('::');
-  return [amount, unit];
+export function emptyMedicationRow(): MedicationRow {
+  return { obsUuid: null, isDeleted: false, ...emptyMedicineFields() };
 }
 
 /**
  * Reads a Medicine Prescribed value —
- * `Form | Name | Strength | dosage::unit | Frequency | Route | duration::unit[ | Remark]`.
+ * `Form | Name | Strength | dosage::unit | Frequency | Route | duration::unit[ | Remark]` —
+ * with @ezazi/clinical-rules' decodeMedicine(), the reader Android and
+ * mobile share, so every app reads a stored medicine the same way.
  */
-export function parseMedicine(
-  value: string
-): Omit<MedicationRow, 'obsUuid' | 'isDeleted'> {
-  const parts = value.split('|').map(part => part.trim());
-  const [dosage, dosageUnit] = splitAmount(parts[3]);
-  const [duration, durationUnit] = splitAmount(parts[6]);
+export function parseMedicine(value: string): MedicineFields {
+  const medicine = decodeMedicine(value);
+  if (!medicine) {
+    /*
+     * Fewer than the 7 parts every app writes. Mobile skips such a value;
+     * here it is kept whole as the name, so the doctor still sees what was
+     * stored and can correct or remove it.
+     */
+    return { ...emptyMedicineFields(), medicineName: value.trim() };
+  }
   return {
-    /* split() always yields a first part. */
-    typeOfMedicine: parts[0],
-    medicineName: parts[1] ?? '',
-    strength: parts[2] ?? '',
-    dosage,
-    dosageUnit,
-    frequency: parts[4] ?? '',
-    routeOfMedicine: parts[5] ?? '',
-    duration,
-    durationUnit,
-    remark: parts.length === 8 ? parts[7] : '',
+    typeOfMedicine: medicine.form,
+    medicineName: medicine.name,
+    strength: medicine.strength,
+    dosage: medicine.dosage,
+    dosageUnit: medicine.dosageUnit,
+    frequency: medicine.frequency,
+    routeOfMedicine: medicine.route,
+    duration: medicine.duration,
+    durationUnit: medicine.durationUnit,
+    remark: medicine.remark ?? '',
   };
 }
 
@@ -214,19 +216,24 @@ export function medicationRow(entry: LcgNoteEntry): MedicationRow {
   };
 }
 
-/** The pipe-separated text prescribeMedication() stores. */
+/**
+ * The text stored for one medicine, written by @ezazi/clinical-rules'
+ * encodeMedicine() — the same writer Android and mobile use. The remark is
+ * left out when blank.
+ */
 export function serializeMedication(row: MedicationRow): string {
-  const remark = row.remark.trim();
-  return [
-    row.typeOfMedicine,
-    row.medicineName.trim(),
-    row.strength.trim(),
-    `${row.dosage}::${row.dosageUnit}`,
-    row.frequency,
-    row.routeOfMedicine,
-    `${row.duration}::${row.durationUnit}`,
-    ...(remark ? [remark] : []),
-  ].join(' | ');
+  return encodeMedicine({
+    form: row.typeOfMedicine,
+    name: row.medicineName.trim(),
+    strength: row.strength.trim(),
+    dosage: row.dosage,
+    dosageUnit: row.dosageUnit,
+    frequency: row.frequency,
+    route: row.routeOfMedicine,
+    duration: row.duration,
+    durationUnit: row.durationUnit,
+    remark: row.remark.trim(),
+  });
 }
 
 /** prescribe-medication's history line: `Tablet Paracetamol 650 mg 1 Tab … for 3 Days`. */

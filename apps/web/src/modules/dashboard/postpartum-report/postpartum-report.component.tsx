@@ -165,11 +165,19 @@ export function PostpartumReportComponent({
           )}
         </>
       ) : (
+        /*
+         * TEMP until the visit's Stage 3 encounters are read (see
+         * usePostpartumReport): outside development there is never a report,
+         * and "nothing recorded" would wrongly suggest the postpartum checks
+         * were not done. Once real data is read, say that instead:
+         * "No postpartum monitoring has been recorded for this visit yet."
+         */
         <p
           role="status"
           className="m-0 py-16 text-center text-sm text-[#7F7B92]"
         >
-          No postpartum monitoring has been recorded for this visit yet.
+          The Postpartum Report is not available in the web app yet. Postpartum
+          checks recorded for this visit cannot be shown here.
         </p>
       )}
     </div>
