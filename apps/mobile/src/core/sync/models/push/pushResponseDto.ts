@@ -23,12 +23,22 @@
  * **The flag key is `sync`.** One spelling. No fallback to `syncd`, no branch
  * for the string `"true"`. Both of those were in the old module and both read
  * the wrong field on a server that had already settled on `sync`.
+ *
+ * **`voided` is 0 or 1, never a boolean** — the same spelling the pull uses.
+ * Voiding is how a record is deleted in this app; there are no hard deletes.
+ * So this is the field that tells a live record from a deleted one, and having
+ * it here means a record voided while the push was in flight is known about now
+ * rather than at the next pull. The legacy declares it on `encounterlist` only,
+ * and declares `dead` on `patientlist` instead. It is optional on every list
+ * here because no real reply has been captured to measure which ones carry it —
+ * and `undefined` is not 0, so test for 1.
  */
 
-/** Which row the server is reporting on, and whether it took. */
+/** Which row the server is reporting on, whether it took, and whether it is deleted. */
 export interface UuidSyncStatus {
   uuid: string;
   sync?: boolean;
+  voided?: number;
 }
 
 export interface PushResponse {
