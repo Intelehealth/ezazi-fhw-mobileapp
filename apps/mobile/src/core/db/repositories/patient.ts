@@ -4,7 +4,7 @@ import { localIsoTimestamp } from '@/core/utils/datetime';
 
 import { patient, patientAttribute } from '../schema';
 import type { Patient, PatientAttribute } from '../schema';
-import { SYNC_CLEAN, SYNC_DIRTY, VOIDED_NO } from '../syncFlags';
+import { SYNC_CLEAN, SYNC_DIRTY, VOIDED_NO, VOIDED_YES } from '../syncFlags';
 import type { DbHandle } from '../tx';
 import { newUuid } from '../uuid';
 
@@ -155,6 +155,20 @@ export function markPatientSynced(
     .set({ ...idPatch, sync: synced })
     .where(eq(patient.uuid, uuid))
     .run();
+}
+
+/**
+ * The push reply says the server holds this row as deleted. Voided only — the
+ * dirty flag is left alone, because the server already has the change.
+ * `obs.markVoided` is the other direction: a LOCAL void, which flips the flag
+ * so the next push sends it. These two must never share a function.
+ *
+ * The pull carries the same voided row on its next delta and writes it there
+ * too. This exists for the seconds in between, after the reply has named the
+ * row and before the pull has run.
+ */
+export function markVoidedFromServer(uuid: string, on: DbHandle): void {
+  on.update(patient).set({ voided: VOIDED_YES }).where(eq(patient.uuid, uuid)).run();
 }
 
 /** Flags a patient for the next push. The attribute use cases pair with this. */
