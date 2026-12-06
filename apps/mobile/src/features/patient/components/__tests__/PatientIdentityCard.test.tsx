@@ -1,6 +1,7 @@
 import '@/core/i18n';
 import { Image } from 'react-native';
 import { render, screen } from '@testing-library/react-native';
+import { AppIcon } from '@/core/ui/icons';
 import { PatientIdentityCard } from '../PatientIdentityCard';
 import { NO_VALUE } from '../SummaryField';
 
@@ -92,13 +93,31 @@ describe('PatientIdentityCard', () => {
       expect(screen.getByText('𐌀P')).toBeTruthy();
     });
 
-    // The glyph is still there for the one case initials cannot cover: a read
-    // that came back with no row at all.
+    /**
+     * The glyph is still there for the one case initials cannot cover: a read
+     * that came back with no row at all.
+     *
+     * THE GLYPH ITSELF IS WHAT THIS ASSERTS, and that is the whole point. The
+     * dash on the name line and the absent Image are both true whether or not
+     * the circle draws anything — they are already pinned two blocks down and
+     * at the top of this file. Without the first line below, deleting the
+     * glyph branch and returning nothing in its place leaves this file green
+     * while the circle renders empty for exactly the state it exists for.
+     */
     it('falls back to the person glyph when there is no name either', () => {
       render(<PatientIdentityCard name={undefined} patientId="N/A" photoPath={null} />);
 
+      expect(screen.UNSAFE_getByType(AppIcon).props.name).toBe('person');
       expect(screen.queryByText(NO_VALUE)).toBeTruthy();
       expect(screen.UNSAFE_queryByType(Image)).toBeNull();
+    });
+
+    // The other half of that branch. Without it, a card that drew the glyph
+    // AND the initials together would pass every other case in this file.
+    it('draws no glyph when it has initials to draw', () => {
+      render(<PatientIdentityCard name={NAME} patientId="N/A" photoPath={null} />);
+
+      expect(screen.UNSAFE_queryByType(AppIcon)).toBeNull();
     });
   });
 
@@ -121,9 +140,10 @@ describe('PatientIdentityCard', () => {
     });
   });
 
-  // The frame draws a chevron but no patient-detail destination exists for it
-  // to open. A control that does nothing is worse than no control, so it must
-  // stay decorative until there is somewhere to go.
+  // The card is a display, not a control. It carried a chevron until
+  // 2026-12-06, taken from an empty Figma layer that was named `chevron-down`
+  // and drew nothing; neither frame has ever shown one. This case is what
+  // keeps a tappable affordance from arriving without a design behind it.
   it('offers nothing to tap', () => {
     render(<PatientIdentityCard name={NAME} patientId="N/A" photoPath={PHOTO} />);
 
