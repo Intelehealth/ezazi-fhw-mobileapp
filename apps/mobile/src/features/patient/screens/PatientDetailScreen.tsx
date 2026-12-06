@@ -46,11 +46,17 @@ import { useRegisteredPatient } from '../stores/useRegisteredPatient';
  */
 
 /**
- * What a field shows when there is no row behind it at all - a read that
- * found nothing, or one that threw. A field that IS backed by a row shows what
- * the row holds, blank included: the mapper coalesces every missing column to
- * '', and an empty line under a label is the honest rendering of something the
- * user never entered.
+ * What a field shows when it has nothing to show - both when there is no row
+ * behind it at all and when the row's value is empty.
+ *
+ * ONE MARK FOR BOTH, deliberately (Arpan, 2026-12-06, off a device). An empty
+ * line under a label does not read as "this patient has no postal code", it
+ * reads as something that failed to render, and the two cases a reader cannot
+ * tell apart are not worth distinguishing on screen. The dash says the field
+ * was looked at and there is nothing in it.
+ *
+ * This reverses the earlier call that a blank line was the honest rendering of
+ * something never entered. Do not put the blank back.
  */
 const NO_VALUE = '—';
 
@@ -87,8 +93,14 @@ export const PatientDetailScreen: React.FC = () => {
    */
   const row = state.status === 'ready' ? state.patient : null;
 
-  /** A value off the row, or the dash when there is no row. */
-  const field = (stored: string | undefined): string => stored ?? NO_VALUE;
+  /**
+   * A value off the row, or the dash - when there is no row, and equally when
+   * the row holds nothing for this line. Written out rather than `stored ||
+   * NO_VALUE` so it does not read as a falsy-value trap: the only falsy string
+   * is '', and an age of '0' for a newborn must survive this.
+   */
+  const field = (stored: string | undefined): string =>
+    stored === undefined || stored === '' ? NO_VALUE : stored;
 
   /**
    * The screen owns this fallback, not the hook: the hook returns data and the

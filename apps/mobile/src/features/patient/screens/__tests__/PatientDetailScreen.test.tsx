@@ -334,14 +334,32 @@ describe('PatientDetailScreen', () => {
       expect(screen.queryByText('—')).toBeNull();
     });
 
-    it('renders a blank line, not a dash, for a value the user left empty', () => {
-      // The mapper coalesces a missing column to the empty string and the
-      // screen prints it. The dash means "no row at all", and the two must
-      // not look the same.
-      ready({ ...SUMMARY, alternateMobileNumber: '' });
+    /**
+     * Arpan, 2026-12-06, looking at a real patient on a device: a label with
+     * nothing under it reads as a rendering fault, not as "this patient has no
+     * postal code". The dash is the same mark the no-row case uses, on purpose
+     * - a reader cannot tell the two apart anyway and does not need to.
+     *
+     * This replaces a case that asserted the opposite. Postal code and both
+     * address lines are optional on the form, so this is the common path, not
+     * an edge one.
+     */
+    it('renders a dash for a value the user left empty', () => {
+      ready({ ...SUMMARY, alternateMobileNumber: '', postalCode: '' });
 
       render(<PatientDetailScreen />);
 
+      expect(screen.getAllByText('—')).toHaveLength(2);
+    });
+
+    // An age of '0' is a newborn, not a missing value, and it must not be
+    // swallowed by the empty check.
+    it('keeps a zero age rather than treating it as empty', () => {
+      ready({ ...SUMMARY, age: '0' });
+
+      render(<PatientDetailScreen />);
+
+      expect(screen.getByText('0')).toBeTruthy();
       expect(screen.queryByText('—')).toBeNull();
     });
   });
