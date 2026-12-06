@@ -17,6 +17,7 @@ import { ForgotPasswordResetScreen } from '@/features/auth/screens/ForgotPasswor
 import { HomeScreen } from '@/features/home/screens/HomeScreen';
 import { PatientPersonalInfoScreen } from '@/features/patient/screens/PatientPersonalInfoScreen';
 import { PatientAddressInfoScreen } from '@/features/patient/screens/PatientAddressInfoScreen';
+import { PatientPopupScreen } from '@/features/patient/screens/PatientPopupScreen';
 import { PatientDetailScreen } from '@/features/patient/screens/PatientDetailScreen';
 import { TimelineScreen } from '@/features/labour-care-guide/screens/TimelineScreen';
 
@@ -82,7 +83,14 @@ export const RootNavigator: React.FC = () => {
                 the two steps above it - it draws its own title and footer but
                 the eZazi bar at the top is the group's. No options of its
                 own. */}
-            <Stack.Screen name="PatientRegistered" component={PatientDetailScreen} />
+            <Stack.Screen name="PatientRegistered" component={PatientPopupScreen} />
+            {/* The patient profile — the same screen the popup is, minus its
+                subtitle and its second footer button. NOTHING NAVIGATES HERE
+                YET: patient search does not exist, and this is registered so
+                that the day it does, it has somewhere type-safe to point.
+                In the group and with no options of its own, for the same
+                reason as the popup above it. */}
+            <Stack.Screen name="PatientProfile" component={PatientDetailScreen} />
             {/* Has its own PatientHeader — opts out of the app bar */}
             <Stack.Screen name="Timeline" component={TimelineScreen} options={noHeader} />
           </Stack.Group>

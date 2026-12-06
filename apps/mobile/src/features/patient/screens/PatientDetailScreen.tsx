@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
@@ -7,79 +7,56 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, dimens } from '@/core/config/theme';
-import { AppButton } from '@/core/ui/AppButton';
-import { AppIcon } from '@/core/ui/icons';
-import { Text } from '@/core/ui/Text';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
+import { AddressSection } from '../components/AddressSection';
+import { PatientDetailHeader } from '../components/PatientDetailHeader';
 import { PatientIdentityCard } from '../components/PatientIdentityCard';
 import { PatientRegistrationButton } from '../components/PatientRegistrationButton';
-import { SummaryField } from '../components/SummaryField';
-import { SummarySection } from '../components/SummarySection';
+import { PersonalDetailsSection } from '../components/PersonalDetailsSection';
 import { useRegisteredPatient } from '../stores/useRegisteredPatient';
 
 /**
- * What the user lands on once a patient is written — photo, id, and the
- * details back in a read-only form, with Start Visit beside Back to Dashboard.
+ * The patient profile — the real patient detail screen, reached from patient
+ * search.
  *
- * THE TITLE IS A HEADING, NOT A SUCCESS MESSAGE. It is constant copy on a
- * screen you arrive at, not a toast or a banner that something went right, so
- * there is no error twin to it and no response state behind it.
+ * THIS AND `PatientPopupScreen` ARE THE SAME SCREEN TWICE, and that is the
+ * point of the split. Everything between the header and the footer is shared
+ * through PatientDetailHeader, PatientIdentityCard, PersonalDetailsSection
+ * and AddressSection. This file was written by copying the popup and deleting
+ * from it, not by arranging the same parts a second way, so the two read
+ * alike on purpose. A change that belongs to both goes in the component, not
+ * in one of these two files.
  *
- * ROLLS ITS OWN CHROME, deliberately. RegistrationStepLayout hardcodes
- * `STEP_INDEX = { personal: 1, address: 2 }` and `TOTAL_STEPS = 2`, renders
- * RegistrationStepper, and owns a discard dialog plus a usePreventRemove guard
- * that calls discardRegistration(). This screen is not a step, has no stepper,
- * and must not discard anything — the patient is already saved. Widening
- * RegistrationStep to a third member to borrow the scroll body would put a
- * third pill on both registration screens. ScreenLayout and FormScreenLayout
- * are auth's and neither has a pinned footer. So the structure below is that
- * layout minus the stepper, the dialog and the back guard.
+ * The three differences, and there are only three:
+ *   title     `profileTitle`, not `popupTitle`
+ *   subtitle  NONE. The profile frame has no subtitle line at all
+ *   footer    one full-width Start Visit, no Back to Dashboard beside it
  *
- * TWO STATES, AND ONLY TWO. `useRegisteredPatient` reports loading or ready,
- * and a read that finds nothing or throws is ready with no row - it renders
- * the dashes the fields already draw. There is no error state on this screen,
- * no error branch and no failure copy: the title is a heading, so there is
- * nothing for a failure to contradict. Do not add a third status.
+ * NOTHING NAVIGATES HERE YET. Patient search does not exist; the route is
+ * registered so that the day it does, it has somewhere type-safe to point.
+ *
+ * TWO STATES, AND ONLY TWO, exactly as the popup has. `useRegisteredPatient`
+ * reports loading or ready, and a read that finds nothing or throws is ready
+ * with no row - it renders the dashes the fields already draw. There is no
+ * error state here, no error branch and no failure copy. Do not add a third
+ * status.
  *
  * The twelve fields are read once, because nothing here writes them. Only
  * `openmrs_id` is live, and it arrives when the push lands.
  */
 
-/**
- * What a field shows when it has nothing to show - both when there is no row
- * behind it at all and when the row's value is empty.
- *
- * ONE MARK FOR BOTH, deliberately (Arpan, 2026-12-06, off a device). An empty
- * line under a label does not read as "this patient has no postal code", it
- * reads as something that failed to render, and the two cases a reader cannot
- * tell apart are not worth distinguishing on screen. The dash says the field
- * was looked at and there is nothing in it.
- *
- * This reverses the earlier call that a blank line was the honest rendering of
- * something never entered. Do not put the blank back.
- */
-const NO_VALUE = '—';
-
-/** Back to Dashboard : Start Visit — 263 : 437 off the frame. */
-const START_VISIT_FLEX = 1.66;
-
-type Nav = NativeStackNavigationProp<RootStackParamList, 'PatientRegistered'>;
+type Nav = NativeStackNavigationProp<RootStackParamList, 'PatientProfile'>;
 
 /**
- * The route carries the uuid and nothing else. The draft is cleared the moment
- * the write succeeds, so the uuid is all that survives the step before this
- * one - everything on screen is read back out of the database under it.
- *
- * The file is PatientDetailScreen and the route is PatientRegistered. That is
- * deliberate: this is a patient detail view that registration happens to land
- * on, and renaming the route would move RootStackParamList and every navigate
- * call with it.
+ * The route carries the uuid and nothing else — the same shape the popup's
+ * route has, and for the same reason: everything on screen is read back out
+ * of the database under it rather than carried through navigation state.
  */
-type Route = RouteProp<RootStackParamList, 'PatientRegistered'>;
+type Route = RouteProp<RootStackParamList, 'PatientProfile'>;
 
 export const PatientDetailScreen: React.FC = () => {
   const { t } = useTranslation();
-  const { fs, isTablet, scale } = useResponsive();
+  const { isTablet, scale } = useResponsive();
   const { bottom: bottomInset } = useSafeAreaInsets();
   const navigation = useNavigation<Nav>();
 
@@ -89,23 +66,20 @@ export const PatientDetailScreen: React.FC = () => {
   /**
    * The row, or null while it is still being read AND when the read came back
    * with nothing. Both render the same way, which is why there is no third
-   * status to branch on.
+   * status to branch on. The row's values go straight through: SummaryField
+   * draws its own em dash and so does the identity card's name line.
    */
   const row = state.status === 'ready' ? state.patient : null;
-
-  /**
-   * A value off the row, or the dash - when there is no row, and equally when
-   * the row holds nothing for this line. Written out rather than `stored ||
-   * NO_VALUE` so it does not read as a falsy-value trap: the only falsy string
-   * is '', and an age of '0' for a newborn must survive this.
-   */
-  const field = (stored: string | undefined): string =>
-    stored === undefined || stored === '' ? NO_VALUE : stored;
 
   /**
    * The screen owns this fallback, not the hook: the hook returns data and the
    * screen owns `t`. N/A covers loading too, so the card never draws a blank
    * where an ID goes.
+   *
+   * THE PROFILE SHOWS THE OPENMRS ID, the same as the popup. The frame's
+   * `EZ-10461 · 24 years` is placeholder text — the `EZ-` prefix is not the
+   * Ezazi Registration Number, and the age is dropped because it is already a
+   * field two rows down.
    */
   const patientId =
     state.status === 'ready' && state.patientId !== null
@@ -113,13 +87,13 @@ export const PatientDetailScreen: React.FC = () => {
       : t('patientDetail.patientIdUnavailable');
 
   /**
-   * The X and Back to Dashboard are one destination drawn twice, which is how
-   * the frame draws them.
+   * TEMPORARY DESTINATION. Patient search will own where the X goes once it
+   * exists — you reached the profile from somewhere, and that somewhere is
+   * where closing it should put you back. Home is what there is today, and a
+   * control that does nothing reads as broken.
    *
    * `popTo`, never `navigate` — tripwire 6: navigate() behaves like push() in
-   * nav v7, so it would stack a second Home behind the first. The address
-   * step's `reset` leaves exactly [Home, PatientRegistered] underneath, so
-   * there is always a Home to pop back to.
+   * nav v7, so it would stack a second Home behind the first.
    */
   const goHome = () => navigation.popTo('Home');
 
@@ -127,8 +101,7 @@ export const PatientDetailScreen: React.FC = () => {
    * Which card is open, and nothing else.
    *
    * NOT a tripwire 9 violation. That rule is about clinical data living
-   * outside the database; this is screen state that dies with the screen, the
-   * same exception the address step takes for its dropdown open flags.
+   * outside the database; this is screen state that dies with the screen.
    *
    * Both start open because the frame draws both open.
    */
@@ -142,51 +115,20 @@ export const PatientDetailScreen: React.FC = () => {
   const footerGap = isTablet
     ? scale(dimens.registrationFooterGap.tablet)
     : dimens.registrationFooterGap.phone;
-  const closeSize = isTablet
-    ? scale(dimens.registrationCloseSize.tablet)
-    : dimens.registrationCloseSize.phone;
-
-  const personalTitle = t('patient.personal.title');
-  const addressTitle = t('patient.address.title');
-
-  /** The component does not translate, so the caller interpolates. */
-  const toggleLabel = (section: string, open: boolean) =>
-    open
-      ? t('patientDetail.a11y.collapseSection', { section })
-      : t('patientDetail.a11y.expandSection', { section });
 
   const cardSpacing = { marginTop: sectionGap };
 
   return (
     <View style={styles.root}>
       <View style={{ paddingHorizontal: gutter, paddingTop: sectionGap }}>
-        <View style={styles.titleRow}>
-          <View style={styles.titleColumn}>
-            <Text style={[styles.title, { fontSize: fs('registrationTitle') }]}>
-              {t('patientDetail.popupTitle')}
-            </Text>
-            <Text style={[styles.subtitle, { fontSize: fs('registrationSubtitle') }]}>
-              {t('patientDetail.popupSubtitle')}
-            </Text>
-          </View>
-
-          {/* The glyph is half the token and the token is the touch target —
-              the same split RegistrationStepLayout makes, so the X on this
-              screen is the size of the X on the two before it.
-
-              TouchableOpacity, not Pressable, for the same reason: the X on
-              the two registration screens dims on touch, and the one here has
-              to answer a tap the same way. A bare Pressable gives no feedback
-              at all. */}
-          <TouchableOpacity
-            onPress={goHome}
-            accessibilityRole="button"
-            accessibilityLabel={t('common.a11y.close')}
-            hitSlop={closeSize / 2}
-          >
-            <AppIcon name="close" size={closeSize / 2} color={colors.primaryTextFigma} />
-          </TouchableOpacity>
-        </View>
+        {/* NO `subtitle` PROP AT ALL, and not an empty string: the header
+            renders no Text when the prop is absent, and an empty one would
+            leave a 6dp hole under the title where the column's gap is. */}
+        <PatientDetailHeader
+          title={t('patientDetail.profileTitle')}
+          onClose={goHome}
+          closeAccessibilityLabel={t('common.a11y.close')}
+        />
       </View>
 
       <ScrollView
@@ -202,158 +144,54 @@ export const PatientDetailScreen: React.FC = () => {
           containerStyle={cardSpacing}
         />
 
-        {/* The chrome stays up while the read runs. The patient IS saved and
-            the heading saying so is already true, so this is a spinner where
-            the cards go rather than a blank screen - and the footer below is
-            live either way, so there is always a way off this screen. */}
+        {/* A spinner where the cards go, not a blank screen — the header and
+            the footer stay up, so there is always a way off this screen. */}
         {state.status === 'loading' ? (
           <ActivityIndicator size="large" color={colors.primary} style={cardSpacing} />
         ) : (
           <>
-            <SummarySection
-              title={personalTitle}
+            {/* Edit is Part C and goes nowhere yet, on both this screen and
+                the popup. When it lands, both call the same startEditing and
+                the origin decides which screen it comes back to. */}
+            <PersonalDetailsSection
+              patient={row}
               expanded={personalOpen}
               onToggle={() => setPersonalOpen((open) => !open)}
               onEdit={() => {}}
-              editLabel={t('patientDetail.edit')}
-              a11yToggleLabel={toggleLabel(personalTitle, personalOpen)}
-              a11yEditLabel={t('patientDetail.a11y.editSection', { section: personalTitle })}
               containerStyle={cardSpacing}
-            >
-              {/* Left to right, top to bottom, read straight off the frame. */}
-              <View style={styles.grid}>
-                <View style={styles.row}>
-                  <View style={styles.column}>
-                    <SummaryField label={t('patientDetail.name')} value={field(row?.name)} />
-                  </View>
-                  <View style={styles.column}>
-                    <SummaryField label={t('patient.personal.gender')} value={field(row?.gender)} />
-                  </View>
-                </View>
+            />
 
-                <View style={styles.row}>
-                  <View style={styles.column}>
-                    <SummaryField
-                      label={t('patient.personal.dateOfBirth')}
-                      value={field(row?.dateOfBirth)}
-                    />
-                  </View>
-                  <View style={styles.column}>
-                    <SummaryField label={t('patient.personal.age')} value={field(row?.age)} />
-                  </View>
-                </View>
-
-                {/* ALTERNATE MOBILE NUMBER is 24 characters and wraps to two lines
-                    in a half-width column on a phone while MOBILE NUMBER beside it
-                    stays on one. `alignItems: 'flex-start'` on the row is what
-                    keeps that from stretching the left column to match. */}
-                <View style={styles.row}>
-                  <View style={styles.column}>
-                    <SummaryField
-                      label={t('patient.personal.mobileNumber')}
-                      value={field(row?.mobileNumber)}
-                    />
-                  </View>
-                  <View style={styles.column}>
-                    <SummaryField
-                      label={t('patient.personal.alternateMobileNumber')}
-                      value={field(row?.alternateMobileNumber)}
-                    />
-                  </View>
-                </View>
-              </View>
-            </SummarySection>
-
-            <SummarySection
-              title={addressTitle}
+            <AddressSection
+              patient={row}
               expanded={addressOpen}
               onToggle={() => setAddressOpen((open) => !open)}
               onEdit={() => {}}
-              editLabel={t('patientDetail.edit')}
-              a11yToggleLabel={toggleLabel(addressTitle, addressOpen)}
-              a11yEditLabel={t('patientDetail.a11y.editSection', { section: addressTitle })}
               containerStyle={cardSpacing}
-            >
-              <View style={styles.grid}>
-                <View style={styles.row}>
-                  <View style={styles.column}>
-                    <SummaryField
-                      label={t('patient.address.country')}
-                      value={field(row?.country)}
-                    />
-                  </View>
-                  <View style={styles.column}>
-                    <SummaryField label={t('patient.address.state')} value={field(row?.state)} />
-                  </View>
-                </View>
-
-                <View style={styles.row}>
-                  <View style={styles.column}>
-                    <SummaryField
-                      label={t('patient.address.district')}
-                      value={field(row?.district)}
-                    />
-                  </View>
-                  <View style={styles.column}>
-                    <SummaryField
-                      label={t('patient.address.village')}
-                      value={field(row?.village)}
-                    />
-                  </View>
-                </View>
-
-                <View style={styles.row}>
-                  <View style={styles.column}>
-                    <SummaryField
-                      label={t('patient.address.postalCode')}
-                      value={field(row?.postalCode)}
-                    />
-                  </View>
-                  {/* A real empty cell, not an omission. The frame leaves this
-                      slot blank, and without the View POSTAL CODE stretches the
-                      full width and stops lining up with DISTRICT above it. */}
-                  <View style={styles.column} />
-                </View>
-
-                {/* Full width, below the grid's rows and outside any of them. The
-                    composed address is long and must wrap — SummaryField draws no
-                    numberOfLines, deliberately. */}
-                <SummaryField
-                  label={t('patientDetail.fullAddress')}
-                  value={field(row?.fullAddress)}
-                />
-              </View>
-            </SummarySection>
+            />
           </>
         )}
       </ScrollView>
 
-      {/* Both buttons already exist exactly as the frame draws them: the
-          secondary variant is the frame's white fill, #D5D7DA stroke and
-          #414651 label, and the gradient button's two stops are its
-          #2E1E91 → #3922CF. Neither is disabled — Start Visit renders
-          normally and simply has nowhere to go yet. */}
+      {/* ONE BUTTON, FULL WIDTH. The popup's footer puts Back to Dashboard
+          beside this at 263:437; the profile frame draws Start Visit alone.
+          You did not just finish registering a patient here, so there is no
+          dashboard to go back to — the X is the way out.
+
+          The callback is empty on purpose, not by oversight: there is no
+          visit route, no visit screen and no visit repository, and visits are
+          out of scope for this port. The button renders exactly as the frame
+          draws it and is deliberately NOT disabled — a half-built disabled
+          state outlives the gap that caused it. */}
       <View
         style={[
           styles.footer,
           { paddingHorizontal: gutter, paddingBottom: footerGap + bottomInset },
         ]}
       >
-        <AppButton
-          label={t('patientDetail.backToDashboard')}
-          variant="secondary"
-          onPress={goHome}
-          style={styles.flex1}
-        />
-        {/* The callback is empty on purpose, not by oversight: there is no
-            visit route, no visit screen and no visit repository, and visits
-            are out of scope for this port. The button renders exactly as the
-            frame draws it and is deliberately NOT disabled — a half-built
-            disabled state outlives the gap that caused it. */}
         <PatientRegistrationButton
           label={t('patientDetail.startVisit')}
           onPress={() => {}}
-          style={styles.startVisit}
+          style={styles.flex1}
         />
       </View>
     </View>
@@ -363,6 +201,10 @@ export const PatientDetailScreen: React.FC = () => {
 // --- Styles -----------------------------------------------------------------
 // No gutter here: it is read per tier and merged inline, as the registration
 // screens do.
+//
+// NO GRID STYLES, and none to be added. `grid`, `row` and `column` belong to
+// PersonalDetailsSection and AddressSection. A copy here is how this screen
+// and the popup drift apart one cell at a time.
 const styles = StyleSheet.create({
   root: {
     flex: 1,
@@ -371,54 +213,8 @@ const styles = StyleSheet.create({
 
   flex1: { flex: 1 },
 
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 16,
-  },
-
-  titleColumn: {
-    flex: 1,
-    gap: 6,
-  },
-
-  title: {
-    color: colors.primaryTextFigma,
-    fontWeight: '700',
-    letterSpacing: -0.5,
-  },
-
-  subtitle: {
-    color: colors.registrationSubtitle,
-    fontWeight: '400',
-  },
-
-  // Row gap between the grid's rows — Figma 16 ÷ 1.3333.
-  grid: {
-    gap: 12,
-  },
-
-  // Copied verbatim from the two registration screens, `alignItems` included.
-  // That one is load-bearing: without it a label that wraps to two lines in
-  // one column drags the other column's box taller with it. Column gap is
-  // Figma 18 ÷ 1.3333.
-  row: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 13,
-  },
-
-  column: {
-    flex: 1,
-  },
-
   footer: {
     flexDirection: 'row',
-    gap: 15,
     paddingTop: 12,
-  },
-
-  startVisit: {
-    flex: START_VISIT_FLEX,
   },
 });

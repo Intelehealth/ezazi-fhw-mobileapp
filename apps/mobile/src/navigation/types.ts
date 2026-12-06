@@ -33,10 +33,21 @@ export type RootStackParamList = {
   // it names rather than carrying patient data through navigation state, which
   // React Navigation persists.
   //
-  // The file is `PatientDetailScreen.tsx` while the route is `PatientRegistered`
-  // - deliberate. Renaming the route touches every navigate call, and nothing
-  // has earned that yet.
+  // The name stays `PatientRegistered` now that the screen it points at has
+  // been renamed to `PatientPopupScreen.tsx` (2026-12-06). It was always
+  // accurate - this route IS what a completed registration lands on - and
+  // renaming it would move this entry, the navigator and the address step's
+  // `reset` call for no gain.
   PatientRegistered: { patientUuid: string };
+  // The patient profile, reached from patient search. Same shape as
+  // PatientRegistered and for the same reason: the screen reads the patient
+  // back out of the database under the uuid rather than carrying patient data
+  // through navigation state, which React Navigation persists.
+  //
+  // NOTHING NAVIGATES HERE YET. Patient search does not exist. The entry is
+  // added now so the uuid parameter is type-safe and search has somewhere to
+  // point the day it is written.
+  PatientProfile: { patientUuid: string };
   // All optional — TimelineScreen falls back to sample data when omitted
   // (no patient/checkpoint repository exists yet; see MOBILE_STACK.md §9).
   Timeline:

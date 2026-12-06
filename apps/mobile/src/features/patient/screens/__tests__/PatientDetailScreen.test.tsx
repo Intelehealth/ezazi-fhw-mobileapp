@@ -6,8 +6,8 @@ import {
   type RegisteredPatientSummary,
 } from '../../stores/useRegisteredPatient';
 
-// The screen calls useNavigation for its two ways out. Same shape as
-// PatientAddressInfoScreen.test.tsx.
+// The screen calls useNavigation for its one way out. Same shape as
+// PatientPopupScreen.test.tsx.
 const mockNavigate = jest.fn();
 const mockPopTo = jest.fn();
 
@@ -17,7 +17,7 @@ jest.mock('@react-navigation/native', () => ({
   useRoute: () => ({ params: { patientUuid: PATIENT_UUID } }),
 }));
 
-// The read is the hook’s job and it has its own test. What this file pins
+// The read is the hook's job and it has its own test. What this file pins
 // is what the screen DOES with each state the hook can report.
 jest.mock('../../stores/useRegisteredPatient', () => ({
   useRegisteredPatient: jest.fn(),
@@ -50,15 +50,18 @@ const ready = (patient: RegisteredPatientSummary | null, patientId: string | nul
   mockHook.mockReturnValue({ status: 'ready', patient, patientId });
 
 /**
- * Part A, plus the two ways off the screen.
+ * The patient profile.
  *
- * The screen renders bare: `render(<PatientDetailScreen />)`, no container and
- * no props. The uuid comes off a mocked route and every value off a mocked
- * hook, so each of the two states it can report goes on screen directly.
+ * MOST OF WHAT THIS SCREEN DRAWS IS NOT TESTED HERE, deliberately. The header,
+ * the identity card and both sections have their own files and are the same
+ * components the popup renders — re-asserting every label and every dash in
+ * three places is how a suite gets slow and stops being read.
  *
- * Labels are stored title case and uppercased by `textTransform`, which is a
- * style. The rendered tree still carries the string table's own casing, so
- * that is what these assert against.
+ * What this file pins is what is DIFFERENT about the profile: the title, the
+ * absent subtitle, the one-button footer, and where the X goes. The twelve
+ * labels and the no-row dashes are here too, because they are the contract
+ * that the profile wires the same sections the popup does — not because the
+ * sections need testing again.
  */
 
 /** The personal card's six, in the order it lays them out. */
@@ -71,7 +74,7 @@ const PERSONAL_LABELS = [
   'Alternate Mobile Number',
 ];
 
-/** The address card's, minus the full-width ADDRESS — see test 2. */
+/** The address card's, minus the full-width ADDRESS — see the count test. */
 const ADDRESS_LABELS = [
   'Country',
   'Province/State',
@@ -83,23 +86,33 @@ const ADDRESS_LABELS = [
 describe('PatientDetailScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    // Most cases are about the laid-out screen rather than about the read, so
-    // the default is a filled row. The cases that care say so themselves.
     ready(SUMMARY);
   });
 
   // 1 -------------------------------------------------------------------------
 
   describe('the header', () => {
-    it('renders the title and the subtitle', () => {
+    it('renders the profile title', () => {
       render(<PatientDetailScreen />);
 
-      expect(screen.getByText('Patient Registered Successfully')).toBeTruthy();
+      expect(screen.getByText('Patient Profile')).toBeTruthy();
+    });
+
+    /**
+     * The profile frame has no subtitle line at all, so the screen passes no
+     * `subtitle` prop — not an empty string, which would leave an empty Text
+     * and a 6dp hole under the title. Asserting the popup's copy is absent is
+     * what catches a copy-paste that brought it across.
+     */
+    it('does not render the popup subtitle', () => {
+      render(<PatientDetailScreen />);
+
       expect(
-        screen.getByText(
+        screen.queryByText(
           'Patient details have been saved. Review the information or start a visit.',
         ),
-      ).toBeTruthy();
+      ).toBeNull();
+      expect(screen.queryByText('Patient Registered Successfully')).toBeNull();
     });
   });
 
@@ -123,32 +136,34 @@ describe('PatientDetailScreen', () => {
 
       expect(screen.getAllByText('Address')).toHaveLength(2);
     });
-
-    // The shouting is a style, so a translation never has to ship uppercased.
-    it('keeps the labels in the case the string table stores them', () => {
-      render(<PatientDetailScreen />);
-
-      expect(screen.queryByText('MOBILE NUMBER')).toBeNull();
-      expect(screen.queryByText('POSTAL CODE')).toBeNull();
-    });
   });
 
   // 3 -------------------------------------------------------------------------
 
+  /**
+   * The profile's footer is the popup's minus a button. Decision 0c.11: Start
+   * Visit is enabled with an empty callback on both screens, because there is
+   * no visit route, screen or repository to disable it against.
+   */
   describe('the footer', () => {
-    it('offers Back to Dashboard and Start Visit', () => {
+    it('offers Start Visit', () => {
       render(<PatientDetailScreen />);
 
-      expect(screen.getByRole('button', { name: 'Back to Dashboard' })).toBeTruthy();
       expect(screen.getByRole('button', { name: 'Start Visit' })).toBeTruthy();
     });
 
     /**
-     * Decision 1 of the plan. There is no visit route, no visit screen and no
-     * visit repository, and Start Visit still renders the way the frame draws
-     * it — it is simply not plugged into anything yet. A disabled button here
-     * would be a half-built state that outlives the gap.
+     * The one real difference from the popup's footer, and the thing a copy
+     * would get wrong. You did not just finish registering a patient here, so
+     * there is no dashboard to go back to — the X is the way out.
      */
+    it('does not offer Back to Dashboard', () => {
+      render(<PatientDetailScreen />);
+
+      expect(screen.queryByRole('button', { name: 'Back to Dashboard' })).toBeNull();
+      expect(screen.queryByText('Back to Dashboard')).toBeNull();
+    });
+
     it('leaves Start Visit enabled', () => {
       render(<PatientDetailScreen />);
 
@@ -156,46 +171,7 @@ describe('PatientDetailScreen', () => {
 
       expect(startVisit.props.accessibilityState?.disabled).toBeFalsy();
     });
-  });
 
-  // 4 -------------------------------------------------------------------------
-
-  describe('the close button', () => {
-    it('is findable by its accessibility label', () => {
-      render(<PatientDetailScreen />);
-
-      expect(screen.getByLabelText('Close')).toBeTruthy();
-    });
-  });
-
-  // 4b ------------------------------------------------------------------------
-
-  /**
-   * Two controls, one destination, exactly as the frame draws them. `popTo`
-   * and not `navigate` is the whole point: tripwire 6 — navigate() behaves
-   * like push() in nav v7, so it would stack a second Home behind the first.
-   */
-  describe('the two ways out', () => {
-    it('leaves for Home when the close button is tapped', () => {
-      render(<PatientDetailScreen />);
-
-      fireEvent.press(screen.getByLabelText('Close'));
-
-      expect(mockPopTo).toHaveBeenCalledWith('Home');
-      expect(mockNavigate).not.toHaveBeenCalled();
-    });
-
-    it('leaves for Home when Back to Dashboard is tapped', () => {
-      render(<PatientDetailScreen />);
-
-      fireEvent.press(screen.getByRole('button', { name: 'Back to Dashboard' }));
-
-      expect(mockPopTo).toHaveBeenCalledWith('Home');
-      expect(mockNavigate).not.toHaveBeenCalled();
-    });
-
-    // Decision 1 of the plan, and the reason it is not a disabled button: it
-    // renders normally and simply has nowhere to go yet.
     it('goes nowhere when Start Visit is tapped', () => {
       render(<PatientDetailScreen />);
 
@@ -206,38 +182,32 @@ describe('PatientDetailScreen', () => {
     });
   });
 
-  // 5 -------------------------------------------------------------------------
+  // 4 -------------------------------------------------------------------------
 
-  describe('collapsing a section', () => {
-    /**
-     * Both cards start open because the frame draws both open, and each is
-     * controlled separately — so collapsing one must leave the other where it
-     * was. That second half is the part a shared flag would break.
-     */
-    it('hides that card fields and leaves the other card alone', () => {
+  /**
+   * One way off this screen, not the popup's two. Home is temporary —
+   * decision 0c.10 — and patient search will own the destination once it
+   * exists. `popTo` and not `navigate` is the point: tripwire 6, navigate()
+   * behaves like push() in nav v7 and would stack a second Home.
+   */
+  describe('the close button', () => {
+    it('is findable by its accessibility label', () => {
       render(<PatientDetailScreen />);
 
-      expect(screen.getByText('Gender')).toBeTruthy();
-
-      fireEvent.press(screen.getByLabelText('Collapse Personal Details'));
-
-      expect(screen.queryByText('Gender')).toBeNull();
-      expect(screen.queryByText('Date of Birth')).toBeNull();
-      expect(screen.getByText('Country')).toBeTruthy();
+      expect(screen.getByLabelText('Close')).toBeTruthy();
     });
 
-    it('brings every field back when the card is expanded again', () => {
+    it('leaves for Home when it is tapped', () => {
       render(<PatientDetailScreen />);
 
-      fireEvent.press(screen.getByLabelText('Collapse Personal Details'));
-      fireEvent.press(screen.getByLabelText('Expand Personal Details'));
+      fireEvent.press(screen.getByLabelText('Close'));
 
-      PERSONAL_LABELS.forEach((label) => {
-        expect(screen.getByText(label)).toBeTruthy();
-      });
+      expect(mockPopTo).toHaveBeenCalledWith('Home');
+      expect(mockNavigate).not.toHaveBeenCalled();
     });
   });
-  // 6 -------------------------------------------------------------------------
+
+  // 5 -------------------------------------------------------------------------
 
   describe('while the read is still running', () => {
     it('keeps the chrome up and draws no fields', () => {
@@ -245,22 +215,18 @@ describe('PatientDetailScreen', () => {
 
       render(<PatientDetailScreen />);
 
-      // The patient IS saved, so the heading saying so is true before the row
-      // comes back. A spinner goes where the cards go; a blank screen does not.
-      expect(screen.getByText('Patient Registered Successfully')).toBeTruthy();
-      expect(screen.getByRole('button', { name: 'Back to Dashboard' })).toBeTruthy();
+      expect(screen.getByText('Patient Profile')).toBeTruthy();
       expect(screen.getByRole('button', { name: 'Start Visit' })).toBeTruthy();
       expect(screen.queryByText('Gender')).toBeNull();
       expect(screen.queryByText('Country')).toBeNull();
     });
   });
 
-  // 7 -------------------------------------------------------------------------
+  // 6 -------------------------------------------------------------------------
 
   /**
    * A read that found nothing, or one that threw. Both arrive here as a ready
-   * state with no row, and there is NO failure copy to assert — the title is a
-   * heading, so there is nothing for a failure to contradict.
+   * state with no row, and there is NO failure copy to assert.
    */
   describe('when the read came back with nothing', () => {
     it('keeps every label and leaves the dash beside it', () => {
@@ -276,43 +242,18 @@ describe('PatientDetailScreen', () => {
       expect(screen.getAllByText('—')).toHaveLength(13);
     });
 
-    it('leaves both ways off the screen working', () => {
+    it('leaves the way off the screen working', () => {
       ready(null);
 
       render(<PatientDetailScreen />);
-
-      fireEvent.press(screen.getByRole('button', { name: 'Back to Dashboard' }));
-      expect(mockPopTo).toHaveBeenCalledWith('Home');
-
-      mockPopTo.mockClear();
 
       fireEvent.press(screen.getByLabelText('Close'));
+
       expect(mockPopTo).toHaveBeenCalledWith('Home');
-    });
-
-    /**
-     * The footer is rendered outside the loading branch and outside the row,
-     * so both of its buttons are live whatever the read did. Start Visit is
-     * the one that would be easy to gate on `row === null` later, and every
-     * other case that touches it runs against a row that loaded — so without
-     * this one, gating it would leave the whole file green.
-     */
-    it('leaves Start Visit live as well, with no row behind it', () => {
-      ready(null);
-
-      render(<PatientDetailScreen />);
-
-      const startVisit = screen.getByRole('button', { name: 'Start Visit' });
-      expect(startVisit.props.accessibilityState?.disabled).toBeFalsy();
-
-      fireEvent.press(startVisit);
-
-      expect(mockPopTo).not.toHaveBeenCalled();
-      expect(mockNavigate).not.toHaveBeenCalled();
     });
   });
 
-  // 8 -------------------------------------------------------------------------
+  // 7 -------------------------------------------------------------------------
 
   describe('when the row is there', () => {
     it('renders all twelve values', () => {
@@ -333,57 +274,22 @@ describe('PatientDetailScreen', () => {
       expect(screen.getByText('12 Market Road, Sinnar, Pune, Maharashtra, 411038')).toBeTruthy();
       expect(screen.queryByText('—')).toBeNull();
     });
-
-    /**
-     * Arpan, 2026-12-06, looking at a real patient on a device: a label with
-     * nothing under it reads as a rendering fault, not as "this patient has no
-     * postal code". The dash is the same mark the no-row case uses, on purpose
-     * - a reader cannot tell the two apart anyway and does not need to.
-     *
-     * This replaces a case that asserted the opposite. Postal code and both
-     * address lines are optional on the form, so this is the common path, not
-     * an edge one.
-     */
-    it('renders a dash for a value the user left empty', () => {
-      ready({ ...SUMMARY, alternateMobileNumber: '', postalCode: '' });
-
-      render(<PatientDetailScreen />);
-
-      expect(screen.getAllByText('—')).toHaveLength(2);
-    });
-
-    // An age of '0' is a newborn, not a missing value, and it must not be
-    // swallowed by the empty check.
-    it('keeps a zero age rather than treating it as empty', () => {
-      ready({ ...SUMMARY, age: '0' });
-
-      render(<PatientDetailScreen />);
-
-      expect(screen.getByText('0')).toBeTruthy();
-      expect(screen.queryByText('—')).toBeNull();
-    });
   });
 
-  // 9 -------------------------------------------------------------------------
+  // 8 -------------------------------------------------------------------------
 
+  /**
+   * Decision 0c.6: the profile shows the OpenMRS id, the same as the popup.
+   * The frame's `EZ-10461 · 24 years` is placeholder text — the `EZ-` prefix
+   * is not the Ezazi Registration Number, and the age is dropped because it is
+   * already a field two rows down.
+   */
   describe('the ID line', () => {
-    it('reads N/A while the read is running', () => {
-      mockHook.mockReturnValue({ status: 'loading' });
-
-      render(<PatientDetailScreen />);
-
-      expect(screen.getByText('N/A')).toBeTruthy();
-    });
-
     it('reads N/A when the patient has no openmrs_id yet', () => {
       render(<PatientDetailScreen />);
 
-      // Nothing writes openmrs_id until the push orchestrator lands, so this
-      // is what the screen shows today.
       expect(screen.getByText('N/A')).toBeTruthy();
     });
-
-    // 10 ---------------------------------------------------------------------
 
     it('reads the id once a push has filled it', () => {
       ready(SUMMARY, 'EZ-00412');
@@ -395,7 +301,22 @@ describe('PatientDetailScreen', () => {
     });
   });
 
-  // 14 ------------------------------------------------------------------------
+  // 9 -------------------------------------------------------------------------
+
+  describe('collapsing a section', () => {
+    // Each card is controlled separately, so collapsing one must leave the
+    // other where it was. That second half is what a shared flag would break.
+    it('hides that card fields and leaves the other card alone', () => {
+      render(<PatientDetailScreen />);
+
+      fireEvent.press(screen.getByLabelText('Collapse Personal Details'));
+
+      expect(screen.queryByText('Gender')).toBeNull();
+      expect(screen.getByText('Country')).toBeTruthy();
+    });
+  });
+
+  // 10 ------------------------------------------------------------------------
 
   describe('the route param', () => {
     it('reads the patient off the uuid the route carries, and no other', () => {
