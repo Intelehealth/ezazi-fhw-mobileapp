@@ -163,10 +163,10 @@ export const PatientDetailScreen: React.FC = () => {
         <View style={styles.titleRow}>
           <View style={styles.titleColumn}>
             <Text style={[styles.title, { fontSize: fs('registrationTitle') }]}>
-              {t('patientDetail.title')}
+              {t('patientDetail.popupTitle')}
             </Text>
             <Text style={[styles.subtitle, { fontSize: fs('registrationSubtitle') }]}>
-              {t('patientDetail.subtitle')}
+              {t('patientDetail.popupSubtitle')}
             </Text>
           </View>
 
@@ -196,7 +196,7 @@ export const PatientDetailScreen: React.FC = () => {
         showsVerticalScrollIndicator={false}
       >
         <PatientIdentityCard
-          name={field(row?.name)}
+          name={row?.name}
           patientId={patientId}
           photoPath={row?.photoPath ?? null}
           containerStyle={cardSpacing}

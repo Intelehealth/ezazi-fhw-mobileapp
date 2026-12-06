@@ -396,8 +396,9 @@
     }
   },
   "patientDetail": {
-    "title": "Patient Registered Successfully",
-    "subtitle": "Patient details have been saved. Review the information or start a visit.",
+    "popupTitle": "Patient Registered Successfully",
+    "popupSubtitle": "Patient details have been saved. Review the information or start a visit.",
+    "profileTitle": "Patient Profile",
     "name": "Name",
     "fullAddress": "Address",
     "patientId": "ID-{{id}}",

@@ -254,9 +254,8 @@ export const dimens = {
   // ── Patient registered successfully ────────────────────────────────────────
   // Figma 1:22972, the same 800dp artboard, so the same ÷1.3333 rule. Measured
   // 2026-12-02. Gutter, close target, field icon, button height and corner
-  // radius all reuse the pairs above — these four had no home.
+  // radius all reuse the pairs above — these three had no home.
   successAvatar: { phone: 44, tablet: 45 }, // identity-card photo circle (Figma 60)
-  successCardChevron: { phone: 14, tablet: 15 }, // identity-card chevron (Figma 20)
   successSectionRadius: { phone: 14, tablet: 15 }, // section card corner (Figma 20)
   successSectionGap: { phone: 16, tablet: 20 }, // gap between the stacked cards (Figma 26)
 } as const;

@@ -2,6 +2,7 @@ import '@/core/i18n';
 import { Image } from 'react-native';
 import { render, screen } from '@testing-library/react-native';
 import { PatientIdentityCard } from '../PatientIdentityCard';
+import { NO_VALUE } from '../SummaryField';
 
 const NAME = 'Shravani Manish Lande';
 const PHOTO = 'file:///patient-photos/abc.jpg';
@@ -30,14 +31,6 @@ describe('PatientIdentityCard', () => {
     expect(screen.getByText('ID-A2309')).toBeTruthy();
   });
 
-  // The empty state is the registry's `person` glyph, so there is no Image
-  // until the patient has a photo on disk.
-  it('stands the glyph in when there is no photo', () => {
-    render(<PatientIdentityCard name={NAME} patientId="N/A" photoPath={null} />);
-
-    expect(screen.UNSAFE_queryByType(Image)).toBeNull();
-  });
-
   // Asserts the whole source object, so a stray cache-buster query fails it.
   // This screen reads a path once and never rewrites it, unlike the capture
   // field on the registration step.
@@ -45,6 +38,87 @@ describe('PatientIdentityCard', () => {
     render(<PatientIdentityCard name={NAME} patientId="N/A" photoPath={PHOTO} />);
 
     expect(screen.UNSAFE_getByType(Image).props.source).toEqual({ uri: PHOTO });
+  });
+
+  /**
+   * Decision 4 of the split plan. The circle drew the grey `person` glyph for
+   * every patient without a photo, which is most of them; it draws their
+   * initials now and the glyph has become the fallback's fallback.
+   */
+  describe('when there is no photo', () => {
+    it('draws no Image at all', () => {
+      render(<PatientIdentityCard name={NAME} patientId="N/A" photoPath={null} />);
+
+      expect(screen.UNSAFE_queryByType(Image)).toBeNull();
+    });
+
+    // First and last only. A middle name is not in it — "SL", never "SML".
+    it('draws the first and last initials, and not the middle one', () => {
+      render(<PatientIdentityCard name={NAME} patientId="N/A" photoPath={null} />);
+
+      expect(screen.getByText('SL')).toBeTruthy();
+      expect(screen.queryByText('SML')).toBeNull();
+    });
+
+    it('draws one letter for a single-word name', () => {
+      render(<PatientIdentityCard name="Asha" patientId="N/A" photoPath={null} />);
+
+      expect(screen.getByText('A')).toBeTruthy();
+    });
+
+    it('upper-cases a name that was stored lower-case', () => {
+      render(<PatientIdentityCard name="asha patil" patientId="N/A" photoPath={null} />);
+
+      expect(screen.getByText('AP')).toBeTruthy();
+    });
+
+    /**
+     * `Array.from(part)[0]`, never `part[0]`. A Devanagari or emoji first
+     * letter can be a surrogate pair, and indexing by position would hand the
+     * circle half a character. Comparing against the whole code point is what
+     * catches that — a lone surrogate is not equal to it.
+     */
+    it('keeps a non-Latin first letter whole', () => {
+      render(<PatientIdentityCard name="अशा पाटील" patientId="N/A" photoPath={null} />);
+
+      expect(screen.getByText('अप')).toBeTruthy();
+    });
+
+    it('keeps an astral first character whole', () => {
+      render(<PatientIdentityCard name="𐌀sha Patil" patientId="N/A" photoPath={null} />);
+
+      // One code point, two UTF-16 units. `part[0]` would give the high
+      // surrogate on its own and this would read a replacement box instead.
+      expect(screen.getByText('𐌀P')).toBeTruthy();
+    });
+
+    // The glyph is still there for the one case initials cannot cover: a read
+    // that came back with no row at all.
+    it('falls back to the person glyph when there is no name either', () => {
+      render(<PatientIdentityCard name={undefined} patientId="N/A" photoPath={null} />);
+
+      expect(screen.queryByText(NO_VALUE)).toBeTruthy();
+      expect(screen.UNSAFE_queryByType(Image)).toBeNull();
+    });
+  });
+
+  /**
+   * The card takes the row's name straight through, so an absent one is the
+   * card's own empty state — the same mark SummaryField draws. Neither screen
+   * carries a helper to feed this prop.
+   */
+  describe('the name line', () => {
+    it('draws the dash when there is no name', () => {
+      render(<PatientIdentityCard name={undefined} patientId="N/A" photoPath={null} />);
+
+      expect(screen.getByText(NO_VALUE)).toBeTruthy();
+    });
+
+    it('draws the dash for an empty name', () => {
+      render(<PatientIdentityCard name="" patientId="N/A" photoPath={null} />);
+
+      expect(screen.getByText(NO_VALUE)).toBeTruthy();
+    });
   });
 
   // The frame draws a chevron but no patient-detail destination exists for it
