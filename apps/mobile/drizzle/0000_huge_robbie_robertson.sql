@@ -3,19 +3,18 @@ CREATE TABLE `tbl_app_state` (
 	`hydration_state` text DEFAULT 'pending' NOT NULL,
 	`hydration_attempts` integer DEFAULT 0 NOT NULL,
 	`last_error` text,
-	`staged_manifest` text,
-	`updated_at` text
+	`last_successful_pull_time` text DEFAULT '2006-08-22 22:21:48 ' NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE `tbl_dr_speciality` (
-	`uuid` text PRIMARY KEY NOT NULL,
-	`provideruuid` text,
-	`attributetypeuuid` text,
-	`value` text,
-	`voided` integer DEFAULT 0 NOT NULL
+CREATE TABLE `tbl_user_credentials` (
+	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+	`username` text,
+	`password` text,
+	`creator_uuid_cred` text,
+	`chwname` text,
+	`provider_uuid_cred` text
 );
 --> statement-breakpoint
-CREATE INDEX `idx_tbl_dr_speciality_provideruuid` ON `tbl_dr_speciality` (`provideruuid`);--> statement-breakpoint
 CREATE TABLE `tbl_encounter` (
 	`uuid` text PRIMARY KEY NOT NULL,
 	`visituuid` text,
@@ -30,32 +29,6 @@ CREATE TABLE `tbl_encounter` (
 --> statement-breakpoint
 CREATE INDEX `idx_tbl_encounter_visituuid` ON `tbl_encounter` (`visituuid`);--> statement-breakpoint
 CREATE INDEX `idx_tbl_encounter_sync` ON `tbl_encounter` (`sync`);--> statement-breakpoint
-CREATE TABLE `tbl_image_records` (
-	`uuid` text PRIMARY KEY NOT NULL,
-	`patientuuid` text,
-	`visituuid` text,
-	`encounteruuid` text,
-	`image_path` text,
-	`obs_time_date` text,
-	`image_type` text,
-	`voided` integer DEFAULT 0 NOT NULL,
-	`sync` integer DEFAULT false NOT NULL
-);
---> statement-breakpoint
-CREATE INDEX `idx_tbl_image_records_patientuuid` ON `tbl_image_records` (`patientuuid`);--> statement-breakpoint
-CREATE INDEX `idx_tbl_image_records_visituuid` ON `tbl_image_records` (`visituuid`);--> statement-breakpoint
-CREATE INDEX `idx_tbl_image_records_encounteruuid` ON `tbl_image_records` (`encounteruuid`);--> statement-breakpoint
-CREATE INDEX `idx_tbl_image_records_sync` ON `tbl_image_records` (`sync`);--> statement-breakpoint
-CREATE TABLE `tbl_location` (
-	`name` text,
-	`locationuuid` text PRIMARY KEY NOT NULL,
-	`retired` integer,
-	`modified_date` text,
-	`voided` integer DEFAULT 0 NOT NULL,
-	`sync` integer DEFAULT false NOT NULL
-);
---> statement-breakpoint
-CREATE INDEX `idx_tbl_location_sync` ON `tbl_location` (`sync`);--> statement-breakpoint
 CREATE TABLE `tbl_obs` (
 	`uuid` text PRIMARY KEY NOT NULL,
 	`encounteruuid` text,
@@ -74,6 +47,29 @@ CREATE TABLE `tbl_obs` (
 CREATE INDEX `idx_tbl_obs_encounteruuid` ON `tbl_obs` (`encounteruuid`);--> statement-breakpoint
 CREATE INDEX `idx_tbl_obs_conceptuuid` ON `tbl_obs` (`conceptuuid`);--> statement-breakpoint
 CREATE INDEX `idx_tbl_obs_sync` ON `tbl_obs` (`sync`);--> statement-breakpoint
+CREATE TABLE `tbl_image_records` (
+	`uuid` text PRIMARY KEY NOT NULL,
+	`patientuuid` text,
+	`visituuid` text,
+	`encounteruuid` text,
+	`image_path` text,
+	`obs_time_date` text,
+	`image_type` text,
+	`voided` integer DEFAULT 0 NOT NULL,
+	`sync` integer DEFAULT false NOT NULL
+);
+--> statement-breakpoint
+CREATE INDEX `idx_tbl_image_records_patientuuid` ON `tbl_image_records` (`patientuuid`);--> statement-breakpoint
+CREATE INDEX `idx_tbl_image_records_visituuid` ON `tbl_image_records` (`visituuid`);--> statement-breakpoint
+CREATE INDEX `idx_tbl_image_records_encounteruuid` ON `tbl_image_records` (`encounteruuid`);--> statement-breakpoint
+CREATE INDEX `idx_tbl_image_records_sync` ON `tbl_image_records` (`sync`);--> statement-breakpoint
+CREATE TABLE `tbl_rtc_connection_log` (
+	`uuid` text PRIMARY KEY NOT NULL,
+	`visit_uuid` text,
+	`connection_info` text
+);
+--> statement-breakpoint
+CREATE INDEX `idx_tbl_rtc_connection_log_visit_uuid` ON `tbl_rtc_connection_log` (`visit_uuid`);--> statement-breakpoint
 CREATE TABLE `tbl_patient` (
 	`uuid` text PRIMARY KEY NOT NULL,
 	`openmrs_id` text,
@@ -116,22 +112,30 @@ CREATE TABLE `tbl_patient_attribute` (
 --> statement-breakpoint
 CREATE INDEX `idx_tbl_patient_attribute_patientuuid` ON `tbl_patient_attribute` (`patientuuid`);--> statement-breakpoint
 CREATE INDEX `idx_tbl_patient_attribute_sync` ON `tbl_patient_attribute` (`sync`);--> statement-breakpoint
-CREATE TABLE `tbl_patient_attribute_master` (
+CREATE TABLE `tbl_dr_speciality` (
 	`uuid` text PRIMARY KEY NOT NULL,
-	`name` text,
-	`modified_date` text,
-	`voided` integer DEFAULT 0 NOT NULL,
-	`sync` integer DEFAULT false NOT NULL
+	`provideruuid` text,
+	`attributetypeuuid` text,
+	`value` text,
+	`voided` integer DEFAULT 0 NOT NULL
 );
 --> statement-breakpoint
-CREATE INDEX `idx_tbl_patient_attribute_master_sync` ON `tbl_patient_attribute_master` (`sync`);--> statement-breakpoint
+CREATE INDEX `idx_tbl_dr_speciality_provideruuid` ON `tbl_dr_speciality` (`provideruuid`);--> statement-breakpoint
 CREATE TABLE `tbl_provider` (
 	`uuid` text PRIMARY KEY NOT NULL,
 	`identifier` text,
 	`given_name` text,
+	`middle_name` text,
 	`family_name` text,
+	`gender` text,
+	`dateofbirth` text,
+	`emailId` text,
+	`telephoneNumber` text,
+	`countryCode` text,
 	`role` text,
 	`useruuid` text,
+	`providerId` text,
+	`imagePath` text,
 	`voided` integer DEFAULT 0 NOT NULL,
 	`modified_date` text,
 	`sync` integer DEFAULT false NOT NULL
@@ -147,27 +151,16 @@ CREATE TABLE `tbl_provider_attribute` (
 );
 --> statement-breakpoint
 CREATE INDEX `idx_tbl_provider_attribute_provideruuid` ON `tbl_provider_attribute` (`provideruuid`);--> statement-breakpoint
-CREATE TABLE `tbl_rtc_connection_log` (
-	`uuid` text PRIMARY KEY NOT NULL,
-	`visit_uuid` text,
-	`connection_info` text
+CREATE TABLE `tbl_location` (
+	`name` text,
+	`locationuuid` text PRIMARY KEY NOT NULL,
+	`retired` integer,
+	`modified_date` text,
+	`voided` integer DEFAULT 0 NOT NULL,
+	`sync` integer DEFAULT false NOT NULL
 );
 --> statement-breakpoint
-CREATE INDEX `idx_tbl_rtc_connection_log_visit_uuid` ON `tbl_rtc_connection_log` (`visit_uuid`);--> statement-breakpoint
-CREATE TABLE `tbl_user_credentials` (
-	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
-	`username` text,
-	`password` text,
-	`creator_uuid_cred` text,
-	`chwname` text,
-	`provider_uuid_cred` text
-);
---> statement-breakpoint
-CREATE TABLE `tbl_uuid_dictionary` (
-	`uuid` text PRIMARY KEY NOT NULL,
-	`name` text
-);
---> statement-breakpoint
+CREATE INDEX `idx_tbl_location_sync` ON `tbl_location` (`sync`);--> statement-breakpoint
 CREATE TABLE `tbl_visit` (
 	`uuid` text PRIMARY KEY NOT NULL,
 	`patientuuid` text,

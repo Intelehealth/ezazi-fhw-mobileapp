@@ -70,15 +70,15 @@ describe('ensureSchema', () => {
 
   describe('first run', () => {
     it('applies migrations and the state row', async () => {
-      // The device reported 18 tables and 96 seed rows on 2026-10-10. Both
-      // changed on 2026-10-12: tbl_uuid_dictionary was dropped (migration
-      // 0001), so there is one table fewer and no seeding at all. Encounter
-      // type names live in constants/encounter now.
+      // 16 since 2026-12-06, when the migration bundle was regenerated as a
+      // single 0000 and tbl_patient_attribute_master stopped being created.
+      // Seeding ended on 2026-10-12 - encounter type names live in
+      // constants/encounter now.
       await ensureSchema();
 
-      expect(tables(client)).toBe(17);
+      expect(tables(client)).toBe(16);
       expect(stateRows(client)).toBe(1);
-      expect(journal(client)).toBe(4); // 0000 through 0003
+      expect(journal(client)).toBe(1); // one migration, 0000
     });
 
     it('writes the state row under the id the hydration resolver reads', async () => {
@@ -104,7 +104,7 @@ describe('ensureSchema', () => {
     });
 
     it('does not re-apply migrations', () => {
-      expect(journal(client)).toBe(4); // 0000 through 0003
+      expect(journal(client)).toBe(1); // one migration, 0000
     });
   });
 
@@ -132,7 +132,7 @@ describe('ensureSchema', () => {
       // Only now may the work run, which is what logout then login does.
       resetSchemaInit();
       await ensureSchema();
-      expect(tables(other)).toBe(17);
+      expect(tables(other)).toBe(16);
       other.close();
     });
   });
@@ -145,7 +145,7 @@ describe('ensureSchema', () => {
       // A cached rejection would brick init for the whole process.
       mockFail = false;
       await expect(ensureSchema()).resolves.toBeUndefined();
-      expect(tables(client)).toBe(17);
+      expect(tables(client)).toBe(16);
     });
   });
 });

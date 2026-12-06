@@ -43,7 +43,7 @@ describe('test database', () => {
       "SELECT count(*) FROM sqlite_master WHERE type='index' AND name LIKE 'idx_%'",
     )[0].values;
 
-    expect(count).toBe(23);
+    expect(count).toBe(22);
   });
 
   it('round-trips the sync and voided defaults through real SQLite', async () => {
