@@ -254,9 +254,15 @@ export function updateOutOfTimeReason(
 }
 
 /**
- * Clears the dirty flag on observations the server accepted. Takes uuids
- * because the push reply names encounters, not observations — the caller
- * remembers which obs it sent with each one.
+ * Clears the dirty flag on the observations named, by uuid.
+ *
+ * NOT what the push cycle uses. The push reply has four lists and none of them
+ * is an obs list, so it can never name an observation; a pushed obs is cleared
+ * by the PULL, when the server sends the row back down and
+ * `upsertManyFromServer` writes it `SYNC_CLEAN`. Between the push and the pull
+ * it stays dirty, and if the pull fails it simply goes again next cycle.
+ *
+ * This stays for a caller that already knows the exact uuids it wants cleared.
  */
 export function markSynced(uuids: string[], on: DbHandle): void {
   if (uuids.length === 0) return;

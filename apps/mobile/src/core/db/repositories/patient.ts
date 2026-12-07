@@ -177,9 +177,14 @@ export function markDirty(uuid: string, on: DbHandle): void {
 }
 
 /**
- * Clears the dirty flag on attribute rows the server accepted. Separate from
- * `markPatientSynced`, which touches `tbl_patient` only — without this, pushed
- * attributes stay dirty and are sent again on every cycle.
+ * Clears the dirty flag on the attribute rows named, by uuid. Separate from
+ * `markPatientSynced`, which touches `tbl_patient` only.
+ *
+ * NOT what the push cycle uses. The reply names the patient, never the rows
+ * inside its person; those are cleared by the PULL, when the server sends them
+ * back down and `upsertPatientAttributesFromServer` writes them `SYNC_CLEAN`.
+ * Between the push and the pull they stay dirty, and if the pull fails they go
+ * again next cycle.
  */
 export function markAttributesSynced(uuids: string[], on: DbHandle): void {
   if (uuids.length === 0) return;

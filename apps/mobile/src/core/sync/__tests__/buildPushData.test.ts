@@ -135,19 +135,10 @@ describe('buildPushData', () => {
     });
 
     it('sends no observations', () => {
-      const { request } = buildPushData(LOCATION_UUID, db);
+      const request = buildPushData(LOCATION_UUID, db);
 
       expect(request.encounters).toHaveLength(1);
       expect(request.encounters[0].obs).toEqual([]);
-    });
-
-    it('still gets an EMPTY map entry, not an absent one', () => {
-      // The difference is the whole point: an absent key would let the reply
-      // fall through to "clear everything under this encounter".
-      const { obsByEncounter } = buildPushData(LOCATION_UUID, db);
-
-      expect(obsByEncounter.has(EMERGENCY_ENCOUNTER_UUID)).toBe(true);
-      expect(obsByEncounter.get(EMERGENCY_ENCOUNTER_UUID)).toEqual([]);
     });
   });
 
@@ -161,21 +152,15 @@ describe('buildPushData', () => {
 
     it("pushes an empty string and drops a null", () => {
       // A user clearing a field has to reach the server, so '' travels.
-      const { request } = buildPushData(LOCATION_UUID, db);
+      const request = buildPushData(LOCATION_UUID, db);
       const sent = request.encounters[0].obs;
 
       expect(sent.map((ob) => ob.uuid)).toEqual([OBS_BLANK]);
       expect(sent[0].value).toBe('');
     });
-
-    it('records only the observation that travelled', () => {
-      const { obsByEncounter } = buildPushData(LOCATION_UUID, db);
-
-      expect(obsByEncounter.get(ENCOUNTER_UUID)).toEqual([OBS_BLANK]);
-    });
   });
 
-  describe('the two maps', () => {
+  describe('a clean parent', () => {
     beforeEach(() => {
       insertPatient();
       db.insert(patientAttribute)
@@ -204,16 +189,6 @@ describe('buildPushData', () => {
       insertObs(EMERGENCY_OBS, EMERGENCY_ENCOUNTER_UUID, 'ignored');
     });
 
-    it('names each child under its own parent', () => {
-      const { obsByEncounter, attributesByPatient } = buildPushData(LOCATION_UUID, db);
-
-      expect(obsByEncounter.get(ENCOUNTER_UUID)).toEqual([OBS_FILLED]);
-      expect(obsByEncounter.get(EMERGENCY_ENCOUNTER_UUID)).toEqual([]);
-      expect(attributesByPatient.get(PATIENT_UUID)?.sort()).toEqual(
-        [ATTRIBUTE_ONE, ATTRIBUTE_TWO].sort(),
-      );
-    });
-
     it('does not reach an observation under a CLEAN encounter', () => {
       // Children are read through their parent. This is why the write path has
       // to mark the parent dirty as well.
@@ -230,9 +205,10 @@ describe('buildPushData', () => {
         .run();
       insertObs('6f708192-0000-4000-8000-000000000011', '6f708192-0000-4000-8000-000000000001', '36.8');
 
-      const { obsByEncounter, request } = buildPushData(LOCATION_UUID, db);
+      const request = buildPushData(LOCATION_UUID, db);
 
-      expect(obsByEncounter.has('6f708192-0000-4000-8000-000000000001')).toBe(false);
+      // The clean encounter is absent from the body, so its observation has no
+      // way up. That is why the write path marks the parent dirty too.
       expect(request.encounters.map((item) => item.uuid).sort()).toEqual(
         [ENCOUNTER_UUID, EMERGENCY_ENCOUNTER_UUID].sort(),
       );
@@ -255,7 +231,7 @@ describe('buildPushData', () => {
 
     it('carries its attributes, each with its own uuid', () => {
       // The VISIT attribute keeps its uuid; the PERSON attribute has none.
-      const { request } = buildPushData(LOCATION_UUID, db);
+      const request = buildPushData(LOCATION_UUID, db);
 
       expect(request.visits).toHaveLength(1);
       expect(request.visits[0].attributes).toEqual([
@@ -268,7 +244,7 @@ describe('buildPushData', () => {
     });
 
     it('omits stopDatetime entirely while it is open', () => {
-      const { request } = buildPushData(LOCATION_UUID, db);
+      const request = buildPushData(LOCATION_UUID, db);
 
       expect('stopDatetime' in request.visits[0]).toBe(false);
     });
@@ -277,7 +253,7 @@ describe('buildPushData', () => {
       db.delete(visit).run();
       insertVisit('2026-11-25 18:00:00');
 
-      const { request } = buildPushData(LOCATION_UUID, db);
+      const request = buildPushData(LOCATION_UUID, db);
 
       expect(request.visits[0].stopDatetime).toBe('2026-11-25 18:00:00');
     });
@@ -288,7 +264,7 @@ describe('buildPushData', () => {
       insertVisit();
       insertEncounter(ENCOUNTER_UUID, ENCOUNTER_VITALS);
 
-      const { request } = buildPushData(LOCATION_UUID, db);
+      const request = buildPushData(LOCATION_UUID, db);
 
       expect(request.encounters[0].location).toBe(LOCATION_UUID);
       expect(request.visits[0].location).toBe(VISIT_LOCATION_UUID);
@@ -299,7 +275,7 @@ describe('buildPushData', () => {
     beforeEach(() => insertPatient());
 
     it('goes up as a person and a patient that points at it', () => {
-      const { request } = buildPushData(LOCATION_UUID, db);
+      const request = buildPushData(LOCATION_UUID, db);
 
       expect(request.persons).toHaveLength(1);
       expect(request.persons[0]).toMatchObject({
@@ -316,7 +292,7 @@ describe('buildPushData', () => {
     });
 
     it('sends an identifier with no value', () => {
-      const { request } = buildPushData(LOCATION_UUID, db);
+      const request = buildPushData(LOCATION_UUID, db);
 
       expect(request.patients[0].identifiers).toEqual([
         {
@@ -333,7 +309,7 @@ describe('buildPushData', () => {
       insertVisit();
       insertEncounter(ENCOUNTER_UUID, ENCOUNTER_VITALS);
 
-      const { request } = buildPushData(LOCATION_UUID, db);
+      const request = buildPushData(LOCATION_UUID, db);
 
       expect(request.encounters[0].encounterProviders).toEqual([
         { encounterRole: PROVIDER_ENCOUNTER_ROLE, provider: PROVIDER_UUID },

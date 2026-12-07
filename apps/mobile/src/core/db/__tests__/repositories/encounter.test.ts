@@ -28,6 +28,7 @@ import {
   isStage3Started,
   markDirty,
   markSynced,
+  markVoidedFromServer,
   upsert,
   upsertMany,
 } from '../../repositories/encounter';
@@ -336,6 +337,28 @@ describe('encounter repository', () => {
       upsert({ uuid: 'new', visituuid: 'v2', encounter_type_uuid: ENCOUNTER_VITALS, encounter_time: '2026-06-01' }, db);
 
       expect(findAll(db).map((e) => e.uuid)).toEqual(['new', 'old']);
+    });
+  });
+
+  describe('markVoidedFromServer', () => {
+    it('voids the row and leaves a dirty flag dirty', () => {
+      // The server already has the void. Flipping the flag here would push the
+      // row straight back up on the next cycle.
+      upsert({ uuid: 'e1', visituuid: VISIT, encounter_type_uuid: ENCOUNTER_VITALS }, db);
+      markDirty('e1', db);
+
+      markVoidedFromServer('e1', db);
+
+      expect(row('e1')).toMatchObject({ voided: VOIDED_YES, sync: SYNC_DIRTY });
+    });
+
+    it('leaves a clean flag clean', () => {
+      upsert({ uuid: 'e1', visituuid: VISIT, encounter_type_uuid: ENCOUNTER_VITALS }, db);
+      markSynced('e1', db);
+
+      markVoidedFromServer('e1', db);
+
+      expect(row('e1')).toMatchObject({ voided: VOIDED_YES, sync: SYNC_CLEAN });
     });
   });
 

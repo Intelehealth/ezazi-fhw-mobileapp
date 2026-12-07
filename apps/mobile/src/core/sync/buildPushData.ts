@@ -9,9 +9,12 @@ import type * as Push from '@/core/sync/models/push';
  * The push body builder — the legacy's `PatientsFrameJson.frameJson()`.
  *
  * It READS. It writes nothing, marks nothing clean and opens no transaction.
- * Clearing the sync flag happens in Group 8, from the server's reply, because
- * only the reply knows which rows the server actually took. A builder that
- * flips a flag has already lost the rows the server rejected.
+ * Clearing the sync flag happens in two other places, never here. The server's
+ * reply clears the PARENTS it names — patients, visits and encounters — because
+ * only the reply knows which rows the server actually took. The PULL clears the
+ * CHILDREN — observations, patient attributes, visit attributes — because every
+ * pull writer writes the rows it lands as clean. A builder that flips a flag
+ * has already lost the rows the server rejected.
  *
  * Two name sets collide here. `Patient`, `Visit`, `Encounter` and
  * `VisitAttribute` are database row types in `core/db/schema` AND push body
@@ -21,38 +24,17 @@ import type * as Push from '@/core/sync/models/push';
  */
 
 /**
- * The request, plus a record of which children rode with which parent.
- *
- * **Why the maps exist.** The server's reply names patients, visits and
- * encounters. It never names their children. Without a note of which
- * observations went up inside which encounter, an accepted encounter's
- * observations stay dirty and are pushed again on every cycle, for ever. The
- * legacy has exactly this bug. Both maps are keyed by the PARENT uuid and hold
- * the child uuids that travelled with it.
- */
-export interface BuiltPushData {
-  request: Push.PushRequest;
-  /** encounter uuid → the obs uuids sent inside it. Empty list ≠ absent key. */
-  obsByEncounter: Map<string, string[]>;
-  /** patient uuid → the patient-attribute uuids sent inside its person. */
-  attributesByPatient: Map<string, string[]>;
-}
-
-/**
  * Reads every unsent row and shapes it into one push request.
  *
  * `locationUuid` is a parameter because it is the one value that cannot come
  * from the database — Setup writes it to secure storage at login and the
  * caller passes it down. This file knows nothing about storage.
  */
-export function buildPushData(locationUuid: string, on: DbHandle): BuiltPushData {
+export function buildPushData(locationUuid: string, on: DbHandle): Push.PushRequest {
   const patients: Push.Patient[] = [];
   const persons: Push.Person[] = [];
   const visits: Push.Visit[] = [];
   const encounters: Push.Encounter[] = [];
-
-  const obsByEncounter = new Map<string, string[]>();
-  const attributesByPatient = new Map<string, string[]>();
 
   // ── patients and their persons ──────────────────────────────────────────
   // One dirty patient produces TWO entries: a person carrying the name, the
@@ -62,7 +44,7 @@ export function buildPushData(locationUuid: string, on: DbHandle): BuiltPushData
   for (const row of patientRepo.listDirtyPatients(on)) {
     // No sync filter and no voided filter here — the legacy pushes every
     // attribute a dirty patient has, and the reply acknowledges the patient,
-    // not the rows. All of them travelled, so all of them are recorded.
+    // not the rows.
     const attributeRows = patientRepo.listAttributes(row.uuid, on);
 
     persons.push({
@@ -109,11 +91,6 @@ export function buildPushData(locationUuid: string, on: DbHandle): BuiltPushData
         },
       ],
     });
-
-    attributesByPatient.set(
-      row.uuid,
-      attributeRows.map((attribute) => attribute.uuid),
-    );
   }
 
   // ── visits ──────────────────────────────────────────────────────────────
@@ -152,9 +129,8 @@ export function buildPushData(locationUuid: string, on: DbHandle): BuiltPushData
     const visitUuid = row.visituuid ?? '';
     const isEmergency = row.encounter_type_uuid === ENCOUNTER_EMERGENCY;
 
-    // An EMERGENCY encounter sends no observations. It still gets a map entry,
-    // an EMPTY one, so that acknowledging it clears nothing rather than
-    // clearing rows the server never saw.
+    // An EMERGENCY encounter sends no observations, full stop. The encounter
+    // itself still goes up; it just carries `obs: []`.
     const obsRows = isEmergency ? [] : obsRepo.listUnsyncedByEncounter(row.uuid, on);
 
     // Children are read through their parent, never swept table-wide. An
@@ -199,18 +175,9 @@ export function buildPushData(locationUuid: string, on: DbHandle): BuiltPushData
         obsDatetime: obsRow.created_date ?? '',
       })),
     });
-
-    obsByEncounter.set(
-      row.uuid,
-      sent.map((obsRow) => obsRow.uuid),
-    );
   }
 
-  return {
-    request: { patients, persons, visits, encounters },
-    obsByEncounter,
-    attributesByPatient,
-  };
+  return { patients, persons, visits, encounters };
 }
 
 /**
@@ -220,8 +187,8 @@ export function buildPushData(locationUuid: string, on: DbHandle): BuiltPushData
  * empty lists over a metered connection. Observations are not checked: they
  * ride inside their encounter and cannot be the only thing present.
  */
-export function isEmpty(data: BuiltPushData): boolean {
-  const { patients, persons, visits, encounters } = data.request;
+export function isEmpty(request: Push.PushRequest): boolean {
+  const { patients, persons, visits, encounters } = request;
 
   return (
     patients.length === 0 &&

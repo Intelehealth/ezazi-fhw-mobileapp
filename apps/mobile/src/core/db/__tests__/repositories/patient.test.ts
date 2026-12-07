@@ -9,6 +9,7 @@ import {
   listDirtyPatients,
   markAttributesSynced,
   markPatientSynced,
+  markVoidedFromServer,
   setPatientAttribute,
   updatePatient,
   updatePatientPhoto,
@@ -172,6 +173,27 @@ describe('patient repository', () => {
       markPatientSynced('p1', 'EZ-10517', SYNC_CLEAN, db);
 
       expect(row('p1')).toMatchObject({ openmrs_id: 'EZ-10517', sync: SYNC_CLEAN });
+    });
+  });
+
+  describe('markVoidedFromServer', () => {
+    it('voids the row and leaves a dirty flag dirty', () => {
+      // The server already has the void. Flipping the flag here would push the
+      // row straight back up on the next cycle.
+      createPatient('p1', { first_name: 'Asha' }, db);
+
+      markVoidedFromServer('p1', db);
+
+      expect(row('p1')).toMatchObject({ voided: VOIDED_YES, sync: SYNC_DIRTY });
+    });
+
+    it('leaves a clean flag clean', () => {
+      createPatient('p1', { first_name: 'Asha' }, db);
+      markPatientSynced('p1', 'EZ-1', SYNC_CLEAN, db);
+
+      markVoidedFromServer('p1', db);
+
+      expect(row('p1')).toMatchObject({ voided: VOIDED_YES, sync: SYNC_CLEAN });
     });
   });
 

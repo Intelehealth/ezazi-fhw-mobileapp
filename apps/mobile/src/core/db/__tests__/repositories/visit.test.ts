@@ -14,6 +14,7 @@ import {
   isVisitActive,
   markDirty,
   markSynced,
+  markVoidedFromServer,
   upsertManyFromServer,
 } from '../../repositories/visit';
 import { encounter, visit, visitAttribute } from '../../schema';
@@ -235,6 +236,25 @@ describe('visit repository', () => {
 
       markDirty('v1', db);
       expect(row('v1')?.sync).toBe(SYNC_DIRTY);
+    });
+
+    it('voids from the server without touching a dirty flag', () => {
+      // The server already has the void. Flipping the flag here would push the
+      // row straight back up on the next cycle.
+      create({ uuid: 'v1', patientuuid: 'p1' }, db);
+
+      markVoidedFromServer('v1', db);
+
+      expect(row('v1')).toMatchObject({ voided: VOIDED_YES, sync: SYNC_DIRTY });
+    });
+
+    it('voids from the server without touching a clean flag', () => {
+      create({ uuid: 'v1', patientuuid: 'p1' }, db);
+      markSynced('v1', db);
+
+      markVoidedFromServer('v1', db);
+
+      expect(row('v1')).toMatchObject({ voided: VOIDED_YES, sync: SYNC_CLEAN });
     });
   });
 

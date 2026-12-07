@@ -267,7 +267,7 @@ export function listByVisit(visitUuid: string, on: DbHandle): VisitAttribute[] {
 }
 
 /**
- * Clears the dirty flag after the server has accepted the push.
+ * Clears the dirty flag on every attribute row of one visit.
  *
  * THE PUSH READS ATTRIBUTES THROUGH `visit.findDirty`, not from here. The push
  * sends ALL attributes of a dirty visit — the legacy walks unsynced visits and
@@ -276,8 +276,10 @@ export function listByVisit(visitUuid: string, on: DbHandle): VisitAttribute[] {
  * narrower `findDirty` of its own, which returned a DIFFERENT set; it was
  * removed rather than left for the seam to pick wrongly.
  *
- * Without this, attributes that rode inside a pushed `visit.attributes[]` stay
- * dirty and are re-sent on every subsequent cycle.
+ * NOT what the push cycle uses either. The reply names the visit, never its
+ * attributes; those are cleared by the PULL, when the server sends them back
+ * down and `upsertManyFromPull` writes them `SYNC_CLEAN`. Between the push and
+ * the pull they stay dirty, and if the pull fails they go again next cycle.
  */
 export function markSynced(visitUuid: string, on: DbHandle): void {
   on.update(visitAttribute)
