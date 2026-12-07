@@ -1,6 +1,12 @@
 import { launchCameraAsync, launchImageLibraryAsync } from 'expo-image-picker';
 
-import { capturePhoto, commitPhoto, deletePatientPhoto, isCapturedPhoto } from '../photo';
+import {
+  capturePhoto,
+  commitPhoto,
+  deletePatientPhoto,
+  discardCapturedPhoto,
+  isCapturedPhoto,
+} from '../photo';
 import { PHOTO_DIRECTORY, PHOTO_QUALITY } from '../constants';
 
 // A tiny in-memory filesystem. `mockExistingUris` is what the tests drive:
@@ -326,5 +332,53 @@ describe('deletePatientPhoto', () => {
     // they asked to leave.
     await expect(deletePatientPhoto(PATIENT_UUID)).resolves.toBeUndefined();
     expect(throwingFile.delete).toHaveBeenCalled();
+  });
+});
+
+describe('discardCapturedPhoto', () => {
+  it('deletes the capture when there is one', async () => {
+    mockExistingUris.add(TEMP_URI);
+
+    await discardCapturedPhoto(PATIENT_UUID);
+
+    const capture = mockFiles.find((f) => f.uri === TEMP_URI);
+    expect(capture?.delete).toHaveBeenCalledTimes(1);
+    expect(mockExistingUris.has(TEMP_URI)).toBe(false);
+  });
+
+  it('does nothing when there is none', async () => {
+    await discardCapturedPhoto(PATIENT_UUID);
+
+    expect(mockFiles.every((f) => f.delete.mock.calls.length === 0)).toBe(true);
+  });
+
+  it('resolves even when the delete throws', async () => {
+    mockExistingUris.add(TEMP_URI);
+    const throwingFile = {
+      uri: TEMP_URI,
+      get exists() {
+        return true;
+      },
+      delete: jest.fn(() => {
+        throw new Error('EBUSY');
+      }),
+    };
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const fs = require('expo-file-system') as { File: jest.Mock };
+    fs.File.mockImplementationOnce(() => throwingFile);
+
+    // Best effort by design, like deletePatientPhoto.
+    await expect(discardCapturedPhoto(PATIENT_UUID)).resolves.toBeUndefined();
+    expect(throwingFile.delete).toHaveBeenCalled();
+  });
+
+  it('never touches the saved photo', async () => {
+    mockExistingUris.add(TARGET_URI);
+    mockExistingUris.add(TEMP_URI);
+
+    await discardCapturedPhoto(PATIENT_UUID);
+
+    expect(mockExistingUris.has(TARGET_URI)).toBe(true);
+    expect(mockExistingUris.has(TEMP_URI)).toBe(false);
   });
 });

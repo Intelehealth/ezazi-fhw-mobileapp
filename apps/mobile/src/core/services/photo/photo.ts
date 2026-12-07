@@ -144,3 +144,20 @@ export async function deletePatientPhoto(patientUuid: string): Promise<void> {
   }
 }
 
+/**
+ * Deletes this patient's capture from the temp folder, if there is one.
+ * Never the saved photo: that is `deletePatientPhoto`, and the store calls it
+ * only when abandoning a new patient.
+ *
+ * BEST EFFORT, BY DESIGN: it swallows its own errors and always resolves.
+ * The only caller is the discard path, where a failed delete must not stop
+ * the registration being abandoned.
+ */
+export async function discardCapturedPhoto(patientUuid: string): Promise<void> {
+  try {
+    const file = tempPhotoFile(patientUuid);
+    if (file.exists) file.delete();
+  } catch (error) {
+    logger.info('[photo] could not delete the captured photo', error);
+  }
+}

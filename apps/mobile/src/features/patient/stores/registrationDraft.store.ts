@@ -1,7 +1,12 @@
 import { create } from 'zustand';
 
 import { newUuid } from '@/core/db/uuid';
-import { commitPhoto, deletePatientPhoto, isCapturedPhoto } from '@/core/services/photo';
+import {
+  commitPhoto,
+  deletePatientPhoto,
+  discardCapturedPhoto,
+  isCapturedPhoto,
+} from '@/core/services/photo';
 import { localIsoTimestamp } from '@/core/utils/datetime';
 import { logger } from '@/core/utils/logger';
 import { saveRegistration } from '../data/registration.repository';
@@ -242,7 +247,8 @@ export const useRegistrationDraftStore = create<RegistrationDraftState>((set, ge
   },
 
   /**
-   * Abandoning the registration. Deletes the captured photo, then clears.
+   * Abandoning the registration. Deletes the capture — and on a new patient,
+   * the saved file a failed save may have left — then clears.
    *
    * THE DELETE KEYS ON THE UUID, never on `personal.photoPath`. Capture writes
    * the path into React Hook Form and `setPersonal` only runs on a valid
@@ -253,14 +259,25 @@ export const useRegistrationDraftStore = create<RegistrationDraftState>((set, ge
    *
    * The delete happens HERE rather than at the call site so the order cannot
    * be got wrong: clearing first would throw away the only thing that can name
-   * the file. `deletePatientPhoto` is best effort and never throws, so a
-   * locked file cannot trap the user on a form they asked to leave.
+   * the file. `discardCapturedPhoto` and `deletePatientPhoto` are both best
+   * effort and never throw, so a locked file cannot trap the user on a form
+   * they asked to leave.
    */
   discardRegistration: async () => {
-    const { patientUuid } = get();
+    const { mode, patientUuid } = get();
 
     if (patientUuid !== null) {
-      await deletePatientPhoto(patientUuid);
+      await discardCapturedPhoto(patientUuid);
+
+      // A new patient's save can fail AFTER the photo was moved into place, and
+      // by then the capture is gone. A create's uuid never belongs to a saved
+      // patient — a successful save resets the store before anything else can
+      // run — so the moved file is safe to delete (Arpan, 2026-12-08).
+      // NEVER on an edit: that uuid is a registered patient, and this would
+      // delete their picture while the database still points at it.
+      if (mode === 'create') {
+        await deletePatientPhoto(patientUuid);
+      }
     }
 
     set({ ...EMPTY, mode: 'create' });

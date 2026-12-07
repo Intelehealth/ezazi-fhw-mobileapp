@@ -1,4 +1,9 @@
-import { commitPhoto, deletePatientPhoto, isCapturedPhoto } from '@/core/services/photo';
+import {
+  commitPhoto,
+  deletePatientPhoto,
+  discardCapturedPhoto,
+  isCapturedPhoto,
+} from '@/core/services/photo';
 import { newUuid } from '@/core/db/uuid';
 import { logger } from '@/core/utils/logger';
 
@@ -13,6 +18,7 @@ import {
 jest.mock('@/core/services/photo', () => ({
   commitPhoto: jest.fn(),
   deletePatientPhoto: jest.fn().mockResolvedValue(undefined),
+  discardCapturedPhoto: jest.fn().mockResolvedValue(undefined),
   isCapturedPhoto: jest.fn(),
 }));
 
@@ -36,6 +42,7 @@ jest.mock('../../data/registration.repository', () => ({
 
 const mintedUuid = newUuid as jest.MockedFunction<typeof newUuid>;
 const deletePhoto = deletePatientPhoto as jest.MockedFunction<typeof deletePatientPhoto>;
+const discardCapture = discardCapturedPhoto as jest.MockedFunction<typeof discardCapturedPhoto>;
 const commit = commitPhoto as jest.MockedFunction<typeof commitPhoto>;
 const isCaptured = isCapturedPhoto as jest.MockedFunction<typeof isCapturedPhoto>;
 const save = saveRegistration as jest.MockedFunction<typeof saveRegistration>;
@@ -193,6 +200,26 @@ describe('discardRegistration', () => {
   it('does not call the photo service when there is no uuid', async () => {
     await store().discardRegistration();
 
+    expect(deletePhoto).not.toHaveBeenCalled();
+    expect(discardCapture).not.toHaveBeenCalled();
+  });
+
+  it('discards the capture keyed on the uuid', async () => {
+    store().startRegistration({ mode: 'create' });
+
+    await store().discardRegistration();
+
+    expect(discardCapture).toHaveBeenCalledWith(FIRST_UUID);
+  });
+
+  it('never deletes the saved photo on an edit', async () => {
+    store().startRegistration({ mode: 'edit', patientUuid: EXISTING_PATIENT });
+
+    await store().discardRegistration();
+
+    // That uuid is a registered patient. Deleting the saved file would remove
+    // their picture while the database still points at it.
+    expect(discardCapture).toHaveBeenCalledWith(EXISTING_PATIENT);
     expect(deletePhoto).not.toHaveBeenCalled();
   });
 
