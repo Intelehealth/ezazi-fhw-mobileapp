@@ -23,11 +23,16 @@ import type * as Push from '@/core/sync/models/push';
  * One transaction. A reply is applied whole or not at all.
  */
 export function savePushResponse(response: Push.PushResponse, on: DbHandle): void {
+  // `data` is declared required, but this is parsed JSON — the type is a
+  // promise about the server, not a check on it. The legacy dereferences the
+  // reply with no guard and takes its sync worker down when a piece is missing.
+  const data = response.data ?? {};
+
   transact((tx) => {
     // `personList` is read and ignored, as the legacy does. A person has no
     // sync flag of its own in this app: it is clean when its patient is.
 
-    for (const row of response.data.patientlist ?? []) {
+    for (const row of data.patientlist ?? []) {
       if (isVoided(row)) patientRepo.markVoidedFromServer(row.uuid, tx);
 
       // `openmrs_id` is the identifier the server mints, and this reply is the
@@ -39,13 +44,13 @@ export function savePushResponse(response: Push.PushResponse, on: DbHandle): voi
       }
     }
 
-    for (const row of response.data.visitlist ?? []) {
+    for (const row of data.visitlist ?? []) {
       if (isVoided(row)) visitRepo.markVoidedFromServer(row.uuid, tx);
 
       if (isAccepted(row)) visitRepo.markSynced(row.uuid, tx);
     }
 
-    for (const row of response.data.encounterlist ?? []) {
+    for (const row of data.encounterlist ?? []) {
       if (isVoided(row)) encounterRepo.markVoidedFromServer(row.uuid, tx);
 
       // The encounter goes clean; its observations do not. They are the pull's

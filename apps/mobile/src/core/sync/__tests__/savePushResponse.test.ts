@@ -218,4 +218,16 @@ describe('savePushResponse', () => {
       expect(patientRow()?.sync).toBe(SYNC_DIRTY);
     });
   });
+
+  describe('a reply with no data', () => {
+    it('writes nothing and does not throw', () => {
+      // The type says `data` is always there. It is parsed JSON, so it is not.
+      // Dereferencing it unguarded is how the legacy takes its sync worker down.
+      insertPatient();
+
+      expect(() => savePushResponse({ status: 'OK' } as Push.PushResponse, db)).not.toThrow();
+
+      expect(patientRow()?.sync).toBe(SYNC_DIRTY);
+    });
+  });
 });
