@@ -59,6 +59,7 @@ function snapshot(
     startedAt: '2026-11-25T09:15:00.000+0530',
     personal: { ...BASE_PERSONAL, ...overrides.personal },
     address: { ...BASE_ADDRESS, ...overrides.address },
+    photo: null,
   };
 }
 

@@ -232,7 +232,18 @@ describe('submitRegistration', () => {
       startedAt: expect.any(String) as unknown as string,
       personal: PERSONAL,
       address: ADDRESS,
+      photo: { path: PERSONAL.photoPath, savedAt: expect.any(String) as unknown as string },
     });
+  });
+
+  it('hands over no photo when none was taken', async () => {
+    store().startRegistration({ mode: 'create' });
+    store().setPersonal({ ...PERSONAL, photoPath: null });
+    store().setAddress(ADDRESS);
+
+    await store().submitRegistration();
+
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ photo: null }));
   });
 
   it('stamps startedAt when the registration begins, not when it is saved', () => {

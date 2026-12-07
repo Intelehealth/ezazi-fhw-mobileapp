@@ -4,7 +4,7 @@ import type { PatientInput } from '@/core/db/repositories/patient';
 import type { DbHandle } from '@/core/db/tx';
 import { useAuthStore } from '@/core/session/auth.store';
 import { patientWrites } from '@/core/useCases';
-import type { AttributeInput } from '@/core/useCases/patientWrites';
+import type { AttributeInput, CreatePatientInput } from '@/core/useCases/patientWrites';
 import { localIsoTimestamp } from '@/core/utils/datetime';
 
 import { encodeCityVillage } from '../domain/addressMaster';
@@ -42,6 +42,13 @@ export interface RegistrationSnapshot {
   startedAt: string | null;
   personal: PersonalDraft;
   address: AddressDraft;
+  /**
+   * The photo this save brings in, or null. ONE time, read once by the store,
+   * written to both the profile-image attribute and the image record — the
+   * legacy compares the two by string equality to decide whether to re-download
+   * the photo.
+   */
+  photo: CreatePatientInput['photo'];
 }
 
 /** The legacy's registration-number parts: the first two characters, or ''. */
@@ -69,7 +76,9 @@ function registrationNumber(country: string, state: string, cityVillage: string)
  * Two are create-only, exactly as the legacy has it: the registration number
  * is not re-minted on an edit, so it stays stable for the life of the patient,
  * and the start time belongs to the registration that created the row. The
- * other two are written on both paths.
+ * other two are written on both paths when there is something to write: the
+ * alternate number when it is filled in, the profile-image timestamp when the
+ * save brings a new photo.
  *
  * `AlternateNo` is SKIPPED when the field was left blank rather than written
  * empty — an empty attribute row is a row that resolves to nothing on
@@ -90,12 +99,16 @@ function attributesFor(
     });
   }
 
-  // The legacy writes this unconditionally, even with no photo — it is the
-  // save time, not the photo time. Ported as-is.
-  attributes.push({
-    typeUuid: patientAttributeTypes.ATTR_PROFILE_IMAGE_TIMESTAMP,
-    value: localIsoTimestamp(),
-  });
+  // Only when this save brings a new photo (Arpan, 2026-12-07): no photo, no
+  // row; a new photo writes it; a replaced photo rewrites it. The value is the
+  // time of the save that brought the photo in, the same string the image
+  // record gets. The legacy wrote the save time on every save, photo or not.
+  if (snapshot.photo !== null) {
+    attributes.push({
+      typeUuid: patientAttributeTypes.ATTR_PROFILE_IMAGE_TIMESTAMP,
+      value: snapshot.photo.savedAt,
+    });
+  }
 
   if (mode === 'create') {
     attributes.push({
@@ -163,7 +176,7 @@ export async function saveRegistration(
     sdw: null,
     creatoruuid: useAuthStore.getState().userUuid,
     occupation: null,
-    patient_photo: personal.photoPath,
+    patient_photo: snapshot.photo?.path ?? personal.photoPath,
     economic_status: null,
     education_status: null,
     caste: null,
@@ -179,7 +192,7 @@ export async function saveRegistration(
       patientUuid,
       patient,
       attributes: attributesFor(snapshot, country, cityVillage),
-      photoPath: personal.photoPath,
+      photo: snapshot.photo,
     },
     on,
   );

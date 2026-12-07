@@ -37,8 +37,12 @@ export interface CreatePatientInput {
   patientUuid: string;
   patient: PatientInput;
   attributes: AttributeInput[];
-  /** The on-disk path from `capturePhoto`, or null when no photo was taken. */
-  photoPath: string | null;
+  /**
+   * The photo this save brings in: where it now lives, and the time this save
+   * brought it in. Null when the save brings no new photo. See
+   * RegistrationSnapshot.photo.
+   */
+  photo: { path: string; savedAt: string } | null;
 }
 
 export function createPatientWithAttributes(input: CreatePatientInput, on?: DbHandle): void {
@@ -64,9 +68,13 @@ export function createPatientWithAttributes(input: CreatePatientInput, on?: DbHa
     // `updatePatientPhoto` deliberately does NOT mark the row dirty, which is
     // why the path rides on the row through `patient.patient_photo` and the
     // record goes here. Both land inside the same transaction as the row.
-    if (input.photoPath !== null) {
+    if (input.photo !== null) {
       imageRepo.upsertProfileImage(
-        { patientUuid: input.patientUuid, imagePath: input.photoPath },
+        {
+          patientUuid: input.patientUuid,
+          imagePath: input.photo.path,
+          savedAt: input.photo.savedAt,
+        },
         tx,
       );
     }

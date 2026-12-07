@@ -220,7 +220,14 @@ export const useRegistrationDraftStore = create<RegistrationDraftState>((set, ge
     set({ isSaving: true });
 
     try {
-      await saveRegistration({ mode, patientUuid, startedAt, personal, address });
+      // Interim: on a create, every photo is a new one. Replaced when capture
+      // moves to the temp folder.
+      const photo =
+        personal.photoPath !== null
+          ? { path: personal.photoPath, savedAt: localIsoTimestamp() }
+          : null;
+
+      await saveRegistration({ mode, patientUuid, startedAt, personal, address, photo });
     } catch (error) {
       // The error only — never the draft. Everything in it is patient data.
       logger.error('[Registration] Save failed', error);

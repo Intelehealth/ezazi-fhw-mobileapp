@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 import { clientConfig } from '@/core/config/clients';
 import { createTestDb, type TestDb } from '@/core/db/__tests__/helpers/testDb';
 import { patientAttributeTypes } from '@/core/db/constants';
+import { imageRepo } from '@/core/db/repositories';
 import { imageRecords, patient, patientAttribute } from '@/core/db/schema';
 import { SYNC_DIRTY } from '@/core/db/syncFlags';
 import type { DbHandle } from '@/core/db/tx';
@@ -31,6 +32,7 @@ import { saveRegistration, type RegistrationSnapshot } from '../registration.rep
 const PATIENT_UUID = '6f3c1b2a-0d5e-4a87-9c11-2b7f8e4d6a30';
 const PROVIDER_UUID = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
 const STARTED_AT = '2026-11-25T09:15:00.000+0530';
+const SAVED_AT = '2026-12-08T10:00:00.000+0530';
 
 const PHOTO_PATH = `file:///document/patient-photos/${PATIENT_UUID}.jpg`;
 
@@ -61,6 +63,7 @@ function snapshot(
     startedAt?: string | null;
     personal?: Partial<PersonalDraft>;
     address?: Partial<AddressDraft>;
+    photo?: RegistrationSnapshot['photo'];
   } = {},
 ): RegistrationSnapshot {
   return {
@@ -69,6 +72,8 @@ function snapshot(
     startedAt: overrides.startedAt === undefined ? STARTED_AT : overrides.startedAt,
     personal: { ...BASE_PERSONAL, ...overrides.personal },
     address: { ...BASE_ADDRESS, ...overrides.address },
+    // The default is "a photo was taken", so every older test keeps its meaning.
+    photo: overrides.photo === undefined ? { path: PHOTO_PATH, savedAt: SAVED_AT } : overrides.photo,
   };
 }
 
@@ -187,14 +192,12 @@ describe('saveRegistration', () => {
       expect(valueOf(patientAttributeTypes.ATTR_ALTERNATE_NUMBER)).toBeUndefined();
     });
 
-    it('stamps the profile image timestamp even with no photo', async () => {
-      await saveRegistration(snapshot({ personal: { photoPath: null } }), db);
+    it('writes no profile image timestamp when no photo was taken', async () => {
+      await saveRegistration(snapshot({ personal: { photoPath: null }, photo: null }), db);
 
-      // The legacy writes it unconditionally — it is the save time, not the
-      // photo time. Ported as-is.
-      expect(valueOf(patientAttributeTypes.ATTR_PROFILE_IMAGE_TIMESTAMP)).toEqual(
-        expect.any(String),
-      );
+      // The legacy wrote it on every save, photo or not. Here it exists only
+      // with a photo (Arpan, 2026-12-07).
+      expect(valueOf(patientAttributeTypes.ATTR_PROFILE_IMAGE_TIMESTAMP)).toBeUndefined();
     });
 
     it('mints a registration number from the address initials', async () => {
@@ -246,7 +249,7 @@ describe('saveRegistration', () => {
     });
 
     it('writes no image row when no photo was taken', async () => {
-      await saveRegistration(snapshot({ personal: { photoPath: null } }), db);
+      await saveRegistration(snapshot({ personal: { photoPath: null }, photo: null }), db);
 
       const images = db
         .select()
@@ -263,6 +266,30 @@ describe('saveRegistration', () => {
       // Both, deliberately: updatePatientPhoto does not mark the row dirty,
       // so the column rides along with the create instead.
       expect(row()?.patient_photo).toBe(`file:///document/patient-photos/${PATIENT_UUID}.jpg`);
+    });
+
+    it('writes the timestamp attribute and the image record with the same time', async () => {
+      await saveRegistration(snapshot(), db);
+
+      // The legacy compares the two by string equality to decide whether to
+      // re-download the photo, so they must be one clock read, not two.
+      expect(valueOf(patientAttributeTypes.ATTR_PROFILE_IMAGE_TIMESTAMP)).toBe(SAVED_AT);
+      expect(imageRepo.findProfileImageTimestamp(PATIENT_UUID, db)).toBe(SAVED_AT);
+    });
+
+    it('keeps the draft\'s path when the save brings no new photo', async () => {
+      // The edit case: the draft still holds a photo saved earlier.
+      await saveRegistration(snapshot({ photo: null }), db);
+
+      const images = db
+        .select()
+        .from(imageRecords)
+        .where(eq(imageRecords.patientuuid, PATIENT_UUID))
+        .all();
+
+      expect(row()?.patient_photo).toBe(PHOTO_PATH);
+      expect(images).toHaveLength(0);
+      expect(valueOf(patientAttributeTypes.ATTR_PROFILE_IMAGE_TIMESTAMP)).toBeUndefined();
     });
   });
 
