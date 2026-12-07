@@ -11,7 +11,7 @@ import {
   upsertManyFromPull,
   upsertProviderAttribute,
   upsertSpeciality,
-  type PulledProviderAttribute,
+  type ProviderAttributeRow,
 } from '../../repositories/providerAttribute';
 import { drSpeciality, providerAttribute } from '../../schema';
 import { VOIDED_NO, VOIDED_YES } from '../../syncFlags';
@@ -46,7 +46,7 @@ describe('provider attribute repository', () => {
     attributetypeuuid: string,
     value: string,
     voided = VOIDED_NO,
-  ): PulledProviderAttribute => ({
+  ): ProviderAttributeRow => ({
     uuid,
     provideruuid: PROVIDER,
     attributetypeuuid,

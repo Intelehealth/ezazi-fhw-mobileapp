@@ -15,7 +15,7 @@ import type { DbHandle } from '../tx';
  * see `tx.ts`. Returns rows, never push-payload shapes.
  */
 
-export type NewVisit = typeof visit.$inferInsert;
+export type VisitRow = typeof visit.$inferInsert;
 
 /**
  * Open means all three: no end date, not voided, and no completion encounter.
@@ -71,7 +71,7 @@ function heldBy(on: DbHandle, providerId: string) {
  * survive: the legacy replaced the whole row and silently un-voided a visit
  * the server had voided, on every re-sync.
  */
-export function upsertManyFromServer(visits: NewVisit[], on: DbHandle): void {
+export function upsertManyFromServer(visits: VisitRow[], on: DbHandle): void {
   for (const row of visits) {
     const values = { ...row, sync: SYNC_CLEAN };
     on.insert(visit)
@@ -85,7 +85,7 @@ export function upsertManyFromServer(visits: NewVisit[], on: DbHandle): void {
  * Local create. Plain insert, so a duplicate uuid throws rather than silently
  * replacing. Writes the visit row only — attributes are their own call.
  */
-export function create(row: NewVisit, on: DbHandle): void {
+export function create(row: VisitRow, on: DbHandle): void {
   on.insert(visit)
     .values({ ...row, modified_date: localIsoTimestamp(), sync: SYNC_DIRTY })
     .run();

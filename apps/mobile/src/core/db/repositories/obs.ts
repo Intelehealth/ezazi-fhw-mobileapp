@@ -40,8 +40,8 @@ export type ObsInput = Omit<typeof obs.$inferInsert, 'uuid' | 'sync' | 'modified
   uuid?: string;
 };
 
-/** A full row as the server sends it, for the pull path. */
-export type ObsUpsert = typeof obs.$inferInsert;
+/** A `tbl_obs` row as the pull writer takes it. */
+export type ObsRow = typeof obs.$inferInsert;
 
 /** The edit path cannot touch `comment` — see `update`. */
 export type ObsUpdate = Omit<ObsInput, 'comment' | 'uuid'>;
@@ -107,7 +107,7 @@ function writeOne(input: ObsInput, on: DbHandle): string {
 // ── writes ────────────────────────────────────────────────────────────────
 
 /** Pull-path bulk write. Explicit column set on conflict, never a whole-row replace. */
-export function upsertManyFromServer(rows: ObsUpsert[], on: DbHandle): void {
+export function upsertManyFromServer(rows: ObsRow[], on: DbHandle): void {
   for (const row of rows) {
     const values = { ...row, sync: SYNC_CLEAN };
     on.insert(obs).values(values).onConflictDoUpdate({ target: obs.uuid, set: values }).run();

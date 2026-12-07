@@ -1,5 +1,5 @@
 import { patientRepo } from '@/core/db/repositories';
-import type { PatientAttributeInput } from '@/core/db/repositories/patient';
+import type { PatientAttributeRow } from '@/core/db/repositories/patient';
 import { transact, type DbHandle } from '@/core/db/tx';
 
 /**
@@ -9,7 +9,7 @@ import { transact, type DbHandle } from '@/core/db/tx';
  * beneath a clean patient is collected by nothing and never sent.
  */
 
-export function recordPatientAttributes(rows: PatientAttributeInput[], on?: DbHandle): void {
+export function recordPatientAttributes(rows: PatientAttributeRow[], on?: DbHandle): void {
   transact((tx) => {
     if (rows.length === 0) return;
 

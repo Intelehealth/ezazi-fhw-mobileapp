@@ -24,7 +24,7 @@ import type { DbHandle } from '../tx';
  * legacy's, preserved because both reach the server.
  */
 
-export type NewEncounter = typeof encounter.$inferInsert;
+export type EncounterRow = typeof encounter.$inferInsert;
 
 /** A typeless encounter cannot be pushed, so it must not occupy a queue slot. */
 const hasType = () => and(isNotNull(encounter.encounter_type_uuid), ne(encounter.encounter_type_uuid, ''));
@@ -50,7 +50,7 @@ function findUuidForDedupe(visitUuid: string, typeUuid: string, on: DbHandle): s
  * by (visit, type) here: re-keying a pulled row to a local uuid destroys the
  * key the push ack matches on, and the row is never confirmed.
  */
-function writeFromServer(row: NewEncounter, on: DbHandle): void {
+function writeFromServer(row: EncounterRow, on: DbHandle): void {
   const values = { ...row, modified_date: utcIsoTimestamp(), sync: SYNC_CLEAN };
 
   on.insert(encounter)
@@ -64,7 +64,7 @@ function writeFromServer(row: NewEncounter, on: DbHandle): void {
  * than renaming the row — so a pulled encounter keeps the server's uuid.
  * Always re-arms the dirty flag, or an edit to a pushed row never goes again.
  */
-function writeLocal(row: NewEncounter, on: DbHandle): void {
+function writeLocal(row: EncounterRow, on: DbHandle): void {
   const type = row.encounter_type_uuid;
 
   // SOS is never deduped: a visit may carry many.
@@ -84,12 +84,12 @@ function writeLocal(row: NewEncounter, on: DbHandle): void {
 // ── writes ────────────────────────────────────────────────────────────────
 
 /** Pull-path bulk write, one transaction's worth of rows. */
-export function upsertMany(rows: NewEncounter[], on: DbHandle): void {
+export function upsertMany(rows: EncounterRow[], on: DbHandle): void {
   for (const row of rows) writeFromServer(row, on);
 }
 
 /** The most-used write in the app. Dedupes by (visit, type), never re-keys. */
-export function upsert(row: NewEncounter, on: DbHandle): void {
+export function upsert(row: EncounterRow, on: DbHandle): void {
   writeLocal(row, on);
 }
 
@@ -155,12 +155,12 @@ export function insertVisitComplete(
 }
 
 /** Never deduped — a visit may carry many SOS encounters, by design. */
-export function insertSos(row: NewEncounter, on: DbHandle): void {
+export function insertSos(row: EncounterRow, on: DbHandle): void {
   writeLocal({ ...row, encounter_type_uuid: LCG_SOS }, on);
 }
 
 export function insertDeliveryOutcomeStage3(
-  row: Omit<NewEncounter, 'encounter_type_uuid'>,
+  row: Omit<EncounterRow, 'encounter_type_uuid'>,
   on: DbHandle,
 ): void {
   writeLocal({ ...row, encounter_type_uuid: DELIVERY_OUTCOME_STAGE3 }, on);

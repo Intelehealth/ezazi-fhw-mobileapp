@@ -22,10 +22,11 @@ export type PatientInput = Omit<typeof patient.$inferInsert, 'uuid' | 'sync' | '
 /** The edit path cannot set dateCreated — the legacy omits it deliberately. */
 export type PatientUpdate = Omit<PatientInput, 'dateCreated'>;
 
-/** A full row as the server sends it, for the pull path. */
-export type PatientUpsert = typeof patient.$inferInsert;
+/** A `tbl_patient` row as the pull writer takes it. */
+export type PatientRow = typeof patient.$inferInsert;
 
-export interface PatientAttributeInput {
+/** A `tbl_patient_attribute` row as the attribute writers take it. */
+export interface PatientAttributeRow {
   uuid: string;
   patientuuid: string;
   person_attribute_type_uuid: string;
@@ -72,7 +73,7 @@ export function updatePatient(uuid: string, input: PatientUpdate, on: DbHandle):
  * connection the server's timestamp says nothing about when this device
  * learned of the change. (Arpan, 2026-10-12.)
  */
-export function upsertPatients(rows: PatientUpsert[], on: DbHandle): void {
+export function upsertPatients(rows: PatientRow[], on: DbHandle): void {
   for (const row of rows) {
     const values = { ...row, modified_date: localIsoTimestamp(), sync: SYNC_CLEAN };
     on.insert(patient)
@@ -83,20 +84,20 @@ export function upsertPatients(rows: PatientUpsert[], on: DbHandle): void {
 }
 
 /** Local attribute write. Marks rows dirty, so the next push sends them. */
-export function upsertPatientAttributes(rows: PatientAttributeInput[], on: DbHandle): void {
+export function upsertPatientAttributes(rows: PatientAttributeRow[], on: DbHandle): void {
   writeAttributes(rows, SYNC_DIRTY, on);
 }
 
 /** Pull-path attribute write. Rows arrive already on the server, so clean. */
 export function upsertPatientAttributesFromServer(
-  rows: PatientAttributeInput[],
+  rows: PatientAttributeRow[],
   on: DbHandle,
 ): void {
   writeAttributes(rows, SYNC_CLEAN, on);
 }
 
 // The two differ only by the sync flag; collapsing them loses push/no-push.
-function writeAttributes(rows: PatientAttributeInput[], sync: boolean, on: DbHandle): void {
+function writeAttributes(rows: PatientAttributeRow[], sync: boolean, on: DbHandle): void {
   for (const row of rows) {
     const values = { ...row, modified_date: localIsoTimestamp(), sync };
     on.insert(patientAttribute)

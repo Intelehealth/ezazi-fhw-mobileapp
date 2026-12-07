@@ -19,7 +19,7 @@ import {
   updateValue,
   upsertLocal,
   upsertManyFromPull,
-  type PulledVisitAttribute,
+  type VisitAttributeRow,
 } from '../../repositories/visitAttribute';
 import { visitAttribute } from '../../schema';
 import { SYNC_CLEAN, SYNC_DIRTY, VOIDED_NO, VOIDED_YES } from '../../syncFlags';
@@ -55,7 +55,7 @@ describe('visit attribute repository', () => {
     visit_attribute_type_uuid: string,
     value: string,
     voided = VOIDED_NO,
-  ): PulledVisitAttribute => ({
+  ): VisitAttributeRow => ({
     uuid,
     visit_uuid: VISIT,
     visit_attribute_type_uuid,

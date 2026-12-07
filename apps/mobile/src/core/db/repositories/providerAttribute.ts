@@ -14,11 +14,13 @@ import type { DbHandle } from '../tx';
  * PULL-ONLY, like `provider`: no local writes, no dirty flag, no push path.
  */
 
-export type NewProviderAttribute = typeof providerAttribute.$inferInsert;
-export type NewDrSpeciality = typeof drSpeciality.$inferInsert;
+export type DrSpecialityRow = typeof drSpeciality.$inferInsert;
 
-/** One row of the pull's provider-attribute list, before routing. */
-export type PulledProviderAttribute = {
+/**
+ * A `tbl_provider_attribute` row. The pull's provider-attribute list uses the
+ * same shape, before `upsertManyFromPull` routes a speciality to its own table.
+ */
+export type ProviderAttributeRow = {
   uuid: string;
   provideruuid: string;
   attributetypeuuid: string;
@@ -35,7 +37,7 @@ const isSpeciality = (typeUuid: string) =>
 
 // ── writes ────────────────────────────────────────────────────────────────
 
-export function upsertProviderAttribute(row: NewProviderAttribute, on: DbHandle): void {
+export function upsertProviderAttribute(row: ProviderAttributeRow, on: DbHandle): void {
   on.insert(providerAttribute)
     .values(row)
     .onConflictDoUpdate({ target: providerAttribute.uuid, set: row })
@@ -49,7 +51,7 @@ export function upsertProviderAttribute(row: NewProviderAttribute, on: DbHandle)
  * first provider's row — the table was a deduplicated list of names wearing a
  * `provideruuid` column. Our schema has no such UNIQUE, so rows coexist.
  */
-export function upsertSpeciality(row: NewDrSpeciality, on: DbHandle): void {
+export function upsertSpeciality(row: DrSpecialityRow, on: DbHandle): void {
   on.insert(drSpeciality)
     .values(row)
     .onConflictDoUpdate({ target: drSpeciality.uuid, set: row })
@@ -69,7 +71,7 @@ export function upsertSpeciality(row: NewDrSpeciality, on: DbHandle): void {
  * `else` and no log. We route by speciality and keep the rest — an unread row
  * is harmless, a silently dropped one is not.
  */
-export function upsertManyFromPull(rows: PulledProviderAttribute[], on: DbHandle): void {
+export function upsertManyFromPull(rows: ProviderAttributeRow[], on: DbHandle): void {
   for (const row of rows) {
     if (isSpeciality(row.attributetypeuuid)) {
       upsertSpeciality(row, on);

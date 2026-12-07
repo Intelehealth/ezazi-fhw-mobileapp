@@ -15,7 +15,7 @@ import type { DbHandle } from '../tx';
  * Note the primary key is `locationuuid`, not `uuid`.
  */
 
-export type NewLocation = typeof location.$inferInsert;
+export type LocationRow = typeof location.$inferInsert;
 
 // ── writes ────────────────────────────────────────────────────────────────
 
@@ -28,7 +28,7 @@ export type NewLocation = typeof location.$inferInsert;
  * a column defaulting to 'false'. Here it is a boolean, always clean —
  * nothing pushes locations.
  */
-export function replaceAllFromPull(rows: NewLocation[], on: DbHandle): void {
+export function replaceAllFromPull(rows: LocationRow[], on: DbHandle): void {
   for (const row of rows) {
     const values = { ...row, modified_date: localIsoTimestamp(), sync: SYNC_CLEAN };
     on.insert(location)

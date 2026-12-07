@@ -20,10 +20,8 @@ import { newUuid } from '../uuid';
  * the sync seam's job. Repositories only flip the dirty flag.
  */
 
-export type NewVisitAttribute = typeof visitAttribute.$inferInsert;
-
 /** One row of the pull's visit-attribute list. */
-export type PulledVisitAttribute = {
+export type VisitAttributeRow = {
   uuid: string;
   visit_uuid: string;
   visit_attribute_type_uuid: string;
@@ -105,7 +103,7 @@ function writePair(
  * its type is not one we read — `VisitAttributeListDAO.java:73-97` filters on
  * the insert branch alone and this matches it. Skipped inserts are reported.
  */
-export function upsertManyFromPull(rows: PulledVisitAttribute[], on: DbHandle): PullResult {
+export function upsertManyFromPull(rows: VisitAttributeRow[], on: DbHandle): PullResult {
   const allowed = new Set<string>(PULLED_VISIT_ATTRIBUTE_TYPES);
   const result: PullResult = { written: 0, skipped: [] };
 
