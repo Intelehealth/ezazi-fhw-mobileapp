@@ -11,11 +11,10 @@ import type { KeyMap } from '../../mappers/renameKeys';
  * visit on every re-sync — the legacy bug the explicit-column-set rule exists
  * to stop. Required means a mapper cannot forget it.
  *
- * `modified_date` is gone. The server sends it; we never take it. The row
- * mapper stamps `modified_date` when THIS device writes the row, because with
- * a patchy connection the server's timestamp says nothing about when the device
- * learned of the change. Declaring a field we must not use only invites someone
- * to use it.
+ * `modified_date` is gone. The server sends it; we never take it. Nothing on
+ * the pull sets it either: the row mapper leaves it out, the visit writer
+ * leaves the column alone, and nothing reads it. Declaring a field we must not
+ * use only invites someone to use it.
  *
  * One trap for the row mapper: the server's key is `creator_uuid`, but the
  * column is `creator`.
