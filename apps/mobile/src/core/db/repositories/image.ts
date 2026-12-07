@@ -37,7 +37,7 @@ export interface DirtyProfileImage {
  * cannot have two.
  */
 export function upsertProfileImage(
-  input: { patientUuid: string; imagePath: string },
+  input: { patientUuid: string; imagePath: string; savedAt?: string },
   on: DbHandle,
 ): void {
   const values = {
@@ -45,10 +45,14 @@ export function upsertProfileImage(
     patientuuid: input.patientUuid,
     image_path: input.imagePath,
     image_type: IMAGE_TYPE_PROFILE,
+    // The registration save always passes `savedAt`, so this column and the
+    // profile-image timestamp attribute hold the SAME string — the legacy compares
+    // the two by equality. Optional only so the existing callers and tests stand.
+    //
     // LOCAL, not UTC: this value is compared against the server's
     // ProfileImageTimestamp to decide whether to re-download the photo, and the
     // legacy wrote it with its local helper. (Arpan, 2026-10-12.)
-    obs_time_date: localIsoTimestamp(),
+    obs_time_date: input.savedAt ?? localIsoTimestamp(),
     voided: VOIDED_NO,
     sync: SYNC_DIRTY,
   };

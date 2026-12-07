@@ -124,5 +124,16 @@ describe('image repository', () => {
         /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}[+-]\d{4}$/,
       );
     });
+
+    it('writes the time it is given', () => {
+      // The registration save passes the same string it writes to the
+      // profile-image timestamp attribute. The legacy compares the two by
+      // equality, so this must be stored exactly as given.
+      const savedAt = '2026-12-08T10:00:00.000+0530';
+
+      upsertProfileImage({ patientUuid: PATIENT, imagePath: '/a.jpg', savedAt }, db);
+
+      expect(findProfileImageTimestamp(PATIENT, db)).toBe(savedAt);
+    });
   });
 });
