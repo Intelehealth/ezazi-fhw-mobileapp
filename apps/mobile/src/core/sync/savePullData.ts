@@ -1,0 +1,140 @@
+import {
+  appStateRepo,
+  encounterRepo,
+  locationRepo,
+  obsRepo,
+  patientRepo,
+  providerAttributeRepo,
+  providerRepo,
+  visitAttributeRepo,
+  visitRepo,
+} from '@/core/db/repositories';
+import { transact, type DbHandle } from '@/core/db/tx';
+import {
+  toEncounterRow,
+  toLocationRow,
+  toObsRow,
+  toPatientAttributeRow,
+  toPatientRow,
+  toProviderAttributeRow,
+  toProviderRow,
+  toVisitAttributeRow,
+  toVisitRow,
+} from '@/core/sync/mappers/dtoToRow';
+import { toEncounterDTO } from '@/core/sync/models/pull/encounterDto';
+import { toLocationDTO } from '@/core/sync/models/pull/locationDto';
+import { toObsDTO } from '@/core/sync/models/pull/obsDto';
+import { toPatientAttributesDTO } from '@/core/sync/models/pull/patientAttributesDto';
+import { toPatientDTO } from '@/core/sync/models/pull/patientDto';
+import { toProviderAttributeListDTO } from '@/core/sync/models/pull/providerAttributeListDto';
+import { toProviderDTO } from '@/core/sync/models/pull/providerDto';
+import type { PullData, RawRow } from '@/core/sync/models/pull/pullDto';
+import { toVisitAttributeDTO } from '@/core/sync/models/pull/visitAttributeDto';
+import { toVisitDTO } from '@/core/sync/models/pull/visitDto';
+import { logger } from '@/core/utils/logger';
+
+/**
+ * Writes one pulled page into the database. The legacy's `SyncDAO.SyncData()`.
+ *
+ * ONE transaction: every list lands or none does, and the cursor commits with
+ * the rows it describes. The legacy had no transaction around this at all.
+ *
+ * The cursor is a parameter, never read off `data`. Every page of a run repeats
+ * the same `pullexecutedtime`, so only the caller knows which page is the last.
+ * Pass `null` for every other page and the cursor does not move.
+ *
+ * Lists are written parents before children. An absent list is a no-op. A
+ * failure throws and rolls the whole page back.
+ *
+ * The pulled rows are written straight through, clean, with no conflict guard.
+ * That is deliberate: the pull is a delta of what changed on the server, so a
+ * row whose only change is an unsent local edit is not in it.
+ */
+export function savePullData(data: PullData, cursor: string | null, on: DbHandle): void {
+  transact((tx) => {
+    if (data.locationlist) {
+      locationRepo.replaceAllFromPull(data.locationlist.map(toLocationDTO).map(toLocationRow), tx);
+    }
+
+    if (data.providerlist) {
+      providerRepo.upsertMany(data.providerlist.map(toProviderDTO).map(toProviderRow), tx);
+    }
+
+    if (data.providerAttributeList) {
+      providerAttributeRepo.upsertManyFromPull(
+        mapDroppingNulls(
+          'providerAttributeList',
+          data.providerAttributeList,
+          toProviderAttributeListDTO,
+          toProviderAttributeRow,
+        ),
+        tx,
+      );
+    }
+
+    if (data.patientlist) {
+      patientRepo.upsertPatients(data.patientlist.map(toPatientDTO).map(toPatientRow), tx);
+    }
+
+    if (data.patientAttributesList) {
+      patientRepo.upsertPatientAttributesFromServer(
+        mapDroppingNulls(
+          'patientAttributesList',
+          data.patientAttributesList,
+          toPatientAttributesDTO,
+          toPatientAttributeRow,
+        ),
+        tx,
+      );
+    }
+
+    if (data.visitlist) {
+      visitRepo.upsertManyFromServer(data.visitlist.map(toVisitDTO).map(toVisitRow), tx);
+    }
+
+    if (data.visitAttributeList) {
+      const { skipped } = visitAttributeRepo.upsertManyFromPull(
+        mapDroppingNulls(
+          'visitAttributeList',
+          data.visitAttributeList,
+          toVisitAttributeDTO,
+          toVisitAttributeRow,
+        ),
+        tx,
+      );
+      if (skipped.length > 0) {
+        logger.info('[sync] pull: visitAttributeList types not stored', skipped);
+      }
+    }
+
+    if (data.encounterlist) {
+      encounterRepo.upsertMany(data.encounterlist.map(toEncounterDTO).map(toEncounterRow), tx);
+    }
+
+    if (data.obslist) {
+      obsRepo.upsertManyFromServer(data.obslist.map(toObsDTO).map(toObsRow), tx);
+    }
+
+    if (cursor !== null) appStateRepo.setPullCursor(cursor, tx);
+  }, on);
+}
+
+/** Reads and maps one attribute list, dropping the rows its mapper returned `null` for. */
+function mapDroppingNulls<D, R>(
+  list: string,
+  raw: RawRow[],
+  read: (row: RawRow) => D,
+  toRow: (dto: D) => R | null,
+): R[] {
+  const rows: R[] = [];
+  for (const item of raw) {
+    const row = toRow(read(item));
+    if (row !== null) rows.push(row);
+  }
+
+  const dropped = raw.length - rows.length;
+  if (dropped > 0) {
+    logger.info(`[sync] pull: ${list} rows dropped, a required uuid or value was missing`, dropped);
+  }
+  return rows;
+}
