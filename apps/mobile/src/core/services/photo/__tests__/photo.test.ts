@@ -1,6 +1,6 @@
 import { launchCameraAsync, launchImageLibraryAsync } from 'expo-image-picker';
 
-import { capturePhoto, deletePatientPhoto, isCapturedPhoto } from '../photo';
+import { capturePhoto, commitPhoto, deletePatientPhoto, isCapturedPhoto } from '../photo';
 import { PHOTO_DIRECTORY, PHOTO_QUALITY } from '../constants';
 
 // A tiny in-memory filesystem. `mockExistingUris` is what the tests drive:
@@ -32,6 +32,12 @@ class MockFile {
   copy = jest.fn(async (destination: { uri: string }) => {
     await settleOnALaterTick();
     mockExistingUris.add(destination.uri);
+  });
+  move = jest.fn(async (destination: { uri: string }) => {
+    await settleOnALaterTick();
+    mockExistingUris.delete(this.uri);
+    mockExistingUris.add(destination.uri);
+    this.uri = destination.uri;
   });
 
   constructor(...parts: unknown[]) {
@@ -217,6 +223,48 @@ describe('isCapturedPhoto', () => {
     const otherTempUri = `${DIRECTORY_URI}/temp/0b7d2e4c-9a13-4f6e-8c25-7e1a3b9d5f42.jpg`;
 
     expect(isCapturedPhoto(otherTempUri, PATIENT_UUID)).toBe(false);
+  });
+});
+
+describe('commitPhoto', () => {
+  it('moves the capture into place and returns the saved uri', async () => {
+    mockExistingUris.add(TEMP_URI);
+
+    const result = await commitPhoto(PATIENT_UUID);
+
+    expect(result).toBe(TARGET_URI);
+    expect(mockExistingUris.has(TARGET_URI)).toBe(true);
+    expect(mockExistingUris.has(TEMP_URI)).toBe(false);
+  });
+
+  it('overwrites a saved photo', async () => {
+    mockExistingUris.add(TEMP_URI);
+    mockExistingUris.add(TARGET_URI);
+
+    await commitPhoto(PATIENT_UUID);
+
+    // Found by its call, not its uri: the move has changed the uri by now.
+    const moved = mockFiles.find((f) => f.move.mock.calls.length > 0);
+    expect(moved?.move).toHaveBeenCalledWith(expect.objectContaining({ uri: TARGET_URI }), {
+      overwrite: true,
+    });
+  });
+
+  // A save retried after a failed database write finds the capture already
+  // moved, and must still record the photo.
+  it('returns the saved uri when there is nothing to move', async () => {
+    const result = await commitPhoto(PATIENT_UUID);
+
+    expect(result).toBe(TARGET_URI);
+    expect(mockFiles.every((f) => f.move.mock.calls.length === 0)).toBe(true);
+  });
+
+  it('does not resolve until the move has finished', async () => {
+    mockExistingUris.add(TEMP_URI);
+
+    await commitPhoto(PATIENT_UUID);
+
+    expect(mockExistingUris.has(TARGET_URI)).toBe(true);
   });
 });
 

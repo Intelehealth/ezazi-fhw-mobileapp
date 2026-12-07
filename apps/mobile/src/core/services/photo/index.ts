@@ -7,5 +7,5 @@
  * hook: it is not long-lived and has nothing to start or stop at the
  * composition root. It is two functions called in response to a tap.
  */
-export { capturePhoto, deletePatientPhoto, isCapturedPhoto } from './photo';
+export { capturePhoto, commitPhoto, deletePatientPhoto, isCapturedPhoto } from './photo';
 export type { PhotoSource } from './photo';

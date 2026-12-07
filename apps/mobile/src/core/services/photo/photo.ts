@@ -51,6 +51,32 @@ export function isCapturedPhoto(photoPath: string | null, patientUuid: string): 
 }
 
 /**
+ * Moves this patient's capture into place and returns the saved uri.
+ *
+ * OVERWRITES a saved photo already there — that is what a retake on an edit is.
+ * `overwrite` defaults to false, so without it the move would throw.
+ *
+ * Returns the saved uri even when there is nothing to move. A save retried
+ * after a failed database write gets here with the capture already moved, and
+ * must still record the photo.
+ *
+ * NOT best effort, unlike the discard. A failed move rejects, and the caller
+ * must not write the database.
+ *
+ * AWAIT IS LOAD-BEARING, for the same reason as the copy in capturePhoto.
+ */
+export async function commitPhoto(patientUuid: string): Promise<string> {
+  const target = photoFile(patientUuid);
+  const captured = tempPhotoFile(patientUuid);
+
+  if (captured.exists) {
+    await captured.move(target, { overwrite: true });
+  }
+
+  return target.uri;
+}
+
+/**
  * Opens the camera or the gallery and copies what comes back to the patient's
  * own file, returning its uri.
  *
