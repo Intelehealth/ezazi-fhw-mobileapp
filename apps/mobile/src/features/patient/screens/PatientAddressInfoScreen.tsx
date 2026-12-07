@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Keyboard,
   type LayoutChangeEvent,
@@ -296,6 +296,29 @@ export const PatientAddressInfoScreen: React.FC = () => {
     setAddress(getValues());
     navigation.goBack();
   };
+
+  /**
+   * System back and the swipe park the values too, exactly as the footer's Back
+   * does. `beforeRemove` fires for every way this screen leaves the stack — the
+   * footer's goBack included, which then parks twice with the same values.
+   * Harmless.
+   *
+   * NOT usePreventRemove. That hook STOPS the exit, and letting it continue
+   * needs the flag-and-effect the layout carries for its discard. Parking is
+   * synchronous, so a plain listener finishes before the screen goes.
+   *
+   * Skipped once the draft is cleared. A successful save and a confirmed discard
+   * both empty the store and then remove this screen; parking then would put a
+   * cleared patient's address back into it.
+   */
+  useEffect(
+    () =>
+      navigation.addListener('beforeRemove', () => {
+        if (useRegistrationDraftStore.getState().patientUuid === null) return;
+        setAddress(getValues());
+      }),
+    [navigation, getValues, setAddress],
+  );
 
   // The size token, not a literal, and the same one the personal screen reads
   // for its calendar glyph - the two registration screens' field icons have to

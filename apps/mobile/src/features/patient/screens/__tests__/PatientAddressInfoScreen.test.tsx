@@ -15,6 +15,8 @@ const mockNavigate = jest.fn();
 const mockGoBack = jest.fn();
 const mockPopTo = jest.fn();
 const mockReset = jest.fn();
+// Returns its own unsubscribe, as the real one does.
+const mockAddListener = jest.fn((_event: string, _listener: () => void) => jest.fn());
 
 // `popTo` and `usePreventRemove` are for the layout this screen renders, which
 // owns the discard path. The screen itself uses `goBack` for the footer's Back
@@ -26,6 +28,7 @@ jest.mock('@react-navigation/native', () => ({
     goBack: mockGoBack,
     popTo: mockPopTo,
     reset: mockReset,
+    addListener: mockAddListener,
   }),
   // The layout arms its back-guard only on the focused screen, so it asks.
   // Stubbed because the real one needs a navigation context this has none of.
@@ -616,6 +619,52 @@ describe('PatientAddressInfoScreen - the form', () => {
       expect(valueOf('Select province or state')).toBe('Maharashtra');
       expect(valueOf('Select district')).toBe('Pune');
       expect(valueOf(LABELS.village)).toBe('Sinnar');
+    });
+  });
+
+  describe('system back', () => {
+    /**
+     * The latest beforeRemove listener the screen registered. The mocked
+     * useNavigation returns a new object on every render, so the effect
+     * re-subscribes each time; the latest one is the live one.
+     */
+    const beforeRemove = () => {
+      const calls = mockAddListener.mock.calls.filter(([event]) => event === 'beforeRemove');
+      return calls[calls.length - 1][1];
+    };
+
+    it('parks the values as they stand', () => {
+      render(<PatientAddressInfoScreen />);
+
+      fireEvent.changeText(screen.getByLabelText(LABELS.village), 'Navi:Mumbai');
+
+      beforeRemove()();
+
+      expect(mockSetAddress).toHaveBeenCalledWith(
+        expect.objectContaining({ village: 'Navi:Mumbai' }),
+      );
+    });
+
+    it('parks nothing once the draft is cleared', () => {
+      render(<PatientAddressInfoScreen />);
+
+      // A successful save and a confirmed discard both clear the draft before
+      // the screen is removed.
+      useRegistrationDraftStore.setState({ patientUuid: null });
+
+      beforeRemove()();
+
+      expect(mockSetAddress).not.toHaveBeenCalled();
+    });
+
+    it('stops listening when the screen goes', () => {
+      const { unmount } = render(<PatientAddressInfoScreen />);
+      const results = mockAddListener.mock.results;
+      const unsubscribe = results[results.length - 1].value as jest.Mock;
+
+      unmount();
+
+      expect(unsubscribe).toHaveBeenCalled();
     });
   });
 
