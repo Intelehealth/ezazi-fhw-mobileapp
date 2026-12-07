@@ -1,13 +1,17 @@
 # `core/services/photo` — patient profile photo capture
 
-Two functions. Opens the camera or the gallery, copies what comes back to a file
-named after the patient, and deletes that file again when a registration is
-abandoned.
+Five functions. Opens the camera or the gallery and copies what comes back to a
+capture named after the patient, in a temp folder. The save moves the capture
+into place. Abandoning the registration deletes the capture — and on a new
+patient, the saved file a failed save may have left.
 
 ## Public surface
 
 ```ts
 capturePhoto(source: 'camera' | 'gallery', patientUuid: string): Promise<string | null>
+isCapturedPhoto(photoPath: string | null, patientUuid: string): boolean
+commitPhoto(patientUuid: string): Promise<string>
+discardCapturedPhoto(patientUuid: string): Promise<void>
 deletePatientPhoto(patientUuid: string): Promise<void>
 ```
 
@@ -17,10 +21,10 @@ Import from `@/core/services/photo`, never from `./photo` or `./constants`.
 
 | File | Role |
 |---|---|
-| `constants.ts` | the directory name, the extension, the capture quality |
-| `photo.ts` | both functions, and `photoFile()` — the one place the on-disk name is decided |
+| `constants.ts` | the directory names, the extension, the capture quality |
+| `photo.ts` | the five functions, and `photoFile()` / `tempPhotoFile()` — the only places an on-disk name is decided |
 | `index.ts` | the public surface |
-| `__tests__/photo.test.ts` | 13 tests over an in-memory filesystem |
+| `__tests__/photo.test.ts` | tests over an in-memory filesystem |
 
 ## Why it is built this way
 
@@ -33,21 +37,29 @@ to find the file later, which is what the discard path has.
 **One flat directory, one file per patient.** The legacy made a *directory* per
 patient (`IMAGE_PATH/<uuid>/`) and wrote one file into it. Not carried: a
 patient structurally cannot have two profile photos, which is the same reason
-`tbl_image_records` keys on the patient uuid.
+`tbl_image_records` keys on the patient uuid. Captures wait in one subfolder,
+`temp/`, until the save moves them up.
 
 **`Paths.document`, not `Paths.cache`.** App-private and survives eviction. A
 photo the system deleted would leave `patient_photo` pointing at nothing. The
 first-sync archive is held to the same rule for the same reason; it was removed
 2026-12-02 and comes back with `.notes/SYNC_PLAN.md` 6.3.
 
-**A retake deletes before it copies.** `copy` onto an existing file is not
-defined to replace it, so without the delete the first photo survives and the
-field points at the old one.
+**A capture waits in `temp/` until the save.** Each capture empties `temp/` first
+and then writes, so a retake replaces the previous capture and a capture left
+behind by a killed app is swept. It happens only after the picker returns a
+photo, so a cancelled retake leaves the previous capture in place. `commitPhoto`
+moves it up with `overwrite: true` — the default is false — and the store calls
+it before the database write, so a failed move writes nothing.
 
-**`deletePatientPhoto` is best effort and never throws.** Its only caller is the
-discard path. A failed delete must not stop a registration being abandoned —
-the alternative is a user trapped on a form they asked to leave because a file
-was locked. It logs and resolves.
+**`discardCapturedPhoto` and `deletePatientPhoto` are best effort and never
+throw.** Their only caller is the discard path. A failed delete must not stop a
+registration being abandoned — the alternative is a user trapped on a form they
+asked to leave because a file was locked. It logs and resolves.
+`discardCapturedPhoto` deletes the capture on every discard. `deletePatientPhoto`
+deletes the saved file, and the store calls it only when abandoning a new
+patient — where a failed save may have moved the photo into place — never on an
+edit, where that file is a registered patient's.
 
 **Cancel is not an error.** `capturePhoto` returns `null`, and the caller leaves
 any existing photo untouched. No toast, no error state.
@@ -64,11 +76,11 @@ permissions are declared in `app.config.js` and requested up front by
 
 **No `use<Name>(enabled)` hook**, unlike `monitor/` and `batteryGuard/`. This
 service is not long-lived and has nothing to start or stop at the composition
-root — it is two functions called in response to a tap.
+root — it is called in response to a tap and a save.
 
-**No database write.** Capture returns a path and nothing else. Writing
-`patient_photo` and the `tbl_image_records` row belongs to the save path, work
-item 6.
+**No database write.** The service moves files and returns paths. The store
+calls `commitPhoto` before the repository writes `patient_photo` and the
+`tbl_image_records` row.
 
 ## Known gap
 
@@ -84,5 +96,5 @@ it belongs here rather than at a call site.
 
 The native modules are mocked at the top of the test file in the house style.
 `expo-file-system` is replaced with an in-memory filesystem — a `Set` of
-existing uris that the tests drive — so the copy target, the directory creation
-and the retake delete can all be asserted without touching disk.
+existing uris that the tests drive — so the copy target, the temp folder being
+emptied, the move and both deletes can all be asserted without touching disk.
