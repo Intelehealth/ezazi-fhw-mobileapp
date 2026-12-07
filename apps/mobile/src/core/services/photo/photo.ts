@@ -41,6 +41,10 @@ function tempPhotoFile(patientUuid: string): File {
   );
 }
 
+function tempDirectory(): Directory {
+  return new Directory(Paths.document, PHOTO_DIRECTORY, PHOTO_TEMP_DIRECTORY);
+}
+
 /**
  * True when `photoPath` is this patient's capture that has not been saved yet.
  * The save asks this to decide whether it brings a new photo. The answer comes
@@ -78,7 +82,8 @@ export async function commitPhoto(patientUuid: string): Promise<string> {
 
 /**
  * Opens the camera or the gallery and copies what comes back to the patient's
- * own file, returning its uri.
+ * capture in the temp folder, where it waits until the save moves it into
+ * place, returning its uri.
  *
  * Returns `null` when the user cancels — which is NOT an error and must not be
  * surfaced as one. A cancelled capture leaves any existing photo untouched.
@@ -97,15 +102,19 @@ export async function capturePhoto(
   const picked = result.assets[0];
   if (!picked) return null;
 
-  const directory = new Directory(Paths.document, PHOTO_DIRECTORY);
-  if (!directory.exists) directory.create();
+  // Empty the temp folder, then write into it. Two jobs at once: a retake
+  // replaces the previous capture, and a capture left behind by a registration
+  // that never finished — the app was killed — is swept. Only one registration
+  // is ever in progress, so nothing in here can belong to a live draft other
+  // than this one.
+  //
+  // AFTER the picker returned a photo, never before: a cancelled retake must
+  // leave the previous capture on screen.
+  const temp = tempDirectory();
+  if (temp.exists) temp.delete();
+  temp.create({ intermediates: true });
 
-  const target = photoFile(patientUuid);
-
-  // Retaking overwrites. `copy` onto an existing file is not defined to
-  // replace it, so the old one goes first — otherwise a retake could leave
-  // the first photo in place and the field pointing at it.
-  if (target.exists) target.delete();
+  const target = tempPhotoFile(patientUuid);
 
   // AWAIT IS LOAD-BEARING. `copy` became asynchronous in expo-file-system 56
   // (`copySync` is the old behaviour). Returning without it hands back the uri
@@ -134,3 +143,4 @@ export async function deletePatientPhoto(patientUuid: string): Promise<void> {
     logger.info('[photo] could not delete the patient photo', error);
   }
 }
+

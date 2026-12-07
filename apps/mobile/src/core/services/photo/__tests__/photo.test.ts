@@ -55,6 +55,12 @@ class MockDirectory {
   create = jest.fn(() => {
     mockExistingUris.add(this.uri);
   });
+  /** Removes the folder and everything under it, as the real one does. */
+  delete = jest.fn(() => {
+    for (const uri of [...mockExistingUris]) {
+      if (uri === this.uri || uri.startsWith(`${this.uri}/`)) mockExistingUris.delete(uri);
+    }
+  });
 
   constructor(...parts: unknown[]) {
     this.uri = parts.map(String).join('/');
@@ -84,7 +90,8 @@ jest.mock('@/core/utils/logger', () => ({
 const PATIENT_UUID = '6f3c1b2a-0d5e-4a87-9c11-2b7f8e4d6a30';
 const DIRECTORY_URI = `file:///document/${PHOTO_DIRECTORY}`;
 const TARGET_URI = `${DIRECTORY_URI}/${PATIENT_UUID}.jpg`;
-const TEMP_URI = `${DIRECTORY_URI}/temp/${PATIENT_UUID}.jpg`;
+const TEMP_DIRECTORY_URI = `${DIRECTORY_URI}/temp`;
+const TEMP_URI = `${TEMP_DIRECTORY_URI}/${PATIENT_UUID}.jpg`;
 
 const camera = launchCameraAsync as jest.MockedFunction<typeof launchCameraAsync>;
 const gallery = launchImageLibraryAsync as jest.MockedFunction<typeof launchImageLibraryAsync>;
@@ -113,7 +120,7 @@ describe('capturePhoto', () => {
 
     // The whole point of the service owning the path: callers get a stable
     // name derived from the uuid, never the picker's temporary location.
-    expect(result).toBe(TARGET_URI);
+    expect(result).toBe(TEMP_URI);
   });
 
   it('copies the picked file to the target', async () => {
@@ -123,6 +130,7 @@ describe('capturePhoto', () => {
 
     const source = mockFiles.find((f) => f.uri === 'file:///cache/IMG_8812.jpg');
     expect(source?.copy).toHaveBeenCalledTimes(1);
+    expect(source?.copy).toHaveBeenCalledWith(expect.objectContaining({ uri: TEMP_URI }));
   });
 
   // REGRESSION, 2026-11-25. The service called `copy` without awaiting it, so
@@ -136,8 +144,8 @@ describe('capturePhoto', () => {
 
     const result = await capturePhoto('camera', PATIENT_UUID);
 
-    expect(result).toBe(TARGET_URI);
-    expect(mockExistingUris.has(TARGET_URI)).toBe(true);
+    expect(result).toBe(TEMP_URI);
+    expect(mockExistingUris.has(TEMP_URI)).toBe(true);
   });
 
   it('opens the gallery, not the camera, for the gallery source', async () => {
@@ -173,36 +181,50 @@ describe('capturePhoto', () => {
     await expect(capturePhoto('camera', PATIENT_UUID)).resolves.toBeNull();
   });
 
-  it('creates the photo directory when it does not exist', async () => {
+  it('creates the temp folder, parents included', async () => {
     camera.mockResolvedValue(picked('file:///cache/a.jpg') as never);
 
     await capturePhoto('camera', PATIENT_UUID);
 
-    const directory = mockDirectories.find((d) => d.uri === DIRECTORY_URI);
-    expect(directory?.create).toHaveBeenCalledTimes(1);
+    const temp = mockDirectories.find((d) => d.uri === TEMP_DIRECTORY_URI);
+    expect(temp?.create).toHaveBeenCalledTimes(1);
+    expect(temp?.create).toHaveBeenCalledWith({ intermediates: true });
   });
 
-  it('does not re-create the directory when it is already there', async () => {
-    mockExistingUris.add(DIRECTORY_URI);
-    camera.mockResolvedValue(picked('file:///cache/a.jpg') as never);
-
-    await capturePhoto('camera', PATIENT_UUID);
-
-    const directory = mockDirectories.find((d) => d.uri === DIRECTORY_URI);
-    expect(directory?.create).not.toHaveBeenCalled();
-  });
-
-  it('deletes the previous photo before copying, so a retake really replaces it', async () => {
-    mockExistingUris.add(DIRECTORY_URI);
-    mockExistingUris.add(TARGET_URI);
+  // A retake replaces the previous capture, and a capture left behind by a
+  // killed app is swept, both by the same emptying.
+  it('empties the temp folder before writing', async () => {
+    const leftover = `${TEMP_DIRECTORY_URI}/leftover.jpg`;
+    mockExistingUris.add(TEMP_DIRECTORY_URI);
+    mockExistingUris.add(TEMP_URI);
+    mockExistingUris.add(leftover);
     camera.mockResolvedValue(picked('file:///cache/second.jpg') as never);
 
     await capturePhoto('camera', PATIENT_UUID);
 
-    // `copy` onto an existing file is not defined to replace it, so without
-    // this the first photo survives and the field points at the old one.
-    const target = mockFiles.find((f) => f.uri === TARGET_URI);
-    expect(target?.delete).toHaveBeenCalledTimes(1);
+    expect(mockExistingUris.has(leftover)).toBe(false);
+    expect(mockExistingUris.has(TEMP_URI)).toBe(true);
+  });
+
+  it('never touches the saved photo', async () => {
+    mockExistingUris.add(TARGET_URI);
+    camera.mockResolvedValue(picked('file:///cache/a.jpg') as never);
+
+    await capturePhoto('camera', PATIENT_UUID);
+
+    expect(mockExistingUris.has(TARGET_URI)).toBe(true);
+  });
+
+  it('leaves the temp folder alone when the user cancels', async () => {
+    mockExistingUris.add(TEMP_DIRECTORY_URI);
+    mockExistingUris.add(TEMP_URI);
+    camera.mockResolvedValue(cancelled() as never);
+
+    await capturePhoto('camera', PATIENT_UUID);
+
+    // A cancelled retake must leave the previous capture on screen.
+    expect(mockExistingUris.has(TEMP_URI)).toBe(true);
+    expect(mockDirectories.every((d) => d.delete.mock.calls.length === 0)).toBe(true);
   });
 });
 

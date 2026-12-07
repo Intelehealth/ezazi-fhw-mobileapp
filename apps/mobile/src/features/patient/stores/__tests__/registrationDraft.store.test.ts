@@ -1,4 +1,4 @@
-import { deletePatientPhoto } from '@/core/services/photo';
+import { commitPhoto, deletePatientPhoto, isCapturedPhoto } from '@/core/services/photo';
 import { newUuid } from '@/core/db/uuid';
 import { logger } from '@/core/utils/logger';
 
@@ -11,7 +11,9 @@ import {
 } from '../registrationDraft.store';
 
 jest.mock('@/core/services/photo', () => ({
+  commitPhoto: jest.fn(),
   deletePatientPhoto: jest.fn().mockResolvedValue(undefined),
+  isCapturedPhoto: jest.fn(),
 }));
 
 jest.mock('@/core/db/uuid', () => ({
@@ -34,6 +36,8 @@ jest.mock('../../data/registration.repository', () => ({
 
 const mintedUuid = newUuid as jest.MockedFunction<typeof newUuid>;
 const deletePhoto = deletePatientPhoto as jest.MockedFunction<typeof deletePatientPhoto>;
+const commit = commitPhoto as jest.MockedFunction<typeof commitPhoto>;
+const isCaptured = isCapturedPhoto as jest.MockedFunction<typeof isCapturedPhoto>;
 const save = saveRegistration as jest.MockedFunction<typeof saveRegistration>;
 
 // Raw uuid literals are banned under src/ by eslint's NO_RAW_UUID rule, which
@@ -41,6 +45,9 @@ const save = saveRegistration as jest.MockedFunction<typeof saveRegistration>;
 const FIRST_UUID = '6f3c1b2a-0d5e-4a87-9c11-2b7f8e4d6a30';
 const SECOND_UUID = 'c0ffee00-1111-4222-8333-444455556666';
 const EXISTING_PATIENT = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+
+/** Where commitPhoto says it moved the capture to. */
+const SAVED_PHOTO = 'file:///document/patient-photos/saved.jpg';
 
 const PERSONAL: PersonalDraft = {
   firstName: 'Asha',
@@ -217,6 +224,8 @@ describe('submitRegistration', () => {
     // clearAllMocks keeps implementations, but this one is overridden per test,
     // so it is re-stated rather than set once at the mock.
     save.mockResolvedValue(undefined);
+    isCaptured.mockReturnValue(true);
+    commit.mockResolvedValue(SAVED_PHOTO);
   });
 
   it('hands the repository the whole draft, with the nulls resolved', async () => {
@@ -232,18 +241,42 @@ describe('submitRegistration', () => {
       startedAt: expect.any(String) as unknown as string,
       personal: PERSONAL,
       address: ADDRESS,
-      photo: { path: PERSONAL.photoPath, savedAt: expect.any(String) as unknown as string },
+      photo: { path: SAVED_PHOTO, savedAt: expect.any(String) as unknown as string },
     });
   });
 
   it('hands over no photo when none was taken', async () => {
-    store().startRegistration({ mode: 'create' });
-    store().setPersonal({ ...PERSONAL, photoPath: null });
-    store().setAddress(ADDRESS);
+    isCaptured.mockReturnValue(false);
+    readyToSave();
 
     await store().submitRegistration();
 
     expect(save).toHaveBeenCalledWith(expect.objectContaining({ photo: null }));
+    expect(commit).not.toHaveBeenCalled();
+  });
+
+  it('moves the photo into place before it saves', async () => {
+    readyToSave();
+
+    await store().submitRegistration();
+
+    expect(isCaptured).toHaveBeenCalledWith(PERSONAL.photoPath, FIRST_UUID);
+    expect(commit).toHaveBeenCalledWith(FIRST_UUID);
+    expect(commit.mock.invocationCallOrder[0]).toBeLessThan(save.mock.invocationCallOrder[0]);
+  });
+
+  it('reports failed and keeps the draft when the move fails', async () => {
+    commit.mockRejectedValue(new Error('EBUSY'));
+    readyToSave();
+
+    const result = await store().submitRegistration();
+
+    // Move first, then write: a failed move writes nothing, and the user can
+    // tap Save again.
+    expect(result).toEqual({ ok: false, reason: 'failed' });
+    expect(save).not.toHaveBeenCalled();
+    expect(store().personal).toEqual(PERSONAL);
+    expect(store().isSaving).toBe(false);
   });
 
   it('stamps startedAt when the registration begins, not when it is saved', () => {

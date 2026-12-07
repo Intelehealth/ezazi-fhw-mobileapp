@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 import { newUuid } from '@/core/db/uuid';
-import { deletePatientPhoto } from '@/core/services/photo';
+import { commitPhoto, deletePatientPhoto, isCapturedPhoto } from '@/core/services/photo';
 import { localIsoTimestamp } from '@/core/utils/datetime';
 import { logger } from '@/core/utils/logger';
 import { saveRegistration } from '../data/registration.repository';
@@ -220,12 +220,12 @@ export const useRegistrationDraftStore = create<RegistrationDraftState>((set, ge
     set({ isSaving: true });
 
     try {
-      // Interim: on a create, every photo is a new one. Replaced when capture
-      // moves to the temp folder.
-      const photo =
-        personal.photoPath !== null
-          ? { path: personal.photoPath, savedAt: localIsoTimestamp() }
-          : null;
+      // A photo captured in this flow is still in the temp folder. Move it into
+      // place FIRST: if the move fails, nothing is written and the draft is kept
+      // for a retry. The time is read once, here, for both places it is stored.
+      const photo = isCapturedPhoto(personal.photoPath, patientUuid)
+        ? { path: await commitPhoto(patientUuid), savedAt: localIsoTimestamp() }
+        : null;
 
       await saveRegistration({ mode, patientUuid, startedAt, personal, address, photo });
     } catch (error) {
