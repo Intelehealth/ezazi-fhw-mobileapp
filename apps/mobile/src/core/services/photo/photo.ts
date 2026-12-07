@@ -3,7 +3,7 @@ import { launchCameraAsync, launchImageLibraryAsync } from 'expo-image-picker';
 
 import { logger } from '@/core/utils/logger';
 
-import { PHOTO_DIRECTORY, PHOTO_EXTENSION, PHOTO_QUALITY } from './constants';
+import { PHOTO_DIRECTORY, PHOTO_EXTENSION, PHOTO_QUALITY, PHOTO_TEMP_DIRECTORY } from './constants';
 
 /**
  * Patient profile photo capture and deletion.
@@ -29,6 +29,25 @@ export type PhotoSource = 'camera' | 'gallery';
 /** The one place the on-disk name is decided. */
 function photoFile(patientUuid: string): File {
   return new File(Paths.document, PHOTO_DIRECTORY, `${patientUuid}.${PHOTO_EXTENSION}`);
+}
+
+/** Where a capture waits until the save moves it into place. */
+function tempPhotoFile(patientUuid: string): File {
+  return new File(
+    Paths.document,
+    PHOTO_DIRECTORY,
+    PHOTO_TEMP_DIRECTORY,
+    `${patientUuid}.${PHOTO_EXTENSION}`,
+  );
+}
+
+/**
+ * True when `photoPath` is this patient's capture that has not been saved yet.
+ * The save asks this to decide whether it brings a new photo. The answer comes
+ * from the draft, not the disk, so a retried save gets the same answer.
+ */
+export function isCapturedPhoto(photoPath: string | null, patientUuid: string): boolean {
+  return photoPath !== null && photoPath === tempPhotoFile(patientUuid).uri;
 }
 
 /**

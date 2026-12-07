@@ -9,6 +9,8 @@
 // first-sync archive is held to the same rule for the same reason; it was
 // removed 2026-12-02 and comes back with SYNC_PLAN.md 6.3.
 export const PHOTO_DIRECTORY = 'patient-photos';
+/** Under PHOTO_DIRECTORY. A capture lives here until the save moves it into place. */
+export const PHOTO_TEMP_DIRECTORY = 'temp';
 export const PHOTO_EXTENSION = 'jpg';
 
 // expo-image-picker takes 0..1; the legacy captured at quality 100.

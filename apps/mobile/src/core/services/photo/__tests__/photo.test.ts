@@ -1,6 +1,6 @@
 import { launchCameraAsync, launchImageLibraryAsync } from 'expo-image-picker';
 
-import { capturePhoto, deletePatientPhoto } from '../photo';
+import { capturePhoto, deletePatientPhoto, isCapturedPhoto } from '../photo';
 import { PHOTO_DIRECTORY, PHOTO_QUALITY } from '../constants';
 
 // A tiny in-memory filesystem. `mockExistingUris` is what the tests drive:
@@ -78,6 +78,7 @@ jest.mock('@/core/utils/logger', () => ({
 const PATIENT_UUID = '6f3c1b2a-0d5e-4a87-9c11-2b7f8e4d6a30';
 const DIRECTORY_URI = `file:///document/${PHOTO_DIRECTORY}`;
 const TARGET_URI = `${DIRECTORY_URI}/${PATIENT_UUID}.jpg`;
+const TEMP_URI = `${DIRECTORY_URI}/temp/${PATIENT_UUID}.jpg`;
 
 const camera = launchCameraAsync as jest.MockedFunction<typeof launchCameraAsync>;
 const gallery = launchImageLibraryAsync as jest.MockedFunction<typeof launchImageLibraryAsync>;
@@ -196,6 +197,26 @@ describe('capturePhoto', () => {
     // this the first photo survives and the field points at the old one.
     const target = mockFiles.find((f) => f.uri === TARGET_URI);
     expect(target?.delete).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('isCapturedPhoto', () => {
+  it('is true for this patient\'s capture in the temp folder', () => {
+    expect(isCapturedPhoto(TEMP_URI, PATIENT_UUID)).toBe(true);
+  });
+
+  it('is false for the saved photo', () => {
+    expect(isCapturedPhoto(TARGET_URI, PATIENT_UUID)).toBe(false);
+  });
+
+  it('is false when there is no photo', () => {
+    expect(isCapturedPhoto(null, PATIENT_UUID)).toBe(false);
+  });
+
+  it('is false for another patient\'s capture', () => {
+    const otherTempUri = `${DIRECTORY_URI}/temp/0b7d2e4c-9a13-4f6e-8c25-7e1a3b9d5f42.jpg`;
+
+    expect(isCapturedPhoto(otherTempUri, PATIENT_UUID)).toBe(false);
   });
 });
 
