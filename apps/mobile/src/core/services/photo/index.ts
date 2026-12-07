@@ -5,7 +5,7 @@
  *
  * Unlike monitor/ and batteryGuard/, this service exposes no `use<Name>(enabled)`
  * hook: it is not long-lived and has nothing to start or stop at the
- * composition root. It is two functions called in response to a tap.
+ * composition root. It is called in response to a tap and a save.
  */
 export {
   capturePhoto,

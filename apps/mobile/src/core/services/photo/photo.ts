@@ -26,7 +26,10 @@ import { PHOTO_DIRECTORY, PHOTO_EXTENSION, PHOTO_QUALITY, PHOTO_TEMP_DIRECTORY }
 
 export type PhotoSource = 'camera' | 'gallery';
 
-/** The one place the on-disk name is decided. */
+/**
+ * Where a saved photo lives. With `tempPhotoFile`, the only places an on-disk
+ * name is decided.
+ */
 function photoFile(patientUuid: string): File {
   return new File(Paths.document, PHOTO_DIRECTORY, `${patientUuid}.${PHOTO_EXTENSION}`);
 }

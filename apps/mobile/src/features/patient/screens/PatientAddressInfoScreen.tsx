@@ -286,8 +286,9 @@ export const PatientAddressInfoScreen: React.FC = () => {
 
   /**
    * Back steps back one screen. It does NOT validate and it does not confirm -
-   * legacy behaviour, kept. Abandoning the whole registration is the X and
-   * hardware back, which the step layout owns.
+   * legacy behaviour, kept. System back does the same on this step, through the
+   * `beforeRemove` listener below. Abandoning the whole registration is the X,
+   * which the step layout owns.
    *
    * It writes the draft as it stands, invalid values included: the user is
    * going to step 1 to change something and must find step 2 as they left it.
