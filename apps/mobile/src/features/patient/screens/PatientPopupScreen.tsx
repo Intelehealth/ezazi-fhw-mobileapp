@@ -49,8 +49,9 @@ import { useRegisteredPatient } from '../stores/useRegisteredPatient';
  * no error branch and no failure copy: the title is a heading, so there is
  * nothing for a failure to contradict. Do not add a third status.
  *
- * The twelve fields are read once, because nothing here writes them. Only
- * `openmrs_id` is live, and it arrives when the push lands.
+ * Every field is read live, through the hook: an edit saved from here, a
+ * pull, a new photo or the `openmrs_id` a push brings all show on this screen
+ * by themselves, with no re-read on the way back.
  */
 
 /** Back to Dashboard : Start Visit — 263 : 437 off the frame. */

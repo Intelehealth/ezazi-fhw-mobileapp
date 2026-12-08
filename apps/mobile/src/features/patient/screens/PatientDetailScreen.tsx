@@ -43,8 +43,9 @@ import { useRegisteredPatient } from '../stores/useRegisteredPatient';
  * error state here, no error branch and no failure copy. Do not add a third
  * status.
  *
- * The twelve fields are read once, because nothing here writes them. Only
- * `openmrs_id` is live, and it arrives when the push lands.
+ * Every field is read live, through the hook: an edit saved from here, a
+ * pull, a new photo or the `openmrs_id` a push brings all show on this screen
+ * by themselves, with no re-read on the way back.
  */
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'PatientProfile'>;
