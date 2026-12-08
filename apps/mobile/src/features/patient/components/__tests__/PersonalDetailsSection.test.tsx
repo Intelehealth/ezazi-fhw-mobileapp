@@ -11,6 +11,7 @@ const onEdit = jest.fn();
 const SUMMARY: RegisteredPatientSummary = {
   name: 'Asha Patil',
   photoPath: null,
+  photoVersion: null,
   gender: 'Female',
   dateOfBirth: '28 Apr 1998',
   age: '28',

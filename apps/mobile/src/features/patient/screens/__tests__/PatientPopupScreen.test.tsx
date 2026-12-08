@@ -39,6 +39,7 @@ const PATIENT_UUID = '6f3c1b2a-0d5e-4a87-9c11-2b7f8e4d6a30';
 const SUMMARY: RegisteredPatientSummary = {
   name: 'Asha Patil',
   photoPath: null,
+  photoVersion: null,
   gender: 'Female',
   dateOfBirth: '28 Apr 1998',
   age: '28',

@@ -28,6 +28,13 @@ import type { AddressDraft, PersonalDraft } from '../stores/registrationDraft.st
 export interface RegisteredPatientSummary {
   name: string;
   photoPath: string | null;
+  /**
+   * Changes whenever the photo does: the image record's obs_time_date, or null
+   * with no record. Display data — a cache key for the picture, nothing more. A
+   * retake on an edit keeps the same path, and Image will not reload a uri it has
+   * already shown.
+   */
+  photoVersion: string | null;
   gender: string;
   dateOfBirth: string;
   age: string;
@@ -139,6 +146,7 @@ export function toRegisteredPatientSummary(
   return {
     name: joinParts([row.first_name, row.middle_name, row.last_name], ' '),
     photoPath,
+    photoVersion: image?.obs_time_date ?? null,
     gender: genderWord(row.gender ?? ''),
     dateOfBirth: displayDate(dateOfBirth),
     age: ageFrom(dateOfBirth),

@@ -87,6 +87,8 @@ describe('loadRegisteredPatient', () => {
       expect(loadRegisteredPatient(PATIENT_UUID, db)).toEqual({
         name: 'Asha Patil',
         photoPath: PHOTO_PATH,
+        // The snapshot brings no photo, so no image record and no version.
+        photoVersion: null,
         gender: 'Female',
         dateOfBirth: '28 Apr 1998',
         age: ageOf('1998-04-28'),
@@ -197,6 +199,25 @@ describe('loadRegisteredPatient', () => {
   describe('a uuid with no patient behind it', () => {
     it('returns null', () => {
       expect(loadRegisteredPatient('ghost', db)).toBeNull();
+    });
+  });
+
+  describe('the photo version', () => {
+    it("carries the image record's time as the photo version", async () => {
+      const savedAt = '2026-12-08T10:00:00.000+0530';
+      await saveRegistration(snapshot(), db);
+      imageRepo.upsertProfileImage(
+        { patientUuid: PATIENT_UUID, imagePath: PHOTO_PATH, savedAt },
+        db,
+      );
+
+      expect(loadRegisteredPatient(PATIENT_UUID, db)?.photoVersion).toBe(savedAt);
+    });
+
+    it('has no version with no image record', async () => {
+      await saveRegistration(snapshot(), db);
+
+      expect(loadRegisteredPatient(PATIENT_UUID, db)?.photoVersion).toBeNull();
     });
   });
 });
