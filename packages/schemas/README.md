@@ -13,7 +13,7 @@ Zod schemas shared by the apps and the backend (HLD v3 §9.II and v3.3: "Zod sch
 | `checkDocumentRules` | Structural rules a document must keep. Any issue rejects it: mandatory implies enabled; on a form screen only `HIDEABLE_FIELDS` hidden and no Registration section hidden (`notHideable`); min below max; minLength ≤ maxLength; exactly one default language; care-team slots exist. The backend can run the same check before publishing; it is stricter there than the app, which turns a hidden mandatory field into a non-mandatory one and shows a field that may not be hidden, instead of rejecting. |
 | `HIDEABLE_FIELDS`, `isHideable`, `FORM_SCREENS`, `isFormScreen` | The form-screen fields an admin may hide (Configurability Matrix: "Yes - toggle" / "Visibility"). One list for the admin panel (grey out the toggle for the rest) and the app (keep the rest shown). |
 | `SchemaIssue`, `InvariantRule`, `isRejectingKind` | Why something was not used as sent |
-| `textRule`, `textRules`, `charsetPattern`, `FIELD_RULE_MESSAGE` | Text-field rules from config (required, lengths, charset, pattern) as zod, for forms |
+| `textRule`, `textRules`, `inputTypePattern`, `FIELD_RULE_MESSAGE` | Text-field rules from config (required, lengths, input type, pattern) as zod, for forms |
 | `publishedConfigJsonSchema` | The contract as JSON Schema (draft 2020-12, what OpenAPI 3.1 uses), from `publishedConfigResponseSchema` |
 
 **Stage 3 has no switch:** the delivery form is always on and only its fields are configurable. Stage 4 has one (`features.stage4`).

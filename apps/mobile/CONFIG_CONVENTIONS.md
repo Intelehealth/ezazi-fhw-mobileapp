@@ -29,7 +29,7 @@ GET /api/config/getPublishedConfig            (unauthenticated; whole document; 
 
 **Rules of the whole:**
 - **Server first; the fallback is a safety net.** A device not yet set up waits at Splash for the server's config before Setup (Retry when unreachable, as the Android FHW app); Setup needs the network anyway. After that the app never waits for the network: it applies the cache (the splash waits ≤ 1 s for it), then asks the server in the background. The fallback (`runtime/default.json`) applies only to what the server did not send, or when its document is rejected or missing.
-- **Rule by rule, the server wins.** A rule the server sends (`maxLength`, `charset`, …) replaces the fallback's; a rule it doesn't send stays from the fallback. Looser works too. One guard on form screens: when the server sends one length bound and the fallback's other bound contradicts it (fallback `minLength` 10, server `maxLength` 8), the fallback's bound is dropped, so the server's rule applies instead of the whole document being rejected.
+- **Rule by rule, the server wins.** A rule the server sends (`maxLength`, `inputType`, …) replaces the fallback's; a rule it doesn't send stays from the fallback. Looser works too. One guard on form screens: when the server sends one length bound and the fallback's other bound contradicts it (fallback `minLength` 10, server `maxLength` 8), the fallback's bound is dropped, so the server's rule applies instead of the whole document being rejected.
 - **A missing key means the fallback value.** Never "on", never "off".
 - **A bad document is rejected whole** (wrong shape, unsupported `schemaVersion`, `configVersion` not a whole number ≥ 1, a rule broken). The app keeps the config it has.
 - **Small mistakes don't reject:** a `null` the contract doesn't allow takes the fallback value, or is left out where the fallback has none (a `null` inside a list sent whole, such as languages or medicines, rejects: no other entry's value is borrowed); a bad label key or pattern is dropped; a hidden mandatory field becomes not mandatory; duplicate languages or medicines keep the first. Each is logged.
@@ -47,7 +47,7 @@ Import from `@/core/config/published` only. eslint refuses the runtime folder.
 | Ranges for a Stage 1/2 card | `useRangeTable(stage)`, passed to clinical-rules where a profile id goes |
 | Alert thresholds for a Stage 1/2 card | `useAlertTable(stage)`, passed to `getAlertCode` as its source |
 | Risk numbers | `useRiskScore()`, passed to `computeVisitRisk` |
-| Text rules for a form (required, length, charset, pattern) | `textRule(field, t)` / `textRules({ name: field, … }, t)` in the RHF zod schema |
+| Text rules for a form (required, length, input type, pattern) | `textRule(field, t)` / `textRules({ name: field, … }, t)` in the RHF zod schema |
 | A form must not change while open | wrap the screen in `<PinnedConfig>` |
 
 - **Field paths are typed** (`FieldPath`): `screen.field`, or `screen.section.field`. A typo fails to compile.

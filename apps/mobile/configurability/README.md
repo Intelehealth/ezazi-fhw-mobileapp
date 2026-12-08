@@ -17,13 +17,13 @@ How the mobile app will build this (decisions, architecture, steps) is in [IMPLE
 |---|---|---|
 | `schemaVersion` | Shape version. The app rejects a document whose `schemaVersion` it does not read (today: 1). | none |
 | `configVersion` | Content version: a whole number of 1 or more, raised on every publish, never reset and never a timestamp. (Stamping it on every encounter is parked.) | Config Key, rule 3 |
-| `profile` | Which profile this is (`id`, `name`, `countryCode`, `publishedAt`). | Config Key, country profiles |
+| `profile` | Which client this is (`id`, `clientName`, `countryCode`, `updatedAt`). | Config Key, country profiles |
 | `locale` | Languages, calendar, time format. `null` means "use the build default". | Config Key T1 |
 | `branding` | App name, logos, theme, print header and footer. `null` means "use the build default". | Splash |
 | `auth` | Password policy and Forgot Password channels, shared by Setup and Login. | Setup, Login |
 | `features` | Whole-module switches (Stage 4, chat, video call, LCG, postpartum report). Stage 3 has none: it is always on. | Additional, Config Key T6 |
 | `screens.<screen>` | Field config per screen, in display order. Large screens are split into `sections`. | One per screen sheet |
-| `crossFieldRules` | Named rules with parameters and an enforcement mode. | Cross-field Rules |
+| `crossFieldRules` | Deprecated and optional: read and ignored. Each rule now sits on its field (`validation`) or screen (`visitDetails.parityVsAge`). | Cross-field Rules |
 | `masterData` | Lists that fields point to (`medicines` today). | Stage 1 & 2, Medicine |
 
 ### One screen per stage
@@ -64,17 +64,19 @@ Every field has the same shape. Only `key`, `isEnabled` and `isMandatory` are al
 | `isEnabled` | Show or hide the field. Hidden fields are skipped by validation. On Setup, Registration and Visit Details only the fields in `HIDEABLE_FIELDS` (`@ezazi/schemas`) may be hidden: Setup Location, Middle Name, Address Line 2, Postal code, Hospital ID, Bed number (the matrix rows marked "Yes - toggle" or "Visibility"). The admin panel greys out the toggle for every other field; if a document hides one anyway, the app keeps it shown and logs it. Registration sections can't be hidden. Clinical screens have their own locks. |
 | `isMandatory` | Required on save, only while the field is shown: a hidden field is never mandatory. For conditional fields (e.g. *Other*, rupture date) it applies only while the field is shown. |
 | `isEditable` | Whether a saved value can be changed (Registration first: after the mother is registered). Absent: editable, as Android. |
-| `validation` | Entry rules: `min` / `max` / `unit` / `decimals` for numbers; `charset` / `allowedSymbols` / `minLength` / `maxLength` / `pattern` for text; `backEntryWindow` / `allowFuture` for dates. For numbers, `min` / `max` must be sent with `unit` and `decimals`, and both must equal the field's own (e.g. `degF`, 1 decimal); the app never converts units, and a range in another unit or without one is not used. |
+| `validation` | Entry rules: `min` / `max` / `unit` / `decimals` for numbers; `inputType` / `allowedSymbols` / `minLength` / `maxLength` / `pattern` for text; `minDate` / `maxDate` / `minTime` / `maxTime` / `interval` for dates and times; `belowMinAge` and `callingCode` where the field has one. For numbers, `min` / `max` must be sent with `unit` and `decimals`, and both must equal the field's own (e.g. `degF`, 1 decimal); the app never converts units, and a range in another unit or without one is not used. |
 | `alert` | Alert band, separate from the entry range (Config Key, rule 2). It uses `below`, `atOrBelow`, `above` and `atOrAbove`, which are the same comparisons as `AlertThreshold` in clinical-rules. |
 | `options` | Allowed values: `value` (what is stored), `label`, `isEnabled`, and `isAlert` when Android raises an alert for it. Options are never deleted, only disabled. |
 | `inputs` | Sub-inputs of a composite field (oxytocin strength and rate, IV fluid type and rate, medicine dose). |
-| `multiSelect`, `source`, `derivedBy`, `appliesTo`, `defaultValue` | Field-specific extras. `source` is `freeText` or `masterData`; `derivedBy` names a cross-field rule; `appliesTo` limits a newborn field to a type of birth. |
+| `multiSelect`, `source`, `derivation`, `appliesTo`, `defaultValue` | Field-specific extras. `source` is `freeText` or `masterData`; `derivation` says how the app calculates the field (`method`, `allowManualOverride`); `appliesTo` limits a newborn field to a type of birth. |
 
 Array order is display order, so reordering a field means moving it in the array.
 
-`charset` is a named set: `latinLetters`, `unicodeLetters`, `alphanumeric`, `digits` or `any`. `allowedSymbols` lists extra characters such as space, hyphen and apostrophe.
+`inputType` is what a text field accepts: `Text` (any character), `Number` (digits only) or `Alphanumeric` (letters and digits, A-Z and 0-9). `allowedSymbols` adds extra characters to `Number` and `Alphanumeric`. A fixed rule of the app (letters only in a name) stays in the app, not in the document.
 
-`pattern` is an optional regex, checked after `charset` and the lengths. It is present (as `null`) only on the fields where the sheet asks for "regex" or a "format mask": first and last name, mobile numbers, village, postal code, Hospital ID and Bed number. For example, Bangladesh mobiles would use `"^01[3-9]\\d{8}$"`. The app ignores a pattern that does not compile, and logs it. The sheet's "named parameters, never free-form formulas" rule is about cross-field rules, not single-field patterns.
+A date or time limit is `{ value, unit }` (`value` -10 with `unit` `days` is ten days ago; 0 is now) or `{ field, value?, unit? }` (relative to another field, e.g. the ruptured membranes date is not earlier than `visitDetails.edd` minus 4 weeks). `interval` is the time from another field in minutes (`maxMinutes` blocks, `warnAfterMinutes` warns). A limit may only point at a field the app has (`unknownDateField` rejects the document). The app hands the limits to a screen on `FieldView.limits` and the screen applies them.
+
+`pattern` is an optional regex, checked after `inputType` and the lengths. It is present (as `null`) only on the fields where the sheet asks for "regex" or a "format mask": first and last name, mobile numbers, village, postal code, Hospital ID and Bed number. For example, Bangladesh mobiles would use `"^01[3-9]\\d{8}$"`. The app ignores a pattern that does not compile, and logs it. The sheet's "named parameters, never free-form formulas" rule is about cross-field rules, not single-field patterns.
 
 `branding` values are all `null` in the default profile. When a profile sets them, the shapes are:
 - `logos[]`: `{ "slot": "primary" | "partner" | "ministry" | "donor", "url": "...", "placement": ["splash", "login", "header", "print"] }`
@@ -110,8 +112,8 @@ Changed, because the FHW version has these bugs:
 | Registration | Country, Province | `screens.registration.sections[address].addressHierarchy.levels` |
 | Registration | Village/Town/City, Address Line 1 & 2, Postal code | `screens.registration.sections[address].fields` |
 | Visit Details | Admission date/time, Total Birth, Total Abortion, LMP, EDD, Active labour date/time, Ruptured M date/time, Risk Factors, Hospital/Maternity, Hospital ID, Bed number | `screens.visitDetails.fields` |
-| Visit Details | Primary / Secondary Doctor, Care team, escalation routing | `screens.visitDetails.careTeam` |
-| Visit Details | Parity vs age, multiple births allowance | `crossFieldRules` |
+| Visit Details | Primary / Secondary Doctor, Care team (0 to 6 slots: label, eligible role, mandatory, order; routing is Phase 2) | `screens.visitDetails.careTeam` |
+| Visit Details | Parity vs age (on/off and two numbers, soft warning) | `screens.visitDetails.parityVsAge` |
 | Stage 1 & 2 | All 28 rows, except Cervix Plot and Descent Plot | `screens.stage1.fields` and `screens.stage2.fields` |
 | Stage 1 & 2 End | End first stage, Mother death reason (length only) | `screens.stage1End.fields` |
 | Stage 1 & 2 End | End second stage, Mother death reason (length only), Other reason | `screens.stage2End.fields` |
@@ -119,7 +121,7 @@ Changed, because the FHW version has these bugs:
 | Stage 3 & 4 | Woman monitoring, Newborn monitoring | `screens.stage4.sections[...]` |
 | Stage 3 & 4 End | Mother status, Newborn status | `screens.stage4End.fields` |
 | Additional | Chat, Video call, View LCG, View Postpartum report | `features` |
-| Cross-field Rules | All 9 | `crossFieldRules` |
+| Cross-field Rules | Parity vs age; date and time orders and windows | `visitDetails.parityVsAge`, and `validation` on each date field (`minDate`, `maxDate`, `interval`) |
 
 The still-birth rows repeat the live-birth fields (sex, weight, gestation, anomalies). They are the same field keys; `typeOfBirth` decides which appear, and `appliesTo` marks the fields only one type uses.
 
@@ -133,7 +135,7 @@ The default profile copies Android exactly, except for the text rules of the for
 
 | Field | Android today (default profile) | Sheet recommends |
 |---|---|---|
-| Name fields, Village/Town/City | names: no text rule (mandatory only); village: letters in any script plus space, hyphen, apostrophe, starting with a letter | `unicodeLetters` plus space, hyphen, apostrophe |
+| Name fields, Village/Town/City | names: no text rule (mandatory only); village: letters in any script plus space, hyphen, apostrophe, starting with a letter (a fixed `pattern`) | letters in any script plus space, hyphen, apostrophe |
 | DOB / Age under 13 | `belowMinAge: "block"` | soft warning |
 | Birth weight | 0–90000 g | about 300–7000 g, plus an LBW alert |
 | Temperature (all) | °F, 89.6–109 | per-country unit (°C for NP, IN, BD) |
