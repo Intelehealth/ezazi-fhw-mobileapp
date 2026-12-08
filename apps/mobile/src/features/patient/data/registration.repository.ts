@@ -169,7 +169,10 @@ export async function saveRegistration(
     first_name: personal.firstName.trim(),
     middle_name: personal.middleName.trim(),
     last_name: personal.lastName.trim(),
-    date_of_birth: personal.dateOfBirth,
+    // '' only ever comes from E3, for a stored date that will not parse — the form
+    // requires one, so a create never has ''. Leave the column alone rather than
+    // wipe it: an address-only edit never shows this field (undefined is skipped).
+    date_of_birth: personal.dateOfBirth === '' ? undefined : personal.dateOfBirth,
     phone_number: personal.mobileNumber,
     address1: address.addressLine1.trim(),
     address2: address.addressLine2.trim(),

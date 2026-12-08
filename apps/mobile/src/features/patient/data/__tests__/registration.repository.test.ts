@@ -180,6 +180,19 @@ describe('saveRegistration', () => {
       });
     });
 
+    it('leaves a date of birth it cannot read alone on an edit', async () => {
+      await saveRegistration(snapshot(), db);
+      db.update(patient)
+        .set({ date_of_birth: 'not a date' })
+        .where(eq(patient.uuid, PATIENT_UUID))
+        .run();
+
+      // '' is what reading the patient back for an edit gives for this date.
+      await saveRegistration(snapshot({ mode: 'edit', personal: { dateOfBirth: '' } }), db);
+
+      expect(row()?.date_of_birth).toBe('not a date');
+    });
+
     it('trims the names it was given', async () => {
       await saveRegistration(
         snapshot({ personal: { firstName: '  Asha  ', lastName: ' Patil ' } }),
