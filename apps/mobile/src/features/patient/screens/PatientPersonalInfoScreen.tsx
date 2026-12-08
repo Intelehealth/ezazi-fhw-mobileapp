@@ -21,6 +21,7 @@ import { AppIcon } from '@/core/ui/icons';
 import { PhotoSourceDialog } from '@/core/ui/PhotoSourceDialog';
 import { Text } from '@/core/ui/Text';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
+import { showToast } from '@/core/utils/toast';
 import {
   createPersonalInfoFormSchema,
   type PersonalInfoFormValues,
@@ -28,7 +29,11 @@ import {
 import { useRegistrationDraftStore } from '../stores/registrationDraft.store';
 import { PatientRegistrationButton } from '../components/PatientRegistrationButton';
 import { ProfilePhotoField } from '../components/ProfilePhotoField';
-import { RegistrationStepLayout } from '../components/RegistrationStepLayout';
+import {
+  leaveTo,
+  RegistrationStepLayout,
+  type LeaveTarget,
+} from '../components/RegistrationStepLayout';
 import { RegistrationTextField } from '../components/RegistrationTextField';
 
 /**
@@ -116,6 +121,20 @@ export const PatientPersonalInfoScreen: React.FC = () => {
   const patientUuid = useRegistrationDraftStore((s) => s.patientUuid);
   const startRegistration = useRegistrationDraftStore((s) => s.startRegistration);
   const setPersonal = useRegistrationDraftStore((s) => s.setPersonal);
+  const submitRegistration = useRegistrationDraftStore((s) => s.submitRegistration);
+
+  /**
+   * Where a saved edit goes; null until then. NOT popTo straight after the
+   * await (trap 4): the layout's back guard is still armed at that moment and
+   * would raise the discard dialog over a patient who was just saved. Leaving
+   * through state lets the layout see the emptied store and stand down first —
+   * React runs the layout's effects (a child) before this screen's in the same
+   * commit.
+   */
+  const [leavingTo, setLeavingTo] = useState<LeaveTarget | null>(null);
+  useEffect(() => {
+    if (leavingTo !== null) leaveTo(navigation, leavingTo);
+  }, [leavingTo, navigation]);
 
   /**
    * Mints the patient uuid, once, on entry to the flow — the photo file is
@@ -203,9 +222,27 @@ export const PatientPersonalInfoScreen: React.FC = () => {
     fieldRefs[first]?.current?.focus();
   };
 
-  const onValidSubmit = (values: PersonalInfoFormValues) => {
+  /**
+   * Create: Continue keeps the half and goes to the address step. Edit: Save
+   * writes the patient — the address half is already in the draft — and goes
+   * back to where the edit started.
+   */
+  const onValidSubmit = async (values: PersonalInfoFormValues) => {
     setPersonal(values);
-    navigation.navigate('AddPatientAddress');
+
+    if (mode !== 'edit') {
+      navigation.navigate('AddPatientAddress');
+      return;
+    }
+
+    // Read BEFORE the await (trap 3).
+    const origin = useRegistrationDraftStore.getState().editOrigin;
+    const result = await submitRegistration();
+    if (result.ok) {
+      if (origin !== null) setLeavingTo({ name: origin, patientUuid: result.patientUuid });
+    } else if (result.reason === 'failed') {
+      showToast(t('patient.errors.saveFailed'));
+    }
   };
 
   /**

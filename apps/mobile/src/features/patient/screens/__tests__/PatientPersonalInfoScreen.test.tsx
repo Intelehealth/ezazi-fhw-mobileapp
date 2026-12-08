@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import dayjs from 'dayjs';
 import { capturePhoto } from '@/core/services/photo';
 import { AppDatePicker } from '@/core/ui/AppDatePicker';
+import { showToast } from '@/core/utils/toast';
 import { useRegistrationDraftStore } from '../../stores/registrationDraft.store';
 import type { PersonalInfoFormValues } from '../../domain/personalInfoForm.schema';
 import { PatientPersonalInfoScreen } from '../PatientPersonalInfoScreen';
@@ -31,6 +32,10 @@ jest.mock('@/core/services/photo', () => ({
   capturePhoto: jest.fn(),
   deletePatientPhoto: jest.fn().mockResolvedValue(undefined),
 }));
+
+// Without this the real toast does nothing under jest, and "toast shown"
+// cannot be asserted.
+jest.mock('@/core/utils/toast', () => ({ showToast: jest.fn() }));
 
 const mockCapturePhoto = capturePhoto as jest.MockedFunction<typeof capturePhoto>;
 
@@ -418,5 +423,30 @@ describe('PatientPersonalInfoScreen - during an edit', () => {
 
     expect(screen.getByRole('button', { name: 'Save' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
+  });
+
+  it('saves and returns to where the edit started', async () => {
+    mockSubmitRegistration.mockResolvedValue({ ok: true, patientUuid: PATIENT_UUID });
+    render(<PatientPersonalInfoScreen />);
+
+    fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() =>
+      expect(mockPopTo).toHaveBeenCalledWith('PatientRegistered', { patientUuid: PATIENT_UUID }),
+    );
+    expect(mockSubmitRegistration).toHaveBeenCalledTimes(1);
+    expect(mockNavigate).not.toHaveBeenCalledWith('AddPatientAddress');
+  });
+
+  it('stays and says so when the save fails', async () => {
+    mockSubmitRegistration.mockResolvedValue({ ok: false, reason: 'failed' });
+    render(<PatientPersonalInfoScreen />);
+
+    fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() =>
+      expect(showToast).toHaveBeenCalledWith('Could not save the patient. Please try again.'),
+    );
+    expect(mockPopTo).not.toHaveBeenCalled();
   });
 });
