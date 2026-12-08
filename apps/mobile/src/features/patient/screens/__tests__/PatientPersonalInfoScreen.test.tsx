@@ -119,6 +119,14 @@ beforeEach(() => {
 });
 
 describe('PatientPersonalInfoScreen', () => {
+  // The store keeps an edit safe from this call; nothing else asserts the
+  // screen makes it at all.
+  it('starts a registration on mount', () => {
+    render(<PatientPersonalInfoScreen />);
+
+    expect(mockStartRegistration).toHaveBeenCalledWith({ mode: 'create' });
+  });
+
   it('renders the eight inputs, the photo field and the Continue button', () => {
     render(<PatientPersonalInfoScreen />);
 
