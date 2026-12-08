@@ -33,12 +33,49 @@ describe('PatientIdentityCard', () => {
   });
 
   // Asserts the whole source object, so a stray cache-buster query fails it.
-  // This screen reads a path once and never rewrites it, unlike the capture
-  // field on the registration step.
+  // With no version there is nothing to bust, so the path goes on bare.
   it('renders the bare photo path when there is one', () => {
     render(<PatientIdentityCard name={NAME} patientId="N/A" photoPath={PHOTO} />);
 
     expect(screen.UNSAFE_getByType(Image).props.source).toEqual({ uri: PHOTO });
+  });
+
+  describe('the photo version', () => {
+    const VERSION = '2026-12-08T10:00:00.000+0530';
+
+    it('adds the version to the uri when there is one', () => {
+      render(
+        <PatientIdentityCard
+          name={NAME}
+          patientId="N/A"
+          photoPath={PHOTO}
+          photoVersion={VERSION}
+        />,
+      );
+
+      expect(screen.UNSAFE_getByType(Image).props.source).toEqual({
+        uri: `${PHOTO}?v=${encodeURIComponent(VERSION)}`,
+      });
+    });
+
+    // A retake on an edit keeps the same path, so the version is the only
+    // thing that tells Image to reload.
+    it('a new version changes the uri', () => {
+      const card = (version: string) => (
+        <PatientIdentityCard
+          name={NAME}
+          patientId="N/A"
+          photoPath={PHOTO}
+          photoVersion={version}
+        />
+      );
+      render(card(VERSION));
+      const before = screen.UNSAFE_getByType(Image).props.source.uri as string;
+
+      screen.rerender(card('2026-12-09T11:30:00.000+0530'));
+
+      expect(screen.UNSAFE_getByType(Image).props.source.uri).not.toBe(before);
+    });
   });
 
   /**

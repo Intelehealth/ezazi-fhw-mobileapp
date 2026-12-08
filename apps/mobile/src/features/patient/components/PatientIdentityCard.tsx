@@ -35,6 +35,11 @@ interface PatientIdentityCardProps {
   patientId: string;
   /** A file uri. `null` falls back to the initials, then to the glyph. */
   photoPath: string | null;
+  /**
+   * Changes whenever the photo does — put on the uri so the picture reloads.
+   * Absent or null draws the bare path.
+   */
+  photoVersion?: string | null;
   /** Placement only (margins) — never colors or sizing. */
   containerStyle?: StyleProp<ViewStyle>;
 }
@@ -74,6 +79,7 @@ export const PatientIdentityCard: React.FC<PatientIdentityCardProps> = ({
   name,
   patientId,
   photoPath,
+  photoVersion,
   containerStyle,
 }) => {
   const { fs, isTablet, scale } = useResponsive();
@@ -104,10 +110,20 @@ export const PatientIdentityCard: React.FC<PatientIdentityCardProps> = ({
             reads too pale next to one, it is a one-line change here. */}
         <View style={[styles.avatar, circle, showInitials && styles.initialsFill]}>
           {photoPath ? (
-            // No `?v=` cache-buster. ProfilePhotoField needs one because a
-            // retake rewrites the same uri while it is mounted; this screen
-            // reads a path once and never rewrites it.
-            <Image source={{ uri: photoPath }} style={circle} resizeMode="cover" />
+            // A `?v=` cache-buster, the same idea as ProfilePhotoField's
+            // displayUri. The screens read the photo live, and a retake on an
+            // edit saves to the SAME path — Image will not reload a uri it has
+            // already shown, so the version (the image record's time) is what
+            // makes the new picture appear. No version, the bare path.
+            <Image
+              source={{
+                uri: photoVersion
+                  ? `${photoPath}?v=${encodeURIComponent(photoVersion)}`
+                  : photoPath,
+              }}
+              style={circle}
+              resizeMode="cover"
+            />
           ) : showInitials ? (
             <Text style={[styles.initials, { fontSize: fs('successPatientName') }]}>
               {initials}
