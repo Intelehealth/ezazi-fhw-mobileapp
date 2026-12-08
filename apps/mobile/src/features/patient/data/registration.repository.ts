@@ -81,12 +81,14 @@ function registrationNumber(country: string, state: string, cityVillage: string)
  * is not re-minted on an edit, so it stays stable for the life of the patient,
  * and the start time belongs to the registration that created the row. The
  * other two are written on both paths when there is something to write: the
- * alternate number when it is filled in, the profile-image timestamp when the
- * save brings a new photo.
+ * alternate number when it is filled in (on an edit, always), the
+ * profile-image timestamp when the save brings a new photo.
  *
  * `AlternateNo` is SKIPPED when the field was left blank rather than written
  * empty — an empty attribute row is a row that resolves to nothing on
- * read-back and ships an empty value on push.
+ * read-back and ships an empty value on push. On an edit it is always sent,
+ * empty when cleared, so clearing it overwrites the stored value; the update
+ * writes nothing when there was no value to clear.
  */
 function attributesFor(
   snapshot: RegistrationSnapshot,
@@ -96,11 +98,10 @@ function attributesFor(
   const attributes: AttributeInput[] = [];
   const { personal, address, mode, startedAt } = snapshot;
 
-  if (personal.alternateMobileNumber.trim() !== '') {
-    attributes.push({
-      typeUuid: patientAttributeTypes.ATTR_ALTERNATE_NUMBER,
-      value: personal.alternateMobileNumber,
-    });
+  const alternate =
+    personal.alternateMobileNumber.trim() === '' ? '' : personal.alternateMobileNumber;
+  if (mode === 'edit' || alternate !== '') {
+    attributes.push({ typeUuid: patientAttributeTypes.ATTR_ALTERNATE_NUMBER, value: alternate });
   }
 
   // Only when this save brings a new photo (Arpan, 2026-12-07): no photo, no

@@ -208,6 +208,34 @@ describe('saveRegistration', () => {
       expect(valueOf(patientAttributeTypes.ATTR_ALTERNATE_NUMBER)).toBeUndefined();
     });
 
+    it("writes '' over a cleared alternate number on an edit", async () => {
+      await saveRegistration(snapshot(), db);
+      const before = attributes().find(
+        (a) => a.person_attribute_type_uuid === patientAttributeTypes.ATTR_ALTERNATE_NUMBER,
+      );
+
+      await saveRegistration(
+        snapshot({ mode: 'edit', personal: { alternateMobileNumber: '' } }),
+        db,
+      );
+
+      const after = attributes().filter(
+        (a) => a.person_attribute_type_uuid === patientAttributeTypes.ATTR_ALTERNATE_NUMBER,
+      );
+      expect(after).toEqual([expect.objectContaining({ uuid: before?.uuid, value: '' })]);
+    });
+
+    it('writes no alternate number row on an edit for a patient who never had one', async () => {
+      await saveRegistration(snapshot({ personal: { alternateMobileNumber: '' } }), db);
+
+      await saveRegistration(
+        snapshot({ mode: 'edit', personal: { alternateMobileNumber: '' } }),
+        db,
+      );
+
+      expect(valueOf(patientAttributeTypes.ATTR_ALTERNATE_NUMBER)).toBeUndefined();
+    });
+
     it('writes no profile image timestamp when no photo was taken', async () => {
       await saveRegistration(snapshot({ personal: { photoPath: null }, photo: null }), db);
 
