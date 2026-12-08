@@ -7,6 +7,7 @@ import {
 import { newUuid } from '@/core/db/uuid';
 import { logger } from '@/core/utils/logger';
 
+import { loadRegistrationDraft } from '../../data/patientSummary.repository';
 import { saveRegistration } from '../../data/registration.repository';
 
 import {
@@ -40,12 +41,17 @@ jest.mock('../../data/registration.repository', () => ({
   saveRegistration: jest.fn(),
 }));
 
+jest.mock('../../data/patientSummary.repository', () => ({
+  loadRegistrationDraft: jest.fn(),
+}));
+
 const mintedUuid = newUuid as jest.MockedFunction<typeof newUuid>;
 const deletePhoto = deletePatientPhoto as jest.MockedFunction<typeof deletePatientPhoto>;
 const discardCapture = discardCapturedPhoto as jest.MockedFunction<typeof discardCapturedPhoto>;
 const commit = commitPhoto as jest.MockedFunction<typeof commitPhoto>;
 const isCaptured = isCapturedPhoto as jest.MockedFunction<typeof isCapturedPhoto>;
 const save = saveRegistration as jest.MockedFunction<typeof saveRegistration>;
+const loadDraft = loadRegistrationDraft as jest.MockedFunction<typeof loadRegistrationDraft>;
 
 // Raw uuid literals are banned under src/ by eslint's NO_RAW_UUID rule, which
 // excludes src/**/__tests__/** — exactly so a test can name one.
@@ -140,6 +146,48 @@ describe('startRegistration', () => {
     // uuid, so unlike create this is not idempotent.
     expect(store().patientUuid).toBe(EXISTING_PATIENT);
     expect(store().personal).toBeNull();
+  });
+});
+
+describe('startEditing', () => {
+  it('opens the patient for editing', () => {
+    loadDraft.mockReturnValue({ personal: PERSONAL, address: ADDRESS });
+
+    const opened = store().startEditing(EXISTING_PATIENT, 'PatientRegistered');
+
+    expect(opened).toBe(true);
+    expect(store()).toMatchObject({
+      mode: 'edit',
+      patientUuid: EXISTING_PATIENT,
+      editOrigin: 'PatientRegistered',
+      personal: PERSONAL,
+      address: ADDRESS,
+      startedAt: null,
+    });
+  });
+
+  it('returns false and touches nothing when there is no such patient', () => {
+    loadDraft.mockReturnValue(null);
+    const before = store();
+
+    const opened = store().startEditing(EXISTING_PATIENT, 'PatientRegistered');
+
+    expect(opened).toBe(false);
+    expect(store()).toBe(before);
+  });
+
+  it('returns false, touches nothing, and logs the error only when the read throws', () => {
+    loadDraft.mockImplementationOnce(() => {
+      throw new Error('disk I/O error');
+    });
+    const before = store();
+
+    const opened = store().startEditing(EXISTING_PATIENT, 'PatientRegistered');
+
+    expect(opened).toBe(false);
+    expect(store()).toBe(before);
+    expect(logger.error).toHaveBeenCalledTimes(1);
+    expect((logger.error as jest.Mock).mock.calls[0]).toHaveLength(2);
   });
 });
 

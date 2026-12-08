@@ -9,6 +9,7 @@ import {
 } from '@/core/services/photo';
 import { localIsoTimestamp } from '@/core/utils/datetime';
 import { logger } from '@/core/utils/logger';
+import { loadRegistrationDraft } from '../data/patientSummary.repository';
 import { saveRegistration } from '../data/registration.repository';
 
 /**
@@ -131,6 +132,11 @@ interface RegistrationDraftState {
   isSaving: boolean;
 
   startRegistration: (args: StartRegistrationArgs) => void;
+  /**
+   * Opens a saved patient for editing. False when the patient cannot be read
+   * — there is no such patient, or the read failed — and then nothing changes.
+   */
+  startEditing: (patientUuid: string, origin: EditOrigin) => boolean;
   setPersonal: (values: PersonalDraft) => void;
   setAddress: (values: AddressDraft) => void;
   submitRegistration: () => Promise<SubmitRegistrationResult>;
@@ -182,6 +188,33 @@ export const useRegistrationDraftStore = create<RegistrationDraftState>((set, ge
       // call to make, not something to encode by leaving a field null here.
       startedAt: localIsoTimestamp(),
     });
+  },
+
+  startEditing: (patientUuid, origin) => {
+    let loaded: ReturnType<typeof loadRegistrationDraft>;
+    try {
+      loaded = loadRegistrationDraft(patientUuid);
+    } catch (error) {
+      // The error only, never the row. Same rule as submitRegistration's catch.
+      logger.error('[Registration] Could not open the patient for editing', error);
+      return false;
+    }
+    if (loaded === null) return false;
+
+    // ONE set. startRegistration then setPersonal then setAddress would leave a
+    // frame where mode is 'edit' and both halves are null — the state
+    // submitRegistration rejects. And both halves are filled, so either section
+    // can save on its own (0a.2).
+    set({
+      mode: 'edit',
+      patientUuid,
+      editOrigin: origin,
+      startedAt: null, // only ever feeds the start-time attribute, which an edit never writes
+      personal: loaded.personal,
+      address: loaded.address,
+      isSaving: false,
+    });
+    return true;
   },
 
   setPersonal: (values) => {
