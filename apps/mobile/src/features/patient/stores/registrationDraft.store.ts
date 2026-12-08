@@ -32,11 +32,10 @@ import { saveRegistration } from '../data/registration.repository';
 /**
  * The personal half.
  *
- * Declared here rather than imported because `domain/personalInfoForm.schema.ts`
- * does not exist yet — the personal screen chat writes it. That chat should
- * make its `PersonalInfoFormValues` structurally match this, and tsc will say
- * so at the `setPersonal` call site if it does not. Replacing this with a
- * `z.infer` import later is a safe tidy-up, not a requirement.
+ * Declared here, not imported from `domain/personalInfoForm.schema.ts`. The
+ * schema's `PersonalInfoFormValues` matches this shape, and tsc checks it at the
+ * `setPersonal` call site. Replacing this with a `z.infer` import is a safe
+ * tidy-up, not a requirement.
  *
  * GENDER is deliberately absent: it is not a form field. `createPatient`
  * hardcodes `gender: 'F'` as a write-side constant with a test pinning it.
@@ -89,7 +88,7 @@ export type EditOrigin = 'PatientRegistered' | 'PatientProfile';
  * likely succeed. Only `failed` is a real failure the user has to see.
  *
  * `patientUuid` comes back on success because the draft is cleared by then, so
- * the screen can no longer read it off the store — and item 6 needs it to
+ * the screen can no longer read it off the store — and the screen needs it to
  * route with.
  */
 export type SubmitRegistrationResult =
@@ -211,7 +210,7 @@ export const useRegistrationDraftStore = create<RegistrationDraftState>((set, ge
     // ONE set. startRegistration then setPersonal then setAddress would leave a
     // frame where mode is 'edit' and both halves are null — the state
     // submitRegistration rejects. And both halves are filled, so either section
-    // can save on its own (0a.2).
+    // can save on its own.
     set({
       mode: 'edit',
       patientUuid,

@@ -164,14 +164,15 @@ export async function saveRegistration(
   const cityVillage = encodeCityVillage(address.state, address.district, address.village);
 
   // The columns the forms own. The create path adds its own columns to this; the
-  // edit path (E8) writes this and nothing else — see UpdatePatientInput.patient.
+  // edit path writes this and nothing else — see UpdatePatientInput.patient.
   const formColumns: UpdatePatientInput['patient'] = {
     first_name: personal.firstName.trim(),
     middle_name: personal.middleName.trim(),
     last_name: personal.lastName.trim(),
-    // '' only ever comes from E3, for a stored date that will not parse — the form
-    // requires one, so a create never has ''. Leave the column alone rather than
-    // wipe it: an address-only edit never shows this field (undefined is skipped).
+    // '' only ever comes from loadRegistrationDraft, for a stored date that will
+    // not parse — the form requires one, so a create never has ''. Leave the
+    // column alone rather than wipe it: an address-only edit never shows this
+    // field (undefined is skipped).
     date_of_birth: personal.dateOfBirth === '' ? undefined : personal.dateOfBirth,
     phone_number: personal.mobileNumber,
     address1: address.addressLine1.trim(),
@@ -204,7 +205,7 @@ export async function saveRegistration(
   const attributes = attributesFor(snapshot, country, cityVillage);
 
   if (snapshot.mode === 'edit') {
-    // formColumns, never `patient` — see trap 1. Spreading the create object
+    // formColumns, never `patient`. Spreading the create object
     // would wipe openmrs_id, creatoruuid, dateCreated and the pulled columns.
     patientWrites.updatePatientWithAttributes(
       { patientUuid, patient: formColumns, attributes, photo: snapshot.photo },

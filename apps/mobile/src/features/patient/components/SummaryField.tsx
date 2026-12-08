@@ -83,7 +83,7 @@ const styles = StyleSheet.create({
   },
 
   // Figma: Lato Bold 18 @800dp, #171334. `primaryTextFigma` is #17133B — one
-  // hex digit away, and what the screen title reads too (theme.ts A1 note).
+  // hex digit away, and what the screen title reads too. No token of its own.
   //
   // No `numberOfLines`, and none to be added: ADDRESS is full width and long,
   // so it has to wrap. Truncating a patient's address is worse than a taller

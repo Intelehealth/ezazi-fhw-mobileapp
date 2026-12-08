@@ -16,7 +16,7 @@ describe('PatientIdentityCard', () => {
   });
 
   /**
-   * Decision 2 of the plan: openmrs_id is null until a push returns one, and
+   * openmrs_id is null until a push returns one, and
    * the caller passes the literal "N/A" meanwhile. The component must draw it
    * like any other id — no branch, no hidden line, no placeholder of its own.
    */
@@ -79,9 +79,9 @@ describe('PatientIdentityCard', () => {
   });
 
   /**
-   * Decision 4 of the split plan. The circle drew the grey `person` glyph for
-   * every patient without a photo, which is most of them; it draws their
-   * initials now and the glyph has become the fallback's fallback.
+   * The circle used to draw the grey `person` glyph for every patient without
+   * a photo, which is most of them; it draws their initials now and the glyph
+   * has become the fallback's fallback.
    */
   describe('when there is no photo', () => {
     it('draws no Image at all', () => {

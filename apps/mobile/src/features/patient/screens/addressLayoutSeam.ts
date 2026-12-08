@@ -4,13 +4,13 @@ import { stateHasDistricts } from '../domain/addressMaster';
  * The one seam between the address screen's layout and its form state.
  *
  * District is the only piece of this screen's markup that depends on a form
- * value: it is absent until a state with districts is picked, never greyed out
- * (PATIENT_ADDRESS_INFO_PLAN.md section 3). Village's width switch reads the
- * same answer — full row while District is absent, half once it appears.
+ * value: it is absent until a state with districts is picked, never greyed out.
+ * Village's width switch reads the same answer — full row while District is
+ * absent, half once it appears.
  *
  * KEEP THIS MODULE. Its earlier header said to delete it and read
- * `stateHasDistricts` inside the component; that was wrong, and the port doc's
- * decision D overrules it. The screen's render tests `jest.mock` this file to
+ * `stateHasDistricts` inside the component; that was wrong. The screen's
+ * render tests `jest.mock` this file to
  * drive both layouts, because the alternative — picking a state through the
  * dropdown — needs `measureInWindow`, which the React Native test renderer
  * never calls. Delete the module and the whole test file fails.

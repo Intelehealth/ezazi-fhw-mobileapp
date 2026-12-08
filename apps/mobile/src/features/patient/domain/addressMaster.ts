@@ -201,9 +201,8 @@ export function encodeCityVillage(
  * writes can never carry two colons — the village rule rejects the character —
  * but a row we did not write can.
  *
- * Written and tested now although nothing calls it yet. Edit mode is the first
- * caller and is not built; writing the two halves together is what keeps them
- * symmetric.
+ * Called by the patient summary read and by the edit-mode read-back. Keep the
+ * two halves together: that is what keeps them symmetric.
  */
 export function decodeCityVillage(stored: string): { district: string; village: string } {
   const value = stored.trim();

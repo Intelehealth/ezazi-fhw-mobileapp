@@ -120,10 +120,9 @@ function storedPhotoPath(row: Patient, image: ImageRecord | null): string | null
  * is derived from today, on every call.
  *
  * Every missing value coalesces to '' and never to null: the columns are all
- * nullable and `SummaryField` takes a `string`, so the branch happens here
- * once instead of twelve times on the screen. A blank line under a label is
- * correct - it matches the write path, which stores null for what was left
- * empty.
+ * nullable, so the branch happens here once instead of twelve times on the
+ * screen. `SummaryField` then draws an em dash for '' — the mapper never puts
+ * the dash in itself.
  */
 export function toRegisteredPatientSummary(
   row: Patient,

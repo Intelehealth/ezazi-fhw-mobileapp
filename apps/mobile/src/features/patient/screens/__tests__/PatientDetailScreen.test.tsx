@@ -149,9 +149,9 @@ describe('PatientDetailScreen', () => {
   // 3 -------------------------------------------------------------------------
 
   /**
-   * The profile's footer is the popup's minus a button. Decision 0c.11: Start
-   * Visit is enabled with an empty callback on both screens, because there is
-   * no visit route, screen or repository to disable it against.
+   * The profile's footer is the popup's minus a button. Start Visit is enabled
+   * with an empty callback on both screens, because there is no visit route,
+   * screen or repository to disable it against.
    */
   describe('the footer', () => {
     it('offers Start Visit', () => {
@@ -193,9 +193,8 @@ describe('PatientDetailScreen', () => {
   // 4 -------------------------------------------------------------------------
 
   /**
-   * One way off this screen, not the popup's two. Home is temporary —
-   * decision 0c.10 — and patient search will own the destination once it
-   * exists. `popTo` and not `navigate` is the point: tripwire 6, navigate()
+   * One way off this screen, not the popup's two. Home is temporary: patient
+   * search will own the destination once it exists. `popTo` and not `navigate` is the point: tripwire 6, navigate()
    * behaves like push() in nav v7 and would stack a second Home.
    */
   describe('the close button', () => {
@@ -287,7 +286,7 @@ describe('PatientDetailScreen', () => {
   // 8 -------------------------------------------------------------------------
 
   /**
-   * Decision 0c.6: the profile shows the OpenMRS id, the same as the popup.
+   * The profile shows the OpenMRS id, the same as the popup.
    * The frame's `EZ-10461 · 24 years` is placeholder text — the `EZ-` prefix
    * is not the Ezazi Registration Number, and the age is dropped because it is
    * already a field two rows down.

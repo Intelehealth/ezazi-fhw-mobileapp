@@ -25,7 +25,10 @@
 /** The alternate mobile number. Not a column on `tbl_patient`. */
 export const ATTR_ALTERNATE_NUMBER = '10720d1a-1471-431b-be28-285d64767093';
 
-/** Stamped at save, unconditionally — it is the save time, not the photo time. */
+/**
+ * Written only when a save brings a new photo, with the same time string as the
+ * image record's `obs_time_date`. No photo, no row.
+ */
 export const ATTR_PROFILE_IMAGE_TIMESTAMP = '9b4b0eee-bffc-4078-9313-2ad22f9f947e';
 
 /**

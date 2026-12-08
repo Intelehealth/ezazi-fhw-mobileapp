@@ -36,10 +36,9 @@ jest.mock('@/core/utils/logger', () => ({
   logger: { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() },
 }));
 
-// The write itself is work item 6. The real module throws "not implemented",
-// which is exactly the failure path below — but it is mocked anyway, because
-// these tests are about what the STORE does with a result, not about what the
-// repository returns.
+// The write itself is mocked, because these tests are about what the STORE does
+// with a result, not about what the repository returns. The repository has its
+// own tests against a real database.
 jest.mock('../../data/registration.repository', () => ({
   saveRegistration: jest.fn(),
 }));
@@ -359,9 +358,8 @@ describe('the session ending', () => {
 });
 
 /**
- * Save. `PATIENT_ADDRESS_INFO_PLAN.md` section 10 numbers these 7 to 9 — the
- * address screen's half of this file, added on top of the store the shared
- * plan built. The file itself does not number its tests, so neither do these.
+ * Save — what the address screen's Register Patient (and an edit's Save)
+ * relies on the store to do.
  */
 describe('submitRegistration', () => {
   /** A complete draft, the state the screen is in when Save is tapped. */

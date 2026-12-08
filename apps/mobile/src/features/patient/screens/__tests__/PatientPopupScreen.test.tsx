@@ -58,7 +58,7 @@ const ready = (patient: RegisteredPatientSummary | null, patientId: string | nul
   mockHook.mockReturnValue({ status: 'ready', patient, patientId });
 
 /**
- * Part A, plus the two ways off the screen.
+ * What the popup draws, plus the two ways off the screen.
  *
  * The screen renders bare: `render(<PatientPopupScreen />)`, no container and
  * no props. The uuid comes off a mocked route and every value off a mocked
@@ -152,7 +152,7 @@ describe('PatientPopupScreen', () => {
     });
 
     /**
-     * Decision 1 of the plan. There is no visit route, no visit screen and no
+     * Start Visit stays enabled. There is no visit route, no visit screen and no
      * visit repository, and Start Visit still renders the way the frame draws
      * it — it is simply not plugged into anything yet. A disabled button here
      * would be a half-built state that outlives the gap.
@@ -202,8 +202,8 @@ describe('PatientPopupScreen', () => {
       expect(mockNavigate).not.toHaveBeenCalled();
     });
 
-    // Decision 1 of the plan, and the reason it is not a disabled button: it
-    // renders normally and simply has nowhere to go yet.
+    // Start Visit is not a disabled button: it renders normally and simply has
+    // nowhere to go yet.
     it('goes nowhere when Start Visit is tapped', () => {
       render(<PatientPopupScreen />);
 

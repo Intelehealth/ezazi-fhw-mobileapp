@@ -2,16 +2,18 @@
 
 Ported from `elcg-fhw-mobileapp`'s `activities/addNewPatient` package. Built, not
 stubbed — a completed registration writes a `tbl_patient` row, its attributes
-and its profile-image record.
+and its profile-image record. The same two steps also edit a registered patient.
 
 | Ticket | Screen | File | Legacy |
 |---|---|---|---|
 | — | Personal details | `screens/PatientPersonalInfoScreen.tsx` | `PatientPersonalInfoFragment` |
 | — | Address details | `screens/PatientAddressInfoScreen.tsx` | `PatientAddressInfoFragment` |
 | — | the chrome both sit in | `components/RegistrationStepLayout.tsx` | `AddNewPatientActivity` |
+| — | Registered popup (where a save lands) | `screens/PatientPopupScreen.tsx` | — |
+| — | Patient profile | `screens/PatientDetailScreen.tsx` | `PatientDetailActivity` |
 
-*(No ticket numbers: this port was planned in `.notes/PATIENT_REGISTRATION_PORT.md`
-rather than against a sprint ticket. Fill the column in if one is raised.)*
+*(No ticket numbers: this port was planned in local notes rather than against a
+sprint ticket. Fill the column in if one is raised.)*
 
 ## The shape, and why it is not the legacy's
 
@@ -25,7 +27,8 @@ Here the two halves are named and separate:
 ```
 domain/        personalInfoForm.schema.ts   addressInfoForm.schema.ts
                addressMaster.ts  +  state_district_tehsil.json
-stores/        registrationDraft.store.ts   { mode, patientUuid, startedAt, personal, address, isSaving }
+stores/        registrationDraft.store.ts   { mode, patientUuid, editOrigin, startedAt, personal, address, isSaving }
+               useRegisteredPatient.ts      the detail screens' live read
 data/          registration.repository.ts   the mapper — the ONE place a field becomes a column
 components/    the chrome, shared by both screens
 screens/       one file per step, plus addressLayoutSeam.ts
@@ -54,15 +57,16 @@ a second patient.
 | Validates on every keystroke, with rules that disagree with its own submit rules | `reValidateMode: 'onSubmit'` plus `clearErrors` on type | The house pattern. The legacy's live and submit rules genuinely differed — a field of spaces passed submit |
 | Writes attribute rows BEFORE the patient row they point at | Parent first, one `transact()` | Only safe there because `PRAGMA foreign_keys` is off. Enabling it would fail every legacy registration |
 | Writes an attribute with `''` as its type uuid when the lookup misses | Skips the row and logs | Those rows resolve to nothing on read-back and ship an empty type on push |
-| Hardware back abandons from either step | Guarded on step 1 only | The legacy had no back stack, so system back could only mean "leave". Here step 2 sits on step 1, and the Back button already means "step back" |
+| Hardware back abandons from either step | Guarded on the bottom step only: step 1 when registering, the open step when editing | The legacy had no back stack, so system back could only mean "leave". Here step 2 sits on step 1, and the Back button already means "step back". An edit opens one step on top of the screen it came from, so that step is the bottom |
 | Village restricted to 52 ASCII letters | Spaces, hyphens and apostrophes allowed | "Navi Mumbai" could not be typed |
 | Three steps on one build flavour | Two | The obstetric step is visit/encounter/obs data now, collected on its own screen |
 
 ## What is NOT here
 
-- **Edit mode.** The store, schemas and repository all take a `mode` flag, and
-  `decodeCityVillage` exists for it, but nothing reaches edit yet — there is no
-  patient detail or search screen to enter from.
+- **A way to reach the profile.** Patient search does not exist, so nothing
+  opens `PatientDetailScreen` yet. Its Edit links are covered by tests only.
+- **Start Visit.** Enabled on both detail screens, with an empty callback — there
+  is no visit route, screen or repository yet.
 - **Any push.** A saved patient sits `SYNC_DIRTY`. The push half of the sync
   module has no transport and no orchestrator, so nothing sends it — see
   ARCHITECTURE_RULES §10. (`PushContext.locationUuid` is no longer a blocker:
@@ -76,10 +80,10 @@ a second patient.
 
 ## Where the detail lives
 
-`.notes/PATIENT_REGISTRATION_PORT.md` is the plan and the settled decisions —
-read its "Conflicts between the two design docs" section before changing
-anything shared. `.notes/PATIENT_PERSONAL_INFO_PLAN.md` and
-`.notes/PATIENT_ADDRESS_INFO_PLAN.md` hold the field-level design per screen.
+`.notes/PATIENT_REGISTRATION.md` (local, gitignored) holds the settled
+decisions, how create and edit work end to end, the legacy behaviour this port
+follows or departs from, the traps, and what is still open. Read it before
+changing anything shared.
 
 ## Tests
 

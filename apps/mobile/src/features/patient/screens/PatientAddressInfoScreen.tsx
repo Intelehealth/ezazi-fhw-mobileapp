@@ -46,7 +46,7 @@ import { hasDistrict } from './addressLayoutSeam';
  * WHAT THIS SCREEN DOES NOT DO. The X, hardware back, the discard dialog and
  * everything that follows a confirmed discard belong to
  * `RegistrationStepLayout` - one owner for a path that is identical on both
- * steps (port doc, decision A). The footer's Back is a different thing: it
+ * steps. The footer's Back is a different thing: it
  * steps back one screen and is this screen's.
  *
  * Save goes screen -> store -> repository. A screen importing
@@ -105,7 +105,7 @@ export const PatientAddressInfoScreen: React.FC = () => {
   const setAddress = useRegistrationDraftStore((s) => s.setAddress);
   const submitRegistration = useRegistrationDraftStore((s) => s.submitRegistration);
   const isSaving = useRegistrationDraftStore((s) => s.isSaving);
-  // Read ONCE, at mount (trap 3): a save or a discard resets the store to
+  // Read ONCE, at mount: a save or a discard resets the store to
   // create, and a live selector would redraw this screen in create labels
   // while it animates out.
   const [mode] = useState(() => useRegistrationDraftStore.getState().mode);
@@ -238,7 +238,7 @@ export const PatientAddressInfoScreen: React.FC = () => {
 
   /**
    * Where a saved edit goes; null until then. NOT popTo straight after the
-   * await (trap 4): the layout's back guard is still armed at that moment and
+   * await: the layout's back guard is still armed at that moment and
    * would raise the discard dialog over a patient who was just saved. Leaving
    * through state lets the layout see the emptied store and stand down first —
    * React runs the layout's effects (a child) before this screen's in the same
@@ -255,7 +255,7 @@ export const PatientAddressInfoScreen: React.FC = () => {
     setAddress(values);
 
     if (mode === 'edit') {
-      // Read BEFORE the await (trap 3).
+      // Read BEFORE the await: a save resets the store.
       const origin = useRegistrationDraftStore.getState().editOrigin;
       const editResult = await submitRegistration();
       if (editResult.ok) {
@@ -414,8 +414,8 @@ export const PatientAddressInfoScreen: React.FC = () => {
               config and the save mapper writes it from there. The chevron is
               drawn because Figma draws one; tapping it does nothing.
               `disabled` greys the fill and the value — the same treatment as
-              GENDER on the personal screen, per the port doc's settled
-              decision 6. Not `editable={false}`: that is for fields that are
+              GENDER on the personal screen. Not `editable={false}`: that is
+              for fields that are
               untypeable but tappable, like the two dropdown triggers below. */}
           <RegistrationTextField
             label={t('patient.address.country')}

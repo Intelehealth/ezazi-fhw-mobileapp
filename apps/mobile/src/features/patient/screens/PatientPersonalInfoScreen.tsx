@@ -103,7 +103,7 @@ export const PatientPersonalInfoScreen: React.FC = () => {
   const [photoDialogVisible, setPhotoDialogVisible] = useState(false);
   const [datePickerVisible, setDatePickerVisible] = useState(false);
 
-  // Read ONCE, at mount (trap 3): a save resets the store to create, and a live
+  // Read ONCE, at mount: a save resets the store to create, and a live
   // selector would redraw this screen in create labels while it animates out.
   // ABOVE photoVersion, whose initializer reads it: a const read before its
   // line throws on the first render, and neither tsc nor eslint catches it.
@@ -130,7 +130,7 @@ export const PatientPersonalInfoScreen: React.FC = () => {
 
   /**
    * Where a saved edit goes; null until then. NOT popTo straight after the
-   * await (trap 4): the layout's back guard is still armed at that moment and
+   * await: the layout's back guard is still armed at that moment and
    * would raise the discard dialog over a patient who was just saved. Leaving
    * through state lets the layout see the emptied store and stand down first —
    * React runs the layout's effects (a child) before this screen's in the same
@@ -240,7 +240,7 @@ export const PatientPersonalInfoScreen: React.FC = () => {
       return;
     }
 
-    // Read BEFORE the await (trap 3).
+    // Read BEFORE the await: a save resets the store.
     const origin = useRegistrationDraftStore.getState().editOrigin;
     const result = await submitRegistration();
     if (result.ok) {

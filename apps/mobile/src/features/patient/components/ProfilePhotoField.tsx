@@ -19,8 +19,9 @@ interface ProfilePhotoFieldProps {
    * Bumped by the caller on every successful capture.
    *
    * THE PATH CANNOT TELL US A RETAKE HAPPENED. The photo service names the
-   * file from the patient uuid — `patient-photos/<uuid>.jpg` — so the discard
-   * can find it knowing only the uuid. A retake therefore writes new bytes to
+   * capture from the patient uuid — `patient-photos/temp/<uuid>.jpg` until the
+   * save moves it up — so the discard can find it knowing only the uuid. A
+   * retake therefore writes new bytes to
    * the SAME uri, `photoPath` comes back byte-identical, and an Image whose
    * `source.uri` has not changed is never re-requested. Worse, the uri is also
    * the image cache's key, so even a forced remount serves the first photo.

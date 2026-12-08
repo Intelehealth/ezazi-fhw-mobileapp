@@ -113,9 +113,8 @@ export interface UpdatePatientInput {
     | 'country'
     | 'patient_photo'
   >;
-  /** Written from E5. */
   attributes: AttributeInput[];
-  /** The photo this save brings in, or null. See CreatePatientInput.photo. Written from E6. */
+  /** The photo this save brings in, or null. See CreatePatientInput.photo. */
   photo: CreatePatientInput['photo'];
 }
 

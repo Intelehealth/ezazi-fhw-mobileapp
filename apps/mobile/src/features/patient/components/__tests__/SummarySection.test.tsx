@@ -96,9 +96,8 @@ describe('SummarySection', () => {
     expect(screen.getByLabelText(EXPAND).props.accessibilityState.expanded).toBe(false);
   });
 
-  // Decision 3 of the plan: Edit is a live control with no destination until
-  // Part C. It renders normally and is never disabled, so no `disabled` prop
-  // exists to be left behind once the gap closes.
+  // Edit is a live control. It renders normally and is never disabled, so there
+  // is no `disabled` prop for a caller to get wrong.
   it('leaves Edit enabled', () => {
     renderSection(true);
 

@@ -86,7 +86,7 @@ const esc = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
  *
  * These three matchers are deliberately separate. Asserting a label while
  * leaving the asterisk optional would let `required` move between fields with
- * every test still green - and section 1 makes the asterisk the screen's only
+ * every test still green - and the asterisk is the screen's only
  * required-ness signal, so which field carries it is the whole point.
  */
 const requiredLabel = (text: string) => new RegExp(`^${esc(text)}\\*$`);
@@ -230,7 +230,7 @@ describe('PatientAddressInfoScreen', () => {
 
 /**
  * ───────────────────────────────────────────────────────────────────────────
- * The wiring. Tests 6 to 14 of PATIENT_ADDRESS_INFO_PLAN.md section 8.
+ * The wiring: the cascade, validation, the save and the Back button.
  *
  * HOW A STATE GETS PICKED HERE. Not by opening the panel: it anchors with
  * `measureInWindow`, which the React Native test renderer never calls, so the

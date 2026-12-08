@@ -26,7 +26,7 @@ type Nav = NativeStackNavigationProp<RootStackParamList>;
 export type LeaveTarget = 'Home' | { name: EditOrigin; patientUuid: string };
 
 /**
- * popTo with the params each route needs (trap 5). Branches so tsc can check
+ * popTo with the params each route needs. Branches so tsc can check
  * each route. Takes only `popTo`: the screens' navigation objects are typed to
  * their own route, and a full NativeStackNavigationProp<RootStackParamList>
  * parameter would reject them.
@@ -109,8 +109,8 @@ export const RegistrationStepLayout: React.FC<RegistrationStepLayoutProps> = ({
    * Hardware back, on the BOTTOM step of the flow only — `guardsBack`.
    *
    * IN CREATE that is step 1. DELIBERATE DEVIATION, flagged rather than
-   * silently taken. The port doc says
-   * hardware back abandons the whole registration "from either step". That was
+   * silently taken. In the legacy app, hardware back abandons the whole
+   * registration from either step. That was
    * true of the legacy because `AddNewPatientActivity` had no back stack —
    * there was no step to pop, so system back could only mean "leave". Here
    * step 2 sits on top of step 1, so on the address step hardware back and the
@@ -131,8 +131,7 @@ export const RegistrationStepLayout: React.FC<RegistrationStepLayoutProps> = ({
   const guardsBack = mode === 'edit' || isFirstStep;
 
   // Nothing to lose once the draft is empty. This is what lets a screen's own
-  // exit after a successful save through: the save empties the store first
-  // (trap 4).
+  // exit after a successful save through: the save empties the store first.
   const hasDraft = useRegistrationDraftStore((s) => s.patientUuid !== null);
 
   /**
@@ -150,7 +149,7 @@ export const RegistrationStepLayout: React.FC<RegistrationStepLayoutProps> = ({
    * gesture on the screen the user is actually looking at, and nowhere else.
    */
   usePreventRemove(guardsBack && isFocused && hasDraft && leavingTo === null, () => {
-    setDiscardVisible(true); // ask first, in create and in edit alike (Q1)
+    setDiscardVisible(true); // ask first, in create and in edit alike
   });
 
   useEffect(() => {
@@ -174,7 +173,7 @@ export const RegistrationStepLayout: React.FC<RegistrationStepLayoutProps> = ({
    */
   const onDiscardConfirmed = () => {
     setDiscardVisible(false);
-    // Read BEFORE the await — the discard resets mode, origin and uuid (trap 3).
+    // Read BEFORE the await — the discard resets mode, origin and uuid.
     const { editOrigin, patientUuid } = useRegistrationDraftStore.getState();
     const target: LeaveTarget =
       mode === 'edit' && editOrigin !== null && patientUuid !== null
