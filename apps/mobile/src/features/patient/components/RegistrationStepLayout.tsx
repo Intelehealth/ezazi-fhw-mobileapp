@@ -106,9 +106,10 @@ export const RegistrationStepLayout: React.FC<RegistrationStepLayoutProps> = ({
   const [leavingTo, setLeavingTo] = useState<LeaveTarget | null>(null);
 
   /**
-   * Hardware back, on the FIRST step only.
+   * Hardware back, on the BOTTOM step of the flow only — `guardsBack`.
    *
-   * DELIBERATE DEVIATION, flagged rather than silently taken. The port doc says
+   * IN CREATE that is step 1. DELIBERATE DEVIATION, flagged rather than
+   * silently taken. The port doc says
    * hardware back abandons the whole registration "from either step". That was
    * true of the legacy because `AddNewPatientActivity` had no back stack —
    * there was no step to pop, so system back could only mean "leave". Here
@@ -116,8 +117,18 @@ export const RegistrationStepLayout: React.FC<RegistrationStepLayoutProps> = ({
    * on-screen Back button are the same gesture and both step back. Guarding it
    * there would make the two buttons disagree, and the user still reaches the
    * confirm with one more back.
+   *
+   * IN EDIT there is no step behind the open one. Each edit opens a single
+   * step, personal or address, straight on top of the screen it came from, so
+   * back from it leaves the edit. It is guarded on whichever step is open, and
+   * asks first with the same dialog the X raises.
    */
   const isFirstStep = currentStep === 'personal';
+
+  // The bottom step of this flow. In create, step 1 — step 2's back returns to it.
+  // In edit, each edit opens ONE step on top of the screen it came from, so the
+  // open step is the bottom.
+  const guardsBack = mode === 'edit' || isFirstStep;
 
   /**
    * AND ONLY WHILE THIS SCREEN IS THE ONE ON SHOW.
@@ -133,8 +144,8 @@ export const RegistrationStepLayout: React.FC<RegistrationStepLayoutProps> = ({
    * opened its own copy. Focus is the honest condition — guard the back
    * gesture on the screen the user is actually looking at, and nowhere else.
    */
-  usePreventRemove(isFirstStep && isFocused && leavingTo === null, () => {
-    setDiscardVisible(true);
+  usePreventRemove(guardsBack && isFocused && leavingTo === null, () => {
+    setDiscardVisible(true); // ask first, in create and in edit alike (Q1)
   });
 
   useEffect(() => {

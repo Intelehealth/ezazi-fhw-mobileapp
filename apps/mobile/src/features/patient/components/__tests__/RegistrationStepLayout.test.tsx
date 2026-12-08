@@ -139,6 +139,20 @@ describe('RegistrationStepLayout', () => {
       expect(armedWith()).toBe(false);
     });
 
+    it('is armed on the address step during an edit', () => {
+      // An edit opens the address step straight on top of the screen it came
+      // from, so back from it leaves the edit.
+      useRegistrationDraftStore.setState({
+        mode: 'edit',
+        editOrigin: 'PatientRegistered',
+        patientUuid: PATIENT_UUID,
+      });
+
+      renderLayout('address');
+
+      expect(armedWith()).toBe(true);
+    });
+
     it('is not armed on step 1 once step 2 is on top of it', () => {
       mockIsFocused = false;
 
