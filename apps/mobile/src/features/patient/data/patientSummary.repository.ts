@@ -2,6 +2,7 @@ import dayjs from 'dayjs';
 
 import { patientAttributeTypes } from '@/core/db/constants';
 import { imageRepo, patientRepo } from '@/core/db/repositories';
+import type { PatientAttribute } from '@/core/db/schema';
 import { VOIDED_NO } from '@/core/db/syncFlags';
 import { transact, type DbHandle } from '@/core/db/tx';
 import { i18n } from '@/core/i18n';
@@ -80,6 +81,20 @@ function joinParts(parts: (string | null)[], separator: string): string {
 }
 
 /**
+ * The value of the patient's live attribute of this type, or null. The FIRST
+ * live row — the same one the screens have always shown. Voided rows are skipped
+ * here rather than in the repository, which hands back every row because the
+ * push needs the voided ones too.
+ */
+function liveAttributeValue(attributes: PatientAttribute[], typeUuid: string): string | null {
+  const live = attributes.find(
+    (attribute) =>
+      attribute.person_attribute_type_uuid === typeUuid && attribute.voided === VOIDED_NO,
+  );
+  return live?.value ?? null;
+}
+
+/**
  * Every line of the screen, or null when there is no such patient.
  *
  * `on` exists ONLY so tests can pass a handle, exactly as `saveRegistration`
@@ -108,15 +123,10 @@ export function loadRegisteredPatient(
     const { district, village } = decodeCityVillage(row.city_village ?? '');
 
     // An attribute row, not a column, and only written when it was filled in.
-    // Voided rows are skipped here rather than in the repository, which hands
-    // back every row because the push needs the voided ones too.
-    const alternate = patientRepo
-      .listAttributes(patientUuid, tx)
-      .find(
-        (attribute) =>
-          attribute.person_attribute_type_uuid === patientAttributeTypes.ATTR_ALTERNATE_NUMBER &&
-          attribute.voided === VOIDED_NO,
-      );
+    const alternate = liveAttributeValue(
+      patientRepo.listAttributes(patientUuid, tx),
+      patientAttributeTypes.ATTR_ALTERNATE_NUMBER,
+    );
 
     // The path is written to both places and only one of them is guaranteed by
     // a test, so the column leads and the image record backs it up.
@@ -133,7 +143,7 @@ export function loadRegisteredPatient(
       dateOfBirth: displayDate(dateOfBirth),
       age: ageFrom(dateOfBirth),
       mobileNumber: row.phone_number ?? '',
-      alternateMobileNumber: alternate?.value ?? '',
+      alternateMobileNumber: alternate ?? '',
       country: row.country ?? '',
       state: row.state_province ?? '',
       district,
