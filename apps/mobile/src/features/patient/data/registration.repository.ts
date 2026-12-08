@@ -197,13 +197,19 @@ export async function saveRegistration(
     dateCreated: localIsoTimestamp(),
   };
 
-  patientWrites.createPatientWithAttributes(
-    {
-      patientUuid,
-      patient,
-      attributes: attributesFor(snapshot, country, cityVillage),
-      photo: snapshot.photo,
-    },
-    on,
-  );
+  const attributes = attributesFor(snapshot, country, cityVillage);
+
+  if (snapshot.mode === 'edit') {
+    // formColumns, never `patient` — see trap 1. Spreading the create object
+    // would wipe openmrs_id, creatoruuid, dateCreated and the pulled columns.
+    patientWrites.updatePatientWithAttributes(
+      { patientUuid, patient: formColumns, attributes, photo: snapshot.photo },
+      on,
+    );
+  } else {
+    patientWrites.createPatientWithAttributes(
+      { patientUuid, patient, attributes, photo: snapshot.photo },
+      on,
+    );
+  }
 }

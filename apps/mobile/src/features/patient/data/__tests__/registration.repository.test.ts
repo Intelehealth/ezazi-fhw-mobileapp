@@ -3,9 +3,9 @@ import { eq } from 'drizzle-orm';
 import { clientConfig } from '@/core/config/clients';
 import { createTestDb, type TestDb } from '@/core/db/__tests__/helpers/testDb';
 import { patientAttributeTypes } from '@/core/db/constants';
-import { imageRepo } from '@/core/db/repositories';
+import { imageRepo, patientRepo } from '@/core/db/repositories';
 import { imageRecords, patient, patientAttribute } from '@/core/db/schema';
-import { SYNC_DIRTY } from '@/core/db/syncFlags';
+import { SYNC_CLEAN, SYNC_DIRTY } from '@/core/db/syncFlags';
 import type { DbHandle } from '@/core/db/tx';
 import { useAuthStore } from '@/core/session/auth.store';
 
@@ -31,6 +31,7 @@ import { saveRegistration, type RegistrationSnapshot } from '../registration.rep
 // excludes src/**/__tests__/**.
 const PATIENT_UUID = '6f3c1b2a-0d5e-4a87-9c11-2b7f8e4d6a30';
 const PROVIDER_UUID = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+const OTHER_PROVIDER_UUID = 'bbbbbbbb-cccc-4ddd-8eee-ffffffffffff';
 const STARTED_AT = '2026-11-25T09:15:00.000+0530';
 const SAVED_AT = '2026-12-08T10:00:00.000+0530';
 
@@ -164,6 +165,21 @@ describe('saveRegistration', () => {
       expect(row()?.sync).toBe(SYNC_DIRTY);
     });
 
+    it('keeps openmrs_id, creatoruuid and dateCreated on an edit', async () => {
+      await saveRegistration(snapshot(), db);
+      const dateCreated = row()?.dateCreated;
+      patientRepo.markPatientSynced(PATIENT_UUID, '10001-2', SYNC_CLEAN, db);
+      useAuthStore.setState({ userUuid: OTHER_PROVIDER_UUID });
+
+      await saveRegistration(snapshot({ mode: 'edit' }), db);
+
+      expect(row()).toMatchObject({
+        openmrs_id: '10001-2',
+        creatoruuid: PROVIDER_UUID,
+        dateCreated,
+      });
+    });
+
     it('trims the names it was given', async () => {
       await saveRegistration(
         snapshot({ personal: { firstName: '  Asha  ', lastName: ' Patil ' } }),
@@ -216,12 +232,22 @@ describe('saveRegistration', () => {
     });
 
     it('does not re-mint the registration number or the start time on an edit', async () => {
+      await saveRegistration(snapshot(), db);
+      const number = valueOf(patientAttributeTypes.ATTR_REGISTRATION_NUMBER);
+      const started = valueOf(patientAttributeTypes.ATTR_REGISTRATION_START);
+
       await saveRegistration(snapshot({ mode: 'edit' }), db);
 
       // Both are create-only in the legacy, so the number stays stable for
       // the life of the patient rather than changing on every edit.
-      expect(valueOf(patientAttributeTypes.ATTR_REGISTRATION_NUMBER)).toBeUndefined();
-      expect(valueOf(patientAttributeTypes.ATTR_REGISTRATION_START)).toBeUndefined();
+      const ofType = (typeUuid: string) =>
+        attributes().filter((a) => a.person_attribute_type_uuid === typeUuid);
+      expect(ofType(patientAttributeTypes.ATTR_REGISTRATION_NUMBER)).toEqual([
+        expect.objectContaining({ value: number }),
+      ]);
+      expect(ofType(patientAttributeTypes.ATTR_REGISTRATION_START)).toEqual([
+        expect.objectContaining({ value: started }),
+      ]);
     });
 
     it('writes every attribute needing send', async () => {
