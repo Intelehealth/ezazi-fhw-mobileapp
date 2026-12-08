@@ -21,9 +21,10 @@ export type RootStackParamList = {
 
   // App stack
   Home: undefined;
-  // Patient registration, two steps. Both take no params: the port is
-  // create-path only, and the draft (including the patient uuid) lives in
-  // registrationDraft.store, not in navigation. Edit mode adds a param here.
+  // Patient registration, two steps, used for a new patient and for an edit.
+  // Both take no params: the draft lives in registrationDraft.store, not in
+  // navigation — the patient uuid, the mode, and for an edit the screen it
+  // returns to (`editOrigin`). Edit mode adds no param here.
   AddPatientPersonal: undefined;
   AddPatientAddress: undefined;
   // Where a completed registration lands. The first app-stack route to take a
