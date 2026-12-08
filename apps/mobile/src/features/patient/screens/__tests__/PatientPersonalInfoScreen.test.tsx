@@ -379,3 +379,44 @@ describe('PatientPersonalInfoScreen', () => {
     expect(valueOf('Alternate Mobile Number')).toBe('9123456780');
   });
 });
+
+describe('PatientPersonalInfoScreen - during an edit', () => {
+  const mockSubmitRegistration = jest.fn();
+
+  const EDIT_PERSONAL: PersonalInfoFormValues = {
+    photoPath: null,
+    firstName: 'Asha',
+    middleName: '',
+    lastName: 'Patil',
+    dateOfBirth: '1998-04-28',
+    age: '28',
+    mobileNumber: '9876543210',
+    alternateMobileNumber: '',
+  };
+
+  beforeEach(() => {
+    // The screen reads the mode at mount, so the store is in edit before render.
+    useRegistrationDraftStore.setState({
+      mode: 'edit',
+      patientUuid: PATIENT_UUID,
+      editOrigin: 'PatientRegistered',
+      personal: EDIT_PERSONAL,
+      address: {
+        state: 'Maharashtra',
+        district: 'Pune',
+        village: 'Sinnar',
+        addressLine1: '12 Market Road',
+        addressLine2: '',
+        postalCode: '411038',
+      },
+      submitRegistration: mockSubmitRegistration,
+    });
+  });
+
+  it('shows Save, not Continue', () => {
+    render(<PatientPersonalInfoScreen />);
+
+    expect(screen.getByRole('button', { name: 'Save' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
+  });
+});

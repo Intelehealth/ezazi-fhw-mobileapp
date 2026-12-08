@@ -98,6 +98,10 @@ export const PatientPersonalInfoScreen: React.FC = () => {
   const [photoDialogVisible, setPhotoDialogVisible] = useState(false);
   const [datePickerVisible, setDatePickerVisible] = useState(false);
 
+  // Read ONCE, at mount (trap 3): a save resets the store to create, and a live
+  // selector would redraw this screen in create labels while it animates out.
+  const [mode] = useState(() => useRegistrationDraftStore.getState().mode);
+
   /**
    * How many photos have been captured since this screen mounted.
    *
@@ -274,8 +278,9 @@ export const PatientPersonalInfoScreen: React.FC = () => {
         subtitle={t('patient.personal.subtitle')}
         scrollRef={scrollRef}
         footer={
+          // No secondary button in edit — the X cancels.
           <PatientRegistrationButton
-            label={t('patient.personal.submit')}
+            label={mode === 'edit' ? t('common.save') : t('patient.personal.submit')}
             onPress={handleSubmit(onValidSubmit, onInvalidSubmit)}
           />
         }
