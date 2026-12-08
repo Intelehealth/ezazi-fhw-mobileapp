@@ -4,7 +4,11 @@ import type { PatientInput } from '@/core/db/repositories/patient';
 import type { DbHandle } from '@/core/db/tx';
 import { useAuthStore } from '@/core/session/auth.store';
 import { patientWrites } from '@/core/useCases';
-import type { AttributeInput, CreatePatientInput } from '@/core/useCases/patientWrites';
+import type {
+  AttributeInput,
+  CreatePatientInput,
+  UpdatePatientInput,
+} from '@/core/useCases/patientWrites';
 import { localIsoTimestamp } from '@/core/utils/datetime';
 
 import { encodeCityVillage } from '../domain/addressMaster';
@@ -158,8 +162,9 @@ export async function saveRegistration(
   // stores "District:Village" and anything else stores the bare village.
   const cityVillage = encodeCityVillage(address.state, address.district, address.village);
 
-  const patient: PatientInput = {
-    openmrs_id: null,
+  // The columns the forms own. The create path adds its own columns to this; the
+  // edit path (E8) writes this and nothing else — see UpdatePatientInput.patient.
+  const formColumns: UpdatePatientInput['patient'] = {
     first_name: personal.firstName.trim(),
     middle_name: personal.middleName.trim(),
     last_name: personal.lastName.trim(),
@@ -171,12 +176,17 @@ export async function saveRegistration(
     state_province: address.state,
     postal_code: address.postalCode,
     country,
+    patient_photo: snapshot.photo?.path ?? personal.photoPath,
+  };
+
+  const patient: PatientInput = {
+    ...formColumns,
+    openmrs_id: null,
     // gender is NOT passed: createPatient hardcodes 'F' as a write-side
     // constant of this path, with a test pinning it.
     sdw: null,
     creatoruuid: useAuthStore.getState().userUuid,
     occupation: null,
-    patient_photo: snapshot.photo?.path ?? personal.photoPath,
     economic_status: null,
     education_status: null,
     caste: null,
