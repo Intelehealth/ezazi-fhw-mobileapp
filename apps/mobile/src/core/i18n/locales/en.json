@@ -339,6 +339,8 @@
       "discard": {
         "title": "Close patient registration?",
         "body": "Are you sure you want to close the patient registration?",
+        "editTitle": "Close without saving?",
+        "editBody": "Are you sure you want to close? Your changes to this patient will not be saved.",
         "confirm": "Yes",
         "dismiss": "No"
       }
