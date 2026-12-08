@@ -93,6 +93,10 @@ export const RegistrationStepLayout: React.FC<RegistrationStepLayoutProps> = ({
   const isFocused = useIsFocused();
   const discardRegistration = useRegistrationDraftStore((s) => s.discardRegistration);
 
+  // Read ONCE, at mount. A save or a discard resets the store to create, and a
+  // live selector would redraw this screen in create while it animates out.
+  const [mode] = useState(() => useRegistrationDraftStore.getState().mode);
+
   // Where to go, set once the draft is actually gone; null until then. It does
   // two jobs: anything but null lifts the hardware-back guard so the navigation
   // below is not caught by it, and it is what the effect waits on — navigating
@@ -142,16 +146,25 @@ export const RegistrationStepLayout: React.FC<RegistrationStepLayoutProps> = ({
 
   /**
    * The one exit that throws the registration away — raised by the X on either
-   * step, and by hardware back on the first.
+   * step, and by hardware back on the first. A new registration goes back to
+   * Home. An edit goes back to the screen it was opened from, the popup or the
+   * profile, with that patient's uuid.
    *
    * The store deletes the photo before it clears, because the file is named
    * from the uuid and clearing first would lose the only thing that can find
    * it. That ordering lives in `discardRegistration` precisely so this call
-   * site cannot get it wrong.
+   * site cannot get it wrong. The same reset empties the origin and the uuid,
+   * so the destination is read before the discard starts.
    */
   const onDiscardConfirmed = () => {
     setDiscardVisible(false);
-    void discardRegistration().then(() => setLeavingTo('Home'));
+    // Read BEFORE the await — the discard resets mode, origin and uuid (trap 3).
+    const { editOrigin, patientUuid } = useRegistrationDraftStore.getState();
+    const target: LeaveTarget =
+      mode === 'edit' && editOrigin !== null && patientUuid !== null
+        ? { name: editOrigin, patientUuid }
+        : 'Home';
+    void discardRegistration().then(() => setLeavingTo(target));
   };
 
   return (

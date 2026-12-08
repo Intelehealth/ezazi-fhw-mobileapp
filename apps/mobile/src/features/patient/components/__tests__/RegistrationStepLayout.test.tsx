@@ -2,8 +2,13 @@ import '@/core/i18n';
 import { Text } from 'react-native';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react-native';
 import { usePreventRemove } from '@react-navigation/native';
+import { useRegistrationDraftStore } from '../../stores/registrationDraft.store';
 import { RegistrationStepLayout } from '../RegistrationStepLayout';
 import type { RegistrationStep } from '../RegistrationStepper';
+
+// Raw uuid literals are banned under src/ by eslint's NO_RAW_UUID rule, which
+// excludes src/**/__tests__/**.
+const PATIENT_UUID = '6f3c1b2a-0d5e-4a87-9c11-2b7f8e4d6a30';
 
 // The layout owns the discard path, so it reaches for navigation and for the
 // hardware-back guard. `usePreventRemove` is stubbed rather than spread from
@@ -36,6 +41,10 @@ const armedWith = () => guard.mock.calls.at(-1)?.[0];
 beforeEach(() => {
   jest.clearAllMocks();
   mockIsFocused = true;
+  // The layout reads the mode at mount, and some tests put the store in edit.
+  // Zustand state is module-global, so without this one test's edit leaks into
+  // the next and a create test fails on test order.
+  useRegistrationDraftStore.setState({ mode: 'create', editOrigin: null });
 });
 
 function renderLayout(currentStep: RegistrationStep = 'personal') {
@@ -99,6 +108,22 @@ describe('RegistrationStepLayout', () => {
 
     // The discard is async; the pop waits for it.
     await waitFor(() => expect(mockPopTo).toHaveBeenCalledWith('Home'));
+  });
+
+  it('pops to where the edit started, with its uuid, when Yes is pressed in an edit', async () => {
+    useRegistrationDraftStore.setState({
+      mode: 'edit',
+      editOrigin: 'PatientRegistered',
+      patientUuid: PATIENT_UUID,
+    });
+    renderLayout();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Yes' }));
+
+    await waitFor(() =>
+      expect(mockPopTo).toHaveBeenCalledWith('PatientRegistered', { patientUuid: PATIENT_UUID }),
+    );
   });
 
   describe('the hardware-back guard', () => {
