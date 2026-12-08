@@ -178,5 +178,18 @@ export function updatePatientWithAttributes(input: UpdatePatientInput, on?: DbHa
     if (rows.length > 0) {
       patientRepo.upsertPatientAttributes(rows, tx);
     }
+
+    // Last, so the order is the create path's: row, attributes, image. Only
+    // when this save brings a new photo; otherwise the record stays as it is.
+    if (input.photo !== null) {
+      imageRepo.upsertProfileImage(
+        {
+          patientUuid: input.patientUuid,
+          imagePath: input.photo.path,
+          savedAt: input.photo.savedAt,
+        },
+        tx,
+      );
+    }
   }, on);
 }

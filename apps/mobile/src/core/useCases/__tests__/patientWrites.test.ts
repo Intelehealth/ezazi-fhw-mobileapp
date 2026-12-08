@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 
 import { createTestDb, type TestDb } from '@/core/db/__tests__/helpers/testDb';
 import { patientAttributeTypes } from '@/core/db/constants';
-import { patientRepo } from '@/core/db/repositories';
+import { imageRepo, patientRepo } from '@/core/db/repositories';
 import { patient, patientAttribute } from '@/core/db/schema';
 import { SYNC_CLEAN, SYNC_DIRTY } from '@/core/db/syncFlags';
 import type { DbHandle } from '@/core/db/tx';
@@ -29,6 +29,10 @@ const PULLED_ATTRIBUTE_UUID = '1a2b3c4d-5e6f-4a70-8b81-92a3b4c5d6e7';
 const VOIDED_ATTRIBUTE_UUID = '2b3c4d5e-6f70-4a81-9c92-a3b4c5d6e7f8';
 
 const ALTERNATE = patientAttributeTypes.ATTR_ALTERNATE_NUMBER;
+
+const OLD_PHOTO = `file:///document/patient-photos/${PATIENT_UUID}.jpg`;
+const OLD_SAVED_AT = '2026-11-25T09:15:00.000+0530';
+const NEW_SAVED_AT = '2026-12-08T10:00:00.000+0530';
 
 /** The form's columns, as a fresh literal — see UpdatePatientInput.patient. */
 function formColumns(
@@ -218,6 +222,63 @@ describe('updatePatientWithAttributes', () => {
       updatePatientWithAttributes(update({ attributes: [{ typeUuid: ALTERNATE, value: '' }] }), db);
 
       expect(attributeRows()).toHaveLength(0);
+    });
+  });
+
+  describe('the image record', () => {
+    it('touches the image record only with a photo', () => {
+      seed();
+      imageRepo.upsertProfileImage(
+        { patientUuid: PATIENT_UUID, imagePath: OLD_PHOTO, savedAt: OLD_SAVED_AT },
+        db,
+      );
+
+      updatePatientWithAttributes(update({ photo: null }), db);
+      expect(imageRepo.findProfileImage(PATIENT_UUID, db)).toMatchObject({
+        image_path: OLD_PHOTO,
+        obs_time_date: OLD_SAVED_AT,
+      });
+
+      updatePatientWithAttributes(
+        update({ photo: { path: OLD_PHOTO, savedAt: NEW_SAVED_AT } }),
+        db,
+      );
+      expect(imageRepo.findProfileImage(PATIENT_UUID, db)).toMatchObject({
+        image_path: OLD_PHOTO,
+        obs_time_date: NEW_SAVED_AT,
+      });
+    });
+
+    it('rolls everything back on a throw part-way', () => {
+      seed({}, [{ typeUuid: ALTERNATE, value: '9123456780' }]);
+      const spy = jest.spyOn(imageRepo, 'upsertProfileImage').mockImplementation(() => {
+        throw new Error('x');
+      });
+
+      // Synchronous, so it throws rather than rejects.
+      expect(() =>
+        updatePatientWithAttributes(
+          update({
+            patient: formColumns({ first_name: 'Meera' }),
+            attributes: [{ typeUuid: ALTERNATE, value: '9000000001' }],
+            photo: { path: OLD_PHOTO, savedAt: NEW_SAVED_AT },
+          }),
+          db,
+        ),
+      ).toThrow('x');
+
+      // jest.config.js does not restore mocks on its own.
+      spy.mockRestore();
+
+      expect(patientRepo.findByUuid(PATIENT_UUID, db)?.first_name).toBe('Asha');
+      expect(
+        db
+          .select()
+          .from(patientAttribute)
+          .where(eq(patientAttribute.patientuuid, PATIENT_UUID))
+          .all()
+          .map((row) => row.value),
+      ).toEqual(['9123456780']);
     });
   });
 });
