@@ -3,7 +3,7 @@ import dayjs from 'dayjs';
 
 import { clientConfig } from '@/core/config/clients';
 import { createTestDb, type TestDb } from '@/core/db/__tests__/helpers/testDb';
-import { patientRepo } from '@/core/db/repositories';
+import { imageRepo, patientRepo } from '@/core/db/repositories';
 import type { DbHandle } from '@/core/db/tx';
 import { useAuthStore } from '@/core/session/auth.store';
 
@@ -12,7 +12,7 @@ import type {
   PersonalDraft,
 } from '../../stores/registrationDraft.store';
 import { saveRegistration, type RegistrationSnapshot } from '../registration.repository';
-import { loadRegisteredPatient } from '../patientSummary.repository';
+import { loadRegisteredPatient, loadRegistrationDraft } from '../patientSummary.repository';
 
 /**
  * The read mapper against a real SQLite engine, with the WRITE mapper standing
@@ -198,5 +198,66 @@ describe('loadRegisteredPatient', () => {
     it('returns null', () => {
       expect(loadRegisteredPatient('ghost', db)).toBeNull();
     });
+  });
+});
+
+describe('loadRegistrationDraft', () => {
+  let ctx: TestDb;
+  let db: DbHandle;
+
+  beforeEach(async () => {
+    ctx = await createTestDb();
+    db = ctx.db;
+    useAuthStore.setState({ userUuid: PROVIDER_UUID });
+  });
+
+  afterEach(() => ctx.close());
+
+  it('round-trips a saved registration', async () => {
+    await saveRegistration(snapshot(), db);
+
+    // ageOf, never a literal age: a literal turns this red on the next birthday.
+    expect(loadRegistrationDraft(PATIENT_UUID, db)).toEqual({
+      personal: { ...BASE_PERSONAL, age: ageOf(BASE_PERSONAL.dateOfBirth) },
+      address: BASE_ADDRESS,
+    });
+  });
+
+  it("reads a never-written alternate number as ''", async () => {
+    await saveRegistration(snapshot({ personal: { alternateMobileNumber: '' } }), db);
+
+    expect(loadRegistrationDraft(PATIENT_UUID, db)?.personal.alternateMobileNumber).toBe('');
+  });
+
+  it('finds a photo that is only in the image record', async () => {
+    await saveRegistration(snapshot({ personal: { photoPath: '' } }), db);
+    imageRepo.upsertProfileImage({ patientUuid: PATIENT_UUID, imagePath: '/img.jpg' }, db);
+
+    expect(loadRegistrationDraft(PATIENT_UUID, db)?.personal.photoPath).toBe('/img.jpg');
+  });
+
+  it('reads no photo as null', async () => {
+    await saveRegistration(snapshot({ personal: { photoPath: '' } }), db);
+
+    expect(loadRegistrationDraft(PATIENT_UUID, db)?.personal.photoPath).toBeNull();
+  });
+
+  it('normalises a date of birth stored another way', async () => {
+    await saveRegistration(snapshot({ personal: { dateOfBirth: '1998/04/28' } }), db);
+
+    expect(loadRegistrationDraft(PATIENT_UUID, db)?.personal.dateOfBirth).toBe('1998-04-28');
+  });
+
+  it('gives an empty date and age when the stored date will not parse', async () => {
+    await saveRegistration(snapshot({ personal: { dateOfBirth: 'not a date' } }), db);
+
+    expect(loadRegistrationDraft(PATIENT_UUID, db)?.personal).toMatchObject({
+      dateOfBirth: '',
+      age: '',
+    });
+  });
+
+  it('returns null for a patient that does not exist', () => {
+    expect(loadRegistrationDraft('ghost', db)).toBeNull();
   });
 });

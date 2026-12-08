@@ -8,6 +8,7 @@ import { transact, type DbHandle } from '@/core/db/tx';
 import { i18n } from '@/core/i18n';
 
 import { decodeCityVillage } from '../domain/addressMaster';
+import type { AddressDraft, PersonalDraft } from '../stores/registrationDraft.store';
 
 /**
  * The read seam for a registered patient, and the mirror of
@@ -160,6 +161,52 @@ export function loadRegisteredPatient(
         [row.address1, row.address2, village, district, row.state_province, row.postal_code],
         ', ',
       ),
+    };
+  }, on);
+}
+
+/**
+ * The saved patient in the shape the two registration forms take, or null when
+ * there is no such patient. Reads the row, not loadRegisteredPatient's output —
+ * that is display text and cannot be turned back (names joined, dates formatted,
+ * address lines folded into one).
+ */
+export function loadRegistrationDraft(
+  patientUuid: string,
+  on?: DbHandle,
+): { personal: PersonalDraft; address: AddressDraft } | null {
+  return transact((tx) => {
+    const row = patientRepo.findByUuid(patientUuid, tx);
+    if (row === null) return null;
+    const attributes = patientRepo.listAttributes(patientUuid, tx);
+    const image = imageRepo.findProfileImage(patientUuid, tx);
+
+    // The column is not uniform, and the date picker needs yyyy-MM-dd.
+    const stored = dayjs(row.date_of_birth ?? '');
+    const dateOfBirth = stored.isValid() ? stored.format('YYYY-MM-DD') : '';
+
+    const { district, village } = decodeCityVillage(row.city_village ?? '');
+
+    return {
+      personal: {
+        firstName: row.first_name ?? '',
+        middleName: row.middle_name ?? '',
+        lastName: row.last_name ?? '',
+        dateOfBirth,
+        age: ageFrom(dateOfBirth), // '' when the date did not parse
+        mobileNumber: row.phone_number ?? '',
+        alternateMobileNumber:
+          liveAttributeValue(attributes, patientAttributeTypes.ATTR_ALTERNATE_NUMBER) ?? '',
+        photoPath: storedPhotoPath(row, image),
+      },
+      address: {
+        state: row.state_province ?? '',
+        district,
+        village,
+        addressLine1: row.address1 ?? '',
+        addressLine2: row.address2 ?? '',
+        postalCode: row.postal_code ?? '',
+      },
     };
   }, on);
 }
