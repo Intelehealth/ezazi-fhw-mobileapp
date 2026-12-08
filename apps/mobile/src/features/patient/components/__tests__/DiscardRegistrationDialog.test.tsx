@@ -61,6 +61,22 @@ describe('DiscardRegistrationDialog', () => {
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
+  it('says it will not save the changes during an edit', () => {
+    render(
+      <DiscardRegistrationDialog visible mode="edit" onConfirm={onConfirm} onDismiss={onDismiss} />,
+    );
+
+    expect(screen.getByText('Close without saving?')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Are you sure you want to close? Your changes to this patient will not be saved.',
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'No' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Yes' })).toBeTruthy();
+    expect(screen.queryByText('Close patient registration?')).toBeNull();
+  });
+
   it('renders nothing while it is not visible', () => {
     renderDialog(false);
 

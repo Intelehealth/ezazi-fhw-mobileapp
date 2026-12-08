@@ -6,10 +6,12 @@ import { AppButton } from '@/core/ui/AppButton';
 import { AppIcon } from '@/core/ui/icons';
 import { Text } from '@/core/ui/Text';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
+import type { RegistrationMode } from '../stores/registrationDraft.store';
 
 /**
  * "Close patient registration?" — raised by the header X on either step, and
- * by hardware back. A plain alert card: NO coloured header band, so it does
+ * by hardware back. During an edit it says 'Close without saving?' instead.
+ * A plain alert card: NO coloured header band, so it does
  * not reuse PermissionDeniedDialog's skeleton. Yes is the primary button even
  * though it is the destructive one — the legacy did the same, so it is carried.
  */
@@ -19,6 +21,8 @@ interface DiscardRegistrationDialogProps {
   onConfirm: () => void;
   /** "No", the X, and hardware back. All three are the same answer. */
   onDismiss: () => void;
+  /** Which wording to show. Create is the default, so every existing caller is unchanged. */
+  mode?: RegistrationMode;
 }
 
 // This dialog has no Figma measurements behind it, so its glyph geometry is
@@ -31,9 +35,11 @@ export const DiscardRegistrationDialog: React.FC<DiscardRegistrationDialogProps>
   visible,
   onConfirm,
   onDismiss,
+  mode,
 }) => {
   const { t } = useTranslation();
   const { fs, cornerRadius } = useResponsive();
+  const isEdit = mode === 'edit';
 
   return (
     <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={onDismiss}>
@@ -55,10 +61,10 @@ export const DiscardRegistrationDialog: React.FC<DiscardRegistrationDialogProps>
           </View>
 
           <Text style={[styles.title, { fontSize: fs('heading') }]}>
-            {t('patient.common.discard.title')}
+            {t(isEdit ? 'patient.common.discard.editTitle' : 'patient.common.discard.title')}
           </Text>
           <Text style={[styles.body, { fontSize: fs('instruction') }]}>
-            {t('patient.common.discard.body')}
+            {t(isEdit ? 'patient.common.discard.editBody' : 'patient.common.discard.body')}
           </Text>
 
           <View style={styles.footer}>
