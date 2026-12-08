@@ -1,5 +1,10 @@
 import { patientRepo, imageRepo } from '@/core/db/repositories';
-import type { PatientInput, PatientUpdate } from '@/core/db/repositories/patient';
+import type {
+  PatientAttributeRow,
+  PatientInput,
+  PatientUpdate,
+} from '@/core/db/repositories/patient';
+import { VOIDED_NO } from '@/core/db/syncFlags';
 import { transact, type DbHandle } from '@/core/db/tx';
 import { newUuid } from '@/core/db/uuid';
 
@@ -129,5 +134,49 @@ export function updatePatientWithAttributes(input: UpdatePatientInput, on?: DbHa
     // children (tripwire 10). Not updatePatientPhoto: it does not mark the row
     // dirty.
     patientRepo.updatePatient(input.patientUuid, input.patient, tx);
+
+    // Live rows only, and maybe more than one per type. listAttributes hands
+    // back voided rows too, and after a pull a type can have two live rows: the
+    // push sends no attribute uuid, so the server mints its own and the pull
+    // lands that copy beside ours.
+    const liveByType = new Map<string, string[]>();
+    for (const row of patientRepo.listAttributes(input.patientUuid, tx)) {
+      if (row.voided !== VOIDED_NO || row.person_attribute_type_uuid === null) continue;
+      const uuids = liveByType.get(row.person_attribute_type_uuid) ?? [];
+      uuids.push(row.uuid);
+      liveByType.set(row.person_attribute_type_uuid, uuids);
+    }
+
+    // Not setPatientAttribute: it takes the first row of a type with no voided
+    // filter, so it can write into a voided row.
+    const rows: PatientAttributeRow[] = [];
+    for (const attribute of input.attributes) {
+      const existing = liveByType.get(attribute.typeUuid) ?? [];
+
+      if (existing.length > 0) {
+        // Every live row of the type, each under its own uuid, so the read and
+        // the push agree whichever row they take.
+        for (const uuid of existing) {
+          rows.push({
+            uuid,
+            patientuuid: input.patientUuid,
+            person_attribute_type_uuid: attribute.typeUuid,
+            value: attribute.value,
+          });
+        }
+      } else if (attribute.value !== '') {
+        rows.push({
+          uuid: newUuid(),
+          patientuuid: input.patientUuid,
+          person_attribute_type_uuid: attribute.typeUuid,
+          value: attribute.value,
+        });
+      }
+      // No live row and a blank value: there is nothing to clear, so no row.
+    }
+
+    if (rows.length > 0) {
+      patientRepo.upsertPatientAttributes(rows, tx);
+    }
   }, on);
 }
