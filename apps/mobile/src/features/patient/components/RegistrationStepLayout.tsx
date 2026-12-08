@@ -194,13 +194,18 @@ export const RegistrationStepLayout: React.FC<RegistrationStepLayoutProps> = ({
             </Text>
           </View>
 
+          {/* The counter and the X share this row, so an edit hides the text and
+              keeps the row: an edit is one step, not step N of 2, and the X is
+              still its way out. */}
           <View style={styles.counterRow}>
-            <Text style={[styles.counter, { fontSize: fs('label') }]}>
-              {t('patient.common.stepCounter', {
-                current: STEP_INDEX[currentStep],
-                total: TOTAL_STEPS,
-              })}
-            </Text>
+            {mode !== 'edit' && (
+              <Text style={[styles.counter, { fontSize: fs('label') }]}>
+                {t('patient.common.stepCounter', {
+                  current: STEP_INDEX[currentStep],
+                  total: TOTAL_STEPS,
+                })}
+              </Text>
+            )}
             <TouchableOpacity
               onPress={() => setDiscardVisible(true)}
               accessibilityRole="button"
@@ -212,10 +217,12 @@ export const RegistrationStepLayout: React.FC<RegistrationStepLayoutProps> = ({
           </View>
         </View>
 
-        <RegistrationStepper
-          currentStep={currentStep}
-          containerStyle={{ marginTop: sectionGap }}
-        />
+        {mode !== 'edit' && (
+          <RegistrationStepper
+            currentStep={currentStep}
+            containerStyle={{ marginTop: sectionGap }}
+          />
+        )}
       </View>
 
       <KeyboardAvoidingView

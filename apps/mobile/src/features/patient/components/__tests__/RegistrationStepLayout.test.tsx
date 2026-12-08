@@ -1,6 +1,6 @@
 import '@/core/i18n';
 import { Text } from 'react-native';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react-native';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react-native';
 import { usePreventRemove } from '@react-navigation/native';
 import { useRegistrationDraftStore } from '../../stores/registrationDraft.store';
 import { RegistrationStepLayout } from '../RegistrationStepLayout';
@@ -131,6 +131,31 @@ describe('RegistrationStepLayout', () => {
     await waitFor(() =>
       expect(mockPopTo).toHaveBeenCalledWith('PatientRegistered', { patientUuid: PATIENT_UUID }),
     );
+  });
+
+  describe('during an edit', () => {
+    beforeEach(() => {
+      useRegistrationDraftStore.setState({ mode: 'edit', editOrigin: 'PatientRegistered' });
+    });
+
+    it('hides the step counter and the stepper, and keeps Close', () => {
+      renderLayout('personal');
+
+      expect(screen.queryByText('Step 1 of 2')).toBeNull();
+      expect(screen.queryByTestId('step-circle-personal')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy();
+    });
+
+    it('keeps the edit chrome after the store resets', () => {
+      renderLayout('personal');
+
+      // A save or a discard resets the store while the screen animates out.
+      act(() => {
+        useRegistrationDraftStore.setState({ mode: 'create' });
+      });
+
+      expect(screen.queryByText('Step 1 of 2')).toBeNull();
+    });
   });
 
   describe('the hardware-back guard', () => {
