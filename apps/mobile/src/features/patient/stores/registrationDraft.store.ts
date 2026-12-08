@@ -70,6 +70,9 @@ export interface AddressDraft {
 
 export type RegistrationMode = 'create' | 'edit';
 
+/** The screen an edit was opened from, and returns to. */
+export type EditOrigin = 'PatientRegistered' | 'PatientProfile';
+
 /**
  * What Save hands back to the screen.
  *
@@ -116,6 +119,11 @@ interface RegistrationDraftState {
   personal: PersonalDraft | null;
   address: AddressDraft | null;
   /**
+   * Where an edit returns to once it saves or is discarded; null on a create.
+   * Held here rather than in navigation params (Arpan, 2026-12-06).
+   */
+  editOrigin: EditOrigin | null;
+  /**
    * True while `submitRegistration` is writing. The footer's Register Patient
    * button is disabled off this, and the action itself re-checks it — the
    * keyboard's Done key reaches the handler without going through the button.
@@ -129,11 +137,14 @@ interface RegistrationDraftState {
   discardRegistration: () => Promise<void>;
 }
 
+// Every field a reset clears. Anything not listed here survives every reset,
+// including the one after a save, where patient data must stop existing.
 const EMPTY = {
   patientUuid: null,
   startedAt: null,
   personal: null,
   address: null,
+  editOrigin: null,
   isSaving: false,
 } as const;
 

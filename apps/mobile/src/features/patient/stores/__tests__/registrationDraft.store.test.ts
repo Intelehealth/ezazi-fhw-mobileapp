@@ -87,6 +87,8 @@ beforeEach(() => {
     patientUuid: null,
     personal: null,
     address: null,
+    editOrigin: null,
+    startedAt: null,
     isSaving: false,
   });
 });
@@ -223,6 +225,20 @@ describe('discardRegistration', () => {
     expect(deletePhoto).not.toHaveBeenCalled();
   });
 
+  it('clears the origin on a discard', async () => {
+    useRegistrationDraftStore.setState({
+      mode: 'edit',
+      patientUuid: EXISTING_PATIENT,
+      personal: PERSONAL,
+      address: ADDRESS,
+      editOrigin: 'PatientRegistered',
+    });
+
+    await store().discardRegistration();
+
+    expect(store().editOrigin).toBeNull();
+  });
+
   it('mints a fresh uuid on the next create, because the old one is gone', async () => {
     store().startRegistration({ mode: 'create' });
     await store().discardRegistration();
@@ -337,6 +353,15 @@ describe('submitRegistration', () => {
     expect(store().personal).toBeNull();
     expect(store().address).toBeNull();
     expect(store().isSaving).toBe(false);
+  });
+
+  it('clears the origin on a successful save', async () => {
+    readyToSave();
+    useRegistrationDraftStore.setState({ editOrigin: 'PatientRegistered' });
+
+    await store().submitRegistration();
+
+    expect(store().editOrigin).toBeNull();
   });
 
   it('returns the uuid even though the draft no longer holds it', async () => {
