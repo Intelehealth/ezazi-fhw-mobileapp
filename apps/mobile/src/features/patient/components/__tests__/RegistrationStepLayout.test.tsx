@@ -146,6 +146,16 @@ describe('RegistrationStepLayout', () => {
       expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy();
     });
 
+    it('asks with the edit wording', () => {
+      renderLayout('personal');
+
+      fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+
+      // Create still asks 'Close patient registration?' — the X test above.
+      expect(screen.getByText('Close without saving?')).toBeTruthy();
+      expect(screen.queryByText('Close patient registration?')).toBeNull();
+    });
+
     it('keeps the edit chrome after the store resets', () => {
       renderLayout('personal');
 

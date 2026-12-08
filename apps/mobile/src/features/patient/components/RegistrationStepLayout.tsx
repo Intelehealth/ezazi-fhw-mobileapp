@@ -250,10 +250,13 @@ export const RegistrationStepLayout: React.FC<RegistrationStepLayoutProps> = ({
         </View>
       </KeyboardAvoidingView>
 
+      {/* The mode read at mount, so the wording does not flip to create when
+          the discard empties the store. */}
       <DiscardRegistrationDialog
         visible={discardVisible}
         onConfirm={onDiscardConfirmed}
         onDismiss={() => setDiscardVisible(false)}
+        mode={mode}
       />
     </View>
   );
