@@ -130,6 +130,11 @@ export const RegistrationStepLayout: React.FC<RegistrationStepLayoutProps> = ({
   // open step is the bottom.
   const guardsBack = mode === 'edit' || isFirstStep;
 
+  // Nothing to lose once the draft is empty. This is what lets a screen's own
+  // exit after a successful save through: the save empties the store first
+  // (trap 4).
+  const hasDraft = useRegistrationDraftStore((s) => s.patientUuid !== null);
+
   /**
    * AND ONLY WHILE THIS SCREEN IS THE ONE ON SHOW.
    *
@@ -144,7 +149,7 @@ export const RegistrationStepLayout: React.FC<RegistrationStepLayoutProps> = ({
    * opened its own copy. Focus is the honest condition — guard the back
    * gesture on the screen the user is actually looking at, and nowhere else.
    */
-  usePreventRemove(guardsBack && isFocused && leavingTo === null, () => {
+  usePreventRemove(guardsBack && isFocused && hasDraft && leavingTo === null, () => {
     setDiscardVisible(true); // ask first, in create and in edit alike (Q1)
   });
 

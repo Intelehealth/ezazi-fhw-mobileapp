@@ -44,7 +44,14 @@ beforeEach(() => {
   // The layout reads the mode at mount, and some tests put the store in edit.
   // Zustand state is module-global, so without this one test's edit leaks into
   // the next and a create test fails on test order.
-  useRegistrationDraftStore.setState({ mode: 'create', editOrigin: null });
+  //
+  // Every test starts WITH a draft: the guard stands down when the store is
+  // empty, so without a uuid here no test would see it armed.
+  useRegistrationDraftStore.setState({
+    mode: 'create',
+    editOrigin: null,
+    patientUuid: PATIENT_UUID,
+  });
 });
 
 function renderLayout(currentStep: RegistrationStep = 'personal') {
@@ -151,6 +158,16 @@ describe('RegistrationStepLayout', () => {
       renderLayout('address');
 
       expect(armedWith()).toBe(true);
+    });
+
+    it('is not armed once the draft is empty', () => {
+      // A successful save empties the store and then leaves; the guard must
+      // let that exit through.
+      useRegistrationDraftStore.setState({ patientUuid: null });
+
+      renderLayout('personal');
+
+      expect(armedWith()).toBe(false);
     });
 
     it('is not armed on step 1 once step 2 is on top of it', () => {
