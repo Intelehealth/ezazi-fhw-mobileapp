@@ -1,5 +1,5 @@
 import { patientRepo, imageRepo } from '@/core/db/repositories';
-import type { PatientInput } from '@/core/db/repositories/patient';
+import type { PatientInput, PatientUpdate } from '@/core/db/repositories/patient';
 import { transact, type DbHandle } from '@/core/db/tx';
 import { newUuid } from '@/core/db/uuid';
 
@@ -78,5 +78,56 @@ export function createPatientWithAttributes(input: CreatePatientInput, on?: DbHa
         tx,
       );
     }
+  }, on);
+}
+
+export interface UpdatePatientInput {
+  patientUuid: string;
+  /**
+   * The columns the two registration forms own, and nothing else. Never
+   * openmrs_id or creatoruuid (the server's and the original author's), never
+   * dateCreated, and never the columns a pull fills — sdw, occupation,
+   * economic_status, education_status, caste. Pass a fresh object literal: the
+   * Pick rejects those keys only on a literal, not on a spread.
+   *
+   * updatePatient also stamps gender 'F', dead '0', modified_date and sync on
+   * every update, as the legacy edit did.
+   */
+  patient: Pick<
+    PatientUpdate,
+    | 'first_name'
+    | 'middle_name'
+    | 'last_name'
+    | 'date_of_birth'
+    | 'phone_number'
+    | 'address1'
+    | 'address2'
+    | 'city_village'
+    | 'state_province'
+    | 'postal_code'
+    | 'country'
+    | 'patient_photo'
+  >;
+  /** Written from E5. */
+  attributes: AttributeInput[];
+  /** The photo this save brings in, or null. See CreatePatientInput.photo. Written from E6. */
+  photo: CreatePatientInput['photo'];
+}
+
+/** The one local write that edits a registered patient, in ONE transaction. */
+export function updatePatientWithAttributes(input: UpdatePatientInput, on?: DbHandle): void {
+  // Synchronous for the same reason as the create: `transact` rejects an async
+  // callback.
+  transact((tx) => {
+    // A pull may have voided the patient since the edit opened. updatePatient
+    // would then match nothing, and the child writes would make orphans.
+    if (patientRepo.findByUuid(input.patientUuid, tx) === null) {
+      throw new Error('[patientWrites] update of a patient that does not exist');
+    }
+
+    // Marks the row SYNC_DIRTY itself, which is what lets the push collect the
+    // children (tripwire 10). Not updatePatientPhoto: it does not mark the row
+    // dirty.
+    patientRepo.updatePatient(input.patientUuid, input.patient, tx);
   }, on);
 }
