@@ -812,5 +812,30 @@ describe('PatientAddressInfoScreen - the form', () => {
       // The layout's guard then asks before the edit is thrown away.
       expect(mockGoBack).toHaveBeenCalledTimes(1);
     });
+
+    it('saves and returns to where the edit started', async () => {
+      render(<PatientAddressInfoScreen />);
+
+      fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+
+      await waitFor(() =>
+        expect(mockPopTo).toHaveBeenCalledWith('PatientRegistered', { patientUuid: PATIENT_UUID }),
+      );
+      expect(mockSubmitRegistration).toHaveBeenCalledTimes(1);
+      expect(mockReset).not.toHaveBeenCalled();
+    });
+
+    it('stays and says so when the save fails', async () => {
+      mockSubmitRegistration.mockResolvedValue({ ok: false, reason: 'failed' });
+      render(<PatientAddressInfoScreen />);
+
+      fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+
+      await waitFor(() =>
+        expect(showToast).toHaveBeenCalledWith('Could not save the patient. Please try again.'),
+      );
+      expect(mockPopTo).not.toHaveBeenCalled();
+      expect(mockReset).not.toHaveBeenCalled();
+    });
   });
 });

@@ -22,7 +22,11 @@ import { useResponsive } from '@/core/ui/hooks/useResponsive';
 import { AppIcon } from '@/core/ui/icons';
 import { showToast } from '@/core/utils/toast';
 import { PatientRegistrationButton } from '@/features/patient/components/PatientRegistrationButton';
-import { RegistrationStepLayout } from '@/features/patient/components/RegistrationStepLayout';
+import {
+  leaveTo,
+  RegistrationStepLayout,
+  type LeaveTarget,
+} from '@/features/patient/components/RegistrationStepLayout';
 import { RegistrationTextField } from '@/features/patient/components/RegistrationTextField';
 import { districtsOf, listStates } from '@/features/patient/domain/addressMaster';
 import {
@@ -232,10 +236,35 @@ export const PatientAddressInfoScreen: React.FC = () => {
     scrollRef.current?.scrollTo({ y: Math.max(offset - SCROLL_MARGIN, 0), animated: true });
   };
 
+  /**
+   * Where a saved edit goes; null until then. NOT popTo straight after the
+   * await (trap 4): the layout's back guard is still armed at that moment and
+   * would raise the discard dialog over a patient who was just saved. Leaving
+   * through state lets the layout see the emptied store and stand down first —
+   * React runs the layout's effects (a child) before this screen's in the same
+   * commit.
+   */
+  const [leavingTo, setLeavingTo] = useState<LeaveTarget | null>(null);
+  useEffect(() => {
+    if (leavingTo !== null) leaveTo(navigation, leavingTo);
+  }, [leavingTo, navigation]);
+
   const onValidSubmit = async (values: AddressInfoFormValues) => {
     // Parked before the write, so a failed save leaves the draft holding what
     // the user actually typed rather than what was last parked.
     setAddress(values);
+
+    if (mode === 'edit') {
+      // Read BEFORE the await (trap 3).
+      const origin = useRegistrationDraftStore.getState().editOrigin;
+      const editResult = await submitRegistration();
+      if (editResult.ok) {
+        if (origin !== null) setLeavingTo({ name: origin, patientUuid: editResult.patientUuid });
+      } else if (editResult.reason === 'failed') {
+        showToast(t('patient.errors.saveFailed'));
+      }
+      return;
+    }
 
     const result = await submitRegistration();
 
@@ -293,6 +322,11 @@ export const PatientAddressInfoScreen: React.FC = () => {
    * legacy behaviour, kept. System back does the same on this step, through the
    * `beforeRemove` listener below. Abandoning the whole registration is the X,
    * which the step layout owns.
+   *
+   * During an edit this button is Cancel, with this same handler. There, Cancel
+   * and system back also raise the layout's dialog, because the address step is
+   * the bottom of an edit; a confirmed discard returns to the screen the edit
+   * started from.
    *
    * It writes the draft as it stands, invalid values included: the user is
    * going to step 1 to change something and must find step 2 as they left it.
