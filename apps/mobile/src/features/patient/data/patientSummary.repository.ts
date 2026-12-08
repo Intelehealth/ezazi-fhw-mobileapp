@@ -106,18 +106,68 @@ function storedPhotoPath(row: Patient, image: ImageRecord | null): string | null
 }
 
 /**
- * Every line of the screen, or null when there is no such patient.
- *
- * `on` exists ONLY so tests can pass a handle, exactly as `saveRegistration`
- * does. Without it `transact` falls through to `getDb()`, which opens
- * expo-sqlite and cannot load under Node. Nesting a transaction is a
- * SAVEPOINT, so passing a caller's handle composes rather than conflicts.
+ * Every line of the screen, from rows already read. Reads no database — the
+ * live hook feeds it rows from three live queries, and loadRegisteredPatient
+ * feeds it rows from one transaction, and both get the same answer for the
+ * same rows. Age is the only thing that is not a pure function of the rows: it
+ * is derived from today, on every call.
  *
  * Every missing value coalesces to '' and never to null: the columns are all
  * nullable and `SummaryField` takes a `string`, so the branch happens here
  * once instead of twelve times on the screen. A blank line under a label is
  * correct - it matches the write path, which stores null for what was left
  * empty.
+ */
+export function toRegisteredPatientSummary(
+  row: Patient,
+  attributes: PatientAttribute[],
+  image: ImageRecord | null,
+): RegisteredPatientSummary {
+  const dateOfBirth = row.date_of_birth ?? '';
+
+  // There is no district column: the pair is encoded into one, and this is
+  // the only place that unpicks it.
+  const { district, village } = decodeCityVillage(row.city_village ?? '');
+
+  // An attribute row, not a column, and only written when it was filled in.
+  const alternate = liveAttributeValue(attributes, patientAttributeTypes.ATTR_ALTERNATE_NUMBER);
+
+  // The path is written to both places and only one of them is guaranteed by
+  // a test, so the column leads and the image record backs it up.
+  const photoPath = storedPhotoPath(row, image);
+
+  return {
+    name: joinParts([row.first_name, row.middle_name, row.last_name], ' '),
+    photoPath,
+    gender: genderWord(row.gender ?? ''),
+    dateOfBirth: displayDate(dateOfBirth),
+    age: ageFrom(dateOfBirth),
+    mobileNumber: row.phone_number ?? '',
+    alternateMobileNumber: alternate ?? '',
+    country: row.country ?? '',
+    state: row.state_province ?? '',
+    district,
+    village,
+    postalCode: row.postal_code ?? '',
+    fullAddress: joinParts(
+      [row.address1, row.address2, village, district, row.state_province, row.postal_code],
+      ', ',
+    ),
+  };
+}
+
+/**
+ * Every line of the screen, or null when there is no such patient.
+ *
+ * KEEP IT, even when no screen calls it. Its tests save a patient through the
+ * real write path and read it back through here, and that is what pins
+ * toRegisteredPatientSummary against the database. The live hook cannot come
+ * through here: it reads three tables live, not in one transaction.
+ *
+ * `on` exists ONLY so tests can pass a handle, exactly as `saveRegistration`
+ * does. Without it `transact` falls through to `getDb()`, which opens
+ * expo-sqlite and cannot load under Node. Nesting a transaction is a
+ * SAVEPOINT, so passing a caller's handle composes rather than conflicts.
  */
 export function loadRegisteredPatient(
   patientUuid: string,
@@ -126,42 +176,11 @@ export function loadRegisteredPatient(
   return transact((tx) => {
     const row = patientRepo.findByUuid(patientUuid, tx);
     if (row === null) return null;
-    const image = imageRepo.findProfileImage(patientUuid, tx);
-
-    const dateOfBirth = row.date_of_birth ?? '';
-
-    // There is no district column: the pair is encoded into one, and this is
-    // the only place that unpicks it.
-    const { district, village } = decodeCityVillage(row.city_village ?? '');
-
-    // An attribute row, not a column, and only written when it was filled in.
-    const alternate = liveAttributeValue(
+    return toRegisteredPatientSummary(
+      row,
       patientRepo.listAttributes(patientUuid, tx),
-      patientAttributeTypes.ATTR_ALTERNATE_NUMBER,
+      imageRepo.findProfileImage(patientUuid, tx),
     );
-
-    // The path is written to both places and only one of them is guaranteed by
-    // a test, so the column leads and the image record backs it up.
-    const photoPath = storedPhotoPath(row, image);
-
-    return {
-      name: joinParts([row.first_name, row.middle_name, row.last_name], ' '),
-      photoPath,
-      gender: genderWord(row.gender ?? ''),
-      dateOfBirth: displayDate(dateOfBirth),
-      age: ageFrom(dateOfBirth),
-      mobileNumber: row.phone_number ?? '',
-      alternateMobileNumber: alternate ?? '',
-      country: row.country ?? '',
-      state: row.state_province ?? '',
-      district,
-      village,
-      postalCode: row.postal_code ?? '',
-      fullAddress: joinParts(
-        [row.address1, row.address2, village, district, row.state_province, row.postal_code],
-        ', ',
-      ),
-    };
   }, on);
 }
 
