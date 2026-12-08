@@ -168,13 +168,19 @@ export const useRegistrationDraftStore = create<RegistrationDraftState>((set, ge
    * fresh uuid, and the photo already captured under the old one is orphaned
    * on disk with nothing left that can name it.
    *
+   * A CREATE CALL DURING AN EDIT changes nothing either. Step 1's mount calls
+   * create unconditionally, and during a personal-section edit that call would
+   * mint a new uuid and wipe the edit. This is only safe because nothing leaves
+   * an edit draft behind: the step layout makes every exit from an edit save or
+   * discard, and a sign-out clears it.
+   *
    * EDIT always resets, because re-entering edit for a DIFFERENT patient must
    * adopt that patient's uuid rather than keep the previous one.
    */
   startRegistration: ({ mode, patientUuid }) => {
     const current = get();
 
-    if (mode === 'create' && current.mode === 'create' && current.patientUuid !== null) {
+    if (mode === 'create' && (current.mode === 'edit' || current.patientUuid !== null)) {
       return;
     }
 

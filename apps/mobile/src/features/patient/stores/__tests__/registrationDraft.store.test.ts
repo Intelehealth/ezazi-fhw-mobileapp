@@ -147,6 +147,38 @@ describe('startRegistration', () => {
     expect(store().patientUuid).toBe(EXISTING_PATIENT);
     expect(store().personal).toBeNull();
   });
+
+  it('changes nothing when a create call arrives during an edit', () => {
+    loadDraft.mockReturnValue({ personal: PERSONAL, address: ADDRESS });
+    store().startEditing(EXISTING_PATIENT, 'PatientRegistered');
+
+    // Step 1's mount makes this call during a personal-section edit.
+    store().startRegistration({ mode: 'create' });
+
+    expect(store()).toMatchObject({
+      mode: 'edit',
+      patientUuid: EXISTING_PATIENT,
+      editOrigin: 'PatientRegistered',
+      personal: PERSONAL,
+      address: ADDRESS,
+    });
+    expect(mintedUuid).not.toHaveBeenCalled();
+  });
+
+  it('starts fresh on a create call after an edit was discarded', async () => {
+    loadDraft.mockReturnValue({ personal: PERSONAL, address: ADDRESS });
+    store().startEditing(EXISTING_PATIENT, 'PatientRegistered');
+    await store().discardRegistration();
+    mintedUuid.mockReturnValue(SECOND_UUID);
+
+    store().startRegistration({ mode: 'create' });
+
+    expect(store()).toMatchObject({
+      mode: 'create',
+      patientUuid: SECOND_UUID,
+      editOrigin: null,
+    });
+  });
 });
 
 describe('startEditing', () => {
