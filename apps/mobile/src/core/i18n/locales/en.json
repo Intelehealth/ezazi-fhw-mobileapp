@@ -406,6 +406,7 @@
     "patientId": "ID-{{id}}",
     "patientIdUnavailable": "N/A",
     "edit": "Edit",
+    "editUnavailable": "Could not open this patient for editing.",
     "backToDashboard": "Back to Dashboard",
     "startVisit": "Start Visit",
     "a11y": {
