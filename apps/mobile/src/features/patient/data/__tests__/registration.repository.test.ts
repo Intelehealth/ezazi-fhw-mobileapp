@@ -358,6 +358,36 @@ describe('saveRegistration', () => {
       expect(images).toHaveLength(0);
       expect(valueOf(patientAttributeTypes.ATTR_PROFILE_IMAGE_TIMESTAMP)).toBeUndefined();
     });
+
+    describe('on an edit', () => {
+      const EDIT_SAVED_AT = '2026-12-09T11:30:00.000+0530';
+      const timestampRows = () =>
+        attributes().filter(
+          (a) => a.person_attribute_type_uuid === patientAttributeTypes.ATTR_PROFILE_IMAGE_TIMESTAMP,
+        );
+
+      it('leaves the photo alone when the edit brings none', async () => {
+        await saveRegistration(snapshot(), db);
+
+        await saveRegistration(snapshot({ mode: 'edit', photo: null }), db);
+
+        expect(row()?.patient_photo).toBe(PHOTO_PATH);
+        expect(imageRepo.findProfileImageTimestamp(PATIENT_UUID, db)).toBe(SAVED_AT);
+        expect(timestampRows()).toEqual([expect.objectContaining({ value: SAVED_AT })]);
+      });
+
+      it('rewrites the timestamp when the edit brings a new photo', async () => {
+        await saveRegistration(snapshot(), db);
+
+        await saveRegistration(
+          snapshot({ mode: 'edit', photo: { path: PHOTO_PATH, savedAt: EDIT_SAVED_AT } }),
+          db,
+        );
+
+        expect(timestampRows()).toEqual([expect.objectContaining({ value: EDIT_SAVED_AT })]);
+        expect(imageRepo.findProfileImageTimestamp(PATIENT_UUID, db)).toBe(EDIT_SAVED_AT);
+      });
+    });
   });
 
   describe('atomicity', () => {
