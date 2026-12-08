@@ -1,5 +1,7 @@
 import '@/core/i18n';
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { showToast } from '@/core/utils/toast';
+import { useRegistrationDraftStore } from '../../stores/registrationDraft.store';
 import { PatientDetailScreen } from '../PatientDetailScreen';
 import {
   useRegisteredPatient,
@@ -22,6 +24,10 @@ jest.mock('@react-navigation/native', () => ({
 jest.mock('../../stores/useRegisteredPatient', () => ({
   useRegisteredPatient: jest.fn(),
 }));
+
+// Without this the real toast does nothing under jest, and "toast shown"
+// cannot be asserted.
+jest.mock('@/core/utils/toast', () => ({ showToast: jest.fn() }));
 
 const mockHook = useRegisteredPatient as jest.MockedFunction<typeof useRegisteredPatient>;
 
@@ -323,6 +329,38 @@ describe('PatientDetailScreen', () => {
       render(<PatientDetailScreen />);
 
       expect(mockHook).toHaveBeenCalledWith(PATIENT_UUID);
+    });
+  });
+
+  describe('the Edit links', () => {
+    const mockStartEditing = jest.fn();
+
+    beforeEach(() => {
+      // The real store, with startEditing swapped for a spy.
+      useRegistrationDraftStore.setState({ startEditing: mockStartEditing });
+    });
+
+    it.each([
+      ['Edit Personal Details', 'AddPatientPersonal'],
+      ['Edit Address', 'AddPatientAddress'],
+    ])('%s opens that section', (button, step) => {
+      mockStartEditing.mockReturnValue(true);
+      render(<PatientDetailScreen />);
+
+      fireEvent.press(screen.getByRole('button', { name: button }));
+
+      expect(mockStartEditing).toHaveBeenCalledWith(PATIENT_UUID, 'PatientProfile');
+      expect(mockNavigate).toHaveBeenCalledWith(step);
+    });
+
+    it('says so and stays when the patient cannot be opened', () => {
+      mockStartEditing.mockReturnValue(false);
+      render(<PatientDetailScreen />);
+
+      fireEvent.press(screen.getByRole('button', { name: 'Edit Personal Details' }));
+
+      expect(showToast).toHaveBeenCalledWith('Could not open this patient for editing.');
+      expect(mockNavigate).not.toHaveBeenCalled();
     });
   });
 });
