@@ -1,3 +1,5 @@
+import { waitFor } from '@testing-library/react-native';
+
 import {
   commitPhoto,
   deletePatientPhoto,
@@ -5,6 +7,7 @@ import {
   isCapturedPhoto,
 } from '@/core/services/photo';
 import { newUuid } from '@/core/db/uuid';
+import { useAuthStore } from '@/core/session/auth.store';
 import { logger } from '@/core/utils/logger';
 
 import { loadRegistrationDraft } from '../../data/patientSummary.repository';
@@ -327,6 +330,31 @@ describe('discardRegistration', () => {
     store().startRegistration({ mode: 'create' });
 
     expect(store().patientUuid).toBe(SECOND_UUID);
+  });
+});
+
+describe('the session ending', () => {
+  it('clears the draft when the session ends', async () => {
+    useAuthStore.setState({ status: 'authenticated' });
+    store().startRegistration({ mode: 'create' });
+
+    useAuthStore.setState({ status: 'needsLogin' });
+
+    // The discard runs unawaited and takes several hops, so wait for it. A
+    // single await can resolve before it does.
+    await waitFor(() => expect(store().patientUuid).toBeNull());
+  });
+
+  it('leaves the draft alone on any other status change', () => {
+    useAuthStore.setState({ status: 'unknown' });
+    store().startRegistration({ mode: 'create' });
+
+    useAuthStore.setState({ status: 'needsLogin' });
+
+    // The discard's first step is synchronous, so a call it never made shows
+    // here at once.
+    expect(discardCapture).not.toHaveBeenCalled();
+    expect(store().patientUuid).toBe(FIRST_UUID);
   });
 });
 

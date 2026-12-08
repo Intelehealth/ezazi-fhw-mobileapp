@@ -7,6 +7,7 @@ import {
   discardCapturedPhoto,
   isCapturedPhoto,
 } from '@/core/services/photo';
+import { useAuthStore } from '@/core/session/auth.store';
 import { localIsoTimestamp } from '@/core/utils/datetime';
 import { logger } from '@/core/utils/logger';
 import { loadRegistrationDraft } from '../data/patientSummary.repository';
@@ -333,3 +334,13 @@ export const useRegistrationDraftStore = create<RegistrationDraftState>((set, ge
     set({ ...EMPTY, mode: 'create' });
   },
 }));
+
+// A registration or an edit never outlives the session it was started in.
+// Without this, a sign-out mid-flow — the server can force one — leaves a
+// patient's details here for whoever signs in next, and with edit mode their
+// "new patient" would open as an edit of this one (Arpan, 2026-12-08).
+useAuthStore.subscribe((state, previous) => {
+  if (previous.status === 'authenticated' && state.status !== 'authenticated') {
+    void useRegistrationDraftStore.getState().discardRegistration();
+  }
+});

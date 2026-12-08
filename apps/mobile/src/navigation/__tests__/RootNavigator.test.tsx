@@ -32,7 +32,7 @@ jest.mock('@/features/auth/screens/ForgotPasswordResetScreen', () => ({
 jest.mock('@/features/home/screens/HomeScreen', () => ({ HomeScreen: mockScreen('HomeScreen') }));
 
 jest.mock('@/core/session/auth.store', () => ({
-  useAuthStore: jest.fn(),
+  useAuthStore: Object.assign(jest.fn(), { subscribe: jest.fn() }),
 }));
 
 function setStatus(status: AuthStatus) {
