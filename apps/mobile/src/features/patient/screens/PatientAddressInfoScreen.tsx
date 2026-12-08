@@ -101,6 +101,10 @@ export const PatientAddressInfoScreen: React.FC = () => {
   const setAddress = useRegistrationDraftStore((s) => s.setAddress);
   const submitRegistration = useRegistrationDraftStore((s) => s.submitRegistration);
   const isSaving = useRegistrationDraftStore((s) => s.isSaving);
+  // Read ONCE, at mount (trap 3): a save or a discard resets the store to
+  // create, and a live selector would redraw this screen in create labels
+  // while it animates out.
+  const [mode] = useState(() => useRegistrationDraftStore.getState().mode);
   // Read for `defaultValues`, which RHF evaluates once on mount - this is the
   // form's starting point, not a live binding. It is how Back works: step 2 is
   // popped when the user goes back, so returning to it is a fresh mount and
@@ -336,8 +340,11 @@ export const PatientAddressInfoScreen: React.FC = () => {
   // owns the pinning and the bottom inset; these are just the buttons.
   const footer = (
     <View style={styles.footer}>
+      {/* Cancel in edit, with the same handler: it parks the values and goes
+          back, and the layout's guard then asks before the edit is thrown
+          away. */}
       <AppButton
-        label={t('patient.common.back')}
+        label={mode === 'edit' ? t('common.cancel') : t('patient.common.back')}
         variant="outline"
         // Stays enabled during a save: AppButton sets borderWidth 0 on every
         // disabled button, so a disabled outline button is a flat grey block
@@ -347,7 +354,7 @@ export const PatientAddressInfoScreen: React.FC = () => {
         style={styles.backButton}
       />
       <PatientRegistrationButton
-        label={t('patient.address.submit')}
+        label={mode === 'edit' ? t('common.save') : t('patient.address.submit')}
         onPress={handleSave}
         // Never disabled-until-valid - only while a write is in flight. The
         // disable is there to stop the second tap, which would be a primary-key

@@ -777,4 +777,40 @@ describe('PatientAddressInfoScreen - the form', () => {
       scrollTo.mockRestore();
     });
   });
+
+  describe('during an edit', () => {
+    beforeEach(() => {
+      // The screen reads the mode at mount, so the store is in edit before render.
+      useRegistrationDraftStore.setState({
+        mode: 'edit',
+        editOrigin: 'PatientRegistered',
+        address: {
+          state: 'Maharashtra',
+          district: 'Pune',
+          village: 'Sinnar',
+          addressLine1: '12 Market Road',
+          addressLine2: '',
+          postalCode: VALID_POSTAL,
+        },
+      });
+    });
+
+    it('shows Save and Cancel', () => {
+      render(<PatientAddressInfoScreen />);
+
+      expect(screen.getByRole('button', { name: 'Save' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Register Patient' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
+    });
+
+    it('goes back on Cancel', () => {
+      render(<PatientAddressInfoScreen />);
+
+      fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+
+      // The layout's guard then asks before the edit is thrown away.
+      expect(mockGoBack).toHaveBeenCalledTimes(1);
+    });
+  });
 });
