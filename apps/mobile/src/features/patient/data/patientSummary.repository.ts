@@ -2,7 +2,7 @@ import dayjs from 'dayjs';
 
 import { patientAttributeTypes } from '@/core/db/constants';
 import { imageRepo, patientRepo } from '@/core/db/repositories';
-import type { PatientAttribute } from '@/core/db/schema';
+import type { ImageRecord, Patient, PatientAttribute } from '@/core/db/schema';
 import { VOIDED_NO } from '@/core/db/syncFlags';
 import { transact, type DbHandle } from '@/core/db/tx';
 import { i18n } from '@/core/i18n';
@@ -95,6 +95,16 @@ function liveAttributeValue(attributes: PatientAttribute[], typeUuid: string): s
 }
 
 /**
+ * Where the patient's photo is: the column first, trimmed, with '' counting as
+ * missing; then the image record; else null. A pulled patient's photo can live
+ * only in the image record — the pull writes no patient_photo.
+ */
+function storedPhotoPath(row: Patient, image: ImageRecord | null): string | null {
+  const column = (row.patient_photo ?? '').trim();
+  return column !== '' ? column : (image?.image_path ?? null);
+}
+
+/**
  * Every line of the screen, or null when there is no such patient.
  *
  * `on` exists ONLY so tests can pass a handle, exactly as `saveRegistration`
@@ -115,6 +125,7 @@ export function loadRegisteredPatient(
   return transact((tx) => {
     const row = patientRepo.findByUuid(patientUuid, tx);
     if (row === null) return null;
+    const image = imageRepo.findProfileImage(patientUuid, tx);
 
     const dateOfBirth = row.date_of_birth ?? '';
 
@@ -130,11 +141,7 @@ export function loadRegisteredPatient(
 
     // The path is written to both places and only one of them is guaranteed by
     // a test, so the column leads and the image record backs it up.
-    const storedPhoto = (row.patient_photo ?? '').trim();
-    const photoPath =
-      storedPhoto !== ''
-        ? storedPhoto
-        : (imageRepo.findProfileImage(patientUuid, tx)?.image_path ?? null);
+    const photoPath = storedPhotoPath(row, image);
 
     return {
       name: joinParts([row.first_name, row.middle_name, row.last_name], ' '),
