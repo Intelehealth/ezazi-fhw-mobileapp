@@ -1,6 +1,6 @@
 import '@/core/i18n';
 import { Text } from 'react-native';
-import { render, screen, fireEvent } from '@testing-library/react-native';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react-native';
 import { usePreventRemove } from '@react-navigation/native';
 import { RegistrationStepLayout } from '../RegistrationStepLayout';
 import type { RegistrationStep } from '../RegistrationStepper';
@@ -19,6 +19,15 @@ jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ navigate: jest.fn(), goBack: jest.fn(), popTo: mockPopTo }),
   useIsFocused: () => mockIsFocused,
   usePreventRemove: jest.fn(),
+}));
+
+// Pressing Yes runs the real store's discard, which calls the photo service.
+// Mocked so no test reaches the disk.
+jest.mock('@/core/services/photo', () => ({
+  discardCapturedPhoto: jest.fn().mockResolvedValue(undefined),
+  deletePatientPhoto: jest.fn().mockResolvedValue(undefined),
+  commitPhoto: jest.fn(),
+  isCapturedPhoto: jest.fn(),
 }));
 
 const guard = usePreventRemove as jest.MockedFunction<typeof usePreventRemove>;
@@ -80,6 +89,16 @@ describe('RegistrationStepLayout', () => {
     fireEvent.press(screen.getByRole('button', { name: 'No' }));
 
     expect(screen.queryByText('Close patient registration?')).toBeNull();
+  });
+
+  it('pops to Home when Yes is pressed in create', async () => {
+    renderLayout();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Yes' }));
+
+    // The discard is async; the pop waits for it.
+    await waitFor(() => expect(mockPopTo).toHaveBeenCalledWith('Home'));
   });
 
   describe('the hardware-back guard', () => {

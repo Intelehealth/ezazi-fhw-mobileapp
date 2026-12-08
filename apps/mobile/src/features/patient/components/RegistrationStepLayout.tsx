@@ -16,11 +16,30 @@ import { colors, dimens } from '@/core/config/theme';
 import { AppIcon } from '@/core/ui/icons';
 import { Text } from '@/core/ui/Text';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
-import { useRegistrationDraftStore } from '../stores/registrationDraft.store';
+import { useRegistrationDraftStore, type EditOrigin } from '../stores/registrationDraft.store';
 import { DiscardRegistrationDialog } from './DiscardRegistrationDialog';
 import { RegistrationStepper, type RegistrationStep } from './RegistrationStepper';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
+
+/** Where a registration screen goes when it leaves the flow. */
+export type LeaveTarget = 'Home' | { name: EditOrigin; patientUuid: string };
+
+/**
+ * popTo with the params each route needs (trap 5). Branches so tsc can check
+ * each route. Takes only `popTo`: the screens' navigation objects are typed to
+ * their own route, and a full NativeStackNavigationProp<RootStackParamList>
+ * parameter would reject them.
+ */
+export function leaveTo(
+  navigation: Pick<NativeStackNavigationProp<RootStackParamList>, 'popTo'>,
+  target: LeaveTarget,
+): void {
+  if (target === 'Home') navigation.popTo('Home');
+  else if (target.name === 'PatientRegistered')
+    navigation.popTo('PatientRegistered', { patientUuid: target.patientUuid });
+  else navigation.popTo('PatientProfile', { patientUuid: target.patientUuid });
+}
 
 /**
  * The chrome both registration steps sit in — title, step counter, X, stepper,
@@ -74,11 +93,13 @@ export const RegistrationStepLayout: React.FC<RegistrationStepLayoutProps> = ({
   const isFocused = useIsFocused();
   const discardRegistration = useRegistrationDraftStore((s) => s.discardRegistration);
 
-  // Set once the draft is actually gone. It does two jobs: it lifts the
-  // hardware-back guard so the navigation below is not caught by it, and it is
-  // what the effect waits on — navigating inside the confirm handler would run
-  // while the guard is still armed and be swallowed.
-  const [isLeaving, setIsLeaving] = useState(false);
+  // Where to go, set once the draft is actually gone; null until then. It does
+  // two jobs: anything but null lifts the hardware-back guard so the navigation
+  // below is not caught by it, and it is what the effect waits on — navigating
+  // inside the confirm handler would run while the guard is still armed and be
+  // swallowed. A destination rather than a flag, because an edit leaves to the
+  // screen it came from, not to Home.
+  const [leavingTo, setLeavingTo] = useState<LeaveTarget | null>(null);
 
   /**
    * Hardware back, on the FIRST step only.
@@ -99,7 +120,7 @@ export const RegistrationStepLayout: React.FC<RegistrationStepLayoutProps> = ({
    *
    * Both steps render this layout, so while the user is on step 2 there are
    * two of these mounted and two dialog Modals in the tree — step 1 is still
-   * alive underneath. `isLeaving` is local to each, so step 2 deciding to
+   * alive underneath. `leavingTo` is local to each, so step 2 deciding to
    * leave tells step 1 nothing.
    *
    * Without `isFocused`, confirming the discard on step 2 showed the dialog
@@ -108,17 +129,16 @@ export const RegistrationStepLayout: React.FC<RegistrationStepLayoutProps> = ({
    * opened its own copy. Focus is the honest condition — guard the back
    * gesture on the screen the user is actually looking at, and nowhere else.
    */
-  usePreventRemove(isFirstStep && isFocused && !isLeaving, () => {
+  usePreventRemove(isFirstStep && isFocused && leavingTo === null, () => {
     setDiscardVisible(true);
   });
 
   useEffect(() => {
-    if (!isLeaving) return;
     // `popTo`, not `navigate` — tripwire 6: navigate() behaves like push() in
     // Nav v7 and would stack a second Home behind the first. One call clears
     // both registration screens whichever one we are on.
-    navigation.popTo('Home');
-  }, [isLeaving, navigation]);
+    if (leavingTo !== null) leaveTo(navigation, leavingTo);
+  }, [leavingTo, navigation]);
 
   /**
    * The one exit that throws the registration away — raised by the X on either
@@ -131,9 +151,7 @@ export const RegistrationStepLayout: React.FC<RegistrationStepLayoutProps> = ({
    */
   const onDiscardConfirmed = () => {
     setDiscardVisible(false);
-    void discardRegistration().then(() => {
-      setIsLeaving(true);
-    });
+    void discardRegistration().then(() => setLeavingTo('Home'));
   };
 
   return (
