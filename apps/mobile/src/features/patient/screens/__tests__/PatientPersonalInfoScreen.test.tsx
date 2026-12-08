@@ -425,6 +425,18 @@ describe('PatientPersonalInfoScreen - during an edit', () => {
     expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
   });
 
+  it('shows the saved photo with a version on first paint', () => {
+    // The saved path repeats across edits of the same patient, so the very
+    // first paint already carries a version.
+    useRegistrationDraftStore.setState({
+      personal: { ...EDIT_PERSONAL, photoPath: PHOTO_PATH },
+    });
+
+    render(<PatientPersonalInfoScreen />);
+
+    expect(photoUri().startsWith(`${PHOTO_PATH}?v=`)).toBe(true);
+  });
+
   it('saves and returns to where the edit started', async () => {
     mockSubmitRegistration.mockResolvedValue({ ok: true, patientUuid: PATIENT_UUID });
     render(<PatientPersonalInfoScreen />);

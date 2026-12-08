@@ -105,6 +105,8 @@ export const PatientPersonalInfoScreen: React.FC = () => {
 
   // Read ONCE, at mount (trap 3): a save resets the store to create, and a live
   // selector would redraw this screen in create labels while it animates out.
+  // ABOVE photoVersion, whose initializer reads it: a const read before its
+  // line throws on the first render, and neither tsc nor eslint catches it.
   const [mode] = useState(() => useRegistrationDraftStore.getState().mode);
 
   /**
@@ -116,7 +118,10 @@ export const PatientPersonalInfoScreen: React.FC = () => {
    * named from the patient uuid, so both write to the same path and
    * `photoPath` comes back unchanged. ProfilePhotoField explains the rest.
    */
-  const [photoVersion, setPhotoVersion] = useState(0);
+  // In edit, the paths repeat across sessions of the same patient, and Image
+  // will not reload a uri it has shown. A per-mount start keeps every uri this
+  // screen shows new. Create keeps 0: its uuid is new every time.
+  const [photoVersion, setPhotoVersion] = useState(() => (mode === 'edit' ? Date.now() : 0));
 
   const patientUuid = useRegistrationDraftStore((s) => s.patientUuid);
   const startRegistration = useRegistrationDraftStore((s) => s.startRegistration);
