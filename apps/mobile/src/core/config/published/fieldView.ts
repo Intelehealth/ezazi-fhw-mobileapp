@@ -3,12 +3,22 @@ import type { FieldPath, FieldValidation, OptionConfig } from '@ezazi/schemas';
 import { MONITORING_STAGES, hasPackageRange, type ResolvedConfig } from '@ezazi/services';
 
 /** The text rules a screen may use. Numbers (min, max, unit, decimals) come only from `range`. */
-export type TextValidation = Pick<FieldValidation, 'charset' | 'allowedSymbols' | 'minLength' | 'maxLength' | 'pattern'>;
+export type TextValidation = Pick<FieldValidation, 'inputType' | 'allowedSymbols' | 'minLength' | 'maxLength' | 'pattern'>;
+
+/** The date, time and interval limits of a field, as sent. The screen decides how to apply them. */
+export type FieldLimits = Pick<FieldValidation, 'minDate' | 'maxDate' | 'minTime' | 'maxTime' | 'interval'>;
+
+function limitsOf(validation: FieldValidation | undefined): FieldLimits | null {
+  if (!validation) return null;
+  const { minDate, maxDate, minTime, maxTime, interval } = validation;
+  if (!minDate && !maxDate && !minTime && !maxTime && !interval) return null;
+  return { minDate, maxDate, minTime, maxTime, interval };
+}
 
 function textValidationOf(validation: FieldValidation | undefined): TextValidation | null {
   if (!validation) return null;
-  const { charset, allowedSymbols, minLength, maxLength, pattern } = validation;
-  return { charset, allowedSymbols, minLength, maxLength, pattern };
+  const { inputType, allowedSymbols, minLength, maxLength, pattern } = validation;
+  return { inputType, allowedSymbols, minLength, maxLength, pattern };
 }
 
 /** What a screen needs to render one configured field. */
@@ -24,8 +34,10 @@ export interface FieldView {
   readonly labelOverride: string | null;
   /** Enabled options only, in code order. */
   readonly options: readonly OptionConfig[];
-  /** Text rules (length, charset, pattern) for `textRule`. Numbers use `range`, never these. */
+  /** Text rules (length, input type, pattern) for `textRule`. Numbers use `range`, never these. */
   readonly validation: TextValidation | null;
+  /** Date, time and interval limits (`minDate`, `maxDate`, `minTime`, `maxTime`, `interval`); null when the field has none. */
+  readonly limits: FieldLimits | null;
   /** The resolved clinical-rules range on a Stage 1/2 field; null elsewhere until the package owns one. */
   readonly range: ValidationRange | null;
 }
@@ -59,6 +71,7 @@ export function toFieldView(config: ResolvedConfig, path: FieldPath, language: s
     labelOverride: labelFor(field.label, language),
     options: (field.options ?? []).filter((option) => option.isEnabled),
     validation: textValidationOf(field.validation),
+    limits: limitsOf(field.validation),
     range,
   };
 }

@@ -18,7 +18,7 @@ describe('phoneRuleOf', () => {
   });
 
   it("is the server's mobile-number rule when it sends one", () => {
-    const result = mobile({ callingCode: '+880', charset: 'digits', minLength: 11, maxLength: 11 });
+    const result = mobile({ callingCode: '+880', inputType: 'Number', minLength: 11, maxLength: 11 });
     if (result.kind !== 'resolved') throw new Error('rejected');
     expect(phoneRuleOf(result.config)).toEqual({ callingCode: '+880', minLength: 11, maxLength: 11 });
   });

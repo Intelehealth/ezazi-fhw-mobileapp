@@ -43,7 +43,7 @@ describe('the fallback document', () => {
       );
     const textOnly = (value: object) => Object.fromEntries(Object.entries(value).filter(([key]) => key !== 'callingCode'));
     const india = rules('default');
-    const textRuleKeys = ['charset', 'allowedSymbols', 'minLength', 'maxLength', 'pattern'];
+    const textRuleKeys = ['inputType', 'allowedSymbols', 'minLength', 'maxLength', 'pattern'];
     const withTextRules = Object.keys(india).filter((path) => Object.keys(india[path] ?? {}).some((key) => textRuleKeys.includes(key)));
     expect(withTextRules).toEqual([
       'registration.personal.mobileNumber',
@@ -56,13 +56,13 @@ describe('the fallback document', () => {
       'visitDetails.bedNumber',
     ]);
     expect(india['registration.address.villageTownCity']).toEqual({ pattern: "^\\p{L}[\\p{L}\\p{M} '-]*$" });
-    expect(india['registration.personal.mobileNumber']).toEqual({ charset: 'digits', minLength: 10, maxLength: 10, callingCode: '+91' });
-    expect(india['registration.address.postalCode']).toEqual({ charset: 'digits', minLength: 6, maxLength: 6 });
-    expect(india['visitDetails.hospitalId']).toMatchObject({ charset: 'alphanumeric', minLength: 1, maxLength: 10 });
-    expect(india['visitDetails.bedNumber']).toMatchObject({ charset: 'alphanumeric', minLength: 1, maxLength: 3 });
+    expect(india['registration.personal.mobileNumber']).toEqual({ inputType: 'Number', minLength: 10, maxLength: 10, callingCode: '+91' });
+    expect(india['registration.address.postalCode']).toEqual({ inputType: 'Number', minLength: 6, maxLength: 6 });
+    expect(india['visitDetails.hospitalId']).toMatchObject({ inputType: 'Alphanumeric', minLength: 1, maxLength: 10 });
+    expect(india['visitDetails.bedNumber']).toMatchObject({ inputType: 'Alphanumeric', minLength: 1, maxLength: 3 });
     const nepal = rules('nepal');
-    expect(nepal['registration.personal.mobileNumber']).toEqual({ charset: 'digits', minLength: 10, maxLength: 10, callingCode: '+977' });
-    expect(textOnly(nepal['registration.address.postalCode'] ?? {})).toEqual({ charset: 'digits', minLength: 5, maxLength: 5 });
+    expect(nepal['registration.personal.mobileNumber']).toEqual({ inputType: 'Number', minLength: 10, maxLength: 10, callingCode: '+977' });
+    expect(textOnly(nepal['registration.address.postalCode'] ?? {})).toEqual({ inputType: 'Number', minLength: 5, maxLength: 5 });
   });
 
   it('runs on the Android ranges, alert thresholds and risk numbers, from clinical-rules', () => {

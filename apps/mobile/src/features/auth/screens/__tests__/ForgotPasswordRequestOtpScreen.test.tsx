@@ -68,7 +68,7 @@ describe('ForgotPasswordRequestOtpScreen', () => {
     setConfigForTests({
       screens: {
         registration: {
-          sections: [{ key: 'personal', fields: [{ key: 'mobileNumber', validation: { callingCode: '+880', minLength: 11, maxLength: 11, charset: 'digits' } }] }],
+          sections: [{ key: 'personal', fields: [{ key: 'mobileNumber', validation: { callingCode: '+880', minLength: 11, maxLength: 11, inputType: 'Number' } }] }],
         },
       },
     });

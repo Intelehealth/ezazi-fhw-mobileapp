@@ -40,7 +40,7 @@ export interface ScreenConfig<S extends FormScreen> {
   /**
    * Your zod object with config applied. Config decides whether a field is checked at all (hidden: no)
    * and whether it may be left blank (`isMandatory`); your own rules still check anything typed, with
-   * your messages, and the server's length, charset and pattern rules are added when it sends them.
+   * your messages, and the server's length, input type and pattern rules are added when it sends them.
    * Form names match the config field's key (`firstName` ↔ `personal.firstName`); pass `names` only
    * for a form name that differs. Write your schema with checks (`superRefine`), not transforms: when
    * only a hidden or blank optional field failed it, the values pass as entered.

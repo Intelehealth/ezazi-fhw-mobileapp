@@ -8,7 +8,7 @@ import { useScreenConfig } from '..';
 
 jest.mock('../runtime/configApi', () => ({ fetchPublishedConfig: jest.fn() }));
 
-const TEXT_RULE_KEYS = ['charset', 'allowedSymbols', 'minLength', 'maxLength', 'pattern'];
+const TEXT_RULE_KEYS = ['inputType', 'allowedSymbols', 'minLength', 'maxLength', 'pattern'];
 const textRules = (validation: object | undefined) =>
   Object.fromEntries(Object.entries(validation ?? {}).filter(([key]) => TEXT_RULE_KEYS.includes(key)));
 
@@ -34,7 +34,7 @@ describe('server first: a rule the server sends always wins over the local safet
 
   it.each(fieldsWithLocalRules)('%s: each rule the server sends wins, looser or stricter; the rest stay local', (path) => {
     const local = textRules(resolveFallback('default').fields[path].validation);
-    const cases: Record<string, unknown>[] = [{ maxLength: 500 }, { charset: 'any' }, { minLength: 2, maxLength: 3 }, { maxLength: 1 }];
+    const cases: Record<string, unknown>[] = [{ maxLength: 500 }, { inputType: 'Text' }, { minLength: 2, maxLength: 3 }, { maxLength: 1 }];
     for (const sent of cases) {
       const result = resolveWithFallback(sendValidation(path, sent), 'default');
       if (result.kind !== 'resolved') throw new Error(JSON.stringify(result.issues));
@@ -54,8 +54,8 @@ describe('server first: a rule the server sends always wins over the local safet
       screens: {
         registration: {
           sections: [
-            { key: 'personal', fields: [{ key: 'mobileNumber', validation: { charset: 'digits', minLength: 11, maxLength: 11 } }] },
-            { key: 'address', fields: [{ key: 'postalCode', validation: { charset: 'digits', minLength: 4, maxLength: 4 } }] },
+            { key: 'personal', fields: [{ key: 'mobileNumber', validation: { inputType: 'Number', minLength: 11, maxLength: 11 } }] },
+            { key: 'address', fields: [{ key: 'postalCode', validation: { inputType: 'Number', minLength: 4, maxLength: 4 } }] },
           ],
         },
       },

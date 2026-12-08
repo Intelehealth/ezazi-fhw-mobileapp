@@ -64,24 +64,24 @@ describe('textRule', () => {
     expect(messages(view('registration.personal.middleName'), '')).toEqual([]);
   });
 
-  it('adds no charset on the fallback: the screen\'s own rule decides', () => {
+  it('adds no input type on the fallback: the screen\'s own rule decides', () => {
     expect(messages(firstName, 'सीता')).toEqual([]);
     expect(messages(firstName, 'Navi Mumbai')).toEqual([]);
   });
 
-  it('applies a charset the server sends', () => {
-    const latin: FieldView = { ...firstName, validation: { charset: 'latinLetters', allowedSymbols: '' } };
-    const unicode: FieldView = { ...firstName, validation: { charset: 'unicodeLetters', allowedSymbols: " '-" } };
+  it('applies an input type the server sends', () => {
+    const latin: FieldView = { ...firstName, validation: { inputType: 'Alphanumeric', allowedSymbols: '' } };
+    const unicode: FieldView = { ...firstName, validation: { inputType: 'Text', allowedSymbols: " '-" } };
     expect(messages(latin, 'Sita')).toEqual([]);
-    expect(messages(latin, 'सीता')).toEqual([FIELD_RULE_MESSAGE.charset]);
+    expect(messages(latin, 'सीता')).toEqual([FIELD_RULE_MESSAGE.inputType]);
     expect(messages(unicode, 'सीता')).toEqual([]);
-    expect(messages(unicode, 'Sita2')).toEqual([FIELD_RULE_MESSAGE.charset]);
+    expect(messages(unicode, 'Sita2')).toEqual([]);   // Text accepts any character
   });
 
   it('applies lengths and the pattern from config', () => {
     const field: FieldView = {
       ...firstName,
-      validation: { charset: 'digits', minLength: 10, maxLength: 10, pattern: '^9\\d{9}$' },
+      validation: { inputType: 'Number', minLength: 10, maxLength: 10, pattern: '^9\\d{9}$' },
     };
     expect(messages(field, '123')).toEqual([`${FIELD_RULE_MESSAGE.minLength}:{"min":10}`, FIELD_RULE_MESSAGE.pattern]);
     expect(messages(field, '8123456789')).toEqual([FIELD_RULE_MESSAGE.pattern]);

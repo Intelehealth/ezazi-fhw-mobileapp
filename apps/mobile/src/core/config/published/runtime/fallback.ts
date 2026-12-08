@@ -13,7 +13,7 @@ export function withClientValues(document: unknown, client: ClientConfig): Publi
   const copy = structuredClone(document) as PublishedConfig;
   const field = (section: string, key: string): FieldConfig | undefined =>
     copy.screens.registration.sections.find((entry) => entry.key === section)?.fields.find((entry) => entry.key === key);
-  const digits = (length: number) => ({ charset: 'digits' as const, minLength: length, maxLength: length });
+  const digits = (length: number) => ({ inputType: 'Number' as const, minLength: length, maxLength: length });
   for (const key of ['mobileNumber', 'alternateMobileNumber']) {
     const mobile = field('personal', key);
     if (mobile) mobile.validation = { ...mobile.validation, ...digits(client.phone.numberLength), callingCode: client.phone.dialCode };

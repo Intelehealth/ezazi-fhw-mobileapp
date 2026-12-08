@@ -3,9 +3,9 @@
   "configVersion": 0,
   "profile": {
     "id": "default",
-    "name": "Default (Android parity)",
+    "clientName": "Default",
     "countryCode": null,
-    "publishedAt": null
+    "updatedAt": null
   },
   "locale": {
     "languages": [
@@ -138,8 +138,10 @@
               "isMandatory": true,
               "isEditable": true,
               "validation": {
-                "minAgeYears": 13,
-                "maxAgeYears": null,
+                "maxDate": {
+                  "value": -13,
+                  "unit": "years"
+                },
                 "belowMinAge": "block"
               },
               "captureMode": "dob"
@@ -239,9 +241,12 @@
           "isMandatory": true,
           "isEditable": true,
           "validation": {
-            "allowFuture": false,
-            "backEntryWindow": {
-              "value": 10,
+            "minDate": {
+              "value": -10,
+              "unit": "days"
+            },
+            "maxDate": {
+              "value": 0,
               "unit": "days"
             }
           }
@@ -281,7 +286,10 @@
             "min": 0,
             "max": 20
           },
-          "derivedBy": "gravidaDerivation"
+          "derivation": {
+            "method": "birthsPlusAbortionsPlusOne",
+            "allowManualOverride": true
+          }
         },
         {
           "key": "labourOnset",
@@ -305,10 +313,13 @@
           "isMandatory": true,
           "isEditable": true,
           "validation": {
-            "allowFuture": false,
-            "backEntryWindow": {
-              "value": 44,
+            "minDate": {
+              "value": -44,
               "unit": "weeks"
+            },
+            "maxDate": {
+              "value": 0,
+              "unit": "days"
             }
           }
         },
@@ -328,10 +339,13 @@
           "isMandatory": true,
           "isEditable": true,
           "validation": {
-            "allowFuture": false,
-            "backEntryWindow": {
-              "value": 15,
+            "minDate": {
+              "value": -15,
               "unit": "hours"
+            },
+            "maxDate": {
+              "value": 0,
+              "unit": "days"
             }
           }
         },
@@ -367,7 +381,15 @@
           "isMandatory": true,
           "isEditable": true,
           "validation": {
-            "allowFuture": false
+            "minDate": {
+              "field": "visitDetails.edd",
+              "value": -4,
+              "unit": "weeks"
+            },
+            "maxDate": {
+              "value": 0,
+              "unit": "days"
+            }
           }
         },
         {
@@ -556,7 +578,7 @@
           "isEditable": true,
           "validation": {
             "minLength": 1,
-            "charset": "any"
+            "inputType": "Text"
           }
         },
         {
@@ -574,7 +596,7 @@
           "isEditable": true,
           "validation": {
             "minLength": 1,
-            "charset": "any"
+            "inputType": "Text"
           }
         },
         {
@@ -585,7 +607,7 @@
           "validation": {
             "minLength": 1,
             "maxLength": 10,
-            "charset": "alphanumeric",
+            "inputType": "Alphanumeric",
             "allowedSymbols": "",
             "pattern": null
           }
@@ -598,7 +620,7 @@
           "validation": {
             "minLength": 1,
             "maxLength": 3,
-            "charset": "alphanumeric",
+            "inputType": "Alphanumeric",
             "allowedSymbols": "",
             "pattern": null
           }
@@ -609,30 +631,22 @@
         "slots": [
           {
             "key": "primaryDoctor",
-            "eligibleRoles": [
-              "doctor"
-            ],
-            "isEnabled": true,
+            "eligibleRole": "doctor",
             "isMandatory": true,
-            "multiSelect": false,
-            "printOnLcg": true
+            "displayOrder": 1
           },
           {
             "key": "secondaryDoctor",
-            "eligibleRoles": [
-              "doctor"
-            ],
-            "isEnabled": true,
+            "eligibleRole": "doctor",
             "isMandatory": false,
-            "multiSelect": false,
-            "printOnLcg": true
+            "displayOrder": 2
           }
-        ],
-        "escalation": {
-          "alertSlot": "primaryDoctor",
-          "fallbackSlot": "secondaryDoctor",
-          "channel": "pushNotification"
-        }
+        ]
+      },
+      "parityVsAge": {
+        "isEnabled": true,
+        "minAgeOfFirstPregnancyYears": 12,
+        "minIntervalBetweenPregnanciesMonths": 12
       }
     },
     "stage1": {
@@ -1032,7 +1046,7 @@
           "isMandatory": true,
           "isEditable": true,
           "validation": {
-            "charset": "any"
+            "inputType": "Text"
           },
           "entryMode": "freeText"
         },
@@ -1042,7 +1056,7 @@
           "isMandatory": true,
           "isEditable": true,
           "validation": {
-            "charset": "any"
+            "inputType": "Text"
           },
           "entryMode": "freeText"
         },
@@ -1053,7 +1067,7 @@
           "isEditable": true,
           "validation": {
             "minLength": 1,
-            "charset": "any"
+            "inputType": "Text"
           },
           "source": "freeText"
         }
@@ -1101,7 +1115,7 @@
           "validation": {
             "minLength": 0,
             "maxLength": 300,
-            "charset": "any"
+            "inputType": "Text"
           }
         }
       ]
@@ -1503,7 +1517,7 @@
           "isMandatory": true,
           "isEditable": true,
           "validation": {
-            "charset": "any"
+            "inputType": "Text"
           },
           "entryMode": "freeText"
         },
@@ -1513,7 +1527,7 @@
           "isMandatory": true,
           "isEditable": true,
           "validation": {
-            "charset": "any"
+            "inputType": "Text"
           },
           "entryMode": "freeText"
         },
@@ -1524,7 +1538,7 @@
           "isEditable": true,
           "validation": {
             "minLength": 1,
-            "charset": "any"
+            "inputType": "Text"
           },
           "source": "freeText"
         }
@@ -1576,7 +1590,7 @@
           "validation": {
             "minLength": 0,
             "maxLength": 300,
-            "charset": "any"
+            "inputType": "Text"
           }
         },
         {
@@ -1587,7 +1601,7 @@
           "validation": {
             "minLength": 0,
             "maxLength": 300,
-            "charset": "any"
+            "inputType": "Text"
           }
         }
       ]
@@ -1604,7 +1618,13 @@
               "isMandatory": true,
               "isEditable": true,
               "validation": {
-                "allowFuture": false
+                "minDate": {
+                  "field": "visitDetails.activeLabourDate"
+                },
+                "maxDate": {
+                  "value": 0,
+                  "unit": "days"
+                }
               }
             },
             {
@@ -1642,7 +1662,7 @@
               "isEditable": true,
               "validation": {
                 "minLength": 1,
-                "charset": "any"
+                "inputType": "Text"
               }
             },
             {
@@ -1698,7 +1718,18 @@
               "isMandatory": true,
               "isEditable": true,
               "validation": {
-                "allowFuture": false
+                "minTime": {
+                  "field": "stage3.deliveryDetails.deliveryDateTime"
+                },
+                "maxTime": {
+                  "value": 0,
+                  "unit": "minutes"
+                },
+                "interval": {
+                  "from": "stage3.deliveryDetails.deliveryDateTime",
+                  "maxMinutes": 60,
+                  "warnAfterMinutes": 30
+                }
               }
             },
             {
@@ -1724,7 +1755,7 @@
               "isEditable": true,
               "validation": {
                 "minLength": 1,
-                "charset": "any"
+                "inputType": "Text"
               }
             },
             {
@@ -1787,7 +1818,7 @@
               "isEditable": true,
               "validation": {
                 "minLength": 1,
-                "charset": "any"
+                "inputType": "Text"
               }
             }
           ]
@@ -1997,7 +2028,7 @@
               "isEditable": true,
               "validation": {
                 "minLength": 1,
-                "charset": "any"
+                "inputType": "Text"
               }
             },
             {
@@ -2196,7 +2227,7 @@
               "isEditable": true,
               "validation": {
                 "minLength": 1,
-                "charset": "any"
+                "inputType": "Text"
               }
             },
             {
@@ -2205,7 +2236,7 @@
               "isMandatory": true,
               "isEditable": true,
               "validation": {
-                "charset": "any"
+                "inputType": "Text"
               }
             },
             {
@@ -2214,7 +2245,7 @@
               "isMandatory": true,
               "isEditable": true,
               "validation": {
-                "charset": "any"
+                "inputType": "Text"
               }
             }
           ]
@@ -2410,7 +2441,7 @@
               "isEditable": true,
               "validation": {
                 "minLength": 1,
-                "charset": "any"
+                "inputType": "Text"
               }
             },
             {
@@ -2419,7 +2450,7 @@
               "isMandatory": true,
               "isEditable": true,
               "validation": {
-                "charset": "any"
+                "inputType": "Text"
               }
             },
             {
@@ -2428,7 +2459,7 @@
               "isMandatory": true,
               "isEditable": true,
               "validation": {
-                "charset": "any"
+                "inputType": "Text"
               }
             }
           ]
@@ -2512,91 +2543,7 @@
       ]
     }
   },
-  "crossFieldRules": [
-    {
-      "key": "parityVsAge",
-      "isEnabled": true,
-      "enforcement": "softWarning",
-      "params": {
-        "minAgeFirstPregnancy": 12,
-        "minInterPregnancyMonths": 12,
-        "skipWhenAgeEstimated": false
-      }
-    },
-    {
-      "key": "multipleBirthsAllowance",
-      "isEnabled": false,
-      "enforcement": "softWarning",
-      "params": {
-        "birthsPerPregnancyMultiplier": 2
-      }
-    },
-    {
-      "key": "gravidaDerivation",
-      "isEnabled": true,
-      "enforcement": "derived",
-      "params": {
-        "formula": "birthsPlusAbortionsPlusOne",
-        "allowManualOverride": true,
-        "max": 20
-      }
-    },
-    {
-      "key": "eddFromLmp",
-      "isEnabled": true,
-      "enforcement": "derived",
-      "params": {
-        "method": "naegele",
-        "allowManualOverride": false
-      }
-    },
-    {
-      "key": "deliveryAfterActiveLabour",
-      "isEnabled": true,
-      "enforcement": "hardBlock",
-      "params": {
-        "toleranceMinutes": 0
-      }
-    },
-    {
-      "key": "placentaAfterDelivery",
-      "isEnabled": true,
-      "enforcement": "hardBlock",
-      "params": {
-        "retainedPlacentaAlertMinutes": null
-      }
-    },
-    {
-      "key": "ruptureVsEdd",
-      "isEnabled": true,
-      "enforcement": "hardBlock",
-      "params": {
-        "windowWeeksBeforeEdd": 4
-      }
-    },
-    {
-      "key": "backEntryWindows",
-      "isEnabled": true,
-      "enforcement": "hardBlock",
-      "params": {
-        "fields": [
-          "visitDetails.admissionDate",
-          "visitDetails.activeLabourDate",
-          "visitDetails.lmp"
-        ]
-      }
-    },
-    {
-      "key": "careTeamCompleteness",
-      "isEnabled": false,
-      "enforcement": "softWarning",
-      "params": {
-        "requiredSlots": [
-          "primaryDoctor"
-        ]
-      }
-    }
-  ],
+  "crossFieldRules": [],
   "riskScore": null,
   "masterData": {
     "medicines": [

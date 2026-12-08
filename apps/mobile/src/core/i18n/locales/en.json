@@ -680,7 +680,7 @@
       "required": "This field is required",
       "minLength": "Enter at least {{min}} characters",
       "maxLength": "Enter at most {{max}} characters",
-      "charset": "Contains characters that are not allowed",
+      "inputType": "Contains characters that are not allowed",
       "pattern": "Not in the expected format"
     }
   }
