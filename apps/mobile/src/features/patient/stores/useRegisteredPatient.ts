@@ -1,13 +1,14 @@
-import { useEffect, useState } from 'react';
-import { eq } from 'drizzle-orm';
+import { useEffect, useMemo } from 'react';
+import { and, eq } from 'drizzle-orm';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 
 import { getDb } from '@/core/db';
-import { patient } from '@/core/db/schema';
+import { imageRecords, patient, patientAttribute } from '@/core/db/schema';
+import { VOIDED_NO } from '@/core/db/syncFlags';
 import { logger } from '@/core/utils/logger';
 
 import {
-  loadRegisteredPatient,
+  toRegisteredPatientSummary,
   type RegisteredPatientSummary,
 } from '../data/patientSummary.repository';
 
@@ -19,7 +20,7 @@ import {
 export type { RegisteredPatientSummary };
 
 /**
- * The detail screen's read.
+ * The detail screens' read.
  *
  * A PLAIN REACT HOOK, NOT A ZUSTAND STORE, and it must stay one. It lives
  * under `stores/` because that is the folder eslint lets a screen import
@@ -28,21 +29,28 @@ export type { RegisteredPatientSummary };
  * outside the screen can read it.
  *
  * NOT a tripwire 9 violation either. That rule says clinical data lives in the
- * database rather than in a store; what this holds is the result of a read
- * that dies with the screen. Nothing on this screen writes, so the row cannot
- * go stale while it is up, and there is no second source of truth to drift.
- * The day this screen can be edited from, the one-shot half has to become a
- * `useLiveQuery` - write that down then.
+ * database rather than in a store; this hook holds no copy of its own. It
+ * reads the database live and hands back what the database says now.
  *
- * THE READ IS IN TWO HALVES because they are different shapes. The twelve
- * display fields cannot change while the screen is up, so they are read once.
- * `openmrs_id` arrives when the push lands, so it is read live. Reading
- * everything live would re-fire three queries on every unrelated write in the
- * app, for data that cannot change.
+ * EVERYTHING IS READ LIVE. An edit opened from the popup or the profile saves
+ * and comes back to the same screen under the same uuid, and a pull or a new
+ * photo can change the patient while the screen is up. Drizzle's
+ * `useLiveQuery` re-runs its query whenever its table is written, the way
+ * Room's LiveData does (Arpan, 2026-12-08: "like LiveData"), so every change
+ * shows here by itself.
+ *
+ * THREE QUERIES, ONE PER TABLE - the patient row, its attribute rows and its
+ * image record - never one JOIN: tripwire 3, `useLiveQuery` can miss a change
+ * that arrives through a JOIN. The mapping runs on their rows through
+ * `toRegisteredPatientSummary`, the same function the repository's one-shot
+ * read uses.
+ *
+ * The cost was weighed and accepted: each write to any of the three tables
+ * re-runs three small indexed selects, for any patient.
  */
 
 /**
- * Two states, and only two. A read that finds nothing or throws lands on
+ * Two states, and only two. A read that finds nothing or fails lands on
  * `ready` with `patient: null` and the screen keeps its em dashes - there is
  * no error status, no error branch and no failure copy on this screen.
  */
@@ -54,57 +62,58 @@ export type RegisteredPatientState =
       patientId: string | null;
     };
 
-/** The one-shot half on its own, before the live id is folded in. */
-type LoadState =
-  { status: 'loading' } | { status: 'ready'; patient: RegisteredPatientSummary | null };
-
 export function useRegisteredPatient(patientUuid: string): RegisteredPatientState {
-  const [load, setLoad] = useState<LoadState>({ status: 'loading' });
-
-  /**
-   * `loadRegisteredPatient` is synchronous, but the state machine stays: the
-   * first paint happens before any effect runs, so `loading` is a real frame
-   * the screen has to draw.
-   *
-   * Part C navigates away to edit and comes back, and an effect keyed on an
-   * unchanged uuid will not re-run - it has to become `useFocusEffect` then.
-   */
-  useEffect(() => {
-    try {
-      setLoad({ status: 'ready', patient: loadRegisteredPatient(patientUuid) });
-    } catch (error) {
-      // The error, never the row. Everything in it is patient data, and a log
-      // line is the whole response - nothing but dashes reaches the screen.
-      logger.error('[PatientSummary] Load failed', error);
-      setLoad({ status: 'ready', patient: null });
-    }
-  }, [patientUuid]);
-
-  /**
-   * The live half. One column, one table - a per-table select is the shape
-   * tripwire 3 asks for, since `useLiveQuery` can miss JOIN changes.
-   *
-   * `getDb()` is called HERE and never at module scope: opening at import time
-   * creates the database for a logged-out user (tripwire 11). The deps array
-   * is not optional either - without it the query object is rebuilt every
-   * render and the subscription churns.
-   *
-   * Nothing writes `openmrs_id` yet: `markPatientSynced` has no production
-   * caller until the push orchestrator lands. The wire is correct and goes
-   * live that day with no change here.
-   */
-  const { data } = useLiveQuery(
-    getDb()
-      .select({ openmrsId: patient.openmrs_id })
+  // Three live reads, one table each — tripwire 3: useLiveQuery can miss a
+  // change that arrives through a JOIN. Each re-runs whenever its table is
+  // written, so an edit, a pull or a new photo shows here by itself
+  // (Arpan, 2026-12-08: "like LiveData").
+  //
+  // getDb() HERE, never at module scope (tripwire 11), and every query has its
+  // deps array, or the query object is rebuilt each render and the
+  // subscription churns. enableChangeListener is already on (tripwire 2) — the
+  // openmrs_id query this replaces relied on it.
+  const db = getDb();
+  const rows = useLiveQuery(
+    db
+      .select()
       .from(patient)
-      .where(eq(patient.uuid, patientUuid)),
+      .where(and(eq(patient.uuid, patientUuid), eq(patient.voided, VOIDED_NO))),
+    [patientUuid],
+  );
+  const attributes = useLiveQuery(
+    db.select().from(patientAttribute).where(eq(patientAttribute.patientuuid, patientUuid)),
+    [patientUuid],
+  );
+  const images = useLiveQuery(
+    db.select().from(imageRecords).where(eq(imageRecords.uuid, patientUuid)),
     [patientUuid],
   );
 
-  // Data, not copy. The screen owns the fallback, because the screen owns `t`.
-  const patientId = data?.[0]?.openmrsId ?? null;
+  const error = rows.error ?? attributes.error ?? images.error;
+  useEffect(() => {
+    // The error, never the rows — they are patient data.
+    if (error !== undefined) logger.error('[PatientSummary] Load failed', error);
+  }, [error]);
 
-  return load.status === 'loading'
-    ? { status: 'loading' }
-    : { status: 'ready', patient: load.patient, patientId };
+  const summary = useMemo(() => {
+    const row = rows.data[0];
+    return row === undefined
+      ? null
+      : toRegisteredPatientSummary(row, attributes.data, images.data[0] ?? null);
+  }, [rows.data, attributes.data, images.data]);
+
+  if (error !== undefined) return { status: 'ready', patient: null, patientId: null };
+
+  // useLiveQuery leaves updatedAt unset until its first result, so this is the
+  // real first frame, not a theoretical one.
+  if (
+    rows.updatedAt === undefined ||
+    attributes.updatedAt === undefined ||
+    images.updatedAt === undefined
+  ) {
+    return { status: 'loading' };
+  }
+
+  // Data, not copy. The screen owns the fallback, because the screen owns `t`.
+  return { status: 'ready', patient: summary, patientId: rows.data[0]?.openmrs_id ?? null };
 }

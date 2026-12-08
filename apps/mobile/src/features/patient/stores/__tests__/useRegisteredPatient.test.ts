@@ -2,23 +2,33 @@ import { createElement } from 'react';
 import { render, screen } from '@testing-library/react-native';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 
+import {
+  imageRecords,
+  patient,
+  patientAttribute,
+  type ImageRecord,
+  type Patient,
+  type PatientAttribute,
+} from '@/core/db/schema';
 import { logger } from '@/core/utils/logger';
 
-import { loadRegisteredPatient } from '../../data/patientSummary.repository';
+import { toRegisteredPatientSummary } from '../../data/patientSummary.repository';
 import type { RegisteredPatientSummary } from '../../data/patientSummary.repository';
 import { useRegisteredPatient, type RegisteredPatientState } from '../useRegisteredPatient';
 
 /**
- * The hook in isolation: the repository and the live query are both mocked, so
- * what is under test is the state machine and nothing else.
+ * The hook in isolation: the three live queries and the mapper are mocked, so
+ * what is under test is how the hook combines them and nothing else. The
+ * mapper is pinned by the repository's own tests, against a real database.
  *
  * `@/core/db` is mocked because importing it for real opens expo-sqlite, which
  * cannot load under Node — and because `getDb()` is called during render, the
- * query object it builds has to be chainable rather than merely present.
+ * query object it builds has to be chainable. It carries the table it was
+ * built from, so the live-query mock can tell the three reads apart.
  */
 
 jest.mock('../../data/patientSummary.repository', () => ({
-  loadRegisteredPatient: jest.fn(),
+  toRegisteredPatientSummary: jest.fn(),
 }));
 
 jest.mock('drizzle-orm/expo-sqlite', () => ({
@@ -27,7 +37,7 @@ jest.mock('drizzle-orm/expo-sqlite', () => ({
 
 jest.mock('@/core/db', () => ({
   getDb: () => ({
-    select: () => ({ from: () => ({ where: () => ({}) }) }),
+    select: () => ({ from: (table: unknown) => ({ where: () => ({ table }) }) }),
   }),
 }));
 
@@ -35,7 +45,9 @@ jest.mock('@/core/utils/logger', () => ({
   logger: { error: jest.fn(), warn: jest.fn(), info: jest.fn(), debug: jest.fn() },
 }));
 
-const mockLoad = loadRegisteredPatient as jest.MockedFunction<typeof loadRegisteredPatient>;
+const mockMapper = toRegisteredPatientSummary as jest.MockedFunction<
+  typeof toRegisteredPatientSummary
+>;
 const mockLiveQuery = useLiveQuery as jest.Mock;
 
 const PATIENT_UUID = '6f3c1b2a-0d5e-4a87-9c11-2b7f8e4d6a30';
@@ -56,11 +68,39 @@ const SUMMARY: RegisteredPatientSummary = {
   fullAddress: '12 Market Road, Sinnar, Pune, Maharashtra, 411038',
 };
 
+// Only the columns a case looks at. The mapper is mocked, so nothing reads
+// the rest.
+const ROW = { uuid: PATIENT_UUID, first_name: 'Asha', openmrs_id: null } as unknown as Patient;
+const ATTRIBUTES = [{ uuid: 'attr-1', value: '9123456780' }] as unknown as PatientAttribute[];
+const IMAGE = { uuid: PATIENT_UUID, image_path: '/img.jpg' } as unknown as ImageRecord;
+
+/** What one live query reports. */
+interface LiveResult {
+  data: unknown[];
+  error: Error | undefined;
+  updatedAt: Date | undefined;
+}
+
+const answered = (data: unknown[]): LiveResult => ({
+  data,
+  error: undefined,
+  updatedAt: new Date(),
+});
+
 /**
- * Every frame the hook renders, in order. The first one is the point: the
- * effect has not run yet when React paints it, so `loading` is a real frame
- * and not a theoretical one.
+ * Sets what each of the three live reads reports, chosen by the table the
+ * query was built from.
  */
+function live(results: { rows?: LiveResult; attributes?: LiveResult; images?: LiveResult }) {
+  const byTable = new Map<unknown, LiveResult>([
+    [patient, results.rows ?? answered([ROW])],
+    [patientAttribute, results.attributes ?? answered(ATTRIBUTES)],
+    [imageRecords, results.images ?? answered([IMAGE])],
+  ]);
+  mockLiveQuery.mockImplementation((query: { table: unknown }) => byTable.get(query.table));
+}
+
+/** Every frame the hook renders, in order. */
 let frames: RegisteredPatientState[] = [];
 
 function Probe({ uuid }: { uuid: string }) {
@@ -75,98 +115,86 @@ describe('useRegisteredPatient', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     frames = [];
-    mockLiveQuery.mockReturnValue({ data: [{ openmrsId: null }] });
+    mockMapper.mockReturnValue(SUMMARY);
+    live({});
   });
 
-  // 1 -------------------------------------------------------------------------
-
-  it('is loading on the first frame, before the effect runs', () => {
-    mockLoad.mockReturnValue(SUMMARY);
+  it('is loading until all three reads have answered', () => {
+    // useLiveQuery leaves updatedAt unset until its first result.
+    live({ attributes: { data: [], error: undefined, updatedAt: undefined } });
 
     renderHook();
 
-    expect(frames[0]).toEqual({ status: 'loading' });
+    expect(latest()).toEqual({ status: 'loading' });
   });
 
-  // 2 -------------------------------------------------------------------------
-
-  it('is ready with the row once the effect has run', () => {
-    mockLoad.mockReturnValue(SUMMARY);
-
+  it('is ready with the summary once all three have answered', () => {
     renderHook();
 
+    expect(mockMapper).toHaveBeenCalledWith(ROW, ATTRIBUTES, IMAGE);
     expect(latest()).toEqual({ status: 'ready', patient: SUMMARY, patientId: null });
-    expect(mockLoad).toHaveBeenCalledWith(PATIENT_UUID);
   });
 
-  // 3 -------------------------------------------------------------------------
+  it('passes no image when there is no image record', () => {
+    live({ images: answered([]) });
 
-  it('is ready with no row when the read finds nothing', () => {
-    mockLoad.mockReturnValue(null);
+    renderHook();
+
+    expect(mockMapper).toHaveBeenCalledWith(ROW, ATTRIBUTES, null);
+  });
+
+  it('is ready with no patient when there is no row', () => {
+    live({ rows: answered([]) });
 
     renderHook();
 
     // Ready, not an error state. The screen keeps its dashes.
     expect(latest()).toEqual({ status: 'ready', patient: null, patientId: null });
+    expect(mockMapper).not.toHaveBeenCalled();
   });
 
-  // 4 -------------------------------------------------------------------------
-
-  describe('when the read throws', () => {
-    it('lands on the same ready state, with no row', () => {
-      mockLoad.mockImplementation(() => {
-        throw new Error('database is locked');
-      });
-
-      renderHook();
-
-      expect(latest()).toEqual({ status: 'ready', patient: null, patientId: null });
-    });
-
-    it('logs the error and nothing else — never the row', () => {
-      const failure = new Error('database is locked');
-      mockLoad.mockImplementation(() => {
-        throw failure;
-      });
-
-      renderHook();
-
-      // Exactly two arguments. Everything on the row is patient data, so a
-      // third one is how it would leak into a log.
-      expect(logger.error).toHaveBeenCalledTimes(1);
-      expect(logger.error).toHaveBeenCalledWith('[PatientSummary] Load failed', failure);
-    });
-  });
-
-  // 5 -------------------------------------------------------------------------
-
-  it('reports no patient id while openmrs_id is null', () => {
-    mockLoad.mockReturnValue(SUMMARY);
-    mockLiveQuery.mockReturnValue({ data: [{ openmrsId: null }] });
-
+  it('shows a change as soon as a read re-runs', () => {
     renderHook();
 
-    // Nothing writes openmrs_id until the push orchestrator lands, so this is
-    // what the screen sees today.
-    expect(latest()).toMatchObject({ status: 'ready', patientId: null });
-  });
-
-  // 6 -------------------------------------------------------------------------
-
-  it('picks up an openmrs_id the live query emits, and changes nothing else', () => {
-    mockLoad.mockReturnValue(SUMMARY);
-
-    renderHook();
-    const before = latest();
-
-    // The push lands: the live query re-fires with the server's id.
-    mockLiveQuery.mockReturnValue({ data: [{ openmrsId: 'EZ-00412' }] });
+    // An edit saves: the patient read re-runs with the new row.
+    const edited = { ...ROW, first_name: 'Meera' } as Patient;
+    const editedSummary = { ...SUMMARY, name: 'Meera Patil' };
+    mockMapper.mockReturnValue(editedSummary);
+    live({ rows: answered([edited]) });
     screen.rerender(createElement(Probe, { uuid: PATIENT_UUID }));
 
-    expect(latest()).toEqual({ status: 'ready', patient: SUMMARY, patientId: 'EZ-00412' });
-    expect(before).toMatchObject({ patientId: null });
-    // One read, not two: the twelve display fields did not go back to the
-    // database for this.
-    expect(mockLoad).toHaveBeenCalledTimes(1);
+    expect(mockMapper).toHaveBeenLastCalledWith(edited, ATTRIBUTES, IMAGE);
+    expect(latest()).toMatchObject({ status: 'ready', patient: editedSummary });
+  });
+
+  describe('the patient id', () => {
+    it('reports the openmrs_id from the patient row', () => {
+      live({ rows: answered([{ ...ROW, openmrs_id: 'EZ-00412' }]) });
+
+      renderHook();
+
+      expect(latest()).toMatchObject({ status: 'ready', patientId: 'EZ-00412' });
+    });
+
+    it('is null while it is unset', () => {
+      // Nothing writes openmrs_id until the push orchestrator lands, so this is
+      // what the screen sees today.
+      renderHook();
+
+      expect(latest()).toMatchObject({ status: 'ready', patientId: null });
+    });
+  });
+
+  it('lands on ready with no patient when a read fails, and logs the error only', () => {
+    const failure = new Error('database is locked');
+    live({ attributes: { data: [], error: failure, updatedAt: undefined } });
+
+    renderHook();
+
+    expect(latest()).toEqual({ status: 'ready', patient: null, patientId: null });
+    // Exactly two arguments. Everything on the row is patient data, so a third
+    // one is how it would leak into a log.
+    expect(logger.error).toHaveBeenCalledTimes(1);
+    expect(logger.error).toHaveBeenCalledWith('[PatientSummary] Load failed', failure);
   });
 });
