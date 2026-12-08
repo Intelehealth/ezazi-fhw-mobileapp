@@ -9,11 +9,13 @@ import type { RootStackParamList } from '@/navigation/types';
 import { colors, dimens } from '@/core/config/theme';
 import { AppButton } from '@/core/ui/AppButton';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
+import { showToast } from '@/core/utils/toast';
 import { AddressSection } from '../components/AddressSection';
 import { PatientDetailHeader } from '../components/PatientDetailHeader';
 import { PatientIdentityCard } from '../components/PatientIdentityCard';
 import { PatientRegistrationButton } from '../components/PatientRegistrationButton';
 import { PersonalDetailsSection } from '../components/PersonalDetailsSection';
+import { useRegistrationDraftStore } from '../stores/registrationDraft.store';
 import { useRegisteredPatient } from '../stores/useRegisteredPatient';
 
 /**
@@ -111,6 +113,23 @@ export const PatientPopupScreen: React.FC = () => {
    */
   const goHome = () => navigation.popTo('Home');
 
+  const startEditing = useRegistrationDraftStore((s) => s.startEditing);
+
+  /**
+   * Opens one section for editing, on top of this screen. A save or a discard
+   * comes back here, because the origin is this screen.
+   *
+   * `navigate` is right here: it pushes a screen that is not in the stack.
+   * Tripwire 6 is about returning, and the returns use `popTo`.
+   */
+  const onEdit = (step: 'AddPatientPersonal' | 'AddPatientAddress') => {
+    if (!startEditing(patientUuid, 'PatientRegistered')) {
+      showToast(t('patientDetail.editUnavailable'));
+      return;
+    }
+    navigation.navigate(step);
+  };
+
   /**
    * Which card is open, and nothing else.
    *
@@ -165,14 +184,14 @@ export const PatientPopupScreen: React.FC = () => {
           <ActivityIndicator size="large" color={colors.primary} style={cardSpacing} />
         ) : (
           <>
-            {/* Edit is Part C and goes nowhere yet, on both this screen and
-                the profile. When it lands, both call the same startEditing
-                and the origin decides which screen it comes back to. */}
+            {/* Each Edit opens its own section, and only that one. This screen
+                and the profile call the same startEditing; the origin decides
+                which screen a save or a discard comes back to. */}
             <PersonalDetailsSection
               patient={row}
               expanded={personalOpen}
               onToggle={() => setPersonalOpen((open) => !open)}
-              onEdit={() => {}}
+              onEdit={() => onEdit('AddPatientPersonal')}
               containerStyle={cardSpacing}
             />
 
@@ -180,7 +199,7 @@ export const PatientPopupScreen: React.FC = () => {
               patient={row}
               expanded={addressOpen}
               onToggle={() => setAddressOpen((open) => !open)}
-              onEdit={() => {}}
+              onEdit={() => onEdit('AddPatientAddress')}
               containerStyle={cardSpacing}
             />
           </>
