@@ -161,6 +161,7 @@ export const PatientDetailScreen: React.FC = () => {
           name={row?.name}
           patientId={patientId}
           photoPath={row?.photoPath ?? null}
+          photoVersion={row?.photoVersion ?? null}
           containerStyle={cardSpacing}
         />
 

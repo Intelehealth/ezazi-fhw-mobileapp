@@ -1,4 +1,5 @@
 import '@/core/i18n';
+import { Image } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { showToast } from '@/core/utils/toast';
 import { useRegistrationDraftStore } from '../../stores/registrationDraft.store';
@@ -362,6 +363,20 @@ describe('PatientDetailScreen', () => {
 
       expect(showToast).toHaveBeenCalledWith('Could not open this patient for editing.');
       expect(mockNavigate).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('the photo', () => {
+    it('puts the photo version on the picture', () => {
+      const photoPath = `file:///document/patient-photos/${PATIENT_UUID}.jpg`;
+      const photoVersion = '2026-12-08T10:00:00.000+0530';
+      ready({ ...SUMMARY, photoPath, photoVersion });
+
+      render(<PatientDetailScreen />);
+
+      // A retake on an edit keeps the path; the version is what reloads it.
+      const uri = screen.UNSAFE_getByType(Image).props.source.uri as string;
+      expect(uri.endsWith(`?v=${encodeURIComponent(photoVersion)}`)).toBe(true);
     });
   });
 });
