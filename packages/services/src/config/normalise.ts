@@ -50,7 +50,7 @@ function keepNotHideableShown(document: PublishedConfig, issues: ConfigIssue[]):
   }
 }
 
-/** A hidden field, address level or care-team slot is never mandatory (`normalised`). */
+/** A hidden field or address level is never mandatory (`normalised`). */
 function hiddenIsNotMandatory(document: PublishedConfig, issues: ConfigIssue[]): void {
   const normalise = (entry: { isEnabled: boolean; isMandatory: boolean }, path: string) => {
     if (entry.isEnabled || !entry.isMandatory) return;
@@ -62,9 +62,6 @@ function hiddenIsNotMandatory(document: PublishedConfig, issues: ConfigIssue[]):
     for (const level of section.addressHierarchy?.levels ?? []) {
       normalise(level, `screens.registration.${section.key}.addressHierarchy[${level.key}]`);
     }
-  }
-  for (const slot of document.screens.visitDetails.careTeam.slots) {
-    normalise(slot, `screens.visitDetails.careTeam.slots[${slot.key}]`);
   }
 }
 

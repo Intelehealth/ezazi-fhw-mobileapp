@@ -1,13 +1,20 @@
 import type { InvariantRule, SchemaIssue } from './issues';
 import { isFormScreen, isHideable } from './hideable';
-import { listFields } from './paths';
+import { FIELD_PATHS, listFields } from './paths';
 import type { FieldValidation, PublishedConfig } from './schema';
 
 type Push = (rule: InvariantRule, path: string) => void;
 
+const KNOWN_FIELDS: ReadonlySet<string> = new Set(FIELD_PATHS);
+
 function checkValidation(validation: FieldValidation | undefined, path: string, push: Push): void {
   if (!validation) return;
   const { min, max, minLength, maxLength } = validation;
+  // A date, time or interval limit may only point at a field the app has.
+  const refs = [validation.minDate?.field, validation.maxDate?.field, validation.minTime?.field, validation.maxTime?.field, validation.interval?.from];
+  for (const ref of refs) {
+    if (ref !== undefined && !KNOWN_FIELDS.has(ref)) push('unknownDateField', path);
+  }
   if (typeof min === 'number' && typeof max === 'number' && min >= max) push('minNotBelowMax', path);
   if (minLength !== undefined && typeof maxLength === 'number' && minLength > maxLength) {
     push('minLengthAboveMaxLength', path);
@@ -26,14 +33,9 @@ function checkFields(document: PublishedConfig, push: Push): void {
 function checkCareTeam(document: PublishedConfig, push: Push): void {
   const { careTeam } = document.screens.visitDetails;
   const path = 'screens.visitDetails.careTeam';
-  const slots = new Set(careTeam.slots.map((slot) => slot.key));
   if (careTeam.slots.length > careTeam.maxSlots) push('careTeamSlots', path);
-  if (!slots.has(careTeam.escalation.alertSlot)) push('careTeamSlots', `${path}.escalation.alertSlot`);
-  const { fallbackSlot } = careTeam.escalation;
-  if (fallbackSlot !== null && !slots.has(fallbackSlot)) push('careTeamSlots', `${path}.escalation.fallbackSlot`);
-  for (const slot of careTeam.slots) {
-    if (slot.isMandatory && !slot.isEnabled) push('mandatoryMustBeEnabled', `${path}.slots[${slot.key}]`);
-  }
+  const keys = careTeam.slots.map((slot) => slot.key);
+  if (new Set(keys).size !== keys.length) push('careTeamSlots', `${path}.slots`);
 }
 
 /**

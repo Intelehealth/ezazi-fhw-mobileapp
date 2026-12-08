@@ -1,7 +1,7 @@
 export {
   publishedConfigSchema,
   publishedConfigResponseSchema,
-  SUPPORTED_SCHEMA_VERSIONS, LANGUAGE_KEY_PATTERN, MAX_OPTIONS, MAX_MEDICINES } from './schema';
+  SUPPORTED_SCHEMA_VERSIONS, LANGUAGE_KEY_PATTERN, MAX_OPTIONS, MAX_MEDICINES, INPUT_TYPES, LIMIT_UNITS } from './schema';
 export type {
   PublishedConfig,
   FieldConfig,
@@ -18,6 +18,6 @@ export type { InvariantRule, SchemaIssue, NotAppliedReason, NormalisedReason } f
 export { FORM_SCREENS, HIDEABLE_FIELDS, isFormScreen, isHideable } from './hideable';
 export type { FormScreenName } from './hideable';
 export { checkDocumentRules } from './rules';
-export { textRule, textRules, charsetPattern, FIELD_RULE_MESSAGE } from './fieldRules';
+export { textRule, textRules, inputTypePattern, FIELD_RULE_MESSAGE } from './fieldRules';
 export type { TextRuleField, Translate } from './fieldRules';
 export { publishedConfigJsonSchema } from './jsonSchema';

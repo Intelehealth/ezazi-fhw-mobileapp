@@ -3,9 +3,9 @@
   "configVersion": 1,
   "profile": {
     "id": "default",
-    "name": "Default (Android parity)",
-    "countryCode": null,
-    "publishedAt": "2026-11-26T00:00:00Z"
+    "clientName": "India",
+    "countryCode": "IN",
+    "updatedAt": "2026-11-26T00:00:00Z"
   },
   "locale": {
     "languages": [
@@ -128,9 +128,8 @@
               "isMandatory": true,
               "isEditable": true,
               "validation": {
-                "charset": "latinLetters",
+                "inputType": "Text",
                 "pattern": null,
-                "allowedSymbols": "",
                 "minLength": 1
               }
             },
@@ -143,8 +142,7 @@
               "isMandatory": false,
               "isEditable": true,
               "validation": {
-                "charset": "latinLetters",
-                "allowedSymbols": "",
+                "inputType": "Text",
                 "minLength": 1
               }
             },
@@ -157,31 +155,32 @@
               "isMandatory": true,
               "isEditable": true,
               "validation": {
-                "charset": "latinLetters",
+                "inputType": "Text",
                 "pattern": null,
-                "allowedSymbols": "",
                 "minLength": 1
               }
             },
             {
               "key": "dateOfBirth",
               "label": {
-                "en": "Date of Birth"
+                "en": "Date of birth"
               },
               "isEnabled": true,
               "isMandatory": true,
               "isEditable": true,
               "validation": {
-                "minAgeYears": 13,
-                "maxAgeYears": null,
-                "belowMinAge": "block"
+                "maxDate": {
+                  "value": -13,
+                  "unit": "years"
+                },
+                "belowMinAge": "softWarning"
               },
               "captureMode": "dob"
             },
             {
               "key": "age",
               "label": {
-                "en": "Age"
+                "en": "Age (years)"
               },
               "isEnabled": true,
               "isMandatory": true,
@@ -190,20 +189,20 @@
                 "min": 13,
                 "max": 99,
                 "unit": "years",
-                "belowMinAge": "block"
+                "belowMinAge": "softWarning"
               },
               "derivedFrom": "dateOfBirth"
             },
             {
               "key": "mobileNumber",
               "label": {
-                "en": "Mobile Number"
+                "en": "Mobile No."
               },
               "isEnabled": true,
               "isMandatory": false,
               "isEditable": true,
               "validation": {
-                "charset": "digits",
+                "inputType": "Number",
                 "minLength": 10,
                 "maxLength": 10,
                 "pattern": null,
@@ -213,13 +212,13 @@
             {
               "key": "alternateMobileNumber",
               "label": {
-                "en": "Alternate Mobile Number"
+                "en": "Alternate Mobile No."
               },
               "isEnabled": true,
               "isMandatory": false,
               "isEditable": true,
               "validation": {
-                "charset": "digits",
+                "inputType": "Number",
                 "minLength": 10,
                 "maxLength": 10,
                 "pattern": null,
@@ -271,15 +270,14 @@
             {
               "key": "villageTownCity",
               "label": {
-                "en": "Village/Town/City"
+                "en": "Village / Town / City"
               },
               "isEnabled": true,
               "isMandatory": true,
               "isEditable": true,
               "validation": {
-                "charset": "latinLetters",
+                "inputType": "Text",
                 "pattern": null,
-                "allowedSymbols": "",
                 "minLength": 1
               },
               "source": "freeText"
@@ -293,8 +291,7 @@
               "isMandatory": false,
               "isEditable": true,
               "validation": {
-                "charset": "alphanumeric",
-                "allowedSymbols": " ,./-#",
+                "inputType": "Text",
                 "minLength": 1
               }
             },
@@ -307,21 +304,20 @@
               "isMandatory": false,
               "isEditable": true,
               "validation": {
-                "charset": "alphanumeric",
-                "allowedSymbols": " ,./-#",
+                "inputType": "Text",
                 "minLength": 1
               }
             },
             {
               "key": "postalCode",
               "label": {
-                "en": "Postal Code"
+                "en": "Postal code"
               },
               "isEnabled": true,
               "isMandatory": false,
               "isEditable": true,
               "validation": {
-                "charset": "digits",
+                "inputType": "Number",
                 "minLength": 5,
                 "maxLength": 5,
                 "pattern": null
@@ -336,22 +332,25 @@
         {
           "key": "admissionDate",
           "label": {
-            "en": "Admission Date"
+            "en": "Admission date"
           },
           "isEnabled": true,
           "isMandatory": true,
           "validation": {
-            "backEntryWindow": {
-              "value": 10,
+            "minDate": {
+              "value": -10,
               "unit": "days"
             },
-            "allowFuture": false
+            "maxDate": {
+              "value": 0,
+              "unit": "days"
+            }
           }
         },
         {
           "key": "admissionTime",
           "label": {
-            "en": "Admission Time"
+            "en": "Admission time"
           },
           "isEnabled": true,
           "isMandatory": true
@@ -359,7 +358,7 @@
         {
           "key": "totalBirth",
           "label": {
-            "en": "Total Birth"
+            "en": "Total births"
           },
           "isEnabled": true,
           "isMandatory": true,
@@ -371,7 +370,7 @@
         {
           "key": "totalAbortion",
           "label": {
-            "en": "Total Abortion"
+            "en": "Total abortions"
           },
           "isEnabled": true,
           "isMandatory": true,
@@ -391,7 +390,10 @@
             "min": 0,
             "max": 20
           },
-          "derivedBy": "gravidaDerivation"
+          "derivation": {
+            "method": "birthsPlusAbortionsPlusOne",
+            "allowManualOverride": true
+          }
         },
         {
           "key": "labourOnset",
@@ -425,11 +427,14 @@
           "isEnabled": true,
           "isMandatory": true,
           "validation": {
-            "backEntryWindow": {
-              "value": 44,
+            "minDate": {
+              "value": -44,
               "unit": "weeks"
             },
-            "allowFuture": false
+            "maxDate": {
+              "value": 0,
+              "unit": "days"
+            }
           }
         },
         {
@@ -447,22 +452,25 @@
         {
           "key": "activeLabourDate",
           "label": {
-            "en": "Active Labour Date"
+            "en": "Active labour date"
           },
           "isEnabled": true,
           "isMandatory": true,
           "validation": {
-            "backEntryWindow": {
-              "value": 15,
+            "minDate": {
+              "value": -15,
               "unit": "hours"
             },
-            "allowFuture": false
+            "maxDate": {
+              "value": 0,
+              "unit": "days"
+            }
           }
         },
         {
           "key": "activeLabourTime",
           "label": {
-            "en": "Active Labour Time"
+            "en": "Active labour time"
           },
           "isEnabled": true,
           "isMandatory": true
@@ -501,18 +509,26 @@
         {
           "key": "rupturedMembranesDate",
           "label": {
-            "en": "Ruptured Membranes Date"
+            "en": "Ruptured membranes date"
           },
           "isEnabled": true,
           "isMandatory": true,
           "validation": {
-            "allowFuture": false
+            "minDate": {
+              "field": "visitDetails.edd",
+              "value": -4,
+              "unit": "weeks"
+            },
+            "maxDate": {
+              "value": 0,
+              "unit": "days"
+            }
           }
         },
         {
           "key": "rupturedMembranesTime",
           "label": {
-            "en": "Ruptured Membranes Time"
+            "en": "Ruptured membranes time"
           },
           "isEnabled": true,
           "isMandatory": true
@@ -520,7 +536,7 @@
         {
           "key": "riskFactors",
           "label": {
-            "en": "Risk Factors"
+            "en": "Risk factors"
           },
           "isEnabled": true,
           "isMandatory": true,
@@ -823,14 +839,14 @@
           "isEnabled": true,
           "isMandatory": true,
           "validation": {
-            "charset": "any",
+            "inputType": "Text",
             "minLength": 1
           }
         },
         {
           "key": "hospitalMaternity",
           "label": {
-            "en": "Hospital/Maternity"
+            "en": "Hospital / Maternity"
           },
           "isEnabled": true,
           "isMandatory": true,
@@ -845,7 +861,7 @@
           "isEnabled": true,
           "isMandatory": true,
           "validation": {
-            "charset": "any",
+            "inputType": "Text",
             "minLength": 1
           }
         },
@@ -857,7 +873,7 @@
           "isEnabled": true,
           "isMandatory": false,
           "validation": {
-            "charset": "alphanumeric",
+            "inputType": "Alphanumeric",
             "pattern": null,
             "allowedSymbols": "",
             "minLength": 1,
@@ -867,12 +883,12 @@
         {
           "key": "bedNumber",
           "label": {
-            "en": "Bed Number"
+            "en": "Bed number"
           },
           "isEnabled": true,
           "isMandatory": false,
           "validation": {
-            "charset": "alphanumeric",
+            "inputType": "Alphanumeric",
             "pattern": null,
             "allowedSymbols": "",
             "minLength": 1,
@@ -888,33 +904,25 @@
             "label": {
               "en": "Primary Doctor"
             },
-            "eligibleRoles": [
-              "doctor"
-            ],
-            "isEnabled": true,
+            "eligibleRole": "doctor",
             "isMandatory": true,
-            "multiSelect": false,
-            "printOnLcg": true
+            "displayOrder": 1
           },
           {
             "key": "secondaryDoctor",
             "label": {
               "en": "Secondary Doctor"
             },
-            "eligibleRoles": [
-              "doctor"
-            ],
-            "isEnabled": true,
+            "eligibleRole": "doctor",
             "isMandatory": false,
-            "multiSelect": false,
-            "printOnLcg": true
+            "displayOrder": 2
           }
-        ],
-        "escalation": {
-          "alertSlot": "primaryDoctor",
-          "fallbackSlot": "secondaryDoctor",
-          "channel": "pushNotification"
-        }
+        ]
+      },
+      "parityVsAge": {
+        "isEnabled": true,
+        "minAgeOfFirstPregnancyYears": 12,
+        "minIntervalBetweenPregnanciesMonths": 12
       }
     },
     "stage1": {
@@ -1493,8 +1501,7 @@
               "validation": {
                 "min": 1,
                 "max": 10,
-                "unit": "iuPerL",
-                "decimals": 2
+                "unit": "iuPerL"
               }
             },
             {
@@ -1505,8 +1512,7 @@
               "validation": {
                 "min": 5,
                 "max": 60,
-                "unit": "dropsPerMin",
-                "decimals": 0
+                "unit": "dropsPerMin"
               }
             }
           ]
@@ -1584,8 +1590,7 @@
               "validation": {
                 "min": 5,
                 "max": 60,
-                "unit": "dropsPerMin",
-                "decimals": 0
+                "unit": "dropsPerMin"
               }
             }
           ]
@@ -1598,7 +1603,7 @@
           "isEnabled": true,
           "isMandatory": true,
           "validation": {
-            "charset": "any"
+            "inputType": "Text"
           },
           "entryMode": "freeText"
         },
@@ -1610,7 +1615,7 @@
           "isEnabled": true,
           "isMandatory": true,
           "validation": {
-            "charset": "any"
+            "inputType": "Text"
           },
           "entryMode": "freeText"
         },
@@ -1622,7 +1627,7 @@
           "isEnabled": true,
           "isMandatory": true,
           "validation": {
-            "charset": "any",
+            "inputType": "Text",
             "minLength": 1
           },
           "source": "freeText"
@@ -1691,7 +1696,7 @@
           "isEnabled": true,
           "isMandatory": true,
           "validation": {
-            "charset": "any",
+            "inputType": "Text",
             "minLength": 0,
             "maxLength": 300
           }
@@ -2274,8 +2279,7 @@
               "validation": {
                 "min": 1,
                 "max": 10,
-                "unit": "iuPerL",
-                "decimals": 2
+                "unit": "iuPerL"
               }
             },
             {
@@ -2286,8 +2290,7 @@
               "validation": {
                 "min": 5,
                 "max": 60,
-                "unit": "dropsPerMin",
-                "decimals": 0
+                "unit": "dropsPerMin"
               }
             }
           ]
@@ -2365,8 +2368,7 @@
               "validation": {
                 "min": 5,
                 "max": 60,
-                "unit": "dropsPerMin",
-                "decimals": 0
+                "unit": "dropsPerMin"
               }
             }
           ]
@@ -2379,7 +2381,7 @@
           "isEnabled": true,
           "isMandatory": true,
           "validation": {
-            "charset": "any"
+            "inputType": "Text"
           },
           "entryMode": "freeText"
         },
@@ -2391,7 +2393,7 @@
           "isEnabled": true,
           "isMandatory": true,
           "validation": {
-            "charset": "any"
+            "inputType": "Text"
           },
           "entryMode": "freeText"
         },
@@ -2403,7 +2405,7 @@
           "isEnabled": true,
           "isMandatory": true,
           "validation": {
-            "charset": "any",
+            "inputType": "Text",
             "minLength": 1
           },
           "source": "freeText"
@@ -2479,7 +2481,7 @@
           "isEnabled": true,
           "isMandatory": true,
           "validation": {
-            "charset": "any",
+            "inputType": "Text",
             "minLength": 0,
             "maxLength": 300
           }
@@ -2492,7 +2494,7 @@
           "isEnabled": true,
           "isMandatory": true,
           "validation": {
-            "charset": "any",
+            "inputType": "Text",
             "minLength": 0,
             "maxLength": 300
           }
@@ -2504,7 +2506,7 @@
         {
           "key": "deliveryDetails",
           "label": {
-            "en": "Women delivery details"
+            "en": "Woman delivery details"
           },
           "isEnabled": true,
           "fields": [
@@ -2516,7 +2518,13 @@
               "isEnabled": true,
               "isMandatory": true,
               "validation": {
-                "allowFuture": false
+                "minDate": {
+                  "field": "visitDetails.activeLabourDate"
+                },
+                "maxDate": {
+                  "value": 0,
+                  "unit": "days"
+                }
               }
             },
             {
@@ -2567,12 +2575,12 @@
             {
               "key": "modeOfDeliveryOther",
               "label": {
-                "en": "Mode of delivery (Other)"
+                "en": "Mode of delivery: Other (specify)"
               },
               "isEnabled": true,
               "isMandatory": true,
               "validation": {
-                "charset": "any",
+                "inputType": "Text",
                 "minLength": 1
               }
             },
@@ -2656,7 +2664,18 @@
               "isEnabled": true,
               "isMandatory": true,
               "validation": {
-                "allowFuture": false
+                "minTime": {
+                  "field": "stage3.deliveryDetails.deliveryDateTime"
+                },
+                "maxTime": {
+                  "value": 0,
+                  "unit": "minutes"
+                },
+                "interval": {
+                  "from": "stage3.deliveryDetails.deliveryDateTime",
+                  "maxMinutes": 60,
+                  "warnAfterMinutes": 30
+                }
               }
             },
             {
@@ -2686,12 +2705,12 @@
             {
               "key": "placentaCordAbnormalityDetails",
               "label": {
-                "en": "Placental or cord abnormality (details)"
+                "en": "Placental or cord abnormality: specify"
               },
               "isEnabled": true,
               "isMandatory": true,
               "validation": {
-                "charset": "any",
+                "inputType": "Text",
                 "minLength": 1
               }
             },
@@ -2786,12 +2805,12 @@
             {
               "key": "amtslMedicationsOther",
               "label": {
-                "en": "Medications for AMTSL (Other)"
+                "en": "Medications for AMTSL: Other"
               },
               "isEnabled": true,
               "isMandatory": true,
               "validation": {
-                "charset": "any",
+                "inputType": "Text",
                 "minLength": 1
               }
             }
@@ -2892,7 +2911,7 @@
             {
               "key": "birthWeight",
               "label": {
-                "en": "Birth weight"
+                "en": "Birth weight (g)"
               },
               "isEnabled": true,
               "isMandatory": true,
@@ -2905,7 +2924,7 @@
             {
               "key": "skinToSkinContact",
               "label": {
-                "en": "Skin to skin contact"
+                "en": "Skin-to-skin contact"
               },
               "isEnabled": true,
               "isMandatory": true,
@@ -2959,7 +2978,7 @@
             {
               "key": "gestation",
               "label": {
-                "en": "Gestation"
+                "en": "Gestation (weeks)"
               },
               "isEnabled": true,
               "isMandatory": true,
@@ -3022,7 +3041,7 @@
             {
               "key": "congenitalAnomalyType",
               "label": {
-                "en": "Specify anomaly"
+                "en": "Congenital anomalies: specify"
               },
               "isEnabled": true,
               "isMandatory": true,
@@ -3103,12 +3122,12 @@
             {
               "key": "congenitalAnomalyOther",
               "label": {
-                "en": "Specify anomaly (Other)"
+                "en": "Congenital anomalies: specify (Other)"
               },
               "isEnabled": true,
               "isMandatory": true,
               "validation": {
-                "charset": "any",
+                "inputType": "Text",
                 "minLength": 1
               }
             },
@@ -3149,7 +3168,7 @@
         {
           "key": "womanMonitoring",
           "label": {
-            "en": "Observations - Woman monitoring"
+            "en": "Early postpartum: woman"
           },
           "isEnabled": true,
           "fields": [
@@ -3224,7 +3243,7 @@
             {
               "key": "respiratoryRate",
               "label": {
-                "en": "Respiratory rate"
+                "en": "Respiratory rate (per min)"
               },
               "isEnabled": true,
               "isMandatory": true,
@@ -3240,7 +3259,7 @@
             {
               "key": "bloodLoss",
               "label": {
-                "en": "Blood loss"
+                "en": "Blood loss (ml)"
               },
               "isEnabled": true,
               "isMandatory": true,
@@ -3356,12 +3375,12 @@
             {
               "key": "complicationSignsOther",
               "label": {
-                "en": "Any signs of complications (Other)"
+                "en": "Any signs of complications: Other"
               },
               "isEnabled": true,
               "isMandatory": true,
               "validation": {
-                "charset": "any",
+                "inputType": "Text",
                 "minLength": 1
               }
             },
@@ -3373,7 +3392,7 @@
               "isEnabled": true,
               "isMandatory": true,
               "validation": {
-                "charset": "any"
+                "inputType": "Text"
               }
             },
             {
@@ -3384,7 +3403,7 @@
               "isEnabled": true,
               "isMandatory": true,
               "validation": {
-                "charset": "any"
+                "inputType": "Text"
               }
             }
           ]
@@ -3392,7 +3411,7 @@
         {
           "key": "newbornMonitoring",
           "label": {
-            "en": "Observations - Newborn monitoring"
+            "en": "Early postpartum: newborn"
           },
           "isEnabled": true,
           "fields": [
@@ -3424,7 +3443,7 @@
             {
               "key": "chestIndrawing",
               "label": {
-                "en": "Chest Indrawing"
+                "en": "Chest indrawing"
               },
               "isEnabled": true,
               "isMandatory": true,
@@ -3449,7 +3468,7 @@
             {
               "key": "fastBreathing",
               "label": {
-                "en": "Fast Breathing"
+                "en": "Fast breathing"
               },
               "isEnabled": true,
               "isMandatory": true,
@@ -3474,7 +3493,7 @@
             {
               "key": "respiratoryRate",
               "label": {
-                "en": "Respiratory rate"
+                "en": "Respiratory rate (per min)"
               },
               "isEnabled": true,
               "isMandatory": true,
@@ -3490,7 +3509,7 @@
             {
               "key": "spo2",
               "label": {
-                "en": "SPO2"
+                "en": "SpO2 (%)"
               },
               "isEnabled": true,
               "isMandatory": true,
@@ -3549,7 +3568,7 @@
             {
               "key": "skinCyanosed",
               "label": {
-                "en": "Colour of the skin (Cyanosed)"
+                "en": "Colour of the skin (cyanosed)"
               },
               "isEnabled": true,
               "isMandatory": true,
@@ -3599,7 +3618,7 @@
             {
               "key": "sucklingFeeding",
               "label": {
-                "en": "Suckling & Feeding"
+                "en": "Suckling & feeding"
               },
               "isEnabled": true,
               "isMandatory": true,
@@ -3649,12 +3668,12 @@
             {
               "key": "complicationSignsOther",
               "label": {
-                "en": "Any signs of complications (Other)"
+                "en": "Any signs of complications: Other"
               },
               "isEnabled": true,
               "isMandatory": true,
               "validation": {
-                "charset": "any",
+                "inputType": "Text",
                 "minLength": 1
               }
             },
@@ -3666,7 +3685,7 @@
               "isEnabled": true,
               "isMandatory": true,
               "validation": {
-                "charset": "any"
+                "inputType": "Text"
               }
             },
             {
@@ -3677,7 +3696,7 @@
               "isEnabled": true,
               "isMandatory": true,
               "validation": {
-                "charset": "any"
+                "inputType": "Text"
               }
             }
           ]
@@ -3807,97 +3826,7 @@
       ]
     }
   },
-  "crossFieldRules": [
-    {
-      "key": "parityVsAge",
-      "isEnabled": true,
-      "enforcement": "softWarning",
-      "params": {
-        "minAgeFirstPregnancy": 12,
-        "minInterPregnancyMonths": 12,
-        "skipWhenAgeEstimated": false
-      }
-    },
-    {
-      "key": "multipleBirthsAllowance",
-      "isEnabled": false,
-      "enforcement": "softWarning",
-      "params": {
-        "birthsPerPregnancyMultiplier": 2
-      }
-    },
-    {
-      "key": "gravidaDerivation",
-      "isEnabled": true,
-      "enforcement": "derived",
-      "params": {
-        "formula": "birthsPlusAbortionsPlusOne",
-        "allowManualOverride": true,
-        "max": 20
-      }
-    },
-    {
-      "key": "eddFromLmp",
-      "isEnabled": true,
-      "enforcement": "derived",
-      "params": {
-        "method": "naegele",
-        "allowManualOverride": false
-      }
-    },
-    {
-      "key": "deliveryAfterActiveLabour",
-      "isEnabled": true,
-      "enforcement": "hardBlock",
-      "params": {
-        "toleranceMinutes": 0
-      }
-    },
-    {
-      "key": "placentaAfterDelivery",
-      "isEnabled": true,
-      "enforcement": "hardBlock",
-      "params": {
-        "retainedPlacentaAlertMinutes": null
-      }
-    },
-    {
-      "key": "ruptureVsEdd",
-      "isEnabled": true,
-      "enforcement": "hardBlock",
-      "params": {
-        "windowWeeksBeforeEdd": 4
-      }
-    },
-    {
-      "key": "backEntryWindows",
-      "isEnabled": true,
-      "enforcement": "hardBlock",
-      "params": {
-        "fields": [
-          "visitDetails.admissionDate",
-          "visitDetails.activeLabourDate",
-          "visitDetails.lmp"
-        ]
-      }
-    },
-    {
-      "key": "careTeamCompleteness",
-      "isEnabled": false,
-      "enforcement": "softWarning",
-      "params": {
-        "requiredSlots": [
-          "primaryDoctor"
-        ]
-      }
-    }
-  ],
-  "riskScore": {
-    "redObs": 1,
-    "cervixStalled": 2,
-    "highAbove": 3.5,
-    "mediumFrom": 0.5
-  },
+  "crossFieldRules": [],
   "masterData": {
     "medicines": [
       {
@@ -4213,5 +4142,11 @@
         "isEnabled": true
       }
     ]
+  },
+  "riskScore": {
+    "redObs": 1,
+    "cervixStalled": 2,
+    "highAbove": 3.5,
+    "mediumFrom": 0.5
   }
 }

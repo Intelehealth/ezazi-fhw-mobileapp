@@ -186,11 +186,19 @@ describe('rejecting a document', () => {
     expect(lengths).toEqual([{ kind: 'invariant', rule: 'minLengthAboveMaxLength', path: 'registration.personal.firstName' }]);
   });
 
-  it('rejects a care team whose escalation names a missing slot', () => {
-    const issues = rejectedWith(serverDoc((doc) => (doc.screens.visitDetails.careTeam.escalation.alertSlot = 'midwife')));
-    expect(issues).toEqual([
-      { kind: 'invariant', rule: 'careTeamSlots', path: 'screens.visitDetails.careTeam.escalation.alertSlot' },
-    ]);
+  it('rejects a care team with more slots than maxSlots', () => {
+    const issues = rejectedWith(serverDoc((doc) => (doc.screens.visitDetails.careTeam.maxSlots = 1)));
+    expect(issues).toEqual([{ kind: 'invariant', rule: 'careTeamSlots', path: 'screens.visitDetails.careTeam' }]);
+  });
+
+  it('rejects a date limit that points at a field the app does not have', () => {
+    const issues = rejectedWith(
+      serverDoc((doc) => {
+        const date = doc.screens.visitDetails.fields.find((field) => field.key === 'rupturedMembranesDate')!;
+        date.validation = { minDate: { field: 'visitDetails.nope' } };
+      }),
+    );
+    expect(issues).toContainEqual({ kind: 'invariant', rule: 'unknownDateField', path: 'visitDetails.rupturedMembranesDate' });
   });
 
   it('rejects a document without exactly one default language', () => {

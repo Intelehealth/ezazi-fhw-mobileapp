@@ -21,6 +21,42 @@ const optionSchema = z.object({
   isAlert: z.boolean().optional(),
 });
 
+/**
+ * What a text field accepts. `Number`: digits only. `Alphanumeric`: letters and digits (A-Z, 0-9).
+ * `Text`: any characters. `allowedSymbols` adds extra characters to `Number` and `Alphanumeric`.
+ * A fixed rule of the app (for example, letters only in a name) stays in the app, not in the document.
+ */
+export const INPUT_TYPES = ['Text', 'Number', 'Alphanumeric'] as const;
+
+/** Units of a date or time limit. */
+export const LIMIT_UNITS = ['minutes', 'hours', 'days', 'weeks', 'months', 'years'] as const;
+
+/**
+ * One end of a date or time range.
+ *   { value: -10, unit: 'days' }                 10 days ago (a negative value is the past; 0 is now)
+ *   { field: 'visitDetails.activeLabourDate' }   that field's own value
+ *   { field: 'visitDetails.edd', value: -4, unit: 'weeks' }   4 weeks before that field
+ */
+const limitSchema = z
+  .object({
+    field: z.string().min(1).optional(),
+    value: z.number().optional(),
+    unit: z.enum(LIMIT_UNITS).optional(),
+  })
+  .refine((limit) => (limit.value === undefined) === (limit.unit === undefined), {
+    message: 'value and unit go together',
+  })
+  .refine((limit) => limit.field !== undefined || limit.value !== undefined, {
+    message: 'a limit needs a field or a value',
+  });
+
+/** The time from another field to this one, in minutes: over `maxMinutes` blocks, over `warnAfterMinutes` warns. */
+const intervalSchema = z.object({
+  from: z.string().min(1),
+  maxMinutes: z.number().positive().optional(),
+  warnAfterMinutes: z.number().positive().optional(),
+});
+
 const validationSchema = z.object({
   min: z.number().nullable().optional(),
   max: z.number().nullable().optional(),
@@ -28,18 +64,17 @@ const validationSchema = z.object({
   decimals: z.number().int().min(0).optional(),
   minLength: z.number().int().min(0).optional(),
   maxLength: z.number().int().min(1).nullable().optional(),
-  charset: z.enum(['any', 'digits', 'alphanumeric', 'latinLetters', 'unicodeLetters']).optional(),
+  inputType: z.enum(INPUT_TYPES).optional(),
   allowedSymbols: z.string().optional(),
   pattern: z.string().nullable().optional(),
   callingCode: z.string().optional(),
-  minAgeYears: z.number().int().min(0).nullable().optional(),
-  maxAgeYears: z.number().int().min(0).nullable().optional(),
+  /** Under the minimum age (the latest allowed date of birth): block the save, or only warn. */
   belowMinAge: z.enum(['block', 'softWarning']).optional(),
-  allowFuture: z.boolean().optional(),
-  backEntryWindow: z
-    .object({ value: z.number().positive(), unit: z.enum(['hours', 'days', 'weeks']) })
-    .nullable()
-    .optional(),
+  minDate: limitSchema.optional(),
+  maxDate: limitSchema.optional(),
+  minTime: limitSchema.optional(),
+  maxTime: limitSchema.optional(),
+  interval: intervalSchema.optional(),
 });
 
 /**
@@ -75,7 +110,6 @@ export const fieldSchema = z.object({
   catalogue: z.string().optional(),
   entryMode: z.string().optional(),
   captureMode: z.enum(['dob', 'age', 'dobOrAge']).optional(),
-  derivedBy: z.string().optional(),
   derivedFrom: z.string().optional(),
   derivation: z.object({ method: z.string(), allowManualOverride: z.boolean() }).optional(),
   defaultValue: z.union([z.string(), z.number(), z.boolean()]).nullable().optional(),
@@ -105,20 +139,25 @@ const sectionSchema = z.object({
   addressHierarchy: z.object({ levels: z.array(addressLevelSchema).min(1) }).optional(),
 });
 
+/** Care team: 0 to `maxSlots` clinicians, each with a label, one eligible role, mandatory or not, and an order. */
 const careTeamSchema = z.object({
   maxSlots: z.number().int().min(1),
   slots: z.array(
     z.object({
       key: z.string().min(1),
       label: labelSchema.optional(),
-      eligibleRoles: z.array(z.string()),
-      isEnabled: z.boolean(),
+      eligibleRole: z.string().min(1),
       isMandatory: z.boolean(),
-      multiSelect: z.boolean(),
-      printOnLcg: z.boolean(),
+      displayOrder: z.number().int().min(1),
     }),
   ),
-  escalation: z.object({ alertSlot: z.string(), fallbackSlot: z.string().nullable(), channel: z.string() }),
+});
+
+/** Parity vs age (soft warning only): on or off, and the two numbers it uses. */
+const parityRuleSchema = z.object({
+  isEnabled: z.boolean(),
+  minAgeOfFirstPregnancyYears: z.number().int().min(0),
+  minIntervalBetweenPregnanciesMonths: z.number().int().min(1),
 });
 
 const fieldScreen = z.object({ fields: z.array(fieldSchema) });
@@ -134,9 +173,9 @@ export const publishedConfigSchema = z.object({
   configVersion: z.number().int().min(0),
   profile: z.object({
     id: z.string().min(1),
-    name: z.string(),
+    clientName: z.string(),
     countryCode: z.string().nullable(),
-    publishedAt: z.string().nullable(),
+    updatedAt: z.string().nullable(),
   }),
   locale: z.object({
     languages: z
@@ -192,7 +231,7 @@ export const publishedConfigSchema = z.object({
   screens: z.object({
     setup: fieldScreen,
     registration: sectionScreen,
-    visitDetails: fieldScreen.extend({ careTeam: careTeamSchema }),
+    visitDetails: fieldScreen.extend({ careTeam: careTeamSchema, parityVsAge: parityRuleSchema }),
     stage1: fieldScreen,
     stage1End: fieldScreen,
     stage2: fieldScreen,
@@ -201,14 +240,17 @@ export const publishedConfigSchema = z.object({
     stage4: sectionScreen,
     stage4End: fieldScreen,
   }),
-  crossFieldRules: z.array(
-    z.object({
-      key: z.string().min(1),
-      isEnabled: z.boolean(),
-      enforcement: z.enum(['softWarning', 'hardBlock', 'derived']),
-      params: z.record(z.string(), jsonParamSchema),
-    }),
-  ),
+  /** Deprecated: rules now sit on their field or screen. Read and ignored; removed in a later version. */
+  crossFieldRules: z
+    .array(
+      z.object({
+        key: z.string().min(1),
+        isEnabled: z.boolean(),
+        enforcement: z.enum(['softWarning', 'hardBlock', 'derived']),
+        params: z.record(z.string(), jsonParamSchema),
+      }),
+    )
+    .optional(),
   /**
    * Risk score numbers (the three-layer rule: a value here wins over the client profile and the
    * Android base in `@ezazi/clinical-rules`). Null or absent: the app's own numbers.

@@ -62,6 +62,67 @@ describe('checkDocumentRules', () => {
   });
 });
 
+describe('date and time limits, care team and parity rule (Phase 1 shape)', () => {
+  const field = (doc: PublishedConfig, key: string) => doc.screens.visitDetails.fields.find((entry) => entry.key === key)!;
+  // Parses the example, applies the change to the parsed copy, then parses it again.
+  const rejected = (change: (doc: PublishedConfig) => void) => {
+    const doc = parseExample();
+    change(doc);
+    return !publishedConfigSchema.safeParse(doc).success;
+  };
+
+  it('reads a relative limit, a field limit and an interval from the example', () => {
+    const doc = parseExample();
+    expect(field(doc, 'admissionDate').validation).toMatchObject({ minDate: { value: -10, unit: 'days' }, maxDate: { value: 0, unit: 'days' } });
+    expect(field(doc, 'rupturedMembranesDate').validation?.minDate).toEqual({ field: 'visitDetails.edd', value: -4, unit: 'weeks' });
+    const placenta = doc.screens.stage3.sections.flatMap((section) => section.fields).find((entry) => entry.key === 'placentaDeliveryTime')!;
+    expect(placenta.validation?.interval).toEqual({ from: 'stage3.deliveryDetails.deliveryDateTime', maxMinutes: 60, warnAfterMinutes: 30 });
+  });
+
+  it('refuses a limit without a field or a value, or a value without its unit', () => {
+    expect(rejected((doc) => { field(doc, 'admissionDate').validation = { minDate: {} }; })).toBe(true);
+    expect(rejected((doc) => { field(doc, 'admissionDate').validation = { minDate: { value: -10 } }; })).toBe(true);
+    expect(rejected((doc) => { field(doc, 'admissionDate').validation = { minDate: { value: -10, unit: 'fortnights' as 'days' } }; })).toBe(true);
+  });
+
+  it('rejects a limit that points at a field the app does not have', () => {
+    const doc = parseExample();
+    field(doc, 'rupturedMembranesDate').validation = { minDate: { field: 'visitDetails.nope' } };
+    expect(checkDocumentRules(doc)).toContainEqual({ kind: 'invariant', rule: 'unknownDateField', path: 'visitDetails.rupturedMembranesDate' });
+  });
+
+  it('only accepts the input types Text, Number and Alphanumeric', () => {
+    expect(rejected((doc) => { field(doc, 'hospitalId').validation = { inputType: 'digits' as 'Number' }; })).toBe(true);
+  });
+
+  it('keeps care-team slots within maxSlots and with unique keys', () => {
+    const tooMany = parseExample();
+    tooMany.screens.visitDetails.careTeam.maxSlots = 1;
+    expect(checkDocumentRules(tooMany)).toContainEqual({ kind: 'invariant', rule: 'careTeamSlots', path: 'screens.visitDetails.careTeam' });
+    const twice = parseExample();
+    twice.screens.visitDetails.careTeam.slots = twice.screens.visitDetails.careTeam.slots.map((slot) => ({ ...slot, key: 'doctor' }));
+    expect(checkDocumentRules(twice)).toContainEqual({ kind: 'invariant', rule: 'careTeamSlots', path: 'screens.visitDetails.careTeam.slots' });
+  });
+
+  it('allows zero care-team slots (a midwife-led unit): a normal state', () => {
+    const doc = parseExample();
+    doc.screens.visitDetails.careTeam.slots = [];
+    expect(checkDocumentRules(doc)).toEqual([]);
+  });
+
+  it('reads parityVsAge on the Visit Details screen, and crossFieldRules is optional', () => {
+    const doc = parseExample();
+    expect(doc.screens.visitDetails.parityVsAge).toEqual({ isEnabled: true, minAgeOfFirstPregnancyYears: 12, minIntervalBetweenPregnanciesMonths: 12 });
+    const without: Partial<PublishedConfig> = parseExample();
+    delete without.crossFieldRules;
+    expect(publishedConfigSchema.safeParse(without).success).toBe(true);
+  });
+
+  it('names the profile with clientName and updatedAt', () => {
+    expect(Object.keys(parseExample().profile).sort()).toEqual(['clientName', 'countryCode', 'id', 'updatedAt']);
+  });
+});
+
 describe('publishedConfigResponseSchema (what the server must send)', () => {
   const withVersions = (schemaVersion: unknown, configVersion: unknown) => ({ ...structuredClone(example), schemaVersion, configVersion });
 

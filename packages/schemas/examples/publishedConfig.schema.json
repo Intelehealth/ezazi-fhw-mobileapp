@@ -18,7 +18,7 @@
           "type": "string",
           "minLength": 1
         },
-        "name": {
+        "clientName": {
           "type": "string"
         },
         "countryCode": {
@@ -27,7 +27,7 @@
             "null"
           ]
         },
-        "publishedAt": {
+        "updatedAt": {
           "type": [
             "string",
             "null"
@@ -36,9 +36,9 @@
       },
       "required": [
         "id",
-        "name",
+        "clientName",
         "countryCode",
-        "publishedAt"
+        "updatedAt"
       ]
     },
     "locale": {
@@ -503,14 +503,12 @@
                           }
                         ]
                       },
-                      "charset": {
+                      "inputType": {
                         "type": "string",
                         "enum": [
-                          "any",
-                          "digits",
-                          "alphanumeric",
-                          "latinLetters",
-                          "unicodeLetters"
+                          "Text",
+                          "Number",
+                          "Alphanumeric"
                         ]
                       },
                       "allowedSymbols": {
@@ -525,30 +523,6 @@
                       "callingCode": {
                         "type": "string"
                       },
-                      "minAgeYears": {
-                        "anyOf": [
-                          {
-                            "type": "integer",
-                            "minimum": 0,
-                            "maximum": 9007199254740991
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "maxAgeYears": {
-                        "anyOf": [
-                          {
-                            "type": "integer",
-                            "minimum": 0,
-                            "maximum": 9007199254740991
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
                       "belowMinAge": {
                         "type": "string",
                         "enum": [
@@ -556,35 +530,116 @@
                           "softWarning"
                         ]
                       },
-                      "allowFuture": {
-                        "type": "boolean"
-                      },
-                      "backEntryWindow": {
-                        "anyOf": [
-                          {
-                            "type": "object",
-                            "properties": {
-                              "value": {
-                                "type": "number",
-                                "exclusiveMinimum": 0
-                              },
-                              "unit": {
-                                "type": "string",
-                                "enum": [
-                                  "hours",
-                                  "days",
-                                  "weeks"
-                                ]
-                              }
-                            },
-                            "required": [
-                              "value",
-                              "unit"
-                            ]
+                      "minDate": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string",
+                            "minLength": 1
                           },
-                          {
-                            "type": "null"
+                          "value": {
+                            "type": "number"
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "minutes",
+                              "hours",
+                              "days",
+                              "weeks",
+                              "months",
+                              "years"
+                            ]
                           }
+                        }
+                      },
+                      "maxDate": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "value": {
+                            "type": "number"
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "minutes",
+                              "hours",
+                              "days",
+                              "weeks",
+                              "months",
+                              "years"
+                            ]
+                          }
+                        }
+                      },
+                      "minTime": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "value": {
+                            "type": "number"
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "minutes",
+                              "hours",
+                              "days",
+                              "weeks",
+                              "months",
+                              "years"
+                            ]
+                          }
+                        }
+                      },
+                      "maxTime": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "value": {
+                            "type": "number"
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "minutes",
+                              "hours",
+                              "days",
+                              "weeks",
+                              "months",
+                              "years"
+                            ]
+                          }
+                        }
+                      },
+                      "interval": {
+                        "type": "object",
+                        "properties": {
+                          "from": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "maxMinutes": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "warnAfterMinutes": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          }
+                        },
+                        "required": [
+                          "from"
                         ]
                       }
                     }
@@ -698,14 +753,12 @@
                                 }
                               ]
                             },
-                            "charset": {
+                            "inputType": {
                               "type": "string",
                               "enum": [
-                                "any",
-                                "digits",
-                                "alphanumeric",
-                                "latinLetters",
-                                "unicodeLetters"
+                                "Text",
+                                "Number",
+                                "Alphanumeric"
                               ]
                             },
                             "allowedSymbols": {
@@ -720,30 +773,6 @@
                             "callingCode": {
                               "type": "string"
                             },
-                            "minAgeYears": {
-                              "anyOf": [
-                                {
-                                  "type": "integer",
-                                  "minimum": 0,
-                                  "maximum": 9007199254740991
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
-                            "maxAgeYears": {
-                              "anyOf": [
-                                {
-                                  "type": "integer",
-                                  "minimum": 0,
-                                  "maximum": 9007199254740991
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
                             "belowMinAge": {
                               "type": "string",
                               "enum": [
@@ -751,35 +780,116 @@
                                 "softWarning"
                               ]
                             },
-                            "allowFuture": {
-                              "type": "boolean"
-                            },
-                            "backEntryWindow": {
-                              "anyOf": [
-                                {
-                                  "type": "object",
-                                  "properties": {
-                                    "value": {
-                                      "type": "number",
-                                      "exclusiveMinimum": 0
-                                    },
-                                    "unit": {
-                                      "type": "string",
-                                      "enum": [
-                                        "hours",
-                                        "days",
-                                        "weeks"
-                                      ]
-                                    }
-                                  },
-                                  "required": [
-                                    "value",
-                                    "unit"
-                                  ]
+                            "minDate": {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "minLength": 1
                                 },
-                                {
-                                  "type": "null"
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "minutes",
+                                    "hours",
+                                    "days",
+                                    "weeks",
+                                    "months",
+                                    "years"
+                                  ]
                                 }
+                              }
+                            },
+                            "maxDate": {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "minutes",
+                                    "hours",
+                                    "days",
+                                    "weeks",
+                                    "months",
+                                    "years"
+                                  ]
+                                }
+                              }
+                            },
+                            "minTime": {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "minutes",
+                                    "hours",
+                                    "days",
+                                    "weeks",
+                                    "months",
+                                    "years"
+                                  ]
+                                }
+                              }
+                            },
+                            "maxTime": {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "minutes",
+                                    "hours",
+                                    "days",
+                                    "weeks",
+                                    "months",
+                                    "years"
+                                  ]
+                                }
+                              }
+                            },
+                            "interval": {
+                              "type": "object",
+                              "properties": {
+                                "from": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "maxMinutes": {
+                                  "type": "number",
+                                  "exclusiveMinimum": 0
+                                },
+                                "warnAfterMinutes": {
+                                  "type": "number",
+                                  "exclusiveMinimum": 0
+                                }
+                              },
+                              "required": [
+                                "from"
                               ]
                             }
                           }
@@ -846,9 +956,6 @@
                       "age",
                       "dobOrAge"
                     ]
-                  },
-                  "derivedBy": {
-                    "type": "string"
                   },
                   "derivedFrom": {
                     "type": "string"
@@ -1010,14 +1117,12 @@
                                 }
                               ]
                             },
-                            "charset": {
+                            "inputType": {
                               "type": "string",
                               "enum": [
-                                "any",
-                                "digits",
-                                "alphanumeric",
-                                "latinLetters",
-                                "unicodeLetters"
+                                "Text",
+                                "Number",
+                                "Alphanumeric"
                               ]
                             },
                             "allowedSymbols": {
@@ -1032,30 +1137,6 @@
                             "callingCode": {
                               "type": "string"
                             },
-                            "minAgeYears": {
-                              "anyOf": [
-                                {
-                                  "type": "integer",
-                                  "minimum": 0,
-                                  "maximum": 9007199254740991
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
-                            "maxAgeYears": {
-                              "anyOf": [
-                                {
-                                  "type": "integer",
-                                  "minimum": 0,
-                                  "maximum": 9007199254740991
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
                             "belowMinAge": {
                               "type": "string",
                               "enum": [
@@ -1063,35 +1144,116 @@
                                 "softWarning"
                               ]
                             },
-                            "allowFuture": {
-                              "type": "boolean"
-                            },
-                            "backEntryWindow": {
-                              "anyOf": [
-                                {
-                                  "type": "object",
-                                  "properties": {
-                                    "value": {
-                                      "type": "number",
-                                      "exclusiveMinimum": 0
-                                    },
-                                    "unit": {
-                                      "type": "string",
-                                      "enum": [
-                                        "hours",
-                                        "days",
-                                        "weeks"
-                                      ]
-                                    }
-                                  },
-                                  "required": [
-                                    "value",
-                                    "unit"
-                                  ]
+                            "minDate": {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "minLength": 1
                                 },
-                                {
-                                  "type": "null"
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "minutes",
+                                    "hours",
+                                    "days",
+                                    "weeks",
+                                    "months",
+                                    "years"
+                                  ]
                                 }
+                              }
+                            },
+                            "maxDate": {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "minutes",
+                                    "hours",
+                                    "days",
+                                    "weeks",
+                                    "months",
+                                    "years"
+                                  ]
+                                }
+                              }
+                            },
+                            "minTime": {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "minutes",
+                                    "hours",
+                                    "days",
+                                    "weeks",
+                                    "months",
+                                    "years"
+                                  ]
+                                }
+                              }
+                            },
+                            "maxTime": {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "minutes",
+                                    "hours",
+                                    "days",
+                                    "weeks",
+                                    "months",
+                                    "years"
+                                  ]
+                                }
+                              }
+                            },
+                            "interval": {
+                              "type": "object",
+                              "properties": {
+                                "from": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "maxMinutes": {
+                                  "type": "number",
+                                  "exclusiveMinimum": 0
+                                },
+                                "warnAfterMinutes": {
+                                  "type": "number",
+                                  "exclusiveMinimum": 0
+                                }
+                              },
+                              "required": [
+                                "from"
                               ]
                             }
                           }
@@ -1205,14 +1367,12 @@
                                       }
                                     ]
                                   },
-                                  "charset": {
+                                  "inputType": {
                                     "type": "string",
                                     "enum": [
-                                      "any",
-                                      "digits",
-                                      "alphanumeric",
-                                      "latinLetters",
-                                      "unicodeLetters"
+                                      "Text",
+                                      "Number",
+                                      "Alphanumeric"
                                     ]
                                   },
                                   "allowedSymbols": {
@@ -1227,30 +1387,6 @@
                                   "callingCode": {
                                     "type": "string"
                                   },
-                                  "minAgeYears": {
-                                    "anyOf": [
-                                      {
-                                        "type": "integer",
-                                        "minimum": 0,
-                                        "maximum": 9007199254740991
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ]
-                                  },
-                                  "maxAgeYears": {
-                                    "anyOf": [
-                                      {
-                                        "type": "integer",
-                                        "minimum": 0,
-                                        "maximum": 9007199254740991
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ]
-                                  },
                                   "belowMinAge": {
                                     "type": "string",
                                     "enum": [
@@ -1258,35 +1394,116 @@
                                       "softWarning"
                                     ]
                                   },
-                                  "allowFuture": {
-                                    "type": "boolean"
-                                  },
-                                  "backEntryWindow": {
-                                    "anyOf": [
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "value": {
-                                            "type": "number",
-                                            "exclusiveMinimum": 0
-                                          },
-                                          "unit": {
-                                            "type": "string",
-                                            "enum": [
-                                              "hours",
-                                              "days",
-                                              "weeks"
-                                            ]
-                                          }
-                                        },
-                                        "required": [
-                                          "value",
-                                          "unit"
-                                        ]
+                                  "minDate": {
+                                    "type": "object",
+                                    "properties": {
+                                      "field": {
+                                        "type": "string",
+                                        "minLength": 1
                                       },
-                                      {
-                                        "type": "null"
+                                      "value": {
+                                        "type": "number"
+                                      },
+                                      "unit": {
+                                        "type": "string",
+                                        "enum": [
+                                          "minutes",
+                                          "hours",
+                                          "days",
+                                          "weeks",
+                                          "months",
+                                          "years"
+                                        ]
                                       }
+                                    }
+                                  },
+                                  "maxDate": {
+                                    "type": "object",
+                                    "properties": {
+                                      "field": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "value": {
+                                        "type": "number"
+                                      },
+                                      "unit": {
+                                        "type": "string",
+                                        "enum": [
+                                          "minutes",
+                                          "hours",
+                                          "days",
+                                          "weeks",
+                                          "months",
+                                          "years"
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "minTime": {
+                                    "type": "object",
+                                    "properties": {
+                                      "field": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "value": {
+                                        "type": "number"
+                                      },
+                                      "unit": {
+                                        "type": "string",
+                                        "enum": [
+                                          "minutes",
+                                          "hours",
+                                          "days",
+                                          "weeks",
+                                          "months",
+                                          "years"
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "maxTime": {
+                                    "type": "object",
+                                    "properties": {
+                                      "field": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "value": {
+                                        "type": "number"
+                                      },
+                                      "unit": {
+                                        "type": "string",
+                                        "enum": [
+                                          "minutes",
+                                          "hours",
+                                          "days",
+                                          "weeks",
+                                          "months",
+                                          "years"
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "interval": {
+                                    "type": "object",
+                                    "properties": {
+                                      "from": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "maxMinutes": {
+                                        "type": "number",
+                                        "exclusiveMinimum": 0
+                                      },
+                                      "warnAfterMinutes": {
+                                        "type": "number",
+                                        "exclusiveMinimum": 0
+                                      }
+                                    },
+                                    "required": [
+                                      "from"
                                     ]
                                   }
                                 }
@@ -1353,9 +1570,6 @@
                             "age",
                             "dobOrAge"
                           ]
-                        },
-                        "derivedBy": {
-                          "type": "string"
                         },
                         "derivedFrom": {
                           "type": "string"
@@ -1575,14 +1789,12 @@
                           }
                         ]
                       },
-                      "charset": {
+                      "inputType": {
                         "type": "string",
                         "enum": [
-                          "any",
-                          "digits",
-                          "alphanumeric",
-                          "latinLetters",
-                          "unicodeLetters"
+                          "Text",
+                          "Number",
+                          "Alphanumeric"
                         ]
                       },
                       "allowedSymbols": {
@@ -1597,30 +1809,6 @@
                       "callingCode": {
                         "type": "string"
                       },
-                      "minAgeYears": {
-                        "anyOf": [
-                          {
-                            "type": "integer",
-                            "minimum": 0,
-                            "maximum": 9007199254740991
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "maxAgeYears": {
-                        "anyOf": [
-                          {
-                            "type": "integer",
-                            "minimum": 0,
-                            "maximum": 9007199254740991
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
                       "belowMinAge": {
                         "type": "string",
                         "enum": [
@@ -1628,35 +1816,116 @@
                           "softWarning"
                         ]
                       },
-                      "allowFuture": {
-                        "type": "boolean"
-                      },
-                      "backEntryWindow": {
-                        "anyOf": [
-                          {
-                            "type": "object",
-                            "properties": {
-                              "value": {
-                                "type": "number",
-                                "exclusiveMinimum": 0
-                              },
-                              "unit": {
-                                "type": "string",
-                                "enum": [
-                                  "hours",
-                                  "days",
-                                  "weeks"
-                                ]
-                              }
-                            },
-                            "required": [
-                              "value",
-                              "unit"
-                            ]
+                      "minDate": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string",
+                            "minLength": 1
                           },
-                          {
-                            "type": "null"
+                          "value": {
+                            "type": "number"
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "minutes",
+                              "hours",
+                              "days",
+                              "weeks",
+                              "months",
+                              "years"
+                            ]
                           }
+                        }
+                      },
+                      "maxDate": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "value": {
+                            "type": "number"
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "minutes",
+                              "hours",
+                              "days",
+                              "weeks",
+                              "months",
+                              "years"
+                            ]
+                          }
+                        }
+                      },
+                      "minTime": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "value": {
+                            "type": "number"
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "minutes",
+                              "hours",
+                              "days",
+                              "weeks",
+                              "months",
+                              "years"
+                            ]
+                          }
+                        }
+                      },
+                      "maxTime": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "value": {
+                            "type": "number"
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "minutes",
+                              "hours",
+                              "days",
+                              "weeks",
+                              "months",
+                              "years"
+                            ]
+                          }
+                        }
+                      },
+                      "interval": {
+                        "type": "object",
+                        "properties": {
+                          "from": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "maxMinutes": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "warnAfterMinutes": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          }
+                        },
+                        "required": [
+                          "from"
                         ]
                       }
                     }
@@ -1770,14 +2039,12 @@
                                 }
                               ]
                             },
-                            "charset": {
+                            "inputType": {
                               "type": "string",
                               "enum": [
-                                "any",
-                                "digits",
-                                "alphanumeric",
-                                "latinLetters",
-                                "unicodeLetters"
+                                "Text",
+                                "Number",
+                                "Alphanumeric"
                               ]
                             },
                             "allowedSymbols": {
@@ -1792,30 +2059,6 @@
                             "callingCode": {
                               "type": "string"
                             },
-                            "minAgeYears": {
-                              "anyOf": [
-                                {
-                                  "type": "integer",
-                                  "minimum": 0,
-                                  "maximum": 9007199254740991
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
-                            "maxAgeYears": {
-                              "anyOf": [
-                                {
-                                  "type": "integer",
-                                  "minimum": 0,
-                                  "maximum": 9007199254740991
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
                             "belowMinAge": {
                               "type": "string",
                               "enum": [
@@ -1823,35 +2066,116 @@
                                 "softWarning"
                               ]
                             },
-                            "allowFuture": {
-                              "type": "boolean"
-                            },
-                            "backEntryWindow": {
-                              "anyOf": [
-                                {
-                                  "type": "object",
-                                  "properties": {
-                                    "value": {
-                                      "type": "number",
-                                      "exclusiveMinimum": 0
-                                    },
-                                    "unit": {
-                                      "type": "string",
-                                      "enum": [
-                                        "hours",
-                                        "days",
-                                        "weeks"
-                                      ]
-                                    }
-                                  },
-                                  "required": [
-                                    "value",
-                                    "unit"
-                                  ]
+                            "minDate": {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "minLength": 1
                                 },
-                                {
-                                  "type": "null"
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "minutes",
+                                    "hours",
+                                    "days",
+                                    "weeks",
+                                    "months",
+                                    "years"
+                                  ]
                                 }
+                              }
+                            },
+                            "maxDate": {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "minutes",
+                                    "hours",
+                                    "days",
+                                    "weeks",
+                                    "months",
+                                    "years"
+                                  ]
+                                }
+                              }
+                            },
+                            "minTime": {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "minutes",
+                                    "hours",
+                                    "days",
+                                    "weeks",
+                                    "months",
+                                    "years"
+                                  ]
+                                }
+                              }
+                            },
+                            "maxTime": {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "minutes",
+                                    "hours",
+                                    "days",
+                                    "weeks",
+                                    "months",
+                                    "years"
+                                  ]
+                                }
+                              }
+                            },
+                            "interval": {
+                              "type": "object",
+                              "properties": {
+                                "from": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "maxMinutes": {
+                                  "type": "number",
+                                  "exclusiveMinimum": 0
+                                },
+                                "warnAfterMinutes": {
+                                  "type": "number",
+                                  "exclusiveMinimum": 0
+                                }
+                              },
+                              "required": [
+                                "from"
                               ]
                             }
                           }
@@ -1918,9 +2242,6 @@
                       "age",
                       "dobOrAge"
                     ]
-                  },
-                  "derivedBy": {
-                    "type": "string"
                   },
                   "derivedFrom": {
                     "type": "string"
@@ -2010,68 +2331,61 @@
                           "type": "string"
                         }
                       },
-                      "eligibleRoles": {
-                        "type": "array",
-                        "items": {
-                          "type": "string"
-                        }
-                      },
-                      "isEnabled": {
-                        "type": "boolean"
+                      "eligibleRole": {
+                        "type": "string",
+                        "minLength": 1
                       },
                       "isMandatory": {
                         "type": "boolean"
                       },
-                      "multiSelect": {
-                        "type": "boolean"
-                      },
-                      "printOnLcg": {
-                        "type": "boolean"
+                      "displayOrder": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740991
                       }
                     },
                     "required": [
                       "key",
-                      "eligibleRoles",
-                      "isEnabled",
+                      "eligibleRole",
                       "isMandatory",
-                      "multiSelect",
-                      "printOnLcg"
+                      "displayOrder"
                     ]
                   }
-                },
-                "escalation": {
-                  "type": "object",
-                  "properties": {
-                    "alertSlot": {
-                      "type": "string"
-                    },
-                    "fallbackSlot": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "channel": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "alertSlot",
-                    "fallbackSlot",
-                    "channel"
-                  ]
                 }
               },
               "required": [
                 "maxSlots",
-                "slots",
-                "escalation"
+                "slots"
+              ]
+            },
+            "parityVsAge": {
+              "type": "object",
+              "properties": {
+                "isEnabled": {
+                  "type": "boolean"
+                },
+                "minAgeOfFirstPregnancyYears": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "minIntervalBetweenPregnanciesMonths": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "isEnabled",
+                "minAgeOfFirstPregnancyYears",
+                "minIntervalBetweenPregnanciesMonths"
               ]
             }
           },
           "required": [
             "fields",
-            "careTeam"
+            "careTeam",
+            "parityVsAge"
           ]
         },
         "stage1": {
@@ -2146,14 +2460,12 @@
                           }
                         ]
                       },
-                      "charset": {
+                      "inputType": {
                         "type": "string",
                         "enum": [
-                          "any",
-                          "digits",
-                          "alphanumeric",
-                          "latinLetters",
-                          "unicodeLetters"
+                          "Text",
+                          "Number",
+                          "Alphanumeric"
                         ]
                       },
                       "allowedSymbols": {
@@ -2168,30 +2480,6 @@
                       "callingCode": {
                         "type": "string"
                       },
-                      "minAgeYears": {
-                        "anyOf": [
-                          {
-                            "type": "integer",
-                            "minimum": 0,
-                            "maximum": 9007199254740991
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "maxAgeYears": {
-                        "anyOf": [
-                          {
-                            "type": "integer",
-                            "minimum": 0,
-                            "maximum": 9007199254740991
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
                       "belowMinAge": {
                         "type": "string",
                         "enum": [
@@ -2199,35 +2487,116 @@
                           "softWarning"
                         ]
                       },
-                      "allowFuture": {
-                        "type": "boolean"
-                      },
-                      "backEntryWindow": {
-                        "anyOf": [
-                          {
-                            "type": "object",
-                            "properties": {
-                              "value": {
-                                "type": "number",
-                                "exclusiveMinimum": 0
-                              },
-                              "unit": {
-                                "type": "string",
-                                "enum": [
-                                  "hours",
-                                  "days",
-                                  "weeks"
-                                ]
-                              }
-                            },
-                            "required": [
-                              "value",
-                              "unit"
-                            ]
+                      "minDate": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string",
+                            "minLength": 1
                           },
-                          {
-                            "type": "null"
+                          "value": {
+                            "type": "number"
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "minutes",
+                              "hours",
+                              "days",
+                              "weeks",
+                              "months",
+                              "years"
+                            ]
                           }
+                        }
+                      },
+                      "maxDate": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "value": {
+                            "type": "number"
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "minutes",
+                              "hours",
+                              "days",
+                              "weeks",
+                              "months",
+                              "years"
+                            ]
+                          }
+                        }
+                      },
+                      "minTime": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "value": {
+                            "type": "number"
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "minutes",
+                              "hours",
+                              "days",
+                              "weeks",
+                              "months",
+                              "years"
+                            ]
+                          }
+                        }
+                      },
+                      "maxTime": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "value": {
+                            "type": "number"
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "minutes",
+                              "hours",
+                              "days",
+                              "weeks",
+                              "months",
+                              "years"
+                            ]
+                          }
+                        }
+                      },
+                      "interval": {
+                        "type": "object",
+                        "properties": {
+                          "from": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "maxMinutes": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "warnAfterMinutes": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          }
+                        },
+                        "required": [
+                          "from"
                         ]
                       }
                     }
@@ -2341,14 +2710,12 @@
                                 }
                               ]
                             },
-                            "charset": {
+                            "inputType": {
                               "type": "string",
                               "enum": [
-                                "any",
-                                "digits",
-                                "alphanumeric",
-                                "latinLetters",
-                                "unicodeLetters"
+                                "Text",
+                                "Number",
+                                "Alphanumeric"
                               ]
                             },
                             "allowedSymbols": {
@@ -2363,30 +2730,6 @@
                             "callingCode": {
                               "type": "string"
                             },
-                            "minAgeYears": {
-                              "anyOf": [
-                                {
-                                  "type": "integer",
-                                  "minimum": 0,
-                                  "maximum": 9007199254740991
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
-                            "maxAgeYears": {
-                              "anyOf": [
-                                {
-                                  "type": "integer",
-                                  "minimum": 0,
-                                  "maximum": 9007199254740991
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
                             "belowMinAge": {
                               "type": "string",
                               "enum": [
@@ -2394,35 +2737,116 @@
                                 "softWarning"
                               ]
                             },
-                            "allowFuture": {
-                              "type": "boolean"
-                            },
-                            "backEntryWindow": {
-                              "anyOf": [
-                                {
-                                  "type": "object",
-                                  "properties": {
-                                    "value": {
-                                      "type": "number",
-                                      "exclusiveMinimum": 0
-                                    },
-                                    "unit": {
-                                      "type": "string",
-                                      "enum": [
-                                        "hours",
-                                        "days",
-                                        "weeks"
-                                      ]
-                                    }
-                                  },
-                                  "required": [
-                                    "value",
-                                    "unit"
-                                  ]
+                            "minDate": {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "minLength": 1
                                 },
-                                {
-                                  "type": "null"
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "minutes",
+                                    "hours",
+                                    "days",
+                                    "weeks",
+                                    "months",
+                                    "years"
+                                  ]
                                 }
+                              }
+                            },
+                            "maxDate": {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "minutes",
+                                    "hours",
+                                    "days",
+                                    "weeks",
+                                    "months",
+                                    "years"
+                                  ]
+                                }
+                              }
+                            },
+                            "minTime": {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "minutes",
+                                    "hours",
+                                    "days",
+                                    "weeks",
+                                    "months",
+                                    "years"
+                                  ]
+                                }
+                              }
+                            },
+                            "maxTime": {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "minutes",
+                                    "hours",
+                                    "days",
+                                    "weeks",
+                                    "months",
+                                    "years"
+                                  ]
+                                }
+                              }
+                            },
+                            "interval": {
+                              "type": "object",
+                              "properties": {
+                                "from": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "maxMinutes": {
+                                  "type": "number",
+                                  "exclusiveMinimum": 0
+                                },
+                                "warnAfterMinutes": {
+                                  "type": "number",
+                                  "exclusiveMinimum": 0
+                                }
+                              },
+                              "required": [
+                                "from"
                               ]
                             }
                           }
@@ -2489,9 +2913,6 @@
                       "age",
                       "dobOrAge"
                     ]
-                  },
-                  "derivedBy": {
-                    "type": "string"
                   },
                   "derivedFrom": {
                     "type": "string"
@@ -2631,14 +3052,12 @@
                           }
                         ]
                       },
-                      "charset": {
+                      "inputType": {
                         "type": "string",
                         "enum": [
-                          "any",
-                          "digits",
-                          "alphanumeric",
-                          "latinLetters",
-                          "unicodeLetters"
+                          "Text",
+                          "Number",
+                          "Alphanumeric"
                         ]
                       },
                       "allowedSymbols": {
@@ -2653,30 +3072,6 @@
                       "callingCode": {
                         "type": "string"
                       },
-                      "minAgeYears": {
-                        "anyOf": [
-                          {
-                            "type": "integer",
-                            "minimum": 0,
-                            "maximum": 9007199254740991
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "maxAgeYears": {
-                        "anyOf": [
-                          {
-                            "type": "integer",
-                            "minimum": 0,
-                            "maximum": 9007199254740991
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
                       "belowMinAge": {
                         "type": "string",
                         "enum": [
@@ -2684,35 +3079,116 @@
                           "softWarning"
                         ]
                       },
-                      "allowFuture": {
-                        "type": "boolean"
-                      },
-                      "backEntryWindow": {
-                        "anyOf": [
-                          {
-                            "type": "object",
-                            "properties": {
-                              "value": {
-                                "type": "number",
-                                "exclusiveMinimum": 0
-                              },
-                              "unit": {
-                                "type": "string",
-                                "enum": [
-                                  "hours",
-                                  "days",
-                                  "weeks"
-                                ]
-                              }
-                            },
-                            "required": [
-                              "value",
-                              "unit"
-                            ]
+                      "minDate": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string",
+                            "minLength": 1
                           },
-                          {
-                            "type": "null"
+                          "value": {
+                            "type": "number"
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "minutes",
+                              "hours",
+                              "days",
+                              "weeks",
+                              "months",
+                              "years"
+                            ]
                           }
+                        }
+                      },
+                      "maxDate": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "value": {
+                            "type": "number"
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "minutes",
+                              "hours",
+                              "days",
+                              "weeks",
+                              "months",
+                              "years"
+                            ]
+                          }
+                        }
+                      },
+                      "minTime": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "value": {
+                            "type": "number"
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "minutes",
+                              "hours",
+                              "days",
+                              "weeks",
+                              "months",
+                              "years"
+                            ]
+                          }
+                        }
+                      },
+                      "maxTime": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "value": {
+                            "type": "number"
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "minutes",
+                              "hours",
+                              "days",
+                              "weeks",
+                              "months",
+                              "years"
+                            ]
+                          }
+                        }
+                      },
+                      "interval": {
+                        "type": "object",
+                        "properties": {
+                          "from": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "maxMinutes": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "warnAfterMinutes": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          }
+                        },
+                        "required": [
+                          "from"
                         ]
                       }
                     }
@@ -2826,14 +3302,12 @@
                                 }
                               ]
                             },
-                            "charset": {
+                            "inputType": {
                               "type": "string",
                               "enum": [
-                                "any",
-                                "digits",
-                                "alphanumeric",
-                                "latinLetters",
-                                "unicodeLetters"
+                                "Text",
+                                "Number",
+                                "Alphanumeric"
                               ]
                             },
                             "allowedSymbols": {
@@ -2848,30 +3322,6 @@
                             "callingCode": {
                               "type": "string"
                             },
-                            "minAgeYears": {
-                              "anyOf": [
-                                {
-                                  "type": "integer",
-                                  "minimum": 0,
-                                  "maximum": 9007199254740991
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
-                            "maxAgeYears": {
-                              "anyOf": [
-                                {
-                                  "type": "integer",
-                                  "minimum": 0,
-                                  "maximum": 9007199254740991
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
                             "belowMinAge": {
                               "type": "string",
                               "enum": [
@@ -2879,35 +3329,116 @@
                                 "softWarning"
                               ]
                             },
-                            "allowFuture": {
-                              "type": "boolean"
-                            },
-                            "backEntryWindow": {
-                              "anyOf": [
-                                {
-                                  "type": "object",
-                                  "properties": {
-                                    "value": {
-                                      "type": "number",
-                                      "exclusiveMinimum": 0
-                                    },
-                                    "unit": {
-                                      "type": "string",
-                                      "enum": [
-                                        "hours",
-                                        "days",
-                                        "weeks"
-                                      ]
-                                    }
-                                  },
-                                  "required": [
-                                    "value",
-                                    "unit"
-                                  ]
+                            "minDate": {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "minLength": 1
                                 },
-                                {
-                                  "type": "null"
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "minutes",
+                                    "hours",
+                                    "days",
+                                    "weeks",
+                                    "months",
+                                    "years"
+                                  ]
                                 }
+                              }
+                            },
+                            "maxDate": {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "minutes",
+                                    "hours",
+                                    "days",
+                                    "weeks",
+                                    "months",
+                                    "years"
+                                  ]
+                                }
+                              }
+                            },
+                            "minTime": {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "minutes",
+                                    "hours",
+                                    "days",
+                                    "weeks",
+                                    "months",
+                                    "years"
+                                  ]
+                                }
+                              }
+                            },
+                            "maxTime": {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "minutes",
+                                    "hours",
+                                    "days",
+                                    "weeks",
+                                    "months",
+                                    "years"
+                                  ]
+                                }
+                              }
+                            },
+                            "interval": {
+                              "type": "object",
+                              "properties": {
+                                "from": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "maxMinutes": {
+                                  "type": "number",
+                                  "exclusiveMinimum": 0
+                                },
+                                "warnAfterMinutes": {
+                                  "type": "number",
+                                  "exclusiveMinimum": 0
+                                }
+                              },
+                              "required": [
+                                "from"
                               ]
                             }
                           }
@@ -2974,9 +3505,6 @@
                       "age",
                       "dobOrAge"
                     ]
-                  },
-                  "derivedBy": {
-                    "type": "string"
                   },
                   "derivedFrom": {
                     "type": "string"
@@ -3116,14 +3644,12 @@
                           }
                         ]
                       },
-                      "charset": {
+                      "inputType": {
                         "type": "string",
                         "enum": [
-                          "any",
-                          "digits",
-                          "alphanumeric",
-                          "latinLetters",
-                          "unicodeLetters"
+                          "Text",
+                          "Number",
+                          "Alphanumeric"
                         ]
                       },
                       "allowedSymbols": {
@@ -3138,30 +3664,6 @@
                       "callingCode": {
                         "type": "string"
                       },
-                      "minAgeYears": {
-                        "anyOf": [
-                          {
-                            "type": "integer",
-                            "minimum": 0,
-                            "maximum": 9007199254740991
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "maxAgeYears": {
-                        "anyOf": [
-                          {
-                            "type": "integer",
-                            "minimum": 0,
-                            "maximum": 9007199254740991
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
                       "belowMinAge": {
                         "type": "string",
                         "enum": [
@@ -3169,35 +3671,116 @@
                           "softWarning"
                         ]
                       },
-                      "allowFuture": {
-                        "type": "boolean"
-                      },
-                      "backEntryWindow": {
-                        "anyOf": [
-                          {
-                            "type": "object",
-                            "properties": {
-                              "value": {
-                                "type": "number",
-                                "exclusiveMinimum": 0
-                              },
-                              "unit": {
-                                "type": "string",
-                                "enum": [
-                                  "hours",
-                                  "days",
-                                  "weeks"
-                                ]
-                              }
-                            },
-                            "required": [
-                              "value",
-                              "unit"
-                            ]
+                      "minDate": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string",
+                            "minLength": 1
                           },
-                          {
-                            "type": "null"
+                          "value": {
+                            "type": "number"
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "minutes",
+                              "hours",
+                              "days",
+                              "weeks",
+                              "months",
+                              "years"
+                            ]
                           }
+                        }
+                      },
+                      "maxDate": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "value": {
+                            "type": "number"
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "minutes",
+                              "hours",
+                              "days",
+                              "weeks",
+                              "months",
+                              "years"
+                            ]
+                          }
+                        }
+                      },
+                      "minTime": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "value": {
+                            "type": "number"
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "minutes",
+                              "hours",
+                              "days",
+                              "weeks",
+                              "months",
+                              "years"
+                            ]
+                          }
+                        }
+                      },
+                      "maxTime": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "value": {
+                            "type": "number"
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "minutes",
+                              "hours",
+                              "days",
+                              "weeks",
+                              "months",
+                              "years"
+                            ]
+                          }
+                        }
+                      },
+                      "interval": {
+                        "type": "object",
+                        "properties": {
+                          "from": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "maxMinutes": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "warnAfterMinutes": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          }
+                        },
+                        "required": [
+                          "from"
                         ]
                       }
                     }
@@ -3311,14 +3894,12 @@
                                 }
                               ]
                             },
-                            "charset": {
+                            "inputType": {
                               "type": "string",
                               "enum": [
-                                "any",
-                                "digits",
-                                "alphanumeric",
-                                "latinLetters",
-                                "unicodeLetters"
+                                "Text",
+                                "Number",
+                                "Alphanumeric"
                               ]
                             },
                             "allowedSymbols": {
@@ -3333,30 +3914,6 @@
                             "callingCode": {
                               "type": "string"
                             },
-                            "minAgeYears": {
-                              "anyOf": [
-                                {
-                                  "type": "integer",
-                                  "minimum": 0,
-                                  "maximum": 9007199254740991
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
-                            "maxAgeYears": {
-                              "anyOf": [
-                                {
-                                  "type": "integer",
-                                  "minimum": 0,
-                                  "maximum": 9007199254740991
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
                             "belowMinAge": {
                               "type": "string",
                               "enum": [
@@ -3364,35 +3921,116 @@
                                 "softWarning"
                               ]
                             },
-                            "allowFuture": {
-                              "type": "boolean"
-                            },
-                            "backEntryWindow": {
-                              "anyOf": [
-                                {
-                                  "type": "object",
-                                  "properties": {
-                                    "value": {
-                                      "type": "number",
-                                      "exclusiveMinimum": 0
-                                    },
-                                    "unit": {
-                                      "type": "string",
-                                      "enum": [
-                                        "hours",
-                                        "days",
-                                        "weeks"
-                                      ]
-                                    }
-                                  },
-                                  "required": [
-                                    "value",
-                                    "unit"
-                                  ]
+                            "minDate": {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "minLength": 1
                                 },
-                                {
-                                  "type": "null"
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "minutes",
+                                    "hours",
+                                    "days",
+                                    "weeks",
+                                    "months",
+                                    "years"
+                                  ]
                                 }
+                              }
+                            },
+                            "maxDate": {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "minutes",
+                                    "hours",
+                                    "days",
+                                    "weeks",
+                                    "months",
+                                    "years"
+                                  ]
+                                }
+                              }
+                            },
+                            "minTime": {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "minutes",
+                                    "hours",
+                                    "days",
+                                    "weeks",
+                                    "months",
+                                    "years"
+                                  ]
+                                }
+                              }
+                            },
+                            "maxTime": {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "minutes",
+                                    "hours",
+                                    "days",
+                                    "weeks",
+                                    "months",
+                                    "years"
+                                  ]
+                                }
+                              }
+                            },
+                            "interval": {
+                              "type": "object",
+                              "properties": {
+                                "from": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "maxMinutes": {
+                                  "type": "number",
+                                  "exclusiveMinimum": 0
+                                },
+                                "warnAfterMinutes": {
+                                  "type": "number",
+                                  "exclusiveMinimum": 0
+                                }
+                              },
+                              "required": [
+                                "from"
                               ]
                             }
                           }
@@ -3459,9 +4097,6 @@
                       "age",
                       "dobOrAge"
                     ]
-                  },
-                  "derivedBy": {
-                    "type": "string"
                   },
                   "derivedFrom": {
                     "type": "string"
@@ -3601,14 +4236,12 @@
                           }
                         ]
                       },
-                      "charset": {
+                      "inputType": {
                         "type": "string",
                         "enum": [
-                          "any",
-                          "digits",
-                          "alphanumeric",
-                          "latinLetters",
-                          "unicodeLetters"
+                          "Text",
+                          "Number",
+                          "Alphanumeric"
                         ]
                       },
                       "allowedSymbols": {
@@ -3623,30 +4256,6 @@
                       "callingCode": {
                         "type": "string"
                       },
-                      "minAgeYears": {
-                        "anyOf": [
-                          {
-                            "type": "integer",
-                            "minimum": 0,
-                            "maximum": 9007199254740991
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "maxAgeYears": {
-                        "anyOf": [
-                          {
-                            "type": "integer",
-                            "minimum": 0,
-                            "maximum": 9007199254740991
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
                       "belowMinAge": {
                         "type": "string",
                         "enum": [
@@ -3654,35 +4263,116 @@
                           "softWarning"
                         ]
                       },
-                      "allowFuture": {
-                        "type": "boolean"
-                      },
-                      "backEntryWindow": {
-                        "anyOf": [
-                          {
-                            "type": "object",
-                            "properties": {
-                              "value": {
-                                "type": "number",
-                                "exclusiveMinimum": 0
-                              },
-                              "unit": {
-                                "type": "string",
-                                "enum": [
-                                  "hours",
-                                  "days",
-                                  "weeks"
-                                ]
-                              }
-                            },
-                            "required": [
-                              "value",
-                              "unit"
-                            ]
+                      "minDate": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string",
+                            "minLength": 1
                           },
-                          {
-                            "type": "null"
+                          "value": {
+                            "type": "number"
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "minutes",
+                              "hours",
+                              "days",
+                              "weeks",
+                              "months",
+                              "years"
+                            ]
                           }
+                        }
+                      },
+                      "maxDate": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "value": {
+                            "type": "number"
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "minutes",
+                              "hours",
+                              "days",
+                              "weeks",
+                              "months",
+                              "years"
+                            ]
+                          }
+                        }
+                      },
+                      "minTime": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "value": {
+                            "type": "number"
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "minutes",
+                              "hours",
+                              "days",
+                              "weeks",
+                              "months",
+                              "years"
+                            ]
+                          }
+                        }
+                      },
+                      "maxTime": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "value": {
+                            "type": "number"
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "minutes",
+                              "hours",
+                              "days",
+                              "weeks",
+                              "months",
+                              "years"
+                            ]
+                          }
+                        }
+                      },
+                      "interval": {
+                        "type": "object",
+                        "properties": {
+                          "from": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "maxMinutes": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "warnAfterMinutes": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          }
+                        },
+                        "required": [
+                          "from"
                         ]
                       }
                     }
@@ -3796,14 +4486,12 @@
                                 }
                               ]
                             },
-                            "charset": {
+                            "inputType": {
                               "type": "string",
                               "enum": [
-                                "any",
-                                "digits",
-                                "alphanumeric",
-                                "latinLetters",
-                                "unicodeLetters"
+                                "Text",
+                                "Number",
+                                "Alphanumeric"
                               ]
                             },
                             "allowedSymbols": {
@@ -3818,30 +4506,6 @@
                             "callingCode": {
                               "type": "string"
                             },
-                            "minAgeYears": {
-                              "anyOf": [
-                                {
-                                  "type": "integer",
-                                  "minimum": 0,
-                                  "maximum": 9007199254740991
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
-                            "maxAgeYears": {
-                              "anyOf": [
-                                {
-                                  "type": "integer",
-                                  "minimum": 0,
-                                  "maximum": 9007199254740991
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
                             "belowMinAge": {
                               "type": "string",
                               "enum": [
@@ -3849,35 +4513,116 @@
                                 "softWarning"
                               ]
                             },
-                            "allowFuture": {
-                              "type": "boolean"
-                            },
-                            "backEntryWindow": {
-                              "anyOf": [
-                                {
-                                  "type": "object",
-                                  "properties": {
-                                    "value": {
-                                      "type": "number",
-                                      "exclusiveMinimum": 0
-                                    },
-                                    "unit": {
-                                      "type": "string",
-                                      "enum": [
-                                        "hours",
-                                        "days",
-                                        "weeks"
-                                      ]
-                                    }
-                                  },
-                                  "required": [
-                                    "value",
-                                    "unit"
-                                  ]
+                            "minDate": {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "minLength": 1
                                 },
-                                {
-                                  "type": "null"
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "minutes",
+                                    "hours",
+                                    "days",
+                                    "weeks",
+                                    "months",
+                                    "years"
+                                  ]
                                 }
+                              }
+                            },
+                            "maxDate": {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "minutes",
+                                    "hours",
+                                    "days",
+                                    "weeks",
+                                    "months",
+                                    "years"
+                                  ]
+                                }
+                              }
+                            },
+                            "minTime": {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "minutes",
+                                    "hours",
+                                    "days",
+                                    "weeks",
+                                    "months",
+                                    "years"
+                                  ]
+                                }
+                              }
+                            },
+                            "maxTime": {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "minutes",
+                                    "hours",
+                                    "days",
+                                    "weeks",
+                                    "months",
+                                    "years"
+                                  ]
+                                }
+                              }
+                            },
+                            "interval": {
+                              "type": "object",
+                              "properties": {
+                                "from": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "maxMinutes": {
+                                  "type": "number",
+                                  "exclusiveMinimum": 0
+                                },
+                                "warnAfterMinutes": {
+                                  "type": "number",
+                                  "exclusiveMinimum": 0
+                                }
+                              },
+                              "required": [
+                                "from"
                               ]
                             }
                           }
@@ -3944,9 +4689,6 @@
                       "age",
                       "dobOrAge"
                     ]
-                  },
-                  "derivedBy": {
-                    "type": "string"
                   },
                   "derivedFrom": {
                     "type": "string"
@@ -4108,14 +4850,12 @@
                                 }
                               ]
                             },
-                            "charset": {
+                            "inputType": {
                               "type": "string",
                               "enum": [
-                                "any",
-                                "digits",
-                                "alphanumeric",
-                                "latinLetters",
-                                "unicodeLetters"
+                                "Text",
+                                "Number",
+                                "Alphanumeric"
                               ]
                             },
                             "allowedSymbols": {
@@ -4130,30 +4870,6 @@
                             "callingCode": {
                               "type": "string"
                             },
-                            "minAgeYears": {
-                              "anyOf": [
-                                {
-                                  "type": "integer",
-                                  "minimum": 0,
-                                  "maximum": 9007199254740991
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
-                            "maxAgeYears": {
-                              "anyOf": [
-                                {
-                                  "type": "integer",
-                                  "minimum": 0,
-                                  "maximum": 9007199254740991
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
                             "belowMinAge": {
                               "type": "string",
                               "enum": [
@@ -4161,35 +4877,116 @@
                                 "softWarning"
                               ]
                             },
-                            "allowFuture": {
-                              "type": "boolean"
-                            },
-                            "backEntryWindow": {
-                              "anyOf": [
-                                {
-                                  "type": "object",
-                                  "properties": {
-                                    "value": {
-                                      "type": "number",
-                                      "exclusiveMinimum": 0
-                                    },
-                                    "unit": {
-                                      "type": "string",
-                                      "enum": [
-                                        "hours",
-                                        "days",
-                                        "weeks"
-                                      ]
-                                    }
-                                  },
-                                  "required": [
-                                    "value",
-                                    "unit"
-                                  ]
+                            "minDate": {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "minLength": 1
                                 },
-                                {
-                                  "type": "null"
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "minutes",
+                                    "hours",
+                                    "days",
+                                    "weeks",
+                                    "months",
+                                    "years"
+                                  ]
                                 }
+                              }
+                            },
+                            "maxDate": {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "minutes",
+                                    "hours",
+                                    "days",
+                                    "weeks",
+                                    "months",
+                                    "years"
+                                  ]
+                                }
+                              }
+                            },
+                            "minTime": {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "minutes",
+                                    "hours",
+                                    "days",
+                                    "weeks",
+                                    "months",
+                                    "years"
+                                  ]
+                                }
+                              }
+                            },
+                            "maxTime": {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "minutes",
+                                    "hours",
+                                    "days",
+                                    "weeks",
+                                    "months",
+                                    "years"
+                                  ]
+                                }
+                              }
+                            },
+                            "interval": {
+                              "type": "object",
+                              "properties": {
+                                "from": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "maxMinutes": {
+                                  "type": "number",
+                                  "exclusiveMinimum": 0
+                                },
+                                "warnAfterMinutes": {
+                                  "type": "number",
+                                  "exclusiveMinimum": 0
+                                }
+                              },
+                              "required": [
+                                "from"
                               ]
                             }
                           }
@@ -4303,14 +5100,12 @@
                                       }
                                     ]
                                   },
-                                  "charset": {
+                                  "inputType": {
                                     "type": "string",
                                     "enum": [
-                                      "any",
-                                      "digits",
-                                      "alphanumeric",
-                                      "latinLetters",
-                                      "unicodeLetters"
+                                      "Text",
+                                      "Number",
+                                      "Alphanumeric"
                                     ]
                                   },
                                   "allowedSymbols": {
@@ -4325,30 +5120,6 @@
                                   "callingCode": {
                                     "type": "string"
                                   },
-                                  "minAgeYears": {
-                                    "anyOf": [
-                                      {
-                                        "type": "integer",
-                                        "minimum": 0,
-                                        "maximum": 9007199254740991
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ]
-                                  },
-                                  "maxAgeYears": {
-                                    "anyOf": [
-                                      {
-                                        "type": "integer",
-                                        "minimum": 0,
-                                        "maximum": 9007199254740991
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ]
-                                  },
                                   "belowMinAge": {
                                     "type": "string",
                                     "enum": [
@@ -4356,35 +5127,116 @@
                                       "softWarning"
                                     ]
                                   },
-                                  "allowFuture": {
-                                    "type": "boolean"
-                                  },
-                                  "backEntryWindow": {
-                                    "anyOf": [
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "value": {
-                                            "type": "number",
-                                            "exclusiveMinimum": 0
-                                          },
-                                          "unit": {
-                                            "type": "string",
-                                            "enum": [
-                                              "hours",
-                                              "days",
-                                              "weeks"
-                                            ]
-                                          }
-                                        },
-                                        "required": [
-                                          "value",
-                                          "unit"
-                                        ]
+                                  "minDate": {
+                                    "type": "object",
+                                    "properties": {
+                                      "field": {
+                                        "type": "string",
+                                        "minLength": 1
                                       },
-                                      {
-                                        "type": "null"
+                                      "value": {
+                                        "type": "number"
+                                      },
+                                      "unit": {
+                                        "type": "string",
+                                        "enum": [
+                                          "minutes",
+                                          "hours",
+                                          "days",
+                                          "weeks",
+                                          "months",
+                                          "years"
+                                        ]
                                       }
+                                    }
+                                  },
+                                  "maxDate": {
+                                    "type": "object",
+                                    "properties": {
+                                      "field": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "value": {
+                                        "type": "number"
+                                      },
+                                      "unit": {
+                                        "type": "string",
+                                        "enum": [
+                                          "minutes",
+                                          "hours",
+                                          "days",
+                                          "weeks",
+                                          "months",
+                                          "years"
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "minTime": {
+                                    "type": "object",
+                                    "properties": {
+                                      "field": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "value": {
+                                        "type": "number"
+                                      },
+                                      "unit": {
+                                        "type": "string",
+                                        "enum": [
+                                          "minutes",
+                                          "hours",
+                                          "days",
+                                          "weeks",
+                                          "months",
+                                          "years"
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "maxTime": {
+                                    "type": "object",
+                                    "properties": {
+                                      "field": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "value": {
+                                        "type": "number"
+                                      },
+                                      "unit": {
+                                        "type": "string",
+                                        "enum": [
+                                          "minutes",
+                                          "hours",
+                                          "days",
+                                          "weeks",
+                                          "months",
+                                          "years"
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "interval": {
+                                    "type": "object",
+                                    "properties": {
+                                      "from": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "maxMinutes": {
+                                        "type": "number",
+                                        "exclusiveMinimum": 0
+                                      },
+                                      "warnAfterMinutes": {
+                                        "type": "number",
+                                        "exclusiveMinimum": 0
+                                      }
+                                    },
+                                    "required": [
+                                      "from"
                                     ]
                                   }
                                 }
@@ -4451,9 +5303,6 @@
                             "age",
                             "dobOrAge"
                           ]
-                        },
-                        "derivedBy": {
-                          "type": "string"
                         },
                         "derivedFrom": {
                           "type": "string"
@@ -4695,14 +5544,12 @@
                                 }
                               ]
                             },
-                            "charset": {
+                            "inputType": {
                               "type": "string",
                               "enum": [
-                                "any",
-                                "digits",
-                                "alphanumeric",
-                                "latinLetters",
-                                "unicodeLetters"
+                                "Text",
+                                "Number",
+                                "Alphanumeric"
                               ]
                             },
                             "allowedSymbols": {
@@ -4717,30 +5564,6 @@
                             "callingCode": {
                               "type": "string"
                             },
-                            "minAgeYears": {
-                              "anyOf": [
-                                {
-                                  "type": "integer",
-                                  "minimum": 0,
-                                  "maximum": 9007199254740991
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
-                            "maxAgeYears": {
-                              "anyOf": [
-                                {
-                                  "type": "integer",
-                                  "minimum": 0,
-                                  "maximum": 9007199254740991
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
                             "belowMinAge": {
                               "type": "string",
                               "enum": [
@@ -4748,35 +5571,116 @@
                                 "softWarning"
                               ]
                             },
-                            "allowFuture": {
-                              "type": "boolean"
-                            },
-                            "backEntryWindow": {
-                              "anyOf": [
-                                {
-                                  "type": "object",
-                                  "properties": {
-                                    "value": {
-                                      "type": "number",
-                                      "exclusiveMinimum": 0
-                                    },
-                                    "unit": {
-                                      "type": "string",
-                                      "enum": [
-                                        "hours",
-                                        "days",
-                                        "weeks"
-                                      ]
-                                    }
-                                  },
-                                  "required": [
-                                    "value",
-                                    "unit"
-                                  ]
+                            "minDate": {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "minLength": 1
                                 },
-                                {
-                                  "type": "null"
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "minutes",
+                                    "hours",
+                                    "days",
+                                    "weeks",
+                                    "months",
+                                    "years"
+                                  ]
                                 }
+                              }
+                            },
+                            "maxDate": {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "minutes",
+                                    "hours",
+                                    "days",
+                                    "weeks",
+                                    "months",
+                                    "years"
+                                  ]
+                                }
+                              }
+                            },
+                            "minTime": {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "minutes",
+                                    "hours",
+                                    "days",
+                                    "weeks",
+                                    "months",
+                                    "years"
+                                  ]
+                                }
+                              }
+                            },
+                            "maxTime": {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "minutes",
+                                    "hours",
+                                    "days",
+                                    "weeks",
+                                    "months",
+                                    "years"
+                                  ]
+                                }
+                              }
+                            },
+                            "interval": {
+                              "type": "object",
+                              "properties": {
+                                "from": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "maxMinutes": {
+                                  "type": "number",
+                                  "exclusiveMinimum": 0
+                                },
+                                "warnAfterMinutes": {
+                                  "type": "number",
+                                  "exclusiveMinimum": 0
+                                }
+                              },
+                              "required": [
+                                "from"
                               ]
                             }
                           }
@@ -4890,14 +5794,12 @@
                                       }
                                     ]
                                   },
-                                  "charset": {
+                                  "inputType": {
                                     "type": "string",
                                     "enum": [
-                                      "any",
-                                      "digits",
-                                      "alphanumeric",
-                                      "latinLetters",
-                                      "unicodeLetters"
+                                      "Text",
+                                      "Number",
+                                      "Alphanumeric"
                                     ]
                                   },
                                   "allowedSymbols": {
@@ -4912,30 +5814,6 @@
                                   "callingCode": {
                                     "type": "string"
                                   },
-                                  "minAgeYears": {
-                                    "anyOf": [
-                                      {
-                                        "type": "integer",
-                                        "minimum": 0,
-                                        "maximum": 9007199254740991
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ]
-                                  },
-                                  "maxAgeYears": {
-                                    "anyOf": [
-                                      {
-                                        "type": "integer",
-                                        "minimum": 0,
-                                        "maximum": 9007199254740991
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ]
-                                  },
                                   "belowMinAge": {
                                     "type": "string",
                                     "enum": [
@@ -4943,35 +5821,116 @@
                                       "softWarning"
                                     ]
                                   },
-                                  "allowFuture": {
-                                    "type": "boolean"
-                                  },
-                                  "backEntryWindow": {
-                                    "anyOf": [
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "value": {
-                                            "type": "number",
-                                            "exclusiveMinimum": 0
-                                          },
-                                          "unit": {
-                                            "type": "string",
-                                            "enum": [
-                                              "hours",
-                                              "days",
-                                              "weeks"
-                                            ]
-                                          }
-                                        },
-                                        "required": [
-                                          "value",
-                                          "unit"
-                                        ]
+                                  "minDate": {
+                                    "type": "object",
+                                    "properties": {
+                                      "field": {
+                                        "type": "string",
+                                        "minLength": 1
                                       },
-                                      {
-                                        "type": "null"
+                                      "value": {
+                                        "type": "number"
+                                      },
+                                      "unit": {
+                                        "type": "string",
+                                        "enum": [
+                                          "minutes",
+                                          "hours",
+                                          "days",
+                                          "weeks",
+                                          "months",
+                                          "years"
+                                        ]
                                       }
+                                    }
+                                  },
+                                  "maxDate": {
+                                    "type": "object",
+                                    "properties": {
+                                      "field": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "value": {
+                                        "type": "number"
+                                      },
+                                      "unit": {
+                                        "type": "string",
+                                        "enum": [
+                                          "minutes",
+                                          "hours",
+                                          "days",
+                                          "weeks",
+                                          "months",
+                                          "years"
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "minTime": {
+                                    "type": "object",
+                                    "properties": {
+                                      "field": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "value": {
+                                        "type": "number"
+                                      },
+                                      "unit": {
+                                        "type": "string",
+                                        "enum": [
+                                          "minutes",
+                                          "hours",
+                                          "days",
+                                          "weeks",
+                                          "months",
+                                          "years"
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "maxTime": {
+                                    "type": "object",
+                                    "properties": {
+                                      "field": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "value": {
+                                        "type": "number"
+                                      },
+                                      "unit": {
+                                        "type": "string",
+                                        "enum": [
+                                          "minutes",
+                                          "hours",
+                                          "days",
+                                          "weeks",
+                                          "months",
+                                          "years"
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "interval": {
+                                    "type": "object",
+                                    "properties": {
+                                      "from": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "maxMinutes": {
+                                        "type": "number",
+                                        "exclusiveMinimum": 0
+                                      },
+                                      "warnAfterMinutes": {
+                                        "type": "number",
+                                        "exclusiveMinimum": 0
+                                      }
+                                    },
+                                    "required": [
+                                      "from"
                                     ]
                                   }
                                 }
@@ -5038,9 +5997,6 @@
                             "age",
                             "dobOrAge"
                           ]
-                        },
-                        "derivedBy": {
-                          "type": "string"
                         },
                         "derivedFrom": {
                           "type": "string"
@@ -5260,14 +6216,12 @@
                           }
                         ]
                       },
-                      "charset": {
+                      "inputType": {
                         "type": "string",
                         "enum": [
-                          "any",
-                          "digits",
-                          "alphanumeric",
-                          "latinLetters",
-                          "unicodeLetters"
+                          "Text",
+                          "Number",
+                          "Alphanumeric"
                         ]
                       },
                       "allowedSymbols": {
@@ -5282,30 +6236,6 @@
                       "callingCode": {
                         "type": "string"
                       },
-                      "minAgeYears": {
-                        "anyOf": [
-                          {
-                            "type": "integer",
-                            "minimum": 0,
-                            "maximum": 9007199254740991
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "maxAgeYears": {
-                        "anyOf": [
-                          {
-                            "type": "integer",
-                            "minimum": 0,
-                            "maximum": 9007199254740991
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
                       "belowMinAge": {
                         "type": "string",
                         "enum": [
@@ -5313,35 +6243,116 @@
                           "softWarning"
                         ]
                       },
-                      "allowFuture": {
-                        "type": "boolean"
-                      },
-                      "backEntryWindow": {
-                        "anyOf": [
-                          {
-                            "type": "object",
-                            "properties": {
-                              "value": {
-                                "type": "number",
-                                "exclusiveMinimum": 0
-                              },
-                              "unit": {
-                                "type": "string",
-                                "enum": [
-                                  "hours",
-                                  "days",
-                                  "weeks"
-                                ]
-                              }
-                            },
-                            "required": [
-                              "value",
-                              "unit"
-                            ]
+                      "minDate": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string",
+                            "minLength": 1
                           },
-                          {
-                            "type": "null"
+                          "value": {
+                            "type": "number"
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "minutes",
+                              "hours",
+                              "days",
+                              "weeks",
+                              "months",
+                              "years"
+                            ]
                           }
+                        }
+                      },
+                      "maxDate": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "value": {
+                            "type": "number"
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "minutes",
+                              "hours",
+                              "days",
+                              "weeks",
+                              "months",
+                              "years"
+                            ]
+                          }
+                        }
+                      },
+                      "minTime": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "value": {
+                            "type": "number"
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "minutes",
+                              "hours",
+                              "days",
+                              "weeks",
+                              "months",
+                              "years"
+                            ]
+                          }
+                        }
+                      },
+                      "maxTime": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "value": {
+                            "type": "number"
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "minutes",
+                              "hours",
+                              "days",
+                              "weeks",
+                              "months",
+                              "years"
+                            ]
+                          }
+                        }
+                      },
+                      "interval": {
+                        "type": "object",
+                        "properties": {
+                          "from": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "maxMinutes": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "warnAfterMinutes": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          }
+                        },
+                        "required": [
+                          "from"
                         ]
                       }
                     }
@@ -5455,14 +6466,12 @@
                                 }
                               ]
                             },
-                            "charset": {
+                            "inputType": {
                               "type": "string",
                               "enum": [
-                                "any",
-                                "digits",
-                                "alphanumeric",
-                                "latinLetters",
-                                "unicodeLetters"
+                                "Text",
+                                "Number",
+                                "Alphanumeric"
                               ]
                             },
                             "allowedSymbols": {
@@ -5477,30 +6486,6 @@
                             "callingCode": {
                               "type": "string"
                             },
-                            "minAgeYears": {
-                              "anyOf": [
-                                {
-                                  "type": "integer",
-                                  "minimum": 0,
-                                  "maximum": 9007199254740991
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
-                            "maxAgeYears": {
-                              "anyOf": [
-                                {
-                                  "type": "integer",
-                                  "minimum": 0,
-                                  "maximum": 9007199254740991
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
                             "belowMinAge": {
                               "type": "string",
                               "enum": [
@@ -5508,35 +6493,116 @@
                                 "softWarning"
                               ]
                             },
-                            "allowFuture": {
-                              "type": "boolean"
-                            },
-                            "backEntryWindow": {
-                              "anyOf": [
-                                {
-                                  "type": "object",
-                                  "properties": {
-                                    "value": {
-                                      "type": "number",
-                                      "exclusiveMinimum": 0
-                                    },
-                                    "unit": {
-                                      "type": "string",
-                                      "enum": [
-                                        "hours",
-                                        "days",
-                                        "weeks"
-                                      ]
-                                    }
-                                  },
-                                  "required": [
-                                    "value",
-                                    "unit"
-                                  ]
+                            "minDate": {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "minLength": 1
                                 },
-                                {
-                                  "type": "null"
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "minutes",
+                                    "hours",
+                                    "days",
+                                    "weeks",
+                                    "months",
+                                    "years"
+                                  ]
                                 }
+                              }
+                            },
+                            "maxDate": {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "minutes",
+                                    "hours",
+                                    "days",
+                                    "weeks",
+                                    "months",
+                                    "years"
+                                  ]
+                                }
+                              }
+                            },
+                            "minTime": {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "minutes",
+                                    "hours",
+                                    "days",
+                                    "weeks",
+                                    "months",
+                                    "years"
+                                  ]
+                                }
+                              }
+                            },
+                            "maxTime": {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "minutes",
+                                    "hours",
+                                    "days",
+                                    "weeks",
+                                    "months",
+                                    "years"
+                                  ]
+                                }
+                              }
+                            },
+                            "interval": {
+                              "type": "object",
+                              "properties": {
+                                "from": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "maxMinutes": {
+                                  "type": "number",
+                                  "exclusiveMinimum": 0
+                                },
+                                "warnAfterMinutes": {
+                                  "type": "number",
+                                  "exclusiveMinimum": 0
+                                }
+                              },
+                              "required": [
+                                "from"
                               ]
                             }
                           }
@@ -5603,9 +6669,6 @@
                       "age",
                       "dobOrAge"
                     ]
-                  },
-                  "derivedBy": {
-                    "type": "string"
                   },
                   "derivedFrom": {
                     "type": "string"
@@ -5834,7 +6897,6 @@
     "auth",
     "features",
     "screens",
-    "crossFieldRules",
     "masterData"
   ]
 }

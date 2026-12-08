@@ -8,21 +8,21 @@ const personalField = (key: string, rest: Record<string, unknown>) =>
 const mobileRules = (validation: Record<string, unknown>) =>
   resolved(personalField('mobileNumber', { validation })).config.fields['registration.personal.mobileNumber'].validation;
 
-// Fallback (test example) mobile number: digits, exactly 10, +91.
+// Fallback (test example) mobile number: Number, exactly 10, +91.
 describe('form-screen text rules: rule by rule, the server wins', () => {
   it('replaces only the rules the server sends; the rest stay from the fallback', () => {
-    expect(mobileRules({ maxLength: 11 })).toMatchObject({ charset: 'digits', minLength: 10, maxLength: 11, callingCode: '+91' });
+    expect(mobileRules({ maxLength: 11 })).toMatchObject({ inputType: 'Number', minLength: 10, maxLength: 11, callingCode: '+91' });
   });
 
   it('applies a looser server rule', () => {
     expect(mobileRules({ minLength: 7, maxLength: 11 })).toMatchObject({ minLength: 7, maxLength: 11 });
-    expect(mobileRules({ charset: 'any' })).toMatchObject({ charset: 'any', minLength: 10, maxLength: 10 });
+    expect(mobileRules({ inputType: 'Text' })).toMatchObject({ inputType: 'Text', minLength: 10, maxLength: 10 });
   });
 
   it("drops the fallback bound that contradicts the server's, instead of rejecting the document", () => {
     const below = resolved(personalField('mobileNumber', { validation: { maxLength: 8 } }));
     expect(below.config.fields['registration.personal.mobileNumber'].validation).not.toHaveProperty('minLength');
-    expect(below.config.fields['registration.personal.mobileNumber'].validation).toMatchObject({ maxLength: 8, charset: 'digits' });
+    expect(below.config.fields['registration.personal.mobileNumber'].validation).toMatchObject({ maxLength: 8, inputType: 'Number' });
     expect(mobileRules({ minLength: 12 })).toMatchObject({ minLength: 12 });
     expect(mobileRules({ minLength: 12 })).not.toHaveProperty('maxLength');
   });
@@ -31,7 +31,7 @@ describe('form-screen text rules: rule by rule, the server wins', () => {
     const result = resolved(personalField('mobileNumber', { isMandatory: true, validation: { callingCode: '+977' } }));
     expect(result.config.fields['registration.personal.mobileNumber']).toMatchObject({
       isMandatory: true,
-      validation: { charset: 'digits', minLength: 10, maxLength: 10, callingCode: '+977' },
+      validation: { inputType: 'Number', minLength: 10, maxLength: 10, callingCode: '+977' },
     });
   });
 
@@ -43,7 +43,7 @@ describe('form-screen text rules: rule by rule, the server wins', () => {
 
   it('leaves the clinical screens as they were (no bound is dropped there)', () => {
     const result = resolved(
-      sent({ stage1End: { fields: [{ key: 'endFirstStageMotherDeathReason', validation: { charset: 'any' } }] } }),
+      sent({ stage1End: { fields: [{ key: 'endFirstStageMotherDeathReason', validation: { inputType: 'Text' } }] } }),
     );
     expect(result.config.fields['stage1End.endFirstStageMotherDeathReason'].validation).toMatchObject({ maxLength: 300 });
   });

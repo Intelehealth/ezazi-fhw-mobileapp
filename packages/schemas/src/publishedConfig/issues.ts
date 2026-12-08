@@ -8,7 +8,8 @@ export type InvariantRule =
   | 'minNotBelowMax'
   | 'minLengthAboveMaxLength'
   | 'oneDefaultLanguage'
-  | 'careTeamSlots';
+  | 'careTeamSlots'
+  | 'unknownDateField';
 
 /**
  * Why a document, or a value in it, was not used as sent: the kinds this contract can report on

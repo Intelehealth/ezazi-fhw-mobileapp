@@ -16,16 +16,15 @@ export const FIELD_RULE_MESSAGE = {
   required: 'config.validation.required',
   minLength: 'config.validation.minLength',
   maxLength: 'config.validation.maxLength',
-  charset: 'config.validation.charset',
+  inputType: 'config.validation.inputType',
   pattern: 'config.validation.pattern',
 } as const;
 
-const CHARSET_CLASS: Readonly<Record<NonNullable<FieldValidation['charset']>, string | null>> = {
-  any: null,
-  digits: '0-9',
-  alphanumeric: 'A-Za-z0-9',
-  latinLetters: 'A-Za-z',
-  unicodeLetters: '\\p{L}\\p{M}',
+/** The characters each input type accepts; null accepts any. */
+const INPUT_TYPE_CLASS: Readonly<Record<NonNullable<FieldValidation['inputType']>, string | null>> = {
+  Text: null,
+  Number: '0-9',
+  Alphanumeric: 'A-Za-z0-9',
 };
 
 const compiled = new Map<string, RegExp | null>();
@@ -46,15 +45,15 @@ function regex(source: string): RegExp | null {
 
 const escapeForClass = (symbols: string) => symbols.replace(/[\\\]^-]/g, '\\$&');
 
-/** The whole-value regex for a charset plus its extra symbols; null for `any` or no charset. */
-export function charsetPattern(validation: FieldValidation): RegExp | null {
-  const letters = validation.charset ? CHARSET_CLASS[validation.charset] : null;
-  if (letters === null) return null;
-  return regex(`^[${letters}${escapeForClass(validation.allowedSymbols ?? '')}]*$`);
+/** The whole-value regex for an input type plus its extra symbols; null for `Text` or no input type. */
+export function inputTypePattern(validation: FieldValidation): RegExp | null {
+  const characters = validation.inputType ? INPUT_TYPE_CLASS[validation.inputType] : null;
+  if (characters === null) return null;
+  return regex(`^[${characters}${escapeForClass(validation.allowedSymbols ?? '')}]*$`);
 }
 
 /**
- * The zod rule for a configured text field: required, lengths, charset, then pattern, on the trimmed
+ * The zod rule for a configured text field: required, lengths, input type, then pattern, on the trimmed
  * value. A hidden field always passes. Numeric fields are checked by clinical-rules.
  */
 export function textRule(field: TextRuleField, t: Translate): z.ZodType<string> {
@@ -75,8 +74,8 @@ export function textRule(field: TextRuleField, t: Translate): z.ZodType<string> 
     if (typeof validation.maxLength === 'number' && value.length > validation.maxLength) {
       fail(FIELD_RULE_MESSAGE.maxLength, { max: validation.maxLength });
     }
-    const charset = charsetPattern(validation);
-    if (charset && !charset.test(value)) fail(FIELD_RULE_MESSAGE.charset);
+    const characters = inputTypePattern(validation);
+    if (characters && !characters.test(value)) fail(FIELD_RULE_MESSAGE.inputType);
     const pattern = validation.pattern ? regex(validation.pattern) : null;
     if (pattern && !pattern.test(value)) fail(FIELD_RULE_MESSAGE.pattern);
   });
