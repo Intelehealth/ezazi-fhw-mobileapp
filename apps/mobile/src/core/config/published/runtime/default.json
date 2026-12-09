@@ -133,6 +133,22 @@
               "isEditable": true
             },
             {
+              "key": "gender",
+              "isEnabled": true,
+              "isMandatory": true,
+              "isEditable": true,
+              "options": [
+                {
+                  "value": "Female",
+                  "isEnabled": true
+                },
+                {
+                  "value": "Male",
+                  "isEnabled": true
+                }
+              ]
+            },
+            {
               "key": "dateOfBirth",
               "isEnabled": true,
               "isMandatory": true,
@@ -1613,7 +1629,7 @@
           "isEnabled": true,
           "fields": [
             {
-              "key": "deliveryDateTime",
+              "key": "deliveryDate",
               "isEnabled": true,
               "isMandatory": true,
               "isEditable": true,
@@ -1626,6 +1642,12 @@
                   "unit": "days"
                 }
               }
+            },
+            {
+              "key": "deliveryTime",
+              "isEnabled": true,
+              "isMandatory": true,
+              "isEditable": true
             },
             {
               "key": "modeOfDelivery",
@@ -1672,6 +1694,22 @@
               "isEditable": true,
               "options": [
                 {
+                  "value": "Yes",
+                  "isEnabled": true
+                },
+                {
+                  "value": "No",
+                  "isEnabled": true
+                }
+              ]
+            },
+            {
+              "key": "perinealTearDegree",
+              "isEnabled": true,
+              "isMandatory": true,
+              "isEditable": true,
+              "options": [
+                {
                   "value": "First Degree",
                   "isEnabled": true
                 },
@@ -1713,20 +1751,35 @@
               "defaultValue": null
             },
             {
+              "key": "placentaDeliveryDate",
+              "isEnabled": true,
+              "isMandatory": true,
+              "isEditable": true,
+              "validation": {
+                "minDate": {
+                  "field": "stage3.deliveryDetails.deliveryDate"
+                },
+                "maxDate": {
+                  "value": 0,
+                  "unit": "days"
+                }
+              }
+            },
+            {
               "key": "placentaDeliveryTime",
               "isEnabled": true,
               "isMandatory": true,
               "isEditable": true,
               "validation": {
                 "minTime": {
-                  "field": "stage3.deliveryDetails.deliveryDateTime"
+                  "field": "stage3.deliveryDetails.deliveryTime"
                 },
                 "maxTime": {
                   "value": 0,
                   "unit": "minutes"
                 },
                 "interval": {
-                  "from": "stage3.deliveryDetails.deliveryDateTime",
+                  "from": "stage3.deliveryDetails.deliveryTime",
                   "maxMinutes": 60,
                   "warnAfterMinutes": 30
                 }
@@ -1859,6 +1912,116 @@
                 },
                 {
                   "value": "Ambiguous",
+                  "isEnabled": true
+                }
+              ]
+            },
+            {
+              "key": "apgar1",
+              "isEnabled": true,
+              "isMandatory": true,
+              "isEditable": true,
+              "appliesTo": [
+                "Live Birth"
+              ],
+              "options": [
+                {
+                  "value": "0",
+                  "isEnabled": true
+                },
+                {
+                  "value": "1",
+                  "isEnabled": true
+                },
+                {
+                  "value": "2",
+                  "isEnabled": true
+                },
+                {
+                  "value": "3",
+                  "isEnabled": true
+                },
+                {
+                  "value": "4",
+                  "isEnabled": true
+                },
+                {
+                  "value": "5",
+                  "isEnabled": true
+                },
+                {
+                  "value": "6",
+                  "isEnabled": true
+                },
+                {
+                  "value": "7",
+                  "isEnabled": true
+                },
+                {
+                  "value": "8",
+                  "isEnabled": true
+                },
+                {
+                  "value": "9",
+                  "isEnabled": true
+                },
+                {
+                  "value": "10",
+                  "isEnabled": true
+                }
+              ]
+            },
+            {
+              "key": "apgar5",
+              "isEnabled": true,
+              "isMandatory": true,
+              "isEditable": true,
+              "appliesTo": [
+                "Live Birth"
+              ],
+              "options": [
+                {
+                  "value": "0",
+                  "isEnabled": true
+                },
+                {
+                  "value": "1",
+                  "isEnabled": true
+                },
+                {
+                  "value": "2",
+                  "isEnabled": true
+                },
+                {
+                  "value": "3",
+                  "isEnabled": true
+                },
+                {
+                  "value": "4",
+                  "isEnabled": true
+                },
+                {
+                  "value": "5",
+                  "isEnabled": true
+                },
+                {
+                  "value": "6",
+                  "isEnabled": true
+                },
+                {
+                  "value": "7",
+                  "isEnabled": true
+                },
+                {
+                  "value": "8",
+                  "isEnabled": true
+                },
+                {
+                  "value": "9",
+                  "isEnabled": true
+                },
+                {
+                  "value": "10",
                   "isEnabled": true
                 }
               ]
@@ -2221,6 +2384,39 @@
               ]
             },
             {
+              "key": "complicationSignsType",
+              "isEnabled": true,
+              "isMandatory": true,
+              "isEditable": true,
+              "multiSelect": true,
+              "options": [
+                {
+                  "value": "Vaginal bleeding (≥300 ml)",
+                  "isEnabled": true
+                },
+                {
+                  "value": "Fever (Temp ≥99.5 °F)",
+                  "isEnabled": true
+                },
+                {
+                  "value": "High blood pressure",
+                  "isEnabled": true
+                },
+                {
+                  "value": "Moderate pallor",
+                  "isEnabled": true
+                },
+                {
+                  "value": "Severe pallor",
+                  "isEnabled": true
+                },
+                {
+                  "value": "Other",
+                  "isEnabled": true
+                }
+              ]
+            },
+            {
               "key": "complicationSignsOther",
               "isEnabled": true,
               "isMandatory": true,
@@ -2430,6 +2626,35 @@
                 },
                 {
                   "value": "N",
+                  "isEnabled": true
+                }
+              ]
+            },
+            {
+              "key": "complicationSignsType",
+              "isEnabled": true,
+              "isMandatory": true,
+              "isEditable": true,
+              "multiSelect": true,
+              "options": [
+                {
+                  "value": "Respiratory distress",
+                  "isEnabled": true
+                },
+                {
+                  "value": "Hypothermia",
+                  "isEnabled": true
+                },
+                {
+                  "value": "Sepsis",
+                  "isEnabled": true
+                },
+                {
+                  "value": "Poor feeding",
+                  "isEnabled": true
+                },
+                {
+                  "value": "Other",
                   "isEnabled": true
                 }
               ]

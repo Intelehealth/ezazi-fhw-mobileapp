@@ -19,8 +19,8 @@ describe('the Phase 1 response document', () => {
     expect(fields['visitDetails.admissionDate'].validation).toMatchObject({ minDate: { value: -10, unit: 'days' }, maxDate: { value: 0, unit: 'days' } });
     expect(fields['visitDetails.rupturedMembranesDate'].validation?.minDate).toEqual({ field: 'visitDetails.edd', value: -4, unit: 'weeks' });
     expect(fields['stage3.placentaAndMembranes.placentaDeliveryTime'].validation).toMatchObject({
-      minTime: { field: 'stage3.deliveryDetails.deliveryDateTime' },
-      interval: { from: 'stage3.deliveryDetails.deliveryDateTime', maxMinutes: 60, warnAfterMinutes: 30 },
+      minTime: { field: 'stage3.deliveryDetails.deliveryTime' },
+      interval: { from: 'stage3.deliveryDetails.deliveryTime', maxMinutes: 60, warnAfterMinutes: 30 },
     });
   });
 

@@ -45,8 +45,20 @@
 - The web lead and the backend build to this shape. The JSON Schema export (`examples/publishedConfig.schema.json`) and the
   example document (`examples/publishedConfig.example.json`) are the contract they copy.
 - Any screen that used the old `charset` words (none does) would need `inputType`.
-- The Phase 1 gaps stay open: new Android fields (APGAR, date of placenta delivery, perineal tear degree, labour onset
-  and others), clinical sign-off on the soft warning under 13, and which fields may be hidden.
+- Phase 1 gaps still open: clinical sign-off on the soft warning under 13, and which fields may be hidden (the hide list is
+  unchanged).
+
+## Addendum 2026-12-09: the updated Phase 1 sheet
+- New fields (paths in `FIELD_PATHS`, defaults in `default.json`): `registration.personal.gender`,
+  `stage3.deliveryDetails.deliveryDate` and `deliveryTime` (replace `deliveryDateTime`), `perinealTear` (now Yes/No) and
+  `perinealTearDegree`, `stage3.placentaAndMembranes.placentaDeliveryDate`, `stage3.newbornDetails.apgar1` and `apgar5`
+  (0 to 10, live birth only), and `complicationSignsType` (multi-select, options from Android) on both Stage 4 sections.
+- A date or time limit, or an `interval.from`, that names a time field (`deliveryTime`) is read together with its date field.
+- **Locked mandatory:** `LOCKED_MANDATORY_FIELDS` lists the form-screen fields the admin may not make optional. A document
+  that does is rejected by `checkDocumentRules` (`lockedMandatory`); the app makes the field mandatory again
+  (`normalised`, reason `lockedMandatory`). Ruptured membranes date/time are left out until the sheet says whether they
+  may be optional. Clinical screens are already locked whole.
+- Labels only in the response: "Parity" for `totalBirth`, "Province/State" for the province level.
 
 ## Evidence
 - `packages/schemas` tests (26), `packages/services` tests (83), mobile `responseShape.test.ts`: the Phase 1 response

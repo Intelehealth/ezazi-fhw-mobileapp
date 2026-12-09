@@ -89,7 +89,7 @@ const location = cfg.props('location', 'setup.location');                 // 3. 
 - **Give every field a default value (`''`, `[]`).** A missing or `null` value is a type error, and a type error is never dropped (zod would skip your object-level rules after it).
 - **Editing a saved record: pass `{ mode: 'edit' }`.** A field the server locked becomes read-only and is not checked, so an old value can never block Save.
 - **Don't spread `cfg.props()` onto a control.** Pass `label`, `required` and `editable` by name; a picker field keeps its own read-only behaviour.
-- **Only some fields can be hidden.** On form screens the server may hide only `HIDEABLE_FIELDS` (`@ezazi/schemas`); anything else stays shown, so `cfg.show()` is always true for it. A field is mandatory only while it is shown.
+- **Only some fields can be hidden.** On form screens the server may hide only `HIDEABLE_FIELDS` (`@ezazi/schemas`); anything else stays shown, so `cfg.show()` is always true for it. A field is mandatory only while it is shown. Some fields can't be made optional either: `LOCKED_MANDATORY_FIELDS` (Phase 1 sheet, "Locked mandatory"); the app makes them mandatory again.
 - **A hidden field keeps its stored value** when a saved record is edited. Don't clear it.
 - **Labour screens don't use this hook.** Stage 1–4 and the End Stage dialogs will get config in the card builder, once. That is not built yet; until then they use the clinical tables (§4).
 - **Test:** `setConfigForTests({ screens: { setup: { fields: [{ key: 'location', isEnabled: false }] } } })` from `@/core/config/published/testing`, and `resetConfigForTests()` in `beforeEach`. Keep the fallback test, which shows the screen is unchanged with no server.
