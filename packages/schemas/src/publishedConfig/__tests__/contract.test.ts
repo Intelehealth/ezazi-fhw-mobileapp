@@ -44,12 +44,22 @@ describe('checkDocumentRules', () => {
       broken((doc) => {
         const firstName = personal(doc, 'firstName');
         firstName.isEnabled = false;
-        firstName.isMandatory = false;
       }),
-    ).toEqual([{ kind: 'invariant', rule: 'notHideable', path: 'registration.personal.firstName' }]);
+    ).toEqual([
+      { kind: 'invariant', rule: 'mandatoryMustBeEnabled', path: 'registration.personal.firstName' },
+      { kind: 'invariant', rule: 'notHideable', path: 'registration.personal.firstName' },
+    ]);
     expect(broken((doc) => (doc.screens.registration.sections[1].isEnabled = false))).toEqual([
       { kind: 'invariant', rule: 'notHideable', path: 'registration.address' },
     ]);
+  });
+
+  it('keeps the Phase 1 "locked mandatory" fields mandatory', () => {
+    const visit = (doc: PublishedConfig, key: string) => doc.screens.visitDetails.fields.find((field) => field.key === key)!;
+    expect(broken((doc) => (visit(doc, 'lmp').isMandatory = false))).toEqual([
+      { kind: 'invariant', rule: 'lockedMandatory', path: 'visitDetails.lmp' },
+    ]);
+    expect(broken((doc) => (visit(doc, 'hospitalId').isMandatory = false))).toEqual([]);
   });
 
   it('knows nothing about clinical locks: hiding a Stage 1 field is a structural non-issue', () => {
@@ -76,7 +86,7 @@ describe('date and time limits, care team and parity rule (Phase 1 shape)', () =
     expect(field(doc, 'admissionDate').validation).toMatchObject({ minDate: { value: -10, unit: 'days' }, maxDate: { value: 0, unit: 'days' } });
     expect(field(doc, 'rupturedMembranesDate').validation?.minDate).toEqual({ field: 'visitDetails.edd', value: -4, unit: 'weeks' });
     const placenta = doc.screens.stage3.sections.flatMap((section) => section.fields).find((entry) => entry.key === 'placentaDeliveryTime')!;
-    expect(placenta.validation?.interval).toEqual({ from: 'stage3.deliveryDetails.deliveryDateTime', maxMinutes: 60, warnAfterMinutes: 30 });
+    expect(placenta.validation?.interval).toEqual({ from: 'stage3.deliveryDetails.deliveryTime', maxMinutes: 60, warnAfterMinutes: 30 });
   });
 
   it('refuses a limit without a field or a value, or a value without its unit', () => {

@@ -15,7 +15,7 @@ export { FIELD_PATHS, listFields } from './paths';
 export type { FieldPath, FieldEntry } from './paths';
 export { isRejectingKind } from './issues';
 export type { InvariantRule, SchemaIssue, NotAppliedReason, NormalisedReason } from './issues';
-export { FORM_SCREENS, HIDEABLE_FIELDS, isFormScreen, isHideable } from './hideable';
+export { FORM_SCREENS, HIDEABLE_FIELDS, isFormScreen, isHideable, isLockedMandatory, LOCKED_MANDATORY_FIELDS } from './hideable';
 export type { FormScreenName } from './hideable';
 export { checkDocumentRules } from './rules';
 export { textRule, textRules, inputTypePattern, FIELD_RULE_MESSAGE } from './fieldRules';

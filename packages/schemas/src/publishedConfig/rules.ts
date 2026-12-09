@@ -1,5 +1,5 @@
 import type { InvariantRule, SchemaIssue } from './issues';
-import { isFormScreen, isHideable } from './hideable';
+import { isFormScreen, isHideable, isLockedMandatory } from './hideable';
 import { FIELD_PATHS, listFields } from './paths';
 import type { FieldValidation, PublishedConfig } from './schema';
 
@@ -25,6 +25,7 @@ function checkFields(document: PublishedConfig, push: Push): void {
   for (const { path, field } of listFields(document)) {
     if (field.isMandatory && !field.isEnabled) push('mandatoryMustBeEnabled', path);
     if (!field.isEnabled && isFormScreen(path.slice(0, path.indexOf('.'))) && !isHideable(path)) push('notHideable', path);
+    if (!field.isMandatory && isLockedMandatory(path)) push('lockedMandatory', path);
     checkValidation(field.validation, path, push);
     for (const input of field.inputs ?? []) checkValidation(input.validation, `${path}.${input.key}`, push);
   }

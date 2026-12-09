@@ -1,4 +1,4 @@
-import { isFormScreen, isHideable, LANGUAGE_KEY_PATTERN, listFields, type PublishedConfig } from '@ezazi/schemas';
+import { isFormScreen, isHideable, isLockedMandatory, LANGUAGE_KEY_PATTERN, listFields, type PublishedConfig } from '@ezazi/schemas';
 import type { ConfigIssue } from './issues';
 
 type Json = unknown;
@@ -50,6 +50,18 @@ function keepNotHideableShown(document: PublishedConfig, issues: ConfigIssue[]):
   }
 }
 
+/**
+ * A locked-mandatory field made optional is made mandatory again (`lockedMandatory`). Runs after
+ * `keepNotHideableShown`, so these fields are always shown by now.
+ */
+function keepLockedMandatory(document: PublishedConfig, issues: ConfigIssue[]): void {
+  for (const { path, field } of listFields(document)) {
+    if (field.isMandatory || !isLockedMandatory(path)) continue;
+    field.isMandatory = true;
+    issues.push({ kind: 'normalised', path, reason: 'lockedMandatory' });
+  }
+}
+
 /** A hidden field or address level is never mandatory (`normalised`). */
 function hiddenIsNotMandatory(document: PublishedConfig, issues: ConfigIssue[]): void {
   const normalise = (entry: { isEnabled: boolean; isMandatory: boolean }, path: string) => {
@@ -85,6 +97,7 @@ function dropDuplicates<T>(list: T[], identity: (entry: T) => string, path: stri
  */
 export function normaliseDocument(document: PublishedConfig, issues: ConfigIssue[]): void {
   keepNotHideableShown(document, issues);
+  keepLockedMandatory(document, issues);
   hiddenIsNotMandatory(document, issues);
   document.locale.languages = dropDuplicates(document.locale.languages, (language) => language.code, 'locale.languages', issues);
   document.masterData.medicines = dropDuplicates(

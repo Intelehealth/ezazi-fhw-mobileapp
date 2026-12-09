@@ -45,6 +45,18 @@ describe('form-screen fields the admin may not hide (HIDEABLE_FIELDS)', () => {
     expect(result.issues).not.toContainEqual(expect.objectContaining({ reason: 'notHideable' }));
   });
 
+  it('makes a locked-mandatory field mandatory again, and leaves an ordinary one optional', () => {
+    const result = resolved(
+      serverDoc((doc) => {
+        visit(doc, 'lmp').isMandatory = false;
+        visit(doc, 'hospitalId').isMandatory = false;
+      }),
+    );
+    expect(result.config.fields['visitDetails.lmp'].isMandatory).toBe(true);
+    expect(result.config.fields['visitDetails.hospitalId'].isMandatory).toBe(false);
+    expect(result.issues).toContainEqual({ kind: 'normalised', path: 'visitDetails.lmp', reason: 'lockedMandatory' });
+  });
+
   it('lists only form-screen fields, as the matrix sheet gives them', () => {
     expect([...HIDEABLE_FIELDS]).toEqual([
       'setup.location',

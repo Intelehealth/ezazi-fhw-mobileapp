@@ -2,6 +2,7 @@
 export type InvariantRule =
   | 'mandatoryMustBeEnabled'
   | 'notHideable'
+  | 'lockedMandatory'
   | 'lockedFieldHidden'
   | 'lockedSectionHidden'
   | 'lockedOptionDisabled'
@@ -36,12 +37,13 @@ export type SchemaIssue =
   | { readonly kind: 'invalidLabelKey'; readonly path: string }
   /**
    * A value changed to keep the document consistent: a hidden field is never mandatory
-   * (`hiddenNotMandatory`); a form-screen field or section that may not be hidden stays shown (`notHideable`).
+   * (`hiddenNotMandatory`); a form-screen field or section that may not be hidden stays shown (`notHideable`);
+   * a locked-mandatory field made optional is made mandatory again (`lockedMandatory`).
    */
   | { readonly kind: 'normalised'; readonly path: string; readonly reason: NormalisedReason };
 
 /** Why a value was changed to keep the document consistent. */
-export type NormalisedReason = 'hiddenNotMandatory' | 'notHideable';
+export type NormalisedReason = 'hiddenNotMandatory' | 'notHideable' | 'lockedMandatory';
 
 /** Why a value the server sent is received but not used by this app version. */
 export type NotAppliedReason = 'noPackageRange' | 'alertInCode' | 'awaitingClinicalSignOff' | 'unitMismatch';

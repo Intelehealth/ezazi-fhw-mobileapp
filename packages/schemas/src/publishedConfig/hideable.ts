@@ -21,6 +21,27 @@ export const HIDEABLE_FIELDS = [
   'visitDetails.bedNumber',
 ] as const satisfies readonly FieldPath[];
 
+/**
+ * Form-screen fields the admin may not make optional: the Phase 1 sheet's "Locked mandatory" rows.
+ * Clinical screens are locked whole by `@ezazi/services`, so only form screens are listed. Ruptured
+ * membranes date and time are left out until the sheet settles whether they may be optional.
+ */
+export const LOCKED_MANDATORY_FIELDS = [
+  'registration.personal.firstName',
+  'registration.personal.gender',
+  'visitDetails.admissionDate',
+  'visitDetails.admissionTime',
+  'visitDetails.totalBirth',
+  'visitDetails.totalAbortion',
+  'visitDetails.gravida',
+  'visitDetails.labourOnset',
+  'visitDetails.lmp',
+  'visitDetails.activeLabourDate',
+  'visitDetails.activeLabourTime',
+  'visitDetails.hospitalMaternity',
+] as const satisfies readonly FieldPath[];
+
+const LOCKED_MANDATORY: ReadonlySet<string> = new Set(LOCKED_MANDATORY_FIELDS);
 const HIDEABLE: ReadonlySet<string> = new Set(HIDEABLE_FIELDS);
 const FORM: ReadonlySet<string> = new Set(FORM_SCREENS);
 
@@ -35,4 +56,9 @@ export function isFormScreen(screen: string): boolean {
  */
 export function isHideable(path: string): boolean {
   return HIDEABLE.has(path);
+}
+
+/** Must this field stay mandatory? True only for the fields in `LOCKED_MANDATORY_FIELDS`. */
+export function isLockedMandatory(path: string): boolean {
+  return LOCKED_MANDATORY.has(path);
 }

@@ -161,6 +161,30 @@
               }
             },
             {
+              "key": "gender",
+              "label": {
+                "en": "Gender"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "options": [
+                {
+                  "value": "Female",
+                  "label": {
+                    "en": "Female"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Male",
+                  "label": {
+                    "en": "Male"
+                  },
+                  "isEnabled": true
+                }
+              ]
+            },
+            {
               "key": "dateOfBirth",
               "label": {
                 "en": "Date of birth"
@@ -249,7 +273,7 @@
               {
                 "key": "province",
                 "label": {
-                  "en": "Province"
+                  "en": "Province/State"
                 },
                 "isEnabled": true,
                 "isMandatory": true,
@@ -358,7 +382,7 @@
         {
           "key": "totalBirth",
           "label": {
-            "en": "Total births"
+            "en": "Parity"
           },
           "isEnabled": true,
           "isMandatory": true,
@@ -2511,9 +2535,9 @@
           "isEnabled": true,
           "fields": [
             {
-              "key": "deliveryDateTime",
+              "key": "deliveryDate",
               "label": {
-                "en": "Date & time of delivery"
+                "en": "Date of delivery"
               },
               "isEnabled": true,
               "isMandatory": true,
@@ -2526,6 +2550,14 @@
                   "unit": "days"
                 }
               }
+            },
+            {
+              "key": "deliveryTime",
+              "label": {
+                "en": "Time of delivery"
+              },
+              "isEnabled": true,
+              "isMandatory": true
             },
             {
               "key": "modeOfDelivery",
@@ -2588,6 +2620,30 @@
               "key": "perinealTear",
               "label": {
                 "en": "Perineal tear"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "options": [
+                {
+                  "value": "Yes",
+                  "label": {
+                    "en": "Yes"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "No",
+                  "label": {
+                    "en": "No"
+                  },
+                  "isEnabled": true
+                }
+              ]
+            },
+            {
+              "key": "perinealTearDegree",
+              "label": {
+                "en": "Perineal tear: select degree"
               },
               "isEnabled": true,
               "isMandatory": true,
@@ -2657,6 +2713,23 @@
               "defaultValue": null
             },
             {
+              "key": "placentaDeliveryDate",
+              "label": {
+                "en": "Date of placenta delivery"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "validation": {
+                "minDate": {
+                  "field": "stage3.deliveryDetails.deliveryDate"
+                },
+                "maxDate": {
+                  "value": 0,
+                  "unit": "days"
+                }
+              }
+            },
+            {
               "key": "placentaDeliveryTime",
               "label": {
                 "en": "Time of placenta delivery"
@@ -2665,14 +2738,14 @@
               "isMandatory": true,
               "validation": {
                 "minTime": {
-                  "field": "stage3.deliveryDetails.deliveryDateTime"
+                  "field": "stage3.deliveryDetails.deliveryTime"
                 },
                 "maxTime": {
                   "value": 0,
                   "unit": "minutes"
                 },
                 "interval": {
-                  "from": "stage3.deliveryDetails.deliveryDateTime",
+                  "from": "stage3.deliveryDetails.deliveryTime",
                   "maxMinutes": 60,
                   "warnAfterMinutes": 30
                 }
@@ -2876,6 +2949,186 @@
                   "value": "Ambiguous",
                   "label": {
                     "en": "Ambiguous"
+                  },
+                  "isEnabled": true
+                }
+              ]
+            },
+            {
+              "key": "apgar1",
+              "label": {
+                "en": "APGAR score at 1 minute"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "appliesTo": [
+                "Live Birth"
+              ],
+              "options": [
+                {
+                  "value": "0",
+                  "label": {
+                    "en": "0"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "1",
+                  "label": {
+                    "en": "1"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "2",
+                  "label": {
+                    "en": "2"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "3",
+                  "label": {
+                    "en": "3"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "4",
+                  "label": {
+                    "en": "4"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "5",
+                  "label": {
+                    "en": "5"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "6",
+                  "label": {
+                    "en": "6"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "7",
+                  "label": {
+                    "en": "7"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "8",
+                  "label": {
+                    "en": "8"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "9",
+                  "label": {
+                    "en": "9"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "10",
+                  "label": {
+                    "en": "10"
+                  },
+                  "isEnabled": true
+                }
+              ]
+            },
+            {
+              "key": "apgar5",
+              "label": {
+                "en": "APGAR score at 5 minutes"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "appliesTo": [
+                "Live Birth"
+              ],
+              "options": [
+                {
+                  "value": "0",
+                  "label": {
+                    "en": "0"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "1",
+                  "label": {
+                    "en": "1"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "2",
+                  "label": {
+                    "en": "2"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "3",
+                  "label": {
+                    "en": "3"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "4",
+                  "label": {
+                    "en": "4"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "5",
+                  "label": {
+                    "en": "5"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "6",
+                  "label": {
+                    "en": "6"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "7",
+                  "label": {
+                    "en": "7"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "8",
+                  "label": {
+                    "en": "8"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "9",
+                  "label": {
+                    "en": "9"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "10",
+                  "label": {
+                    "en": "10"
                   },
                   "isEnabled": true
                 }
@@ -3373,6 +3626,59 @@
               ]
             },
             {
+              "key": "complicationSignsType",
+              "label": {
+                "en": "Any signs of complications: specify"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "multiSelect": true,
+              "options": [
+                {
+                  "value": "Vaginal bleeding (≥300 ml)",
+                  "label": {
+                    "en": "Vaginal bleeding (≥300 ml)"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Fever (Temp ≥99.5 °F)",
+                  "label": {
+                    "en": "Fever (Temp ≥99.5 °F)"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "High blood pressure",
+                  "label": {
+                    "en": "High blood pressure"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Moderate pallor",
+                  "label": {
+                    "en": "Moderate pallor"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Severe pallor",
+                  "label": {
+                    "en": "Severe pallor"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Other",
+                  "label": {
+                    "en": "Other"
+                  },
+                  "isEnabled": true
+                }
+              ]
+            },
+            {
               "key": "complicationSignsOther",
               "label": {
                 "en": "Any signs of complications: Other"
@@ -3660,6 +3966,52 @@
                   "value": "N",
                   "label": {
                     "en": "No"
+                  },
+                  "isEnabled": true
+                }
+              ]
+            },
+            {
+              "key": "complicationSignsType",
+              "label": {
+                "en": "Any signs of complications: specify"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "multiSelect": true,
+              "options": [
+                {
+                  "value": "Respiratory distress",
+                  "label": {
+                    "en": "Respiratory distress"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Hypothermia",
+                  "label": {
+                    "en": "Hypothermia"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Sepsis",
+                  "label": {
+                    "en": "Sepsis"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Poor feeding",
+                  "label": {
+                    "en": "Poor feeding"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Other",
+                  "label": {
+                    "en": "Other"
                   },
                   "isEnabled": true
                 }
