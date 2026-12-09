@@ -168,7 +168,6 @@ export async function saveRegistration(
     // column alone rather than wipe it: an address-only edit never shows this
     // field (undefined is skipped).
     date_of_birth: personal.dateOfBirth === '' ? undefined : personal.dateOfBirth,
-    phone_number: personal.mobileNumber,
     address1: address.addressLine1.trim(),
     address2: address.addressLine2.trim(),
     city_village: cityVillage,

@@ -113,8 +113,15 @@ describe('saveRegistration', () => {
         middle_name: '',
         last_name: 'Patil',
         date_of_birth: '1998-04-28',
-        phone_number: '9876543210',
       });
+    });
+
+    it('keeps the mobile number out of the phone_number column', async () => {
+      await saveRegistration(snapshot(), db);
+
+      // It lives in the attribute table instead (Arpan, 2026-12-09).
+      expect(row()?.phone_number).toBeNull();
+      expect(valueOf(patientAttributeTypes.ATTR_PHONE_NUMBER)).toBe('9876543210');
     });
 
     it('maps the address half, with country from config rather than the form', async () => {
