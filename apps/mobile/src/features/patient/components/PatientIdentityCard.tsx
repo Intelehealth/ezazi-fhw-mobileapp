@@ -4,6 +4,7 @@ import { colors, dimens, radii } from '@/core/config/theme';
 import { AppIcon } from '@/core/ui/icons';
 import { Text } from '@/core/ui/Text';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
+import { initialsOf } from '@/core/utils/initials';
 import { NO_VALUE } from './SummaryField';
 
 /**
@@ -46,34 +47,6 @@ interface PatientIdentityCardProps {
 
 /** The frame draws the glyph at roughly 40% of the circle, as the avatar does. */
 const EMPTY_GLYPH_RATIO = 0.4;
-
-/**
- * "Shravani Manish Lande" → "SL". First and last only: a middle name is not in
- * it, and a single-word name gives one letter. Nothing at all gives '', which
- * is how the card knows to fall back to the glyph.
- *
- * `Array.from(part)[0]`, NEVER `part[0]`. A Devanagari or emoji name can carry
- * a surrogate pair, and indexing a JS string by position splits one into half
- * a character — a lone surrogate that renders as a replacement box.
- * `Array.from` iterates code points, so it takes the whole character.
- */
-function initialsOf(name: string): string {
-  const parts = name.trim().split(/\s+/).filter((part) => part !== '');
-
-  if (parts.length === 0) {
-    return '';
-  }
-
-  const first = Array.from(parts[0])[0] ?? '';
-
-  if (parts.length === 1) {
-    return first.toUpperCase();
-  }
-
-  const last = Array.from(parts[parts.length - 1])[0] ?? '';
-
-  return (first + last).toUpperCase();
-}
 
 export const PatientIdentityCard: React.FC<PatientIdentityCardProps> = ({
   name,
