@@ -7,15 +7,9 @@ import { PatientListRow } from './PatientListRow';
 import { SearchField } from './SearchField';
 
 /**
- * ONE tab's page: its own search box above its own list of cards. The screen
- * draws this twice, once per pager page, so both tabs look and behave the same
- * and neither owns a copy of the layout.
- *
- * It holds NO state: the search text and the rows both arrive from the screen,
- * which is what lets each tab keep its own text while the pager swipes.
- *
- * NO `ListEmptyComponent`. Empty, no-match and loading are blank for now — the
- * TODO file carries them.
+ * ONE tab's page: its own search box above its own list, drawn once per pager
+ * page. NO state: text and rows come from the screen, so each tab keeps its own
+ * text. No ListEmptyComponent: empty, no-match and loading are blank for now (TODO).
  */
 interface PatientListPageProps {
   rows: PatientListItem[];

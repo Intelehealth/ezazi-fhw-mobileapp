@@ -9,14 +9,9 @@ import { ObservationPill } from './ObservationPill';
 import { PatientAvatar } from './PatientAvatar';
 
 /**
- * One patient card in a Search Patient list: the initials circle, the patient's
- * name and the chevron.
- *
- * NO `accessibilityLabel` on the card. The row is a button, and leaving it
- * unnamed lets the reader speak each line inside it — which is the whole point
- * of a card that carries an ID line, a stage line and a pill.
- *
- * TRANSLATES NOTHING: every line arrives as a finished string.
+ * One patient card: initials circle, name, lines and chevron. NO accessibilityLabel:
+ * an unnamed button lets the screen reader speak each line inside it. Translates
+ * nothing: every line arrives as a finished string.
  */
 interface PatientListRowProps {
   /** Already translated/formatted. */

@@ -6,12 +6,9 @@ import { Text } from '@/core/ui/Text';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
 
 /**
- * Search Patient's header: the outlined back button, the title and the
- * subtitle. Its own component because no header in the app has all three —
- * PatientDetailHeader puts its X on the right and has no back button.
- *
- * TRANSLATES NOTHING, PatientDetailHeader's contract: every string arrives
- * ready, the accessibility label included.
+ * Search Patient's header: outlined back button, title and subtitle. Its own
+ * component, since no header has all three (PatientDetailHeader has an X, no back).
+ * Translates nothing: every string arrives ready, the a11y label included.
  */
 interface SearchPatientHeaderProps {
   /** Already translated. */

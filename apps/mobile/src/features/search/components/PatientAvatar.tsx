@@ -7,11 +7,9 @@ import { useResponsive } from '@/core/ui/hooks/useResponsive';
 import { initialsOf } from '@/core/utils/initials';
 
 /**
- * The round initials circle at the left of a patient card. The same idea as
- * PatientIdentityCard's avatar, in the list's own size and fill: letters when
- * the name gives any, the person glyph when it gives none.
- *
- * TRANSLATES NOTHING and reads nothing — the name arrives ready.
+ * The round initials circle at the left of a patient card, like
+ * PatientIdentityCard's avatar in the list's own size and fill: letters when the
+ * name gives any, the person glyph when not. Translates and reads nothing.
  */
 const EMPTY_GLYPH_RATIO = 0.4;
 

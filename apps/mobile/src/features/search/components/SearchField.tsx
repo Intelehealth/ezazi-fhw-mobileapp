@@ -12,13 +12,9 @@ import { AppIcon } from '@/core/ui/icons';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
 
 /**
- * The search box on a Search Patient tab: a magnifier and a bare input, and
- * NO PLACEHOLDER — the Figma frame shows none.
- *
- * Its own component rather than a RegistrationTextField variant:
- * RegistrationTextField always draws a label above the box, and AppTextField
- * carries the auth skin. The row here is RegistrationTextField's `inputRow`
- * measurements, so the two boxes match on screen.
+ * The search box on a tab: a magnifier and a bare input, NO placeholder (Figma
+ * shows none). Not a RegistrationTextField variant (that always draws a label),
+ * but it copies that field's inputRow sizes so the two boxes match on screen.
  */
 interface SearchFieldProps extends TextInputProps {
   /** Placement only (margins) — never colors or sizing. */

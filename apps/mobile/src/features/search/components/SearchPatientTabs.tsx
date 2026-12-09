@@ -6,13 +6,9 @@ import { useResponsive } from '@/core/ui/hooks/useResponsive';
 import type { SearchPatientTab } from '../domain/searchPatient.types';
 
 /**
- * The two tabs at the top of Search Patient, each with its own line underneath.
- *
- * PLAIN BUTTONS. They report a tap and nothing else — the paging is the
- * screen's FlatList, and the screen tells this row which tab is active. So a
- * swipe and a tap move the same one piece of state.
- *
- * TRANSLATES NOTHING: both labels arrive ready, counts included.
+ * The two tabs, each with its line underneath. PLAIN BUTTONS: they report a tap;
+ * the screen's FlatList does the paging and says which tab is active, so a swipe
+ * and a tap move the same state. Labels arrive ready, counts included.
  */
 interface SearchPatientTabsProps {
   active: SearchPatientTab;
