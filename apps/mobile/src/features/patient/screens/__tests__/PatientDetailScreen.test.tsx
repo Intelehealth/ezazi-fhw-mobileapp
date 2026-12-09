@@ -13,10 +13,11 @@ import {
 // PatientPopupScreen.test.tsx.
 const mockNavigate = jest.fn();
 const mockPopTo = jest.fn();
+const mockGoBack = jest.fn();
 
 jest.mock('@react-navigation/native', () => ({
   ...jest.requireActual('@react-navigation/native'),
-  useNavigation: () => ({ navigate: mockNavigate, popTo: mockPopTo }),
+  useNavigation: () => ({ navigate: mockNavigate, popTo: mockPopTo, goBack: mockGoBack }),
   useRoute: () => ({ params: { patientUuid: PATIENT_UUID } }),
 }));
 
@@ -193,9 +194,7 @@ describe('PatientDetailScreen', () => {
   // 4 -------------------------------------------------------------------------
 
   /**
-   * One way off this screen, not the popup's two. Home is temporary: patient
-   * search will own the destination once it exists. `popTo` and not `navigate` is the point: tripwire 6, navigate()
-   * behaves like push() in nav v7 and would stack a second Home.
+   * One way off this screen, not the popup's two: back to where the profile was opened from.
    */
   describe('the close button', () => {
     it('is findable by its accessibility label', () => {
@@ -204,12 +203,13 @@ describe('PatientDetailScreen', () => {
       expect(screen.getByLabelText('Close')).toBeTruthy();
     });
 
-    it('leaves for Home when it is tapped', () => {
+    it('goes back when it is tapped', () => {
       render(<PatientDetailScreen />);
 
       fireEvent.press(screen.getByLabelText('Close'));
 
-      expect(mockPopTo).toHaveBeenCalledWith('Home');
+      expect(mockGoBack).toHaveBeenCalledTimes(1);
+      expect(mockPopTo).not.toHaveBeenCalled();
       expect(mockNavigate).not.toHaveBeenCalled();
     });
   });
@@ -256,7 +256,7 @@ describe('PatientDetailScreen', () => {
 
       fireEvent.press(screen.getByLabelText('Close'));
 
-      expect(mockPopTo).toHaveBeenCalledWith('Home');
+      expect(mockGoBack).toHaveBeenCalledTimes(1);
     });
   });
 

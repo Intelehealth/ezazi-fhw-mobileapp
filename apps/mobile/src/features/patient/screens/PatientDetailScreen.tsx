@@ -34,9 +34,6 @@ import { useRegisteredPatient } from '../stores/useRegisteredPatient';
  *   subtitle  NONE. The profile frame has no subtitle line at all
  *   footer    one full-width Start Visit, no Back to Dashboard beside it
  *
- * NOTHING NAVIGATES HERE YET. Patient search does not exist; the route is
- * registered so that the day it does, it has somewhere type-safe to point.
- *
  * TWO STATES, AND ONLY TWO, exactly as the popup has. `useRegisteredPatient`
  * reports loading or ready, and a read that finds nothing or throws is ready
  * with no row - it renders the dashes the fields already draw. There is no
@@ -90,15 +87,11 @@ export const PatientDetailScreen: React.FC = () => {
       : t('patientDetail.patientIdUnavailable');
 
   /**
-   * TEMPORARY DESTINATION. Patient search will own where the X goes once it
-   * exists — you reached the profile from somewhere, and that somewhere is
-   * where closing it should put you back. Home is what there is today, and a
-   * control that does nothing reads as broken.
-   *
-   * `popTo`, never `navigate` — tripwire 6: navigate() behaves like push() in
-   * nav v7, so it would stack a second Home behind the first.
+   * Back to the screen the profile was opened from — Search Patient. An edit
+   * returns here with popTo('PatientProfile') (RegistrationStepLayout.tsx:41),
+   * which leaves Search Patient under this screen, so goBack still lands there.
    */
-  const goHome = () => navigation.popTo('Home');
+  const close = () => navigation.goBack();
 
   const startEditing = useRegistrationDraftStore((s) => s.startEditing);
 
@@ -146,7 +139,7 @@ export const PatientDetailScreen: React.FC = () => {
             leave a 6dp hole under the title where the column's gap is. */}
         <PatientDetailHeader
           title={t('patientDetail.profileTitle')}
-          onClose={goHome}
+          onClose={close}
           closeAccessibilityLabel={t('common.a11y.close')}
         />
       </View>
