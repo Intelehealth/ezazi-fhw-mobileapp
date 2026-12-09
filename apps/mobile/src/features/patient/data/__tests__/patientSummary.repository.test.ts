@@ -3,6 +3,7 @@ import dayjs from 'dayjs';
 
 import { clientConfig } from '@/core/config/clients';
 import { createTestDb, type TestDb } from '@/core/db/__tests__/helpers/testDb';
+import { patientAttributeTypes } from '@/core/db/constants';
 import { imageRepo, patientRepo } from '@/core/db/repositories';
 import type { DbHandle } from '@/core/db/tx';
 import { useAuthStore } from '@/core/session/auth.store';
@@ -28,6 +29,7 @@ import { loadRegisteredPatient, loadRegistrationDraft } from '../patientSummary.
 // excludes src/**/__tests__/**.
 const PATIENT_UUID = '6f3c1b2a-0d5e-4a87-9c11-2b7f8e4d6a30';
 const PROVIDER_UUID = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+const PHONE_ATTRIBUTE_UUID = 'cccccccc-dddd-4eee-8fff-aaaaaaaaaaaa';
 const PHOTO_PATH = `file:///document/patient-photos/${PATIENT_UUID}.jpg`;
 
 const BASE_PERSONAL: PersonalDraft = {
@@ -176,6 +178,26 @@ describe('loadRegisteredPatient', () => {
     });
   });
 
+  describe('the mobile number', () => {
+    it('comes from the attribute row a pull wrote, not from the column', () => {
+      // A pulled patient carries its phone only as an attribute row.
+      patientRepo.createPatient(PATIENT_UUID, { first_name: 'Asha' }, db);
+      patientRepo.upsertPatientAttributesFromServer(
+        [
+          {
+            uuid: PHONE_ATTRIBUTE_UUID,
+            patientuuid: PATIENT_UUID,
+            person_attribute_type_uuid: patientAttributeTypes.ATTR_PHONE_NUMBER,
+            value: '9876543210',
+          },
+        ],
+        db,
+      );
+
+      expect(loadRegisteredPatient(PATIENT_UUID, db)?.mobileNumber).toBe('9876543210');
+    });
+  });
+
   // 5 -------------------------------------------------------------------------
 
   describe('a date of birth that will not parse', () => {
@@ -248,6 +270,23 @@ describe('loadRegistrationDraft', () => {
     await saveRegistration(snapshot({ personal: { alternateMobileNumber: '' } }), db);
 
     expect(loadRegistrationDraft(PATIENT_UUID, db)?.personal.alternateMobileNumber).toBe('');
+  });
+
+  it('loads the mobile number from the attribute row a pull wrote', () => {
+    patientRepo.createPatient(PATIENT_UUID, { first_name: 'Asha' }, db);
+    patientRepo.upsertPatientAttributesFromServer(
+      [
+        {
+          uuid: PHONE_ATTRIBUTE_UUID,
+          patientuuid: PATIENT_UUID,
+          person_attribute_type_uuid: patientAttributeTypes.ATTR_PHONE_NUMBER,
+          value: '9876543210',
+        },
+      ],
+      db,
+    );
+
+    expect(loadRegistrationDraft(PATIENT_UUID, db)?.personal.mobileNumber).toBe('9876543210');
   });
 
   it('finds a photo that is only in the image record', async () => {

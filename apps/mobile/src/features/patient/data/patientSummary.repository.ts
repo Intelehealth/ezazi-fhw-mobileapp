@@ -119,7 +119,8 @@ export function toRegisteredPatientSummary(
   // the only place that unpicks it.
   const { district, village } = decodeCityVillage(row.city_village ?? '');
 
-  // An attribute row, not a column, and only written when it was filled in.
+  // Attribute rows, not columns, and only written when filled in.
+  const phone = liveAttributeValue(attributes, patientAttributeTypes.ATTR_PHONE_NUMBER);
   const alternate = liveAttributeValue(attributes, patientAttributeTypes.ATTR_ALTERNATE_NUMBER);
 
   // The path is written to both places and only one of them is guaranteed by
@@ -133,7 +134,7 @@ export function toRegisteredPatientSummary(
     gender: genderWord(row.gender ?? ''),
     dateOfBirth: displayDate(dateOfBirth),
     age: ageFrom(dateOfBirth),
-    mobileNumber: row.phone_number ?? '',
+    mobileNumber: phone ?? '',
     alternateMobileNumber: alternate ?? '',
     country: row.country ?? '',
     state: row.state_province ?? '',
@@ -204,7 +205,7 @@ export function loadRegistrationDraft(
         lastName: row.last_name ?? '',
         dateOfBirth,
         age: ageFrom(dateOfBirth), // '' when the date did not parse
-        mobileNumber: row.phone_number ?? '',
+        mobileNumber: liveAttributeValue(attributes, patientAttributeTypes.ATTR_PHONE_NUMBER) ?? '',
         alternateMobileNumber:
           liveAttributeValue(attributes, patientAttributeTypes.ATTR_ALTERNATE_NUMBER) ?? '',
         photoPath: storedPhotoPath(row, image),

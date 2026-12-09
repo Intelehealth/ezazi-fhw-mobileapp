@@ -249,6 +249,41 @@ describe('saveRegistration', () => {
       expect(valueOf(patientAttributeTypes.ATTR_ALTERNATE_NUMBER)).toBeUndefined();
     });
 
+    it('writes the mobile number', async () => {
+      await saveRegistration(snapshot(), db);
+
+      // An attribute row, never tbl_patient.phone_number (Arpan, 2026-12-09).
+      expect(valueOf(patientAttributeTypes.ATTR_PHONE_NUMBER)).toBe('9876543210');
+    });
+
+    it('skips the mobile number when it was left blank', async () => {
+      await saveRegistration(snapshot({ personal: { mobileNumber: '' } }), db);
+
+      expect(valueOf(patientAttributeTypes.ATTR_PHONE_NUMBER)).toBeUndefined();
+    });
+
+    it("writes '' over a cleared mobile number on an edit", async () => {
+      await saveRegistration(snapshot(), db);
+      const before = attributes().find(
+        (a) => a.person_attribute_type_uuid === patientAttributeTypes.ATTR_PHONE_NUMBER,
+      );
+
+      await saveRegistration(snapshot({ mode: 'edit', personal: { mobileNumber: '' } }), db);
+
+      const after = attributes().filter(
+        (a) => a.person_attribute_type_uuid === patientAttributeTypes.ATTR_PHONE_NUMBER,
+      );
+      expect(after).toEqual([expect.objectContaining({ uuid: before?.uuid, value: '' })]);
+    });
+
+    it('writes no mobile number row on an edit for a patient who never had one', async () => {
+      await saveRegistration(snapshot({ personal: { mobileNumber: '' } }), db);
+
+      await saveRegistration(snapshot({ mode: 'edit', personal: { mobileNumber: '' } }), db);
+
+      expect(valueOf(patientAttributeTypes.ATTR_PHONE_NUMBER)).toBeUndefined();
+    });
+
     it('writes no profile image timestamp when no photo was taken', async () => {
       await saveRegistration(snapshot({ personal: { photoPath: null }, photo: null }), db);
 
