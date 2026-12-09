@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
-import { useFonts, Lato_400Regular, Lato_700Bold } from '@expo-google-fonts/lato';
+import { useFonts, Lato_400Regular, Lato_700Bold, Lato_900Black } from '@expo-google-fonts/lato';
+import { DMSans_500Medium } from '@expo-google-fonts/dm-sans';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { RootNavigator } from '@/navigation/RootNavigator';
@@ -13,9 +14,8 @@ import { useAuthStore } from '@/core/session/auth.store';
 import { useDbBootstrapStore } from '@/core/session/dbBootstrap.store';
 import '@/core/i18n';
 
-// Keep the native splash up until Lato is loaded — core/ui/Text.tsx assumes
-// Lato_400Regular/Lato_700Bold are already registered, so nothing should
-// render (and fall back to the system font for a frame) before that.
+// Keep the native splash up until the fonts load — core/ui/Text.tsx assumes the
+// Lato faces (and DM Sans, for the search tabs) are registered before anything renders.
 void SplashScreen.preventAutoHideAsync();
 
 // Note: Drizzle needs no DB provider — import `db` from '@/core/db' and read via
@@ -24,7 +24,12 @@ void SplashScreen.preventAutoHideAsync();
 // Applying them on boot would create the database for a logged-out user
 // (ARCHITECTURE_RULES §6 "DB lifecycle").
 export default function App() {
-  const [fontsLoaded] = useFonts({ Lato_400Regular, Lato_700Bold });
+  const [fontsLoaded] = useFonts({
+    Lato_400Regular,
+    Lato_700Bold,
+    Lato_900Black,
+    DMSans_500Medium,
+  });
   const authStatus = useAuthStore((s) => s.status);
   const dbPhase = useDbBootstrapStore((s) => s.phase);
 
