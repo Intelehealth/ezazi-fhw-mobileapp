@@ -28,7 +28,7 @@ import { newUuid } from '@/core/db/uuid';
  * An attribute to write, typed by uuid.
  *
  * It carried a NAME until 2026-12-03, resolved inside the transaction against
- * `tbl_patient_attribute_master`. That table is going: the four type uuids this
+ * `tbl_patient_attribute_master`. That table is going: the type uuids this
  * app writes are constants in `core/db/constants/patient.ts`, so the caller
  * states the type directly and there is no lookup left to miss.
  */
@@ -104,7 +104,6 @@ export interface UpdatePatientInput {
     | 'middle_name'
     | 'last_name'
     | 'date_of_birth'
-    | 'phone_number'
     | 'address1'
     | 'address2'
     | 'city_village'

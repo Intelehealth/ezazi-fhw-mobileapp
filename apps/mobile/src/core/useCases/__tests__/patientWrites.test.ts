@@ -43,7 +43,6 @@ function formColumns(
     middle_name: '',
     last_name: 'Patil',
     date_of_birth: '1998-04-28',
-    phone_number: '9876543210',
     address1: '12 Market Road',
     address2: '',
     city_village: 'Pune:Sinnar',
@@ -93,6 +92,11 @@ describe('updatePatientWithAttributes', () => {
       db,
     );
   }
+
+  it('cannot be given the phone_number column', () => {
+    // @ts-expect-error the phone is an attribute row (Arpan, 2026-12-09).
+    formColumns({ phone_number: '9876543210' });
+  });
 
   it("writes the form's columns and marks the row dirty", () => {
     seed();
