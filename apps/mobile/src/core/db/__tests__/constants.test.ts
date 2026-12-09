@@ -30,9 +30,8 @@ const entries = Object.entries(FILES).flatMap(([file, mod]) =>
 describe('uuid constants', () => {
   it('exports the full ported set', () => {
     // Deliberately brittle: a changed count means a constant was added or lost.
-    // 109 = the 105 counted before 2026-12-03, plus the four patient attribute
-    // type uuids that replaced the names in constants/patient.ts.
-    expect(entries).toHaveLength(109);
+    // 110 = 105 before 2026-12-03, the four patient types, and the phone type (2026-12-09).
+    expect(entries).toHaveLength(110);
   });
 
   it('gives every uuid exactly one name, with no exceptions', () => {
@@ -63,13 +62,13 @@ describe('uuid constants', () => {
     expect(uuidShaped).toEqual([]);
   });
 
-  it('pins the four patient attribute type uuids', () => {
+  it('pins the five patient attribute type uuids', () => {
     // These were NAMES until 2026-12-03, looked up against
     // tbl_patient_attribute_master, and patient.ts was excluded from the sweep
     // because a uuid there would have been wrong. Now they ARE uuids and
     // patient.ts is in FILES above, so the collision and malformed-shape
     // sweeps cover them. What they cannot cover is whether a value is the
-    // RIGHT uuid, so pin all four. Measured from a pull captured 2026-12-02;
+    // RIGHT uuid, so pin all five. Measured from a pull captured 2026-12-02;
     // a wrong one writes an attribute row that nothing can read back.
     const types = patientAttributeTypes;
 
@@ -77,6 +76,7 @@ describe('uuid constants', () => {
     expect(types.ATTR_PROFILE_IMAGE_TIMESTAMP).toBe('9b4b0eee-bffc-4078-9313-2ad22f9f947e');
     expect(types.ATTR_REGISTRATION_NUMBER).toBe('d37dee12-e575-42bd-995e-0a62759643b8');
     expect(types.ATTR_REGISTRATION_START).toBe('d2050806-33b5-47ee-b72e-ff9230222ea6');
+    expect(types.ATTR_PHONE_NUMBER).toBe('14d4f066-15f5-102d-96e4-000c29c2a5d7');
   });
 
   it('keeps the admission set at 15, matching the obs it writes', () => {
