@@ -19,6 +19,7 @@ import { PatientPersonalInfoScreen } from '@/features/patient/screens/PatientPer
 import { PatientAddressInfoScreen } from '@/features/patient/screens/PatientAddressInfoScreen';
 import { PatientPopupScreen } from '@/features/patient/screens/PatientPopupScreen';
 import { PatientDetailScreen } from '@/features/patient/screens/PatientDetailScreen';
+import { SearchPatientScreen } from '@/features/search/screens/SearchPatientScreen';
 import { TimelineScreen } from '@/features/labour-care-guide/screens/TimelineScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -91,6 +92,8 @@ export const RootNavigator: React.FC = () => {
                 In the group and with no options of its own, for the same
                 reason as the popup above it. */}
             <Stack.Screen name="PatientProfile" component={PatientDetailScreen} />
+            {/* Search Patient. In the group, so it gets the eZazi app bar. No options of its own. */}
+            <Stack.Screen name="SearchPatient" component={SearchPatientScreen} />
             {/* Has its own PatientHeader — opts out of the app bar */}
             <Stack.Screen name="Timeline" component={TimelineScreen} options={noHeader} />
           </Stack.Group>

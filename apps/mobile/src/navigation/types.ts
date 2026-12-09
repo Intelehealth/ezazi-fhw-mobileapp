@@ -49,6 +49,9 @@ export type RootStackParamList = {
   // added now so the uuid parameter is type-safe and search has somewhere to
   // point the day it is written.
   PatientProfile: { patientUuid: string };
+  // Search Patient, two tabs. No params. Opened from Home's temporary button;
+  // a bottom navigation bar replaces that button later.
+  SearchPatient: undefined;
   // All optional — TimelineScreen falls back to sample data when omitted
   // (no patient/checkpoint repository exists yet; see MOBILE_STACK.md §9).
   Timeline:
