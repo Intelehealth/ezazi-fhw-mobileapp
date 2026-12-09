@@ -8,6 +8,7 @@ import type { RootStackParamList } from '@/navigation/types';
 import { dimens } from '@/core/config/theme';
 import { ScreenLayout } from '@/core/ui/ScreenLayout';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
+import { demoAll, demoOngoing } from '../domain/demoStates';
 import { filterPatients } from '../domain/patientListFilter';
 import type { PatientListItem, SearchPatientTab } from '../domain/searchPatient.types';
 import { PatientListPage } from '../components/PatientListPage';
@@ -39,8 +40,8 @@ export const SearchPatientScreen: React.FC = () => {
   // Both lists come live from one hook. While loading, both pages are blank, so
   // empty, no-match and loading look the same for now (TODO file).
   const lists = useSearchPatientLists();
-  const ongoingRows = lists.status === 'ready' ? lists.ongoing : EMPTY_ROWS;
-  const allRows = lists.status === 'ready' ? lists.all : EMPTY_ROWS;
+  const ongoingRows = lists.status === 'ready' ? demoOngoing(lists.ongoing, lists.all) : EMPTY_ROWS;
+  const allRows = lists.status === 'ready' ? demoAll(lists.all) : EMPTY_ROWS;
 
   // Pages are sized from the pager's measured box, so `pagingEnabled` snaps one
   // page at a time: RecyclerView + PagerSnapHelper, no native package.

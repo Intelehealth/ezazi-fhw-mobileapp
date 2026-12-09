@@ -21,6 +21,13 @@ jest.mock('../../stores/useSearchPatientLists', () => ({
   useSearchPatientLists: jest.fn(),
 }));
 
+// The demo states are display-only and have their own removal step. Pass the
+// rows straight through, so the cases below still see what they feed in.
+jest.mock('../../domain/demoStates', () => ({
+  demoAll: (all: unknown) => all,
+  demoOngoing: (ongoing: unknown) => ongoing,
+}));
+
 const mockLists = useSearchPatientLists as jest.Mock;
 
 // Raw uuid literals are banned under src/ by eslint's NO_RAW_UUID rule, which
