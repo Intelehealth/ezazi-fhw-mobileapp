@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { FlatList, Keyboard, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useNavigation } from '@react-navigation/native';
@@ -8,10 +8,12 @@ import type { RootStackParamList } from '@/navigation/types';
 import { dimens } from '@/core/config/theme';
 import { ScreenLayout } from '@/core/ui/ScreenLayout';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
+import { filterPatients } from '../domain/patientListFilter';
 import type { PatientListItem, SearchPatientTab } from '../domain/searchPatient.types';
 import { PatientListPage } from '../components/PatientListPage';
 import { SearchPatientHeader } from '../components/SearchPatientHeader';
 import { SearchPatientTabs } from '../components/SearchPatientTabs';
+import { useSearchPatientLists } from '../stores/useSearchPatientLists';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'SearchPatient'>;
 
@@ -21,7 +23,7 @@ const PAGES: readonly SearchPatientTab[] = ['OngoingVisits', 'AllPatients'];
 /** Module level, so the empty list is the same array every render. */
 const EMPTY_ROWS: PatientListItem[] = [];
 
-/** Search Patient: a header for now. The tabs and both live lists come in later points. */
+/** Search Patient: two tabs, each with its own search box and a live list. */
 export const SearchPatientScreen: React.FC = () => {
   const { t } = useTranslation();
   const navigation = useNavigation<Nav>();
@@ -34,9 +36,14 @@ export const SearchPatientScreen: React.FC = () => {
 
   const [tab, setTab] = useState<SearchPatientTab>('OngoingVisits');
 
-  // Each page is sized from the pager's own measured box, so `pagingEnabled`
-  // snaps exactly one page at a time. RecyclerView + PagerSnapHelper, with no
-  // native package.
+  // Both lists come live from one hook. While loading, both pages are blank, so
+  // empty, no-match and loading look the same for now (TODO file).
+  const lists = useSearchPatientLists();
+  const ongoingRows = lists.status === 'ready' ? lists.ongoing : EMPTY_ROWS;
+  const allRows = lists.status === 'ready' ? lists.all : EMPTY_ROWS;
+
+  // Pages are sized from the pager's measured box, so `pagingEnabled` snaps one
+  // page at a time: RecyclerView + PagerSnapHelper, no native package.
   const [page, setPage] = useState({ width: 0, height: 0 });
   const pagerRef = useRef<FlatList<SearchPatientTab>>(null);
 
@@ -45,9 +52,15 @@ export const SearchPatientScreen: React.FC = () => {
   const [ongoingQuery, setOngoingQuery] = useState('');
   const [allQuery, setAllQuery] = useState('');
 
-  // A tap moves the same one piece of state a swipe moves, and takes the pager
-  // with it. The keyboard goes first: each page has its own box, and a box left
-  // focused on the page being left would keep taking the typing off screen.
+  // Each tab filters its own list with its own text, through the one rule.
+  const shownOngoing = useMemo(
+    () => filterPatients(ongoingRows, ongoingQuery),
+    [ongoingRows, ongoingQuery],
+  );
+  const shownAll = useMemo(() => filterPatients(allRows, allQuery), [allRows, allQuery]);
+
+  // A tap moves the same state a swipe moves, and the pager with it. The keyboard
+  // goes first, or the box on the page being left keeps taking the typing.
   const selectTab = (next: SearchPatientTab) => {
     Keyboard.dismiss();
     setTab(next);
@@ -66,12 +79,12 @@ export const SearchPatientScreen: React.FC = () => {
         backAccessibilityLabel={t('common.a11y.goBack')}
       />
 
-      {/* Both counts are 0 until the live lists are wired. */}
+      {/* Each count is the rows that tab is showing, after its own search. */}
       <SearchPatientTabs
         active={tab}
         onSelect={selectTab}
-        ongoingVisitsLabel={t('patientSearch.tabs.ongoingVisits', { count: 0 })}
-        allPatientsLabel={t('patientSearch.tabs.allPatients', { count: 0 })}
+        ongoingVisitsLabel={t('patientSearch.tabs.ongoingVisits', { count: shownOngoing.length })}
+        allPatientsLabel={t('patientSearch.tabs.allPatients', { count: shownAll.length })}
         containerStyle={{ marginTop: isTablet ? scale(19.5) : 16 }}
       />
 
@@ -89,9 +102,8 @@ export const SearchPatientScreen: React.FC = () => {
         onLayout={(e) =>
           setPage({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })
         }
-        // After the pages resize (split screen, rotation), put the pager back
-        // on the current tab. onLayout is too early: the pages still have the
-        // old width then, so the offset would be capped short.
+        // After a resize (split screen, rotation), back to the current tab. Not in
+        // onLayout: the pages still have the old width there.
         onContentSizeChange={() =>
           pagerRef.current?.scrollToOffset({
             offset: PAGES.indexOf(tab) * page.width,
@@ -105,10 +117,15 @@ export const SearchPatientScreen: React.FC = () => {
         renderItem={({ item }) => (
           <View style={page}>
             <PatientListPage
-              rows={EMPTY_ROWS}
+              rows={item === 'OngoingVisits' ? shownOngoing : shownAll}
               query={item === 'OngoingVisits' ? ongoingQuery : allQuery}
               onQueryChange={item === 'OngoingVisits' ? setOngoingQuery : setAllQuery}
-              onOpenPatient={() => undefined}
+              // `navigate` pushes a screen not on the stack (tripwire 6 is about
+              // returning). The keyboard closes first, as on a tab tap.
+              onOpenPatient={(patientUuid) => {
+                Keyboard.dismiss();
+                navigation.navigate('PatientProfile', { patientUuid });
+              }}
               contentBottomPadding={listBottomPadding}
             />
           </View>

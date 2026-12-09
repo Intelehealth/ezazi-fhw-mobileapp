@@ -1,6 +1,8 @@
 import '@/core/i18n';
 import { TextInput } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import type { PatientListItem } from '../../domain/searchPatient.types';
+import { useSearchPatientLists } from '../../stores/useSearchPatientLists';
 import { SearchPatientScreen } from '../SearchPatientScreen';
 
 // The screen calls useNavigation for its one way out. Same shape as
@@ -13,9 +15,39 @@ jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ goBack: mockGoBack, navigate: mockNavigate }),
 }));
 
+// The two reads are the hook's job and it has its own test. What this file
+// pins is what the screen DOES with the rows it is handed.
+jest.mock('../../stores/useSearchPatientLists', () => ({
+  useSearchPatientLists: jest.fn(),
+}));
+
+const mockLists = useSearchPatientLists as jest.Mock;
+
+// Raw uuid literals are banned under src/ by eslint's NO_RAW_UUID rule, which
+// excludes src/**/__tests__/**.
+const PRIYA_UUID = '6f3c1b2a-0d5e-4a87-9c11-2b7f8e4d6a30';
+const MEERA_UUID = '91b2d4c7-5e8a-4f31-b06d-7c2a9e5f1834';
+
+const PRIYA: PatientListItem = {
+  uuid: PRIYA_UUID,
+  name: 'Priya Jadhav',
+  meta: 'ID-EZ-10488 · 28 yrs',
+  search: { firstName: 'Priya', middleName: '', lastName: 'Jadhav', openmrsId: 'EZ-10488' },
+};
+
+const MEERA: PatientListItem = {
+  uuid: MEERA_UUID,
+  name: 'Meera Patil',
+  meta: 'N/A',
+  search: { firstName: 'Meera', middleName: '', lastName: 'Patil', openmrsId: '' },
+};
+
 describe('SearchPatientScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    // A bare jest.fn() returns undefined, and the screen reads `.status` off
+    // it on the first line, so every case needs a value.
+    mockLists.mockReturnValue({ status: 'ready', all: [], ongoing: [] });
   });
 
   // The strings are the stored ones, not the keys: this file loads i18n
@@ -76,6 +108,72 @@ describe('SearchPatientScreen', () => {
 
     expect(ongoing.props.value).toBe('Pri');
     expect(all.props.value).toBe('');
+  });
+
+  // The pager draws pages in tab order: the first name is Ongoing Visits, the
+  // second All Patients. That pins each list to its own page.
+  it('puts each list on its own page', () => {
+    mockLists.mockReturnValue({ status: 'ready', all: [MEERA], ongoing: [PRIYA] });
+
+    render(<SearchPatientScreen />);
+
+    const names = screen
+      .getAllByText(/Priya Jadhav|Meera Patil/)
+      .map((node) => node.props.children);
+
+    expect(names).toEqual(['Priya Jadhav', 'Meera Patil']);
+  });
+
+  // Typing on one tab filters that tab only. The second TextInput is the All
+  // Patients box, the second page in tab order.
+  it('filters each tab by its own search text', () => {
+    mockLists.mockReturnValue({ status: 'ready', all: [PRIYA, MEERA], ongoing: [PRIYA, MEERA] });
+
+    render(<SearchPatientScreen />);
+
+    const [, allInput] = screen.UNSAFE_getAllByType(TextInput);
+    fireEvent.changeText(allInput, 'priya');
+
+    // Priya is on both pages; Meera is left on the Ongoing page only.
+    expect(screen.getAllByText('Priya Jadhav')).toHaveLength(2);
+    expect(screen.getAllByText('Meera Patil')).toHaveLength(1);
+  });
+
+  // The count on a tab is what that tab is showing, not how many rows the
+  // database holds.
+  it('counts the rows each tab is showing, after its own search', () => {
+    mockLists.mockReturnValue({ status: 'ready', all: [PRIYA, MEERA], ongoing: [PRIYA] });
+
+    render(<SearchPatientScreen />);
+
+    expect(screen.getByText('Ongoing Visits (1)')).toBeTruthy();
+    expect(screen.getByText('All Patients (2)')).toBeTruthy();
+
+    const [, allInput] = screen.UNSAFE_getAllByType(TextInput);
+    fireEvent.changeText(allInput, 'priya');
+
+    expect(screen.getByText('All Patients (1)')).toBeTruthy();
+    // The other tab's count is untouched.
+    expect(screen.getByText('Ongoing Visits (1)')).toBeTruthy();
+  });
+
+  it('opens that patient when a card is tapped', () => {
+    mockLists.mockReturnValue({ status: 'ready', all: [PRIYA], ongoing: [] });
+
+    render(<SearchPatientScreen />);
+
+    fireEvent.press(screen.getByText('Priya Jadhav'));
+
+    expect(mockNavigate).toHaveBeenCalledWith('PatientProfile', { patientUuid: PRIYA_UUID });
+  });
+
+  it('draws no rows while the lists are still loading', () => {
+    mockLists.mockReturnValue({ status: 'loading' });
+
+    render(<SearchPatientScreen />);
+
+    expect(screen.queryByText('Priya Jadhav')).toBeNull();
+    expect(screen.queryByText('Meera Patil')).toBeNull();
   });
 
   // The pager is measured first: without a width, there is no offset to
