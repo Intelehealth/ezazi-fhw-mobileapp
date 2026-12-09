@@ -6,6 +6,7 @@ import type { ImageRecord, Patient, PatientAttribute } from '@/core/db/schema';
 import { VOIDED_NO } from '@/core/db/syncFlags';
 import { transact, type DbHandle } from '@/core/db/tx';
 import { i18n } from '@/core/i18n';
+import { ageFrom } from '@/core/utils/age';
 import { joinParts } from '@/core/utils/joinParts';
 
 import { decodeCityVillage } from '../domain/addressMaster';
@@ -57,16 +58,6 @@ export interface RegisteredPatientSummary {
 function displayDate(stored: string): string {
   const parsed = dayjs(stored);
   return parsed.isValid() ? parsed.format('DD MMM YYYY') : stored;
-}
-
-/**
- * Whole years between the stored date of birth and today. Age is derived on
- * every read and stored nowhere, so a row that will not parse has no age at
- * all - '' rather than a guess.
- */
-function ageFrom(stored: string): string {
-  const parsed = dayjs(stored);
-  return parsed.isValid() ? String(dayjs().diff(parsed, 'year')) : '';
 }
 
 /**
