@@ -25,6 +25,7 @@
     "build": "echo \"no local build — use eas build\""
   },
   "dependencies": {
+    "@expo-google-fonts/dm-sans": "0.4.2",
     "@expo-google-fonts/lato": "0.4.1",
     "@ezazi/api-client": "*",
     "@ezazi/clinical-rules": "*",
