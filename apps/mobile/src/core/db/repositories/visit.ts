@@ -181,7 +181,7 @@ export function findPatientUuidByVisit(visitUuid: string, on: DbHandle): string 
   return row?.patientuuid ?? null;
 }
 
-/** Drives the Active Patients screen. */
+/** Drives the Ongoing Visits tab of Search Patient. */
 export function findActiveVisitsByProvider(providerId: string, on: DbHandle): Visit[] {
   return on
     .select()
