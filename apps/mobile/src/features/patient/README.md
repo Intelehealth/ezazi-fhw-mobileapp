@@ -69,9 +69,9 @@ a second patient.
   is no visit route, screen or repository yet.
 - **Any push.** A saved patient sits `SYNC_DIRTY`. The push half of the sync
   module has no transport and no orchestrator, so nothing sends it — see
-  ARCHITECTURE_RULES §10. (`PushContext.locationUuid` is no longer a blocker:
-  Setup writes it to secure storage and `downloadArchive` already reads it back
-  the same way.)
+  ARCHITECTURE_RULES §10. (The location uuid is no longer a blocker: Setup
+  writes it to secure storage, and `buildPushData` in `core/sync` takes it as a
+  parameter.)
 - **The Privacy Notice step.** Skipped for now; Home's Add Patient button goes
   straight to step 1. Restoring it is that one destination changing back.
 - **Gender and country as form fields.** Gender is a write-side `'F'` constant in

@@ -2,7 +2,7 @@
 
 > **Read this when:** adding or moving a file, creating a new feature, or deciding where code belongs. **Do not read it to answer "may X import Y" — that is enforced by eslint; run `npm run lint`.** Always-loaded summary: [`CLAUDE.md`](CLAUDE.md).
 >
-> Companion to [`ARCHITECTURE_RULES.md`](ARCHITECTURE_RULES.md) (stack + versions) and the monorepo overview [`../../ARCHITECTURE.md`](../../ARCHITECTURE.md). Defines **how `apps/mobile` is organized** and **why**. Pattern is **LOCKED**. (The sync engine is **ours to hand-roll** — the single-seam rule is locked; the pull half is built and runs on first launch; the push transport and the orchestrator are not.)
+> Companion to [`ARCHITECTURE_RULES.md`](ARCHITECTURE_RULES.md) (stack + versions) and the monorepo overview [`../../ARCHITECTURE.md`](../../ARCHITECTURE.md). Defines **how `apps/mobile` is organized** and **why**. Pattern is **LOCKED**. (The sync engine is **ours to hand-roll** — the single-seam rule is locked. The module was deleted on 2026-12-02 and is being rebuilt at `core/sync`: the pull writer, the push builder and the push-reply writer are back, but there is no transport and no orchestrator, so nothing syncs yet — §7.)
 >
 > **Current state:** `apps/mobile/src` **is** feature-modular — the layout below is live, not aspirational (restructure Phases 0–4, 2026-09-10; see [`RESTRUCTURE_PLAN.md`](RESTRUCTURE_PLAN.md)). Import boundaries are enforced by eslint (§6), so `npm run lint` is the source of truth for "may X import Y".
 
@@ -29,8 +29,8 @@ ezazi-monorepo/
 │       └── src/
 │           ├── core/                 # mobile-only shared spine
 │           │   ├── db/               #   expo-sqlite + Drizzle: schema, repositories, live queries
-│           │   │   ├── schema/ · repositories/ · constants/
-│           │   │   └── sync/         #   the SINGLE sync engine (owns EMR-Middleware pull/push)
+│           │   │   └── schema/ · repositories/ · constants/
+│           │   ├── sync/             #   the SINGLE sync engine (owns EMR-Middleware pull/push); moved out of db/ 2026-12-02, being rebuilt (§7)
 │           │   ├── services/         #   long-lived singletons via hooks:
 │           │   │   ├── photo/        #   camera + gallery capture (livekit/ · socket/ · fcm/ · firebase/ are not built — §7)
 │           │   │   ├── monitor/      #   labour monitor: foreground service + AlarmManager backbone (ARCHITECTURE_RULES §11)

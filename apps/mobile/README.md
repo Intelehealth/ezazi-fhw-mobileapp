@@ -54,7 +54,8 @@ src/
 ├── core/                # mobile-only shared spine
 │   ├── api/             #   thin adapter over @ezazi/api-client (+ client, responseHandler)
 │   ├── config/          #   env, theme, clients/, published-config store + api
-│   ├── db/              #   expo-sqlite + Drizzle: schema/, repositories/, constants/, sync/
+│   ├── db/              #   expo-sqlite + Drizzle: schema/, repositories/, constants/
+│   ├── sync/            #   pull/push — moved out of db/ and deleted 2026-12-02, being rebuilt here
 │   ├── i18n/            #   locales + i18next setup
 │   ├── services/
 │   │   └── storage/     #   secure-store (JWT) + async-storage wrappers

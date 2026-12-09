@@ -95,9 +95,11 @@ newer copy of a row this device is still holding unsent. Leave the reused `value
 as it is, and do not add a conflict guard — read the settled note at the top of Group 7 in
 `.notes/SYNC_PLAN.md` first. Only evidence from a real pull reopens it.
 
-**Never overwrite `tbl_obs.comment`.** It is not a note. It holds an alert code — `'R'` severe,
+**Never overwrite `tbl_obs.comment` in a local write.** It is not a note. It holds an alert code — `'R'` severe,
 `'Y'` warning, `''` — and is the **sole input to the risk score**. The legacy's
-`markedAsVoidedObsToDb` stomps it, destroying whatever alert was there.
+`markedAsVoidedObsToDb` stomps it, destroying whatever alert was there. The pull is not a local
+write: it stores the `comment` the server sends, as the legacy does. *(Scoped 2026-12-09. Arpan on
+the pull, 2026-12-08: "let's just handle this in the same way legacy does.")*
 
 **No hard deletes of clinical data. Anywhere.** Deletion is the `voided` flag. The one exception is `tbl_user_credentials`, which has neither a `voided` nor a `sync` column and syncs with nothing: `replaceCurrentUser` clears the single row before inserting the new one.
 
@@ -105,7 +107,11 @@ as it is, and do not add a conflict guard — read the settled note at the top o
 gravida, parity, LMP, EDD, labour onset, membrane rupture, risk factors, hospital, doctors.
 Written as obs under `ENCOUNTER_ADMISSION`, read back through the obs repository. There is no
 attribute fallback and no region branch. Four registration-only values stay attributes: registration
-number, profile-image timestamp, alternate number, registration start time.
+number, profile-image timestamp, alternate number, registration start time. **Decided 2026-12-09
+(Arpan), not built yet:** the patient phone number becomes the fifth — "store it as a patient
+attribute within the attribute table ... do not store it within the phone_number columns." Today
+registration still writes `tbl_patient.phone_number`. Steps PHONE-1 to PHONE-5 in
+`.notes/SYNC_BUILD_PLAN.md`.
 
 **Editing an obs means writing a new one.** Reads take the first row per concept ordered by
 `created_date DESC`, so the latest wins and the previous value survives as history.
