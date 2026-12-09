@@ -414,5 +414,28 @@
       "collapseSection": "Collapse {{section}}",
       "editSection": "Edit {{section}}"
     }
+  },
+  "patientSearch": {
+    "title": "Patients",
+    "subtitle": "Find and manage patients across different stages of care.",
+    "tabs": {
+      "ongoingVisits": "Ongoing Visits ({{count}})",
+      "allPatients": "All Patients ({{count}})"
+    },
+    "pill": {
+      "due": "Observation Due",
+      "missed": "Observation Missed",
+      "next": "Next Observation"
+    },
+    "dueAt": "Due at {{time}}",
+    "ageYears": "{{age}} yrs",
+    "meta": {
+      "bed": "Bed {{bed}}"
+    },
+    "status": {
+      "stageWithPhase": "Stage {{stage}} · {{phase}}",
+      "activeLabour": "Active labour",
+      "registeredPreviousDelivery": "Registered Previous Delivery"
+    }
   }
 }
