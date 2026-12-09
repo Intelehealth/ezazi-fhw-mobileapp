@@ -93,6 +93,7 @@ describe('toPatientListItem', () => {
         middleName: 'Kamal',
         lastName: 'Jadhav',
         openmrsId: 'EZ-10488',
+        phone: null,
       });
     });
 
@@ -102,7 +103,12 @@ describe('toPatientListItem', () => {
         middleName: '',
         lastName: 'Jadhav',
         openmrsId: '',
+        phone: null,
       });
+    });
+
+    it('carries the phone it is given', () => {
+      expect(toPatientListItem(ROW, '9876543210').search.phone).toBe('9876543210');
     });
   });
 });

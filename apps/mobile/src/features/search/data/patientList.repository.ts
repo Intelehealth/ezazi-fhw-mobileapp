@@ -12,7 +12,7 @@ import type { PatientListItem } from '../domain/searchPatient.types';
  */
 
 /** One tbl_patient row as a card: display strings, plus the raw values search reads. */
-export function toPatientListItem(row: Patient): PatientListItem {
+export function toPatientListItem(row: Patient, phone: string | null = null): PatientListItem {
   // The same two strings the profile screens show, so one patient reads the
   // same way on a card and on the profile (PatientDetailScreen.tsx:87-90).
   const idText = row.openmrs_id
@@ -32,6 +32,8 @@ export function toPatientListItem(row: Patient): PatientListItem {
       middleName: row.middle_name ?? '',
       lastName: row.last_name ?? '',
       openmrsId: row.openmrs_id ?? '',
+      // From the patient attribute table, never tbl_patient.phone_number.
+      phone,
     },
   };
 }
