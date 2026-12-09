@@ -52,6 +52,14 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
         <AppButton label={t('home.logout')} onPress={() => void logout()} variant="destructive" />
       </View>
 
+      {/* TEMPORARY entry to Search Patient. The bottom nav bar replaces it. */}
+      <AppButton
+        label={t('home.searchPatients')}
+        onPress={() => navigation.navigate('SearchPatient')}
+        variant="outline"
+        style={styles.pinToBottom}
+      />
+
       {/* The legacy flow is Add Patient → Privacy Notice consent →
           registration. The consent step is SKIPPED for now (settled
           2026-11-23): that screen is getting consent work of its own,
@@ -61,7 +69,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
       <AppButton
         label={t('home.addPatient')}
         onPress={() => navigation.navigate('AddPatientPersonal')}
-        style={styles.addPatientBtn}
+        style={styles.btn}
       />
     </View>
   );
@@ -80,5 +88,5 @@ const styles = StyleSheet.create({
   },
   monitorText: { ...typography.caption, color: colors.textSecondary },
   btn: { marginTop: spacing.md },
-  addPatientBtn: { marginTop: 'auto' },
+  pinToBottom: { marginTop: 'auto' }, // the bottom pair starts here
 });

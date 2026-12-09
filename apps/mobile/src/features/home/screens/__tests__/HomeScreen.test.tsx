@@ -56,4 +56,14 @@ describe('HomeScreen', () => {
 
     expect(mockNavigate).toHaveBeenCalledWith('AddPatientPersonal');
   });
+
+  // TEMPORARY way into Search Patient — the bottom nav bar replaces this
+  // button, and this case goes with it.
+  it('opens Search Patient when Search Patients is pressed', () => {
+    renderScreen();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Search Patients' }));
+
+    expect(mockNavigate).toHaveBeenCalledWith('SearchPatient');
+  });
 });
