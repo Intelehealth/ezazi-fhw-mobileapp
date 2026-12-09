@@ -86,11 +86,9 @@ export const RootNavigator: React.FC = () => {
                 own. */}
             <Stack.Screen name="PatientRegistered" component={PatientPopupScreen} />
             {/* The patient profile — the same screen the popup is, minus its
-                subtitle and its second footer button. NOTHING NAVIGATES HERE
-                YET: patient search does not exist, and this is registered so
-                that the day it does, it has somewhere type-safe to point.
-                In the group and with no options of its own, for the same
-                reason as the popup above it. */}
+                subtitle and its second footer button. Opened from a row on
+                SearchPatient. In the group and with no options of its own, for
+                the same reason as the popup above it. */}
             <Stack.Screen name="PatientProfile" component={PatientDetailScreen} />
             {/* Search Patient. In the group, so it gets the eZazi app bar. No options of its own. */}
             <Stack.Screen name="SearchPatient" component={SearchPatientScreen} />

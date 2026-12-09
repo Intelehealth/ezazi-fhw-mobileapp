@@ -44,10 +44,6 @@ export type RootStackParamList = {
   // PatientRegistered and for the same reason: the screen reads the patient
   // back out of the database under the uuid rather than carrying patient data
   // through navigation state, which React Navigation persists.
-  //
-  // NOTHING NAVIGATES HERE YET. Patient search does not exist. The entry is
-  // added now so the uuid parameter is type-safe and search has somewhere to
-  // point the day it is written.
   PatientProfile: { patientUuid: string };
   // Search Patient, two tabs. No params. Opened from Home's temporary button;
   // a bottom navigation bar replaces that button later.

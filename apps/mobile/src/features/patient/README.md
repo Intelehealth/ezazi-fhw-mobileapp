@@ -63,8 +63,6 @@ a second patient.
 
 ## What is NOT here
 
-- **A way to reach the profile.** Patient search does not exist, so nothing
-  opens `PatientDetailScreen` yet. Its Edit links are covered by tests only.
 - **Start Visit.** Enabled on both detail screens, with an empty callback — there
   is no visit route, screen or repository yet.
 - **Any push.** A saved patient sits `SYNC_DIRTY`. The push half of the sync
