@@ -162,6 +162,14 @@ const palette = {
   successTextDark: '#1B163A', // patient name on the identity card (Figma `Text / Dark`)
   successSectionHeaderBg: '#EFEDF9', // violet strip behind PERSONAL DETAILS / ADDRESS
   successSectionBorder: '#E7E3F4', // 1.333dp border around each section card
+
+  // ── Search Patient ─────────────────────────────────────────────────────────
+  // Figma "Backend Developer file" → 1:21101 / 1:21227, pulled 2026-12-09.
+  observationDueBg: '#FEEAEF', // OBSERVATION DUE pill fill (same hex as networkBannerBg, kept apart)
+  observationDueText: '#BC1041', // OBSERVATION DUE pill text
+  observationMissedBg: '#FEF2E3', // OBSERVATION MISSED pill fill
+  observationMissedText: '#D97705', // OBSERVATION MISSED pill text
+  observationNextBg: '#F4F3FD', // NEXT OBSERVATION pill fill
 } as const;
 
 export const colors = {
@@ -222,6 +230,11 @@ export const colors = {
   successTextDark: palette.successTextDark, // identity-card patient name
   successSectionHeaderBg: palette.successSectionHeaderBg, // section header strip
   successSectionBorder: palette.successSectionBorder, // section card border
+
+  // Search Patient — Figma 1:21101. Same hexes as registration, named for the list.
+  patientListMeta: palette.registrationSuffix, // #615D75 — "ID-123 · 28 yrs · Bed 4"
+  patientListDue: palette.registrationSubtitle, // #7B7690 — "Due at 2:30 PM"
+  patientListAvatarBg: palette.successSectionHeaderBg, // #EFEDF9 — list initials circle
 } as const;
 
 // ── dimens.xml equivalent — structural sizes shared across screens ───────────
@@ -258,6 +271,13 @@ export const dimens = {
   successAvatar: { phone: 44, tablet: 45 }, // identity-card photo circle (Figma 60)
   successSectionRadius: { phone: 14, tablet: 15 }, // section card corner (Figma 20)
   successSectionGap: { phone: 16, tablet: 20 }, // gap between the stacked cards (Figma 26)
+
+  // ── Search Patient ── Figma 1:21101, 800dp, same ÷1.3333 rule.
+  patientBackButton: { phone: 36, tablet: 39 }, // outlined back button (Figma 52)
+  patientListAvatar: { phone: 38, tablet: 39 }, // list initials circle (Figma 52)
+  patientListChevron: { phone: 22, tablet: 22.5 }, // card chevron (Figma 30)
+  patientListGap: { phone: 12, tablet: 12 }, // tabs→search→list, and between cards (Figma 16)
+  patientCardPadding: { phone: 12, tablet: 12 }, // card padding and gaps inside a card (Figma 16)
 } as const;
 
 export const spacing = {
@@ -313,6 +333,14 @@ export const fontSizes = {
   successFieldLabel: { phone: 11, tablet: 11 }, // field caption (Figma 14 ÷ 1.3333 = 10.5, up)
   successFieldValue: { phone: 14, tablet: 14 }, // field value (Figma 18 ÷ 1.3333 = 13.5, up)
   successPatientName: { phone: 15, tablet: 18 }, // identity-card name (Figma 24)
+
+  // Search Patient — Figma 1:21101. Title, subtitle, name and search text reuse
+  // registrationTitle / registrationSubtitle / successPatientName / input.
+  patientTab: { phone: 14, tablet: 18 }, // tab label, DM Sans (Figma 24)
+  patientListMeta: { phone: 14, tablet: 14 }, // meta line and "Due at" (Figma 18, rounded up)
+  patientListStatus: { phone: 12, tablet: 12 }, // status line (Figma 16)
+  patientListPill: { phone: 11, tablet: 12 }, // pill caps (Figma 16)
+  patientListInitials: { phone: 15, tablet: 16 }, // avatar letters (Figma 21.3)
 } as const;
 
 export const typography = {
