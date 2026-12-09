@@ -3,22 +3,20 @@ import { Text as RNText, StyleSheet } from 'react-native';
 import type { TextProps } from 'react-native';
 
 /**
- * App-wide Text — every screen/component imports this instead of RN's own
- * Text so the whole app renders in Lato (design spec) without each call
- * site setting fontFamily itself. Lato only ships 400/700 static weights
- * (no native 600 "semibold"), so any style fontWeight >= 500 resolves to
- * the Bold face; anything lighter falls back to Regular.
+ * App-wide Text, in Lato. Loaded faces are 400, 700 and 900 (App.tsx): 900+ is
+ * Black, 500–800 is Bold, lighter is Regular. A caller's own fontFamily wins.
  */
-const isBoldWeight = (weight: unknown): boolean => {
-  if (weight == null) return false;
-  const n = Number(weight);
-  if (!Number.isNaN(n)) return n >= 500;
-  return weight === 'bold';
+const latoFace = (weight: unknown): string => {
+  if (weight === 'bold') return 'Lato_700Bold';
+  const n = Number(weight ?? 400);
+  if (Number.isNaN(n)) return 'Lato_400Regular';
+  if (n >= 900) return 'Lato_900Black';
+  return n >= 500 ? 'Lato_700Bold' : 'Lato_400Regular';
 };
 
 export const Text: React.FC<TextProps> = ({ style, ...props }) => {
   const flat = StyleSheet.flatten(style);
-  const fontFamily = isBoldWeight(flat?.fontWeight) ? 'Lato_700Bold' : 'Lato_400Regular';
+  const fontFamily = latoFace(flat?.fontWeight);
 
   // A caller's own fontFamily wins. Otherwise the weight is carried by the font
   // file alone — Android falls back to Roboto if fontWeight is also set.

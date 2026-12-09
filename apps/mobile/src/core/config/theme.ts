@@ -328,7 +328,7 @@ export const fontSizes = {
 
   // Patient registered successfully — Figma 1:22972. The screen title and
   // subtitle reuse the two pairs above; the footer labels reuse `button`.
-  // Lato ships 400/700 only, so every size here renders Lato 700 (core/ui/Text).
+  // Every size here renders Lato 700 (core/ui/Text maps 500–800 to Bold).
   successSectionTitle: { phone: 13, tablet: 15 }, // header strip + "Edit" (Figma 20)
   successFieldLabel: { phone: 11, tablet: 11 }, // field caption (Figma 14 ÷ 1.3333 = 10.5, up)
   successFieldValue: { phone: 14, tablet: 14 }, // field value (Figma 18 ÷ 1.3333 = 13.5, up)
