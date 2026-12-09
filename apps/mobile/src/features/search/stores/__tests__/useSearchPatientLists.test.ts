@@ -4,7 +4,7 @@ import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { addDatabaseChangeListener } from 'expo-sqlite';
 
 import { visitRepo } from '@/core/db/repositories';
-import type { Patient, Visit } from '@/core/db/schema';
+import { patientAttribute, type Patient, type Visit } from '@/core/db/schema';
 import { useAuthStore } from '@/core/session/auth.store';
 import { logger } from '@/core/utils/logger';
 
@@ -26,9 +26,12 @@ jest.mock('drizzle-orm/expo-sqlite', () => ({
   useLiveQuery: jest.fn(),
 }));
 
+// Each query remembers its table, so a test can answer the two live reads apart.
 jest.mock('@/core/db', () => ({
   getDb: () => ({
-    select: () => ({ from: () => ({ where: () => ({ orderBy: () => ({}) }) }) }),
+    select: () => ({
+      from: (table: unknown) => ({ where: () => ({ table, orderBy: () => ({ table }) }) }),
+    }),
   }),
 }));
 
@@ -93,10 +96,14 @@ const answered = (data: unknown[]): LiveResult => ({
   updatedAt: new Date(),
 });
 
-/** Sets what the patient read reports. */
-function live(result: LiveResult) {
-  mockLiveQuery.mockReturnValue(result);
+/** Sets what the patient read and the phone read report. */
+function live(patients: LiveResult, phones: LiveResult = answered([])) {
+  mockLiveQuery.mockImplementation((query: { table: unknown }) =>
+    query.table === patientAttribute ? phones : patients,
+  );
 }
+
+const phoneRow = (patientuuid: string, value: string) => ({ patientuuid, value });
 
 /** Every frame the hook renders, in order. */
 let frames: SearchPatientLists[] = [];
@@ -133,12 +140,53 @@ describe('useSearchPatientLists', () => {
   it('is ready with one card per patient row once the read has answered', () => {
     renderHook();
 
-    expect(mockMapper).toHaveBeenCalledWith(PRIYA_ROW);
-    expect(mockMapper).toHaveBeenCalledWith(MEERA_ROW);
+    expect(mockMapper).toHaveBeenCalledWith(PRIYA_ROW, null);
+    expect(mockMapper).toHaveBeenCalledWith(MEERA_ROW, null);
     expect(latest()).toEqual({
       status: 'ready',
       all: [card(PRIYA_ROW), card(MEERA_ROW)],
       ongoing: [],
+    });
+  });
+
+  describe('the phone', () => {
+    it("passes each patient's phone to the mapper, null when there is none", () => {
+      live(answered([PRIYA_ROW, MEERA_ROW]), answered([phoneRow(PRIYA_UUID, '9876543210')]));
+
+      renderHook();
+
+      expect(mockMapper).toHaveBeenCalledWith(PRIYA_ROW, '9876543210');
+      expect(mockMapper).toHaveBeenCalledWith(MEERA_ROW, null);
+    });
+
+    it('takes the first row when a patient has two', () => {
+      live(
+        answered([PRIYA_ROW]),
+        answered([phoneRow(PRIYA_UUID, '9876543210'), phoneRow(PRIYA_UUID, '9123456780')]),
+      );
+
+      renderHook();
+
+      expect(mockMapper).toHaveBeenCalledWith(PRIYA_ROW, '9876543210');
+    });
+
+    it('is loading until the phone read has answered', () => {
+      live(answered([PRIYA_ROW]), { data: [], error: undefined, updatedAt: undefined });
+
+      renderHook();
+
+      expect(latest()).toEqual({ status: 'loading' });
+    });
+
+    it('lands on ready with empty lists when the phone read fails, and logs it once', () => {
+      const failure = new Error('database is locked');
+      live(answered([PRIYA_ROW]), { data: [], error: failure, updatedAt: undefined });
+
+      renderHook();
+
+      expect(latest()).toEqual({ status: 'ready', all: [], ongoing: [] });
+      expect(logger.error).toHaveBeenCalledTimes(1);
+      expect(logger.error).toHaveBeenCalledWith('[SearchPatient] Load failed', failure);
     });
   });
 

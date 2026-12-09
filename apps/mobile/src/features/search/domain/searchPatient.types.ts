@@ -2,7 +2,7 @@ export type SearchPatientTab = 'OngoingVisits' | 'AllPatients';
 
 export type ObservationPillKind = 'due' | 'missed' | 'next';
 
-/** Raw values the search matches against. The phone waits on the phone attribute. */
+/** Raw values the search matches against. The phone comes from the patient attribute table. */
 export interface PatientSearchFields {
   firstName: string;
   middleName: string;

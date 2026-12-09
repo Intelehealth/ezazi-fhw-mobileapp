@@ -1,11 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
-import { desc, eq, getTableName } from 'drizzle-orm';
+import { and, desc, eq, getTableName } from 'drizzle-orm';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { addDatabaseChangeListener } from 'expo-sqlite';
 
 import { getDb } from '@/core/db';
+import { patientAttributeTypes } from '@/core/db/constants';
 import { visitRepo } from '@/core/db/repositories';
-import { encounter, patient, visit, visitAttribute, type Visit } from '@/core/db/schema';
+import {
+  encounter,
+  patient,
+  patientAttribute,
+  visit,
+  visitAttribute,
+  type Visit,
+} from '@/core/db/schema';
 import { VOIDED_NO } from '@/core/db/syncFlags';
 import { useAuthStore } from '@/core/session/auth.store';
 import { logger } from '@/core/utils/logger';
@@ -51,14 +59,43 @@ export function useSearchPatientLists(): SearchPatientLists {
     [],
   );
 
+  // The phone is an attribute row, its own table, so it is its own live read.
+  const phoneRows = useLiveQuery(
+    db
+      .select()
+      .from(patientAttribute)
+      .where(
+        and(
+          eq(patientAttribute.person_attribute_type_uuid, patientAttributeTypes.ATTR_PHONE_NUMBER),
+          eq(patientAttribute.voided, VOIDED_NO),
+        ),
+      ),
+    [],
+  );
+
+  const loadError = patients.error ?? phoneRows.error;
   useEffect(() => {
     // The error, never the rows — they are patient data.
-    if (patients.error !== undefined) logger.error('[SearchPatient] Load failed', patients.error);
-  }, [patients.error]);
+    if (loadError !== undefined) logger.error('[SearchPatient] Load failed', loadError);
+  }, [loadError]);
 
-  // `.map((row) => ...)`, never `.map(toPatientListItem)`: the mapper takes a
-  // second parameter later, and `map` would pass its index into it.
-  const all = useMemo(() => patients.data.map((row) => toPatientListItem(row)), [patients.data]);
+  // Patient uuid → phone, the first live row of each, as the profile reads it.
+  const phones = useMemo(() => {
+    const byPatient = new Map<string, string>();
+    for (const row of phoneRows.data) {
+      const { patientuuid, value } = row;
+      if (patientuuid && value != null && !byPatient.has(patientuuid)) {
+        byPatient.set(patientuuid, value);
+      }
+    }
+    return byPatient;
+  }, [phoneRows.data]);
+
+  // `(row) => ...`, never `.map(toPatientListItem)`: `map` would pass its index as the phone.
+  const all = useMemo(
+    () => patients.data.map((row) => toPatientListItem(row, phones.get(row.uuid) ?? null)),
+    [patients.data, phones],
+  );
 
   // `userUuid` holds the PROVIDER uuid (login stores provider.uuid, auth.store.ts:138).
   const providerId = useAuthStore((s) => s.userUuid);
@@ -97,11 +134,17 @@ export function useSearchPatientLists(): SearchPatientLists {
     });
   }, [activeVisits, all]);
 
-  if (patients.error !== undefined) return { status: 'ready', all: EMPTY, ongoing: EMPTY };
+  if (loadError !== undefined) return { status: 'ready', all: EMPTY, ongoing: EMPTY };
 
   // useLiveQuery leaves updatedAt unset until its first result, so this is the
   // real first frame, not a theoretical one.
-  if (patients.updatedAt === undefined || activeVisits === null) return { status: 'loading' };
+  if (
+    patients.updatedAt === undefined ||
+    phoneRows.updatedAt === undefined ||
+    activeVisits === null
+  ) {
+    return { status: 'loading' };
+  }
 
   return { status: 'ready', all, ongoing };
 }

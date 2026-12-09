@@ -24,8 +24,7 @@ export function matchesQuery(item: PatientListItem, query: string): boolean {
     joinParts([firstName, lastName], ' '),
     joinParts([firstName, middleName, lastName], ' '),
     openmrsId,
-    // Nothing fills the phone until it moves into the patient attribute
-    // table, so on device this field is empty and changes nothing yet.
+    // The patient's phone attribute, as the list hook reads it; null when none.
     item.search.phone ?? '',
   ];
   return fields.some((field) => field !== '' && normalise(field).includes(needle));
