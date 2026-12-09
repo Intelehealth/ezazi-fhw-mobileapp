@@ -6,6 +6,7 @@ import type { ImageRecord, Patient, PatientAttribute } from '@/core/db/schema';
 import { VOIDED_NO } from '@/core/db/syncFlags';
 import { transact, type DbHandle } from '@/core/db/tx';
 import { i18n } from '@/core/i18n';
+import { joinParts } from '@/core/utils/joinParts';
 
 import { decodeCityVillage } from '../domain/addressMaster';
 import type { AddressDraft, PersonalDraft } from '../stores/registrationDraft.store';
@@ -78,14 +79,6 @@ function genderWord(stored: string): string {
   if (stored === 'F') return i18n.t('patient.personal.genderValue');
   if (stored === 'M') return i18n.t('patient.personal.genderValueMale');
   return stored;
-}
-
-/** Non-empty parts, trimmed, in the order given. */
-function joinParts(parts: (string | null)[], separator: string): string {
-  return parts
-    .map((part) => (part ?? '').trim())
-    .filter((part) => part !== '')
-    .join(separator);
 }
 
 /**
