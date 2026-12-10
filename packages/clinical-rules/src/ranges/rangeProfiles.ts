@@ -1,16 +1,11 @@
 import { deepFreeze } from '../internal/deepFreeze';
 import { BASE_RANGES } from './baseRanges';
+import { RANGE_PROFILE_DATA } from './clientProfiles';
 import type { FieldId, InfusionInputId } from '../constants';
-import type { RangeId, RangeOverrides, RangeProfileId, RangeTable, ValidationRange } from './types';
+import type { RangeId, RangeOverrides, RangeProfileId, RangeSource, RangeTable, ValidationRange } from './types';
 
-/**
- * Per-client ranges (ARCHITECTURE_RULES §7a). A profile lists ONLY the min/max it changes;
- * the rest comes from `BASE_RANGES`. Empty = Android. Clinical review for any change.
- */
-const PROFILES = {
-  default: {},
-  nepal: {},
-} satisfies Record<RangeProfileId, RangeOverrides>; // satisfies rejects unknown range ids
+/** Per-client ranges (ARCHITECTURE_RULES §7a): the data is in `clientProfiles.ts`. */
+const PROFILES = RANGE_PROFILE_DATA;
 
 export const RANGE_PROFILES: Readonly<Record<RangeProfileId, RangeOverrides>> = deepFreeze(PROFILES);
 
@@ -27,21 +22,22 @@ const RESOLVED: Readonly<Record<RangeProfileId, RangeTable>> = deepFreeze({
   nepal: applyOverrides(RANGE_PROFILES.nepal),
 });
 
-/** Every range for a client profile. Throws for an unknown profile id. */
-export function getValidationRanges(profile: RangeProfileId): RangeTable {
-  const table = RESOLVED[profile];
-  if (!table) throw new RangeError(`Unknown validation range profile: ${String(profile)}`);
+/** Every range for a client profile, or the resolved table itself. Throws for an unknown profile id. */
+export function getValidationRanges(source: RangeSource): RangeTable {
+  if (typeof source !== 'string') return source;
+  const table = RESOLVED[source];
+  if (!table) throw new RangeError(`Unknown validation range profile: ${String(source)}`);
   return table;
 }
 
-/** One range for a client profile. */
-export function getValidationRange(profile: RangeProfileId, id: RangeId): ValidationRange {
-  return getValidationRanges(profile)[id];
+/** One range for a client profile or resolved table. */
+export function getValidationRange(source: RangeSource, id: RangeId): ValidationRange {
+  return getValidationRanges(source)[id];
 }
 
-/** The range of a field or input for a client profile, or null when it has none. */
-export function getRangeFor(profile: RangeProfileId, id: FieldId | InfusionInputId): ValidationRange | null {
-  const table = getValidationRanges(profile);
+/** The range of a field or input for a client profile or resolved table, or null when it has none. */
+export function getRangeFor(source: RangeSource, id: FieldId | InfusionInputId): ValidationRange | null {
+  const table = getValidationRanges(source);
   return Object.prototype.hasOwnProperty.call(table, id) ? table[id as RangeId] : null;
 }
 

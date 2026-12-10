@@ -1,3 +1,4 @@
+import { DEFAULT_CLIENT } from '@ezazi/config';
 import type { ClientConfig } from './types';
 
 /**
@@ -6,23 +7,10 @@ import type { ClientConfig } from './types';
  * original eZAZI revamp placeholder (teal), kept for any future/unbranded build.
  */
 export const DEFAULT_CLIENT_CONFIG: ClientConfig = {
-  id: 'default',
+  ...DEFAULT_CLIENT,
   // Casing matches the Splash "Loading Ezazi..." copy (Figma splash design) —
   // this is displayName's only consumer today (SplashScreen.tsx).
   displayName: 'Ezazi',
-  countryCode: 'IN',
-  calendar: 'AD',
-  locale: 'en',
-  phone: {
-    dialCode: '+91',
-    flag: '🇮🇳',
-    numberLength: 10,
-  },
-  theme: {
-    primary: '#2E1E91',
-    primaryDark: '#241871',
-    secondary: '#FD8C3E',
-  },
   assets: {
     logo: require('../../../../assets/clients/default/logo.png'),
     // Wordmark recolored for the dark splash background: #2E1E91 ink -> white,
@@ -43,7 +31,9 @@ export const DEFAULT_CLIENT_CONFIG: ClientConfig = {
       authGatewayUrl: 'https://erevamp.intelehealth.org:3030',
       portalUrl: 'http://localhost:3002',
       webrtcUrl: 'http://localhost:3003',
-      configUrl: 'http://localhost:3004',
+      // getPublishedConfig will be served by the revamp backend; it is not deployed there yet. Until it is,
+      // the server answers 404, which the app treats as an answer: it runs on its built-in config.
+      configUrl: 'https://erevamp.intelehealth.org:3004',
     },
     // Placeholder hosts — replace with this client's real staging endpoints.
     preview: {
@@ -59,8 +49,5 @@ export const DEFAULT_CLIENT_CONFIG: ClientConfig = {
       webrtcUrl: 'https://webrtc.ezazi.example.org',
       configUrl: 'https://config.ezazi.example.org',
     },
-  },
-  branding: {
-    showPoweredByLogo: true,
   },
 };

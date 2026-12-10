@@ -34,6 +34,11 @@ describe('TabPager', () => {
     expect(screen.getByText('Page two')).toBeTruthy();
   });
 
+  it('keeps every page attached, so the keyboard resizing the pager cannot take focus from a field', () => {
+    setup();
+    expect(screen.getByTestId('pager-view').props.offscreenPageLimit).toBe(TABS.length);
+  });
+
   it('shows a tab\'s error count in red', () => {
     setup();
     expect(StyleSheet.flatten(screen.getByText('Medication (2)').props.style).color).toBe(colors.controlErrorText);

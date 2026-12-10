@@ -28,8 +28,12 @@ Companion docs: `README.md` · `apps/mobile/ARCHITECTURE_RULES.md` §7a, §9 · 
 - Stored values stay byte-identical to Android. Labels may change; stored values never.
 - No uuids: use names and constant keys; apps resolve uuids.
 - No clinical value is written in an app.
+<!-- Superseded 2026-11-26: server config may now send range min/max (configurability decision 1). Original text kept for reference:
 - The same rules apply to every client; only range min/max may differ, through a profile (§7a).
 - Never read `@ezazi/config`; the app passes the profile id.
+-->
+- The same rules apply to every client; only numbers may differ (range min/max, alert bound values, risk numbers), through a profile or a table from `resolveRangeTable` / `resolveAlertTable` / `resolveRiskScore` (ARCHITECTURE_RULES §7a).
+- Never read `@ezazi/config` or server config; the app passes the profile id or the resolved table.
 - Exported data is deep-frozen with `deepFreeze`, constants included.
 
 ## 4. One place for every name and number
@@ -57,7 +61,10 @@ Companion docs: `README.md` · `apps/mobile/ARCHITECTURE_RULES.md` §7a, §9 · 
 | Stored times | `parseUtcTimestamp` / `formatUtcTimestamp` | `new Date(text)`, a date library |
 | Stored text formats | the `encode…` / `decode…` helpers | `JSON.stringify`, concatenation |
 | Trimming stored text | `javaTrim` | `String.prototype.trim` |
-| Ranges | `getRangeFor(profile, id)` | number literals |
+| Ranges | `getRangeFor(source, id)` (profile id or resolved table) | number literals |
+| Server min/max | `resolveRangeTable(profile, overrides)` | building a `RangeTable` by hand |
+| A client's own numbers (layer 2) | `ranges/clientProfiles.ts` (ranges, alerts and risk in one file) | numbers inside `rangeProfiles.ts`, `alertThresholds.ts` or `riskScore.ts` |
+| Server alert / risk numbers | `resolveAlertTable(profile, overrides, ranges)` / `resolveRiskScore(profile, overrides)` | editing `ALERT_THRESHOLDS` / `RISK_SCORE` or a hand-built table |
 | Input limits | `INPUT_LIMITS[id]`, `INFUSION_INPUT_LIMITS[id]` | number literals |
 | Names | `FIELD_ID`, `SECTION_ID`, `STAGE`, … | string literals |
 | Immutable data | `deepFreeze` | `Object.freeze` |
@@ -69,6 +76,8 @@ Companion docs: `README.md` · `apps/mobile/ARCHITECTURE_RULES.md` §7a, §9 · 
 - Repeat-safety is the app's job: write only what changed.
 - Store each decision in one `transact`, parent before child.
 - Map the client to a range profile in one place.
+- Pass server numbers only as the resolved table the published-config store gives you (`useRangeTable`, `useAlertTable`, `useRiskScore`, or `loadConfigSnapshot` in headless code).
+- A profile, alert or risk change is a clinical change: it needs clinical review and a test, like any rule here.
 
 ## 8. Testing
 

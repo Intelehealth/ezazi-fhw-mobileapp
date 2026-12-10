@@ -51,6 +51,46 @@ describe('TimelineCheckpointCard', () => {
     expect(screen.getByText(/^Recorded at /)).toBeTruthy();
   });
 
+  it('shows a chip for each captured FHR, BP and temperature (Figma 1:2295)', () => {
+    renderCard({
+      status: 'completed',
+      recordedAt: at(-5),
+      access: 'read',
+      vitals: { fhr: '150', systolic: '145', diastolic: '92', temperature: '36.7' },
+    });
+
+    expect(screen.getByTestId('timeline-card-c1-fhr')).toBeTruthy();
+    expect(screen.getByText('FHR')).toBeTruthy();
+    expect(screen.getByText('150 bpm')).toBeTruthy();
+    expect(screen.getByText('BP')).toBeTruthy();
+    expect(screen.getByText('145/92')).toBeTruthy();
+    expect(screen.getByText('Temp')).toBeTruthy();
+    expect(screen.getByText('36.7')).toBeTruthy();
+  });
+
+  it('leaves out a value the card did not capture', () => {
+    renderCard({ status: 'completed', recordedAt: at(-5), access: 'read', vitals: { fhr: '165' } });
+
+    expect(screen.getByText('165 bpm')).toBeTruthy();
+    expect(screen.queryByTestId('timeline-card-c1-bp')).toBeNull();
+    expect(screen.queryByTestId('timeline-card-c1-temp')).toBeNull();
+  });
+
+  it('shows BP when only one half was captured, the other as a dash', () => {
+    renderCard({ status: 'completed', recordedAt: at(-5), access: 'read', vitals: { systolic: '120' } });
+
+    expect(screen.getByText('120/-')).toBeTruthy();
+    expect(screen.queryByTestId('timeline-card-c1-fhr')).toBeNull();
+  });
+
+  it('shows no chips when none of the three was captured', () => {
+    renderCard({ status: 'completed', recordedAt: at(-5), access: 'read', vitals: {} });
+
+    expect(screen.queryByText('FHR')).toBeNull();
+    expect(screen.queryByText('BP')).toBeNull();
+    expect(screen.queryByText('Temp')).toBeNull();
+  });
+
   it('offers Show on a submitted card the nurse may open, editable or read-only', () => {
     const onOpen = renderCard({ status: 'completed', recordedAt: at(-5), access: 'edit' });
     fireEvent.press(screen.getByRole('button', { name: 'Show' }));

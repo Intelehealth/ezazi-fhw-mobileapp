@@ -3,7 +3,7 @@ import type { CardState, StageId, TimelineVisitFacts, VisitOutcomeSummary } from
 
 import { epochToIso, utcTimestampToIso } from '@/core/utils/datetime';
 
-import type { CheckpointStatus, LabourStage, TimelineCheckpoint } from './timeline.types';
+import type { CardVitals, CheckpointStatus, LabourStage, TimelineCheckpoint } from './timeline.types';
 
 /** One stored timeline card, as the data layer reads it (oldest first). */
 export interface TimelineCardRow {
@@ -14,6 +14,7 @@ export interface TimelineCardRow {
   hasRealObs: boolean;
   hasMissedMarker: boolean;
   recordedAt: string | null; // newest real obs created_date, stored UTC text
+  vitals?: CardVitals; // the captured FHR / BP / temperature
 }
 
 /** The patient fields the header shows. */
@@ -67,6 +68,7 @@ export function buildCheckpoints(rows: readonly TimelineCardRow[], visit: Timeli
       status: statusOf(status.state),
       isSos: row.isSos,
       recordedAt: status.state === 'submitted' ? utcTimestampToIso(row.recordedAt) ?? undefined : undefined,
+      vitals: status.state === 'submitted' ? row.vitals : undefined,
       access: status.access,
       showEditIcon: status.showEditIcon,
     });

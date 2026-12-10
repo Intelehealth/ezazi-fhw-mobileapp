@@ -77,6 +77,10 @@ describe('NEPAL_CLIENT_CONFIG', () => {
     it('primary colors differ from eZAZI default (distinct brand)', () => {
       expect(NEPAL_CLIENT_CONFIG.theme.primary).not.toBe('#2E1E91');
     });
+
+    it('has no call-to-action gradient yet, so the button is flat primary (never the eZAZI purple)', () => {
+      expect(NEPAL_CLIENT_CONFIG.theme.ctaGradient).toBeUndefined();
+    });
   });
 
   // ── Assets ────────────────────────────────────────────────────────────────
@@ -181,10 +185,15 @@ describe('NEPAL_CLIENT_CONFIG', () => {
         .toBe('https://erevamp.intelehealth.org:3030');
     });
 
-    it('development portal/webrtc/config URLs point to localhost', () => {
-      (['portalUrl', 'webrtcUrl', 'configUrl'] as const).forEach(key => {
+    it('development portal/webrtc URLs point to localhost', () => {
+      (['portalUrl', 'webrtcUrl'] as const).forEach(key => {
         expect(NEPAL_CLIENT_CONFIG.servers.development[key]).toMatch(/^http:\/\/localhost/);
       });
+    });
+
+    // A phone cannot reach localhost: a fresh install would stop at Splash's config Retry.
+    it('development configUrl points to the revamp backend, reachable from a real phone', () => {
+      expect(NEPAL_CLIENT_CONFIG.servers.development.configUrl).toBe('https://erevamp.intelehealth.org:3004');
     });
 
     it('preview and production URLs use HTTPS', () => {

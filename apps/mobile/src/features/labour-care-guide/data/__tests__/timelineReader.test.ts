@@ -57,4 +57,18 @@ describe('readTimeline', () => {
     expect(first.hasRealObs).toBe(true);
     expect(first.recordedAt).toBe('2026-10-23 08:10:00');
   });
+
+  it('reads the FHR, BP and temperature a card captured, and nothing it did not', () => {
+    const [first, second, missed] = readTimeline(DEV_VISIT_UUID, PROVIDER, db).cards;
+    expect(first.vitals).toEqual({ fhr: '150', systolic: '145', diastolic: '92', temperature: '98.6' });
+    expect(second.vitals).toEqual({ fhr: '165' });
+    expect(missed.vitals).toEqual({});
+  });
+
+  it('puts the captured values on completed checkpoints only', () => {
+    const snapshot = readTimeline(DEV_VISIT_UUID, PROVIDER, db);
+    const [first, , missed] = buildCheckpoints(snapshot.cards, snapshot.visit, NOW);
+    expect(first.vitals).toEqual({ fhr: '150', systolic: '145', diastolic: '92', temperature: '98.6' });
+    expect(missed.vitals).toBeUndefined();
+  });
 });

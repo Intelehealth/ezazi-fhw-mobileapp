@@ -23,6 +23,8 @@ ezazi-monorepo/
 │   ├── api-client/  (@ezazi/api-client)  # axios client, interceptors, ApiResult, endpoints
 │   ├── clinical-rules/ (@ezazi/clinical-rules) # pure clinical rules: cards, SOS, fields, ranges, validation; no DB, no uuids
 │   ├── config/      (@ezazi/config)      # multi-tenant client registry + env contracts
+│   ├── schemas/     (@ezazi/schemas)     # zod contracts shared with the backend (getPublishedConfig)
+│   ├── services/    (@ezazi/services)    # pure business logic over schemas + clinical-rules (config resolver)
 │   └── types/       (@ezazi/types)       # shared domain types (patient, visit, obs, …)
 │
 ├── apps/
@@ -75,7 +77,11 @@ they do not become ad-hoc calls mid-move. Tracked in [`RESTRUCTURE_PLAN.md`](RES
 | `hooks/useResponsive.ts` | `core/ui/hooks/` | Layout hook; every inbound edge comes from UI. |
 | `config/env.ts` · `config/theme.ts` | `core/config/` | Read by screens and components alike — must sit where any feature may import it. |
 | `screens/home/HomeScreen.tsx` | `features/home/` | Adds `home` to the feature list (§8). |
+| `stores/featureConfig.store.ts` · `services/api/config.api.ts` · `types/config.types.ts` | `core/config/` → replaced 2026-12-01 by `core/config/published/` | App-wide published config — consumed by navigation and several features, so it belongs to no single feature. Since 2026-12-01: contract in `@ezazi/schemas`, resolver in `@ezazi/services`, runtime + `config.db` cache + hooks in `core/config/published/` ([CONFIG_CONVENTIONS.md](CONFIG_CONVENTIONS.md)). |
+
+<!-- Superseded 2026-12-01: the 2026-08 published-config files were removed and replaced by `core/config/published/` (CONFIG_CONVENTIONS.md, docs/adr/0002). Original table row kept for reference:
 | `stores/featureConfig.store.ts` · `services/api/config.api.ts` · `types/config.types.ts` | `core/config/` | App-wide published config — consumed by navigation and several features, so it belongs to no single feature. |
+-->
 
 **Added in Phase 4** — a seventh, surfaced by the boundary checker rather than by inspection:
 

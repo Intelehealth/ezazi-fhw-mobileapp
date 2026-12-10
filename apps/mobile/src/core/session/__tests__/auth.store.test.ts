@@ -3,7 +3,10 @@ import { secureStorage } from '@/core/services/storage/secure-storage';
 import { sessionApi } from '@/core/session/session.api';
 import { logApiError } from '@/core/api/errors/logApiError';
 
-const mockSyncConfig = jest.fn().mockResolvedValue(undefined);
+const mockStartConfigSync = jest.fn().mockResolvedValue(undefined);
+const mockRefreshConfig = jest.fn().mockResolvedValue(undefined);
+const mockWaitForConfigHydration = jest.fn(() => Promise.resolve());
+const mockEnsureServerConfig = jest.fn(() => Promise.resolve(true));
 
 jest.mock('@/core/services/storage/secure-storage', () => ({
   secureStorage: { get: jest.fn(), set: jest.fn(), clear: jest.fn() },
@@ -14,8 +17,11 @@ jest.mock('@/core/session/session.api', () => ({
 jest.mock('@/core/api/errors/logApiError', () => ({
   logApiError: jest.fn(),
 }));
-jest.mock('@/core/config/featureConfig.store', () => ({
-  useFeatureConfigStore: { getState: () => ({ syncConfig: mockSyncConfig }) },
+jest.mock('@/core/config/published/runtime/configStore', () => ({
+  startConfigSync: () => mockStartConfigSync(),
+  refreshConfig: () => mockRefreshConfig(),
+  waitForConfigHydration: () => mockWaitForConfigHydration(),
+  ensureServerConfig: () => mockEnsureServerConfig(),
 }));
 jest.mock('@/core/db/teardown', () => ({ teardownDb: jest.fn() }));
 
@@ -36,7 +42,7 @@ describe('useAuthStore', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    useAuthStore.setState({ status: 'unknown', userUuid: null, role: null });
+    useAuthStore.setState({ status: 'unknown', userUuid: null, role: null, configUnreachable: false });
   });
 
   // ── bootstrap ────────────────────────────────────────────────────────────
@@ -111,12 +117,64 @@ describe('useAuthStore', () => {
       jest.useRealTimers();
     });
 
-    it('kicks off a feature-config sync without waiting for it', () => {
+    it('starts the published-config sync without waiting for it (a server that never answers)', async () => {
+      jest.useFakeTimers();
       (secureStorage.get as jest.Mock).mockResolvedValue(null);
+      mockStartConfigSync.mockReturnValueOnce(new Promise(() => {}));
 
-      void useAuthStore.getState().bootstrap();
+      const done = useAuthStore.getState().bootstrap();
+      expect(mockStartConfigSync).toHaveBeenCalledTimes(1);
+      await jest.advanceTimersByTimeAsync(SPLASH_MIN_MS);
+      await done;
 
-      expect(mockSyncConfig).toHaveBeenCalledTimes(1);
+      expect(useAuthStore.getState().status).toBe('needsSetup');
+      jest.useRealTimers();
+    });
+
+    it('routes only once the cached config is in, waiting inside the splash minimum', async () => {
+      jest.useFakeTimers();
+      (secureStorage.get as jest.Mock).mockResolvedValue(null);
+      let hydrated: () => void = () => {};
+      mockWaitForConfigHydration.mockReturnValueOnce(new Promise<void>((resolve) => (hydrated = resolve)));
+
+      const done = useAuthStore.getState().bootstrap();
+      await jest.advanceTimersByTimeAsync(SPLASH_MIN_MS);
+      // The cap (HYDRATION_WAIT_MS) is inside waitForConfigHydration; here the cache is still loading.
+      expect(useAuthStore.getState().status).toBe('unknown');
+      hydrated();
+      await done;
+
+      expect(useAuthStore.getState().status).toBe('needsSetup');
+      jest.useRealTimers();
+    });
+
+    it('on a device not yet set up, stays on Splash with Retry until the config server answers', async () => {
+      jest.useFakeTimers();
+      (secureStorage.get as jest.Mock).mockResolvedValue(null);
+      mockEnsureServerConfig.mockResolvedValueOnce(false);
+
+      const done = useAuthStore.getState().bootstrap();
+      await jest.advanceTimersByTimeAsync(SPLASH_MIN_MS);
+      await done;
+      expect(useAuthStore.getState()).toMatchObject({ status: 'unknown', configUnreachable: true });
+
+      mockEnsureServerConfig.mockResolvedValueOnce(true);
+      await useAuthStore.getState().retryFirstConfig();
+      expect(useAuthStore.getState()).toMatchObject({ status: 'needsSetup', configUnreachable: false });
+      jest.useRealTimers();
+    });
+
+    it('never waits for the config server once the device has been set up (offline-first)', async () => {
+      jest.useFakeTimers();
+      (secureStorage.get as jest.Mock).mockImplementation((key: string) => Promise.resolve(key === 'userUuid' ? 'user-1' : null));
+
+      const done = useAuthStore.getState().bootstrap();
+      await jest.advanceTimersByTimeAsync(SPLASH_MIN_MS);
+      await done;
+
+      expect(useAuthStore.getState().status).toBe('needsLogin');
+      expect(mockEnsureServerConfig).not.toHaveBeenCalled();
+      jest.useRealTimers();
     });
   });
 
@@ -178,6 +236,12 @@ describe('useAuthStore', () => {
         role: 'fhw',
       });
     });
+
+    it('asks for a newer published config after login', async () => {
+      mockRefreshConfig.mockClear();
+      await useAuthStore.getState().setAuthenticated('user-2', 'fhw');
+      expect(mockRefreshConfig).toHaveBeenCalledTimes(1);
+    });
   });
 
   // ── logout ───────────────────────────────────────────────────────────────
@@ -204,6 +268,15 @@ describe('useAuthStore', () => {
       await useAuthStore.getState().logout();
 
       expect(teardownDb).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the published config: logout neither clears nor refetches it', async () => {
+      (sessionApi.logout as jest.Mock).mockResolvedValue({ ok: true, data: undefined });
+
+      await useAuthStore.getState().logout();
+
+      expect(mockStartConfigSync).not.toHaveBeenCalled();
+      expect(mockRefreshConfig).not.toHaveBeenCalled();
     });
 
     it('deletes the database even when the server logout call fails', async () => {

@@ -6,6 +6,7 @@ export const AUTH_TEST_IDS = {
   splash: {
     permissionsDialog: 'splash-permissions-dialog',
     alarmsDialog: 'splash-alarms-dialog',
+    configDialog: 'splash-config-dialog',
   },
   setup: {
     location: 'setup-location',
