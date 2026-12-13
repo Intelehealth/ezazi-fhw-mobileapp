@@ -438,5 +438,151 @@
       "activeLabour": "Active labour",
       "registeredPreviousDelivery": "Registered Previous Delivery"
     }
+  },
+  "pregnancyDetails": {
+    "errors": {
+      "admissionDate": "Please select a valid admission date",
+      "admissionDateFloor": "Please select a valid admission date (max 10 days ago)",
+      "admissionTime": "Please select a valid admission time",
+      "primaryDoctor": "Select Primary Doctor",
+      "primaryDoctorFirst": "Please select the primary doctor",
+      "lmpRequired": "Select a valid date of last menstruation period (LMP).",
+      "lmpFuture": "LMP cannot be a future date",
+      "lmpRange": "LMP cannot be more than 44 weeks ago",
+      "parityRequired": "Please enter the total birth count",
+      "parityLimit": "Please enter count below or equal to 15",
+      "abortionsRequired": "Please enter the total abortion count",
+      "abortionsLimit": "Please enter count below or equal to 8",
+      "gravidaRequired": "Please enter gravida value",
+      "gravidaNegative": "Gravida value cannot be negative",
+      "gravidaMax": "Gravida max limit is 20",
+      "labourOnsetRequired": "Please select labor onset ",
+      "activeLabourDate": "Select the active labor diagnosed date",
+      "activeLabourTime": "Select the active labor diagnosed time",
+      "activeLabourWindow": "Active labour diagnosis must be within last 15 hours",
+      "rupturedChoice": "Select amniotic sac ruptured membrane",
+      "rupturedDate": "Select a valid amniotic sac ruptured date",
+      "rupturedDateFuture": "Ruptured Sac cannot be a future date",
+      "rupturedTime": "Select a valid amniotic sac ruptured time",
+      "saveFailed": "Something went wrong. Please contact support",
+      "saving": "Saving admission details. Please wait."
+    },
+    "common": {
+      "title": "Pregnancy Details",
+      "subtitle": "Admission, gravida, labour and risks",
+      "stepCounter": "Step {{current}} of {{total}}",
+      "steps": {
+        "admission": "1. Admission",
+        "obstetric": "2. Obstetric history",
+        "labour": "3. Labour details",
+        "review": "4. Review"
+      },
+      "optional": "(optional)",
+      "back": "Back",
+      "continue": "Continue",
+      "confirm": "Confirm",
+      "cancel": "Cancel",
+      "notApplicable": "Not Applicable",
+      "datePlaceholder": "DD-MM-YY",
+      "timePlaceholder": "00:00",
+      "numberPlaceholder": "0",
+      "discard": {
+        "body": "Nothing you have entered on this screen has been saved yet. If you go back now, all of it will be lost."
+      },
+      "parityWarning": {
+        "title": "Warning",
+        "body": "The number of previous births and abortions entered appears unusually high for the mother's age. Please confirm the details before saving.",
+        "confirm": "Confirm & Submit",
+        "review": "Review Details"
+      },
+      "a11y": {
+        "close": "Close pregnancy details"
+      }
+    },
+    "admission": {
+      "admissionDate": "Admission date",
+      "admissionDatePlaceholder": "Select admission date",
+      "admissionTime": "Admission time",
+      "admissionTimePlaceholder": "Select admission time",
+      "hospitalId": "Hospital ID",
+      "bedNumber": "Bed number",
+      "primaryDoctor": "Primary doctor",
+      "secondaryDoctor": "Secondary doctor",
+      "doctorPlaceholder": "Search and select doctor",
+      "primaryDoctorListTitle": "Select Primary Doctor",
+      "secondaryDoctorListTitle": "Select Secondary Doctor",
+      "doctorListEmpty": "No doctors found",
+      "a11y": {
+        "closeDoctorList": "Close doctor list"
+      }
+    },
+    "obstetric": {
+      "lmp": "Last menstrual period",
+      "edd": "Expected date of delivery",
+      "parity": "Parity",
+      "totalAbortions": "Total abortions",
+      "gravida": "Gravida",
+      "gravidaHint": "Calculated automatically · Parity + abortions + this pregnancy",
+      "riskFactors": "Risk factors",
+      "riskSearchPlaceholder": "Search risk factors",
+      "otherRiskFactors": "Other risk factors",
+      "otherRiskPlaceholder": "Type to add",
+      "plusGlyph": "+",
+      "add": "Add",
+      "a11y": {
+        "addRiskFactor": "Add {{risk}}",
+        "removeRiskFactor": "Remove {{risk}}",
+        "addOtherRiskFactor": "Add other risk factor"
+      }
+    },
+    "labour": {
+      "labourOnset": "Labour onset",
+      "spontaneous": "Spontaneous",
+      "induced": "Induced",
+      "activeLabourDate": "Active labour diagnosed date",
+      "activeLabourTime": "Active labour diagnosed time",
+      "rupturedMembrane": "Ruptured membrane",
+      "known": "Known",
+      "unknown": "Unknown",
+      "unknownGlyph": "?",
+      "intact": "Intact",
+      "rupturedDate": "Ruptured membrane date",
+      "rupturedTime": "Ruptured membrane time",
+      "a11y": {
+        "choice": "{{group}}, {{choice}}"
+      }
+    },
+    "review": {
+      "title": "Review pregnancy information",
+      "subtitle": "Check the details before saving.",
+      "sections": {
+        "admission": "Admission",
+        "obstetric": "Obstetric history",
+        "labour": "Labour details"
+      },
+      "admissionDateTime": "Admission date & time",
+      "primaryDoctor": "Primary doctor",
+      "bedNumber": "Bed number",
+      "secondaryDoctor": "Secondary doctor",
+      "hospitalId": "Hospital ID",
+      "lmp": "Last menstrual period",
+      "edd": "Expected date of delivery",
+      "parityAbortions": "Parity / abortions",
+      "gravida": "Gravida",
+      "riskFactors": "Risk factors",
+      "labourOnset": "Labour onset",
+      "activeLabour": "Active labour diagnosed",
+      "rupturedMembrane": "Ruptured membrane",
+      "dateTime": "{{date}} · {{time}}",
+      "parityAbortionsValue": "{{parity}} / {{abortions}}",
+      "gravidaValue": "G{{gravida}}",
+      "edit": "Edit",
+      "startObservation": "Start Observation",
+      "a11y": {
+        "expandSection": "Expand {{section}}",
+        "collapseSection": "Collapse {{section}}",
+        "editSection": "Edit {{section}}"
+      }
+    }
   }
 }
