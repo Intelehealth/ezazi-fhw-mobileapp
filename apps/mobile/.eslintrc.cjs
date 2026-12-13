@@ -104,7 +104,7 @@ const NO_NETWORK_UNDER_SYNC = [
   {
     group: ['expo-file-system', 'expo-file-system/*'],
     message:
-      'No expo-file-system under core/sync — the archive download streams to disk in core/api/syncArchive.api.ts and hands back a PATH. Reading that path belongs here; fetching it does not (SYNC_PLAN Part 0.3).',
+      'No expo-file-system under core/sync — the archive download streams to disk in core/api/syncArchive.api.ts and hands back a PATH. Open that path with openChunkReader from core/services/files/chunkReader.ts (SYNC_PLAN 9.2).',
   },
 ];
 

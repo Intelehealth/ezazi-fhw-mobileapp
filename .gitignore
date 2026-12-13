@@ -25,6 +25,9 @@ coverage/
 *.log
 npm-debug.log*
 
+# Never commit a zip: a first-sync zip holds a whole location's patient data.
+*.zip
+
 # OS / editor
 .DS_Store
 Thumbs.db

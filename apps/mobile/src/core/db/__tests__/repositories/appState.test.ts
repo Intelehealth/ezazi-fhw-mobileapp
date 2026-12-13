@@ -53,7 +53,7 @@ describe('appState repository', () => {
   });
 
   it('exports the sentinel the column defaults to, character for character', () => {
-    // Including the trailing space: it goes straight into the pull URL.
+    // Including the trailing space: the column keeps it; pullDataUrl trims it.
     expect(PULL_EPOCH).toBe(EPOCH);
   });
 
@@ -69,8 +69,8 @@ describe('appState repository', () => {
     });
 
     it('stays true when an apply rolled back', () => {
-      // The archive must be redone, not skipped: the cursor and the rows move
-      // in one transaction, so a rollback means nothing landed.
+      // The cursor moves only after its rows have landed, so a rollback
+      // leaves the first sync to run again.
       expect(() =>
         transact((tx) => {
           setPullCursor(RETURNED, tx);

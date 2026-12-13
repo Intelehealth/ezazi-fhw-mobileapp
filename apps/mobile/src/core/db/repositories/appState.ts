@@ -32,18 +32,17 @@ export function getPullCursor(on: DbHandle): string {
 
 /**
  * Whether the first sync still has to run. The cursor is the only marker:
- * `readArchive` moves it off the epoch as the last thing it does, inside the
- * same transaction as the rows, so a crash part-way leaves this `true` and the
- * next launch redoes the archive rather than skipping what it never applied.
+ * `readPullArchive` moves it off the epoch last, after every row has landed,
+ * so a crash part-way leaves this `true` and the first sync runs again.
  */
 export function hasNeverPulled(on: DbHandle): boolean {
   return getPullCursor(on) === PULL_EPOCH;
 }
 
 /**
- * Writes the cursor the server just returned. MUST run inside the same
- * transaction as the rows it describes: committed on its own, a crash leaves
- * the cursor ahead of the data and those records are skipped permanently.
+ * Writes the cursor the server just returned, never before the rows it describes:
+ * in the last page's transaction for a paged pull, in its own transaction after
+ * every batch for the zip. Written first, a crash skips those records for good.
  */
 export function setPullCursor(cursor: string, on: DbHandle): void {
   on.update(appState)

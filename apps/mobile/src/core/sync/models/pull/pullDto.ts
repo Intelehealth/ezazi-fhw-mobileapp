@@ -15,13 +15,11 @@ import { toVisitDTO } from './visitDto';
  * parsed JSON, and the `toXxxDTO` readers in the sibling files turn a row into
  * our names. That is why the keys here are the server's and not camelCased
  * like the fields inside a row — these nine names are a routing table, matched
- * in three places that must agree (this response, the zip entry filenames the
- * archive reader uses, and the ignore list below). A second vocabulary for the
- * same routing decision is how a whole table goes missing in silence.
+ * in two places that must agree: this response, and the zip entry names
+ * `readPullArchive` routes through `PULL_LIST_READERS`. A second vocabulary for
+ * the same routing decision is how a whole table goes missing in silence.
  *
- * Measured against a pull captured 2026-12-02. The plan calls this file
- * `pullResponse.ts`; it lives here instead, with the row shapes split out one
- * per file.
+ * Measured against a pull captured 2026-12-02. Row shapes are one per file.
  */
 
 /** One unmapped row. Pass it to the matching `toXxxDTO`. */
@@ -81,9 +79,9 @@ export const PULL_LIST_READERS = {
 export type PullListKey = keyof typeof PULL_LIST_READERS;
 
 /**
- * Lists the server sends that we deliberately drop. Group 7 logs any payload
- * key that is neither consumed nor named here, so leaving one out turns into
- * log noise and adding one by mistake turns into silent data loss.
+ * Lists the server sends that we drop on purpose. No code reads this list, and
+ * nothing logs a key that is on neither list: it records that these drops are
+ * deliberate.
  *
  * The three type lists have no table in this app — every attribute type it
  * writes is a constant in `core/db/constants/`. The two concept lists were in
