@@ -1,4 +1,16 @@
-import { localIsoTimestamp, utcIsoTimestamp } from '../datetime';
+import {
+  eddFromLmp,
+  formatStoredDate,
+  formatStoredTime,
+  hoursAgo,
+  isAfterToday,
+  localIsoTimestamp,
+  parseStoredDate,
+  parseStoredDateTime,
+  startOfDayDaysAgo,
+  utcIsoTimestamp,
+  weeksAgo,
+} from '../datetime';
 
 /**
  * Pins the wire format. The server parses these with Java's
@@ -56,5 +68,151 @@ describe('utcIsoTimestamp', () => {
     const [, hours] = /\d{4}-\d{2}-\d{2} (\d{2}):/.exec(utcIsoTimestamp()) ?? [];
 
     expect(Number(hours)).toBe(now.getUTCHours());
+  });
+});
+
+describe('formatStoredDate', () => {
+  it('writes dd/MM/yyyy with a two-digit day and month', () => {
+    expect(formatStoredDate(new Date(2026, 0, 5))).toBe('05/01/2026');
+  });
+
+  it('uses the local day, not the UTC one', () => {
+    expect(formatStoredDate(new Date(2026, 0, 1, 0, 30))).toBe('01/01/2026');
+  });
+});
+
+describe('formatStoredTime', () => {
+  it('writes two-digit 24-hour time with one trailing space', () => {
+    expect(formatStoredTime(new Date(2026, 0, 5, 9, 5))).toBe('09:05 ');
+  });
+
+  it('never writes a 12-hour time', () => {
+    expect(formatStoredTime(new Date(2026, 0, 5, 21, 30))).toBe('21:30 ');
+  });
+});
+
+describe('parseStoredDate', () => {
+  it('reads dd/MM/yyyy as local midnight', () => {
+    expect(parseStoredDate('05/01/2026')).toEqual(new Date(2026, 0, 5));
+  });
+
+  it.each(['', '31/02/2026', '2026-01-05', '5/1/2026', 'not a date'])(
+    'gives null for %p',
+    (stored) => {
+      expect(parseStoredDate(stored)).toBeNull();
+    },
+  );
+});
+
+describe('parseStoredDateTime', () => {
+  it('reads a stored date and a stored time with its trailing space', () => {
+    expect(parseStoredDateTime('05/01/2026', '09:05 ')).toEqual(new Date(2026, 0, 5, 9, 5));
+  });
+
+  it('reads a 24-hour time', () => {
+    expect(parseStoredDateTime('05/01/2026', '21:30 ')).toEqual(new Date(2026, 0, 5, 21, 30));
+  });
+
+  it('reads a 12-hour time with AM/PM, the first legacy pattern', () => {
+    expect(parseStoredDateTime('05/01/2026', '09:05 PM')).toEqual(new Date(2026, 0, 5, 21, 5));
+  });
+
+  it.each([
+    ['', '09:05 '],
+    ['05/01/2026', ''],
+    ['31/02/2026', '09:05 '],
+    ['05/01/2026', '25:00 '],
+  ])('gives null for %p + %p', (date, time) => {
+    expect(parseStoredDateTime(date, time)).toBeNull();
+  });
+});
+
+describe('eddFromLmp', () => {
+  it('adds 280 days', () => {
+    expect(eddFromLmp('01/01/2026')).toBe('08/10/2026');
+  });
+
+  it('counts 29 February in a leap year', () => {
+    expect(eddFromLmp('01/06/2027')).toBe('07/03/2028');
+  });
+
+  it.each(['', '31/02/2026', 'not a date'])('gives an empty string for %p', (lmp) => {
+    expect(eddFromLmp(lmp)).toBe('');
+  });
+});
+
+describe('isAfterToday', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date(2026, 11, 13, 10, 0));
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('is true for tomorrow', () => {
+    expect(isAfterToday('14/12/2026')).toBe(true);
+  });
+
+  it.each(['13/12/2026', '12/12/2026'])('is false for %p (today or earlier)', (stored) => {
+    expect(isAfterToday(stored)).toBe(false);
+  });
+
+  it('compares days, not instants: late tonight, today is still not after today', () => {
+    jest.setSystemTime(new Date(2026, 11, 13, 23, 59, 59));
+
+    expect(isAfterToday('13/12/2026')).toBe(false);
+    expect(isAfterToday('14/12/2026')).toBe(true);
+  });
+
+  it.each(['', '31/02/2026'])('is false for %p, which will not read', (stored) => {
+    expect(isAfterToday(stored)).toBe(false);
+  });
+});
+
+describe('startOfDayDaysAgo', () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('gives midnight ten days ago', () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date(2026, 11, 13, 10, 0));
+
+    expect(startOfDayDaysAgo(10)).toEqual(new Date(2026, 11, 3));
+  });
+
+  it('crosses a month end', () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date(2026, 2, 5, 15, 45));
+
+    expect(startOfDayDaysAgo(10)).toEqual(new Date(2026, 1, 23));
+  });
+});
+
+describe('hoursAgo', () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('gives the instant fifteen hours ago, across midnight', () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date(2026, 11, 13, 10, 0));
+
+    expect(hoursAgo(15)).toEqual(new Date(2026, 11, 12, 19, 0));
+  });
+});
+
+describe('weeksAgo', () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('gives the same time of day 44 weeks ago', () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date(2026, 11, 13, 10, 0));
+
+    expect(weeksAgo(44)).toEqual(new Date(2026, 1, 8, 10, 0));
   });
 });

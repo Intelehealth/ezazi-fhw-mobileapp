@@ -161,6 +161,15 @@ never re-seeded, so a miss returned `''` and the caller silently wrote nothing.
 rows carry UTC. That split is the legacy's and both reach the server, so it is preserved. Match the
 entity you are writing.
 
+**UTC exceptions.** These columns hold UTC `yyyy-MM-dd HH:mm:ss` (`utcIsoTimestamp()`), as the legacy
+writes them. Visit `startdate` is UTC even though the visit's `modified_date` is local.
+
+| Table | UTC columns | Legacy |
+|---|---|---|
+| `tbl_visit` | `startdate` | `AdmissionWriter.kt:37` |
+| `tbl_encounter` | `encounter_time`, `modified_date` | `AdmissionWriter.kt:106`, `EncounterDAO.java:165` |
+| `tbl_obs` | `created_date`, `modified_date` (ours) | `AdmissionWriter.kt:116`; ours `obs.ts:93-99` |
+
 ---
 
 ## 6. Compiles, lints, typechecks — and still does not work

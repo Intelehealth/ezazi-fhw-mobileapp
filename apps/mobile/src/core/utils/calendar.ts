@@ -7,6 +7,7 @@ import dayjs from 'dayjs';
 import NepaliDate from 'nepali-date-converter';
 
 import { clientConfig } from '@/core/config/clients';
+import { parseStoredDate } from '@/core/utils/datetime';
 
 export type CalendarSystem = 'AD' | 'BS';
 
@@ -28,4 +29,13 @@ export const formatDate = (date: Date | string, system?: CalendarSystem): string
 export const bsStringToAd = (bsString: string): Date => {
   const [y, m, d] = bsString.split('-').map(Number);
   return new NepaliDate(y, m - 1, d).toJsDate();
+};
+
+/** A form field's date text. */
+const FIELD_DATE_FORMAT = 'DD-MM-YY';
+
+/** A stored `dd/MM/yyyy` as a form field shows it; '' when it will not read. */
+export const formatFieldDate = (stored: string): string => {
+  const parsed = parseStoredDate(stored);
+  return parsed ? dayjs(parsed).format(FIELD_DATE_FORMAT) : '';
 };
