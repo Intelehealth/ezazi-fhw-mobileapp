@@ -17,8 +17,8 @@
  * Adding it back would send a key the server has not been tested against.
  *
  * `voided` is on both `Encounter` and `Ob`, and on neither `Visit` nor
- * `Person`. Voiding a visit is server-only; voiding an encounter or an
- * observation is something this device can do.
+ * `Person`. The builder sends back the value each row holds; only the server
+ * voids a row, never this device (Arpan, 2026-12-11).
  *
  * `voided` is a number, 0 or 1, not a boolean. The column it comes from is an
  * INTEGER and the wire carries 0/1, so the builder passes the row's value

@@ -24,8 +24,8 @@ import type * as Push from '@/core/sync/models/push';
  */
 export function savePushResponse(response: Push.PushResponse, on: DbHandle): void {
   // `data` is declared required, but this is parsed JSON — the type is a
-  // promise about the server, not a check on it. The legacy dereferences the
-  // reply with no guard and takes its sync worker down when a piece is missing.
+  // promise about the server, not a check on it. The legacy's periodic push
+  // checks it too (`SyncDAO.java:564-572`).
   const data = response.data ?? {};
 
   transact((tx) => {
@@ -83,8 +83,8 @@ function isAccepted(row: Push.UuidSyncStatus): boolean {
  * Checked BEFORE the accepted branch, and whether or not the row was accepted —
  * a row can be both taken and dead. `0` and a missing field both do nothing:
  * `undefined` is not 0, and the reply has no authority to say a record is NOT
- * deleted, so un-voiding here would undo a local deletion that has not been
- * pushed yet.
+ * deleted. Only the server voids a row (this app never does), and the pull
+ * writes the `voided` the server holds.
  */
 function isVoided(row: Push.UuidSyncStatus): boolean {
   return row.voided === 1;

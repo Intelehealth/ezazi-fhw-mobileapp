@@ -194,9 +194,9 @@ describe('savePushResponse', () => {
     });
 
     it('leaves the column alone when the reply omits the field', () => {
-      // A local void that has not been pushed yet. `undefined` is not 0, and
-      // the reply has no authority to say a record is NOT deleted, so this
-      // must not un-void it.
+      // A row the server voided earlier. `undefined` is not 0, and the reply
+      // has no authority to say a record is NOT deleted, so this must not
+      // un-void it.
       insertPatient();
       db.update(patient).set({ voided: VOIDED_YES }).run();
 
@@ -222,7 +222,7 @@ describe('savePushResponse', () => {
   describe('a reply with no data', () => {
     it('writes nothing and does not throw', () => {
       // The type says `data` is always there. It is parsed JSON, so it is not.
-      // Dereferencing it unguarded is how the legacy takes its sync worker down.
+      // The legacy's periodic push checks for it too (`SyncDAO.java:564-572`).
       insertPatient();
 
       expect(() => savePushResponse({ status: 'OK' } as Push.PushResponse, db)).not.toThrow();

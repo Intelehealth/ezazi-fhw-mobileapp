@@ -83,14 +83,6 @@ export function editObs(uuid: string, patch: ObsUpdate, on?: DbHandle): void {
   }, on);
 }
 
-export function voidObs(uuids: string[], on?: DbHandle): void {
-  transact((tx) => {
-    const parents = obsRepo.listEncounterUuidsFor(uuids, tx);
-    obsRepo.markVoided(uuids, tx);
-    markParents(parents, tx);
-  }, on);
-}
-
 export function setOutOfTimeReason(encounterUuid: string, value: string, on?: DbHandle): void {
   transact((tx) => {
     obsRepo.updateOutOfTimeReason(encounterUuid, value, tx);

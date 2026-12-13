@@ -25,7 +25,7 @@
  * the wrong field on a server that had already settled on `sync`.
  *
  * **`voided` is 0 or 1, never a boolean** — the same spelling the pull uses.
- * Voiding is how a record is deleted in this app; there are no hard deletes.
+ * Only the server voids a record (this app never does); there are no hard deletes.
  * So this is the field that tells a live record from a deleted one, and having
  * it here means a record voided while the push was in flight is known about now
  * rather than at the next pull. The legacy declares it on `encounterlist` only,

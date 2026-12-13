@@ -62,15 +62,6 @@ describe('the dirty-parent rule', () => {
       expect(encounterSync()).toBe(SYNC_DIRTY);
     });
 
-    it('voiding one', () => {
-      const uuid = obsRepo.insert({ encounteruuid: ENC, conceptuuid: CONCEPT, value: 'x' }, db);
-      encounterRepo.markSynced(ENC, db);
-
-      obsWrites.voidObs([uuid], db);
-
-      expect(encounterSync()).toBe(SYNC_DIRTY);
-    });
-
     it('but writing NOTHING wakes nothing', () => {
       // An empty admission form must not schedule a push.
       obsWrites.recordAdmissionValues(

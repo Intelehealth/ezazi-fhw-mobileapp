@@ -104,8 +104,7 @@ export function markSynced(uuid: string, on: DbHandle): void {
 /**
  * The push reply says the server holds this row as deleted. Voided only — the
  * dirty flag is left alone, because the server already has the change.
- * `obs.markVoided` is the other direction: a LOCAL void, which flips the flag
- * so the next push sends it. These two must never share a function.
+ * This app never voids a row itself (Arpan, 2026-12-11); only the server does.
  *
  * The pull carries the same voided row on its next delta and writes it there
  * too. This exists for the seconds in between, after the reply has named the

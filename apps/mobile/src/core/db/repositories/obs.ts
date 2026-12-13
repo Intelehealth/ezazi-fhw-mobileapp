@@ -23,7 +23,7 @@ import {
 import { PROVIDER_ROLE_DOCTOR } from '../constants/literals';
 import { encounter, obs, provider } from '../schema';
 import type { Obs } from '../schema';
-import { SYNC_CLEAN, SYNC_DIRTY, VOIDED_NO, VOIDED_YES } from '../syncFlags';
+import { SYNC_CLEAN, SYNC_DIRTY, VOIDED_NO } from '../syncFlags';
 import type { DbHandle } from '../tx';
 import { newUuid } from '../uuid';
 
@@ -222,20 +222,6 @@ export function update(uuid: string, patch: ObsUpdate, on: DbHandle): void {
 }
 
 /**
- * Soft delete — the only kind there is. Deliberately does NOT write `comment`:
- * the legacy stamped 'Void this' into it, destroying the alert code.
- * One IN-list rather than the legacy's update-per-uuid loop.
- */
-export function markVoided(uuids: string[], on: DbHandle): void {
-  if (uuids.length === 0) return;
-
-  on.update(obs)
-    .set({ voided: VOIDED_YES, modified_date: utcIsoTimestamp(), sync: SYNC_DIRTY })
-    .where(inArray(obs.uuid, uuids))
-    .run();
-}
-
-/**
  * Updates the out-of-time reason. The legacy ALSO flipped `tbl_encounter.sync`
  * here, outside any transaction, so the encounter could be marked dirty while
  * this update failed. That pairing is now the caller's, inside one `transact`.
@@ -336,7 +322,7 @@ export function listUnsyncedByEncounter(encounterUuid: string, on: DbHandle): Ob
 
 /**
  * The distinct encounters a set of observations belong to. Exists for the
- * dirty-parent pairing: editing or voiding an obs has to flag its encounter,
+ * dirty-parent pairing: editing an obs has to flag its encounter,
  * and the caller holds obs uuids, not encounter uuids.
  */
 export function listEncounterUuidsFor(uuids: string[], on: DbHandle): string[] {
