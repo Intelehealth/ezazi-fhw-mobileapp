@@ -29,6 +29,20 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 
+// No native module under Node. The component renders a View carrying its props, so a
+// test can fire 'valueChange' on it; the imperative Android API is two spies.
+jest.mock('@react-native-community/datetimepicker', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  const DateTimePicker = (props) =>
+    React.createElement(View, { testID: 'dateTimePicker', ...props });
+  return {
+    __esModule: true,
+    default: DateTimePicker,
+    DateTimePickerAndroid: { open: jest.fn(), dismiss: jest.fn(async () => true) },
+  };
+});
+
 // Screens read insets via useSafeAreaInsets() (core/ui/ScreenLayout), which
 // throws without a SafeAreaProvider — use the library's official zero-inset mock.
 jest.mock('react-native-safe-area-context', () =>

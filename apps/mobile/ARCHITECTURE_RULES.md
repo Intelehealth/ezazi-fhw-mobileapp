@@ -88,6 +88,8 @@ Added 2026-11-24 with the patient-registration UI: `expo-linear-gradient` — th
 
 Also added 2026-11-24: `expo-image-picker` — what `core/ui/PhotoSourceDialog`'s Camera and Gallery rows launch. New-Arch clear (`newArchitecture: true`), installed at `~57.0.22`. Installed **early, with the gradient**, so one `prebuild --clean` covers both rather than two trips through RUNBOOK's two-phase `D:` → `X:` dance. Shipped: `src/core/services/photo/` provides `capturePhoto(source, patientUuid)` (`photo.ts:41`, exported from `index.ts:10`) and `deletePatientPhoto`, with its own README and tests.
 
+Added 2026-12-13 with Pregnancy Details: `@react-native-community/datetimepicker` — the 24-hour time picker, reached only through `features/pregnancy-details/components/PregnancyDetailsTimeField`. New-Arch clear (ships a `codegenConfig`, `RNDateTimePickerCGen`). SDK 57 pins `9.1.0`. Its config plugin is in `app.config.js` `plugins` with no options (it only sets Android dialog colours). **Needs `npx expo prebuild --clean -p android` before it runs on a device.**
+
 ### (C) Tooling — must be installed
 `typescript`, `eslint`, `@typescript-eslint/*`, `eslint-plugin-react(-hooks)`, **`eslint-plugin-boundaries`** (feature isolation), `prettier`, `jest`, `jest-expo`, `@testing-library/react-native`, `drizzle-kit`, `babel-plugin-inline-import`, `@react-native-community/cli`, `turbo` (root).
 
