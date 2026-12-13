@@ -31,7 +31,8 @@ dayjs.extend(customParseFormat);
  * - set `sync` or `modified_date` — the writers own both;
  * - set a column the DTO does not carry (`imagePath`, `isdownloaded`, `sdw`
  *   and the like are this device's), because the writers write every key they
- *   are handed and would wipe the local value on every pull;
+ *   are handed and would wipe the local value on every pull.
+ *
  * A key the server left out clears the column, as in the legacy (Arpan,
  * 2026-12-08): the field is written as `null`, and date of birth as `''`.
  * Not `voided`: its column is NOT NULL.
