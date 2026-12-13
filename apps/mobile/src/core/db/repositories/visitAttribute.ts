@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 
 import { VISIT_READ_STATUS_VALUE } from '../constants/literals';
 import {
@@ -14,8 +14,8 @@ import { newUuid } from '../uuid';
 
 /**
  * `tbl_visit_attribute`. Identity is the (visit, type) PAIR, not the row uuid —
- * the table has no unique index on it, so every write here resolves the pair
- * explicitly. Synchronous, `on` last; see `tx.ts`.
+ * the table has no unique index on it, so every value write here resolves the
+ * pair explicitly. Synchronous, `on` last; see `tx.ts`.
  * The legacy carried a commented-out push call inside its update; pushing is
  * the sync seam's job. Repositories only flip the dirty flag.
  */
@@ -31,7 +31,6 @@ export type VisitAttributeRow = {
 
 /** What a pull batch did. `skipped` names the types the whitelist rejected. */
 export interface PullResult {
-  written: number;
   skipped: string[];
 }
 
@@ -95,8 +94,8 @@ function writePair(
  * Pull-path bulk write, matching on (visit, type) rather than the row uuid.
  * The server's uuid is NOT written over an existing local row — the legacy's
  * choice, kept because the alternative is a duplicate row per pair. It does
- * mean a local uuid can diverge from the server's; the pair is what anything
- * reads, so nothing depends on them agreeing.
+ * mean a local uuid can diverge from the server's, and the push sends the
+ * local one, as the legacy does (`VisitsDAO.java:302-303`).
  *
  * The whitelist gates INSERTS ONLY. A pair we already hold takes whatever the
  * server sends, so an attribute cannot freeze at a stale local value because
@@ -105,7 +104,7 @@ function writePair(
  */
 export function upsertManyFromPull(rows: VisitAttributeRow[], on: DbHandle): PullResult {
   const allowed = new Set<string>(PULLED_VISIT_ATTRIBUTE_TYPES);
-  const result: PullResult = { written: 0, skipped: [] };
+  const result: PullResult = { skipped: [] };
 
   for (const row of rows) {
     const existing = findUuidsForPair(row.visit_uuid, row.visit_attribute_type_uuid, on);
@@ -131,8 +130,6 @@ export function upsertManyFromPull(rows: VisitAttributeRow[], on: DbHandle): Pul
         })
         .run();
     }
-
-    result.written += 1;
   }
 
   return result;
@@ -265,23 +262,14 @@ export function listByVisit(visitUuid: string, on: DbHandle): VisitAttribute[] {
 }
 
 /**
- * Clears the dirty flag on every attribute row of one visit.
- *
- * THE PUSH READS ATTRIBUTES THROUGH `visit.findDirty`, not from here. The push
- * sends ALL attributes of a dirty visit — the legacy walks unsynced visits and
- * fetches their attributes, so a clean visit is assumed to have no dirty ones
- * (Arpan, 2026-10-12; SYNC_CONTRACT rule 7). This file briefly had a second,
- * narrower `findDirty` of its own, which returned a DIFFERENT set; it was
- * removed rather than left for the seam to pick wrongly.
- *
- * NOT what the push cycle uses either. The reply names the visit, never its
- * attributes; those are cleared by the PULL, when the server sends them back
- * down and `upsertManyFromPull` writes them `SYNC_CLEAN`. Between the push and
- * the pull they stay dirty, and if the pull fails they go again next cycle.
+ * Clears the dirty flag on the rows named, by row uuid. A row of the same visit
+ * that is not named keeps its flag.
  */
-export function markSynced(visitUuid: string, on: DbHandle): void {
+export function markSyncedByUuid(uuids: string[], on: DbHandle): void {
+  if (uuids.length === 0) return;
+
   on.update(visitAttribute)
     .set({ sync: SYNC_CLEAN })
-    .where(eq(visitAttribute.visit_uuid, visitUuid))
+    .where(inArray(visitAttribute.uuid, uuids))
     .run();
 }

@@ -157,7 +157,7 @@ describe('updatePatientWithAttributes', () => {
 
     it('writes every live row of a type', () => {
       seed({}, [{ typeUuid: ALTERNATE, value: '9123456780' }]);
-      // The server's twin of the same attribute, as a pull would write it.
+      // A second live row of the same type under another uuid, as the pull writes one.
       patientRepo.upsertPatientAttributesFromServer(
         [
           {

@@ -30,12 +30,9 @@ export interface Visit {
 }
 
 /**
- * A VISIT attribute. It HAS a uuid, unlike the person `Attribute` in
- * `personDto.ts`, which the server keys by (person, type) instead.
- *
- * That one difference is the whole reason these are two types. The old module
- * shared one type between them and sent every visit attribute without its
- * uuid. Do not merge them.
+ * A VISIT attribute, sent with its own row uuid. Kept apart from the person
+ * `Attribute` in `personDto.ts`: the old module shared one type between them
+ * and sent every visit attribute without its uuid.
  */
 export interface VisitAttribute {
   uuid: string;

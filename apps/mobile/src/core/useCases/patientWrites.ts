@@ -133,10 +133,8 @@ export function updatePatientWithAttributes(input: UpdatePatientInput, on?: DbHa
     // dirty.
     patientRepo.updatePatient(input.patientUuid, input.patient, tx);
 
-    // Live rows only, and maybe more than one per type. listAttributes hands
-    // back voided rows too, and after a pull a type can have two live rows: the
-    // push sends no attribute uuid, so the server mints its own and the pull
-    // lands that copy beside ours.
+    // Live rows only (listAttributes returns voided ones too), maybe several per type: the pull
+    // matches by uuid only, so a server row under a uuid we do not hold lands beside ours.
     const liveByType = new Map<string, string[]>();
     for (const row of patientRepo.listAttributes(input.patientUuid, tx)) {
       if (row.voided !== VOIDED_NO || row.person_attribute_type_uuid === null) continue;

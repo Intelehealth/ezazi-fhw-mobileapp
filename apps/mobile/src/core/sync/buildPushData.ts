@@ -9,12 +9,9 @@ import type * as Push from '@/core/sync/models/push';
  * The push body builder — the legacy's `PatientsFrameJson.frameJson()`.
  *
  * It READS. It writes nothing, marks nothing clean and opens no transaction.
- * Clearing the sync flag happens in two other places, never here. The server's
- * reply clears the PARENTS it names — patients, visits and encounters — because
- * only the reply knows which rows the server actually took. The PULL clears the
- * CHILDREN — observations, patient attributes, visit attributes — because every
- * pull writer writes the rows it lands as clean. A builder that flips a flag
- * has already lost the rows the server rejected.
+ * `savePushResponse` clears the flags from the server's reply: each parent the
+ * reply accepts, and the children this request carried inside it. A builder
+ * that flips a flag has already lost the rows the server rejected.
  *
  * Two name sets collide here. `Patient`, `Visit`, `Encounter` and
  * `VisitAttribute` are database row types in `core/db/schema` AND push body
@@ -68,9 +65,10 @@ export function buildPushData(locationUuid: string, on: DbHandle): Push.PushRequ
           country: row.country ?? '',
         },
       ],
-      // The person attribute has NO uuid: the server keys it by (person,
-      // type). The VISIT attribute below does carry one. Do not merge them.
+      // Each attribute goes with our own row uuid, so the pull lands the server's
+      // copy on our row instead of beside it (Arpan, 2026-12-09).
       attributes: attributeRows.map((attribute) => ({
+        uuid: attribute.uuid,
         attributeType: attribute.person_attribute_type_uuid ?? '',
         value: attribute.value ?? '',
       })),
@@ -106,7 +104,6 @@ export function buildPushData(locationUuid: string, on: DbHandle): Push.PushRequ
       location: row.locationuuid ?? '',
       visitType: row.visit_type_uuid ?? '',
       startDatetime: row.startdate ?? '',
-      // The visit attribute DOES carry a uuid, unlike the person attribute.
       attributes: row.attributes.map((attribute) => ({
         uuid: attribute.uuid,
         attributeType: attribute.visit_attribute_type_uuid ?? '',

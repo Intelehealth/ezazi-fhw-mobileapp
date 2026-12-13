@@ -161,8 +161,7 @@ export function markPatientSynced(
 /**
  * The push reply says the server holds this row as deleted. Voided only — the
  * dirty flag is left alone, because the server already has the change.
- * `obs.markVoided` is the other direction: a LOCAL void, which flips the flag
- * so the next push sends it. These two must never share a function.
+ * This app never voids a row itself (Arpan, 2026-12-11); only the server does.
  *
  * The pull carries the same voided row on its next delta and writes it there
  * too. This exists for the seconds in between, after the reply has named the
@@ -179,13 +178,8 @@ export function markDirty(uuid: string, on: DbHandle): void {
 
 /**
  * Clears the dirty flag on the attribute rows named, by uuid. Separate from
- * `markPatientSynced`, which touches `tbl_patient` only.
- *
- * NOT what the push cycle uses. The reply names the patient, never the rows
- * inside its person; those are cleared by the PULL, when the server sends them
- * back down and `upsertPatientAttributesFromServer` writes them `SYNC_CLEAN`.
- * Between the push and the pull they stay dirty, and if the pull fails they go
- * again next cycle.
+ * `markPatientSynced`, which touches `tbl_patient` only. A row that is not
+ * named keeps its flag, even under the same patient.
  */
 export function markAttributesSynced(uuids: string[], on: DbHandle): void {
   if (uuids.length === 0) return;

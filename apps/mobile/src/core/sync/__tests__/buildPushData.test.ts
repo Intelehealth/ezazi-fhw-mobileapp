@@ -230,7 +230,6 @@ describe('buildPushData', () => {
     });
 
     it('carries its attributes, each with its own uuid', () => {
-      // The VISIT attribute keeps its uuid; the PERSON attribute has none.
       const request = buildPushData(LOCATION_UUID, db);
 
       expect(request.visits).toHaveLength(1);
@@ -289,6 +288,24 @@ describe('buildPushData', () => {
         familyName: 'Patil',
       });
       expect(request.patients[0].person).toBe(PATIENT_UUID);
+    });
+
+    it('sends each person attribute with its own uuid', () => {
+      db.insert(patientAttribute)
+        .values({
+          uuid: ATTRIBUTE_ONE,
+          patientuuid: PATIENT_UUID,
+          person_attribute_type_uuid: ATTRIBUTE_TYPE,
+          value: '9876543210',
+          sync: SYNC_DIRTY,
+        })
+        .run();
+
+      const request = buildPushData(LOCATION_UUID, db);
+
+      expect(request.persons[0].attributes).toEqual([
+        { uuid: ATTRIBUTE_ONE, attributeType: ATTRIBUTE_TYPE, value: '9876543210' },
+      ]);
     });
 
     it('sends an identifier with no value', () => {

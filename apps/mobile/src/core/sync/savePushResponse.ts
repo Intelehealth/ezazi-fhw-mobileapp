@@ -1,4 +1,10 @@
-import { encounterRepo, patientRepo, visitRepo } from '@/core/db/repositories';
+import {
+  encounterRepo,
+  obsRepo,
+  patientRepo,
+  visitAttributeRepo,
+  visitRepo,
+} from '@/core/db/repositories';
 import { SYNC_CLEAN } from '@/core/db/syncFlags';
 import { transact, type DbHandle } from '@/core/db/tx';
 import type * as Push from '@/core/sync/models/push';
@@ -10,29 +16,33 @@ import type * as Push from '@/core/sync/models/push';
  * worked". A row the server does not accept, or does not mention at all, is
  * left dirty and goes again on the next cycle.
  *
- * PARENTS ONLY. The reply has four lists and none of them is an obs list.
- * Children — observations, patient attributes, visit attributes — are cleared
- * by the PULL, when the server sends the rows back down and the pull writers
- * land them clean. Between the push and the pull they stay dirty; if the pull
- * fails they simply go again. Nothing here touches them.
+ * CHILDREN ONLY IF SENT. The reply names parents only, so `sent` (the request
+ * this reply answers, never a rebuilt one) says which children went inside
+ * each. An accepted patient, visit or encounter also clears the attribute rows
+ * or obs it carried. A child saved after the request was built is not in it and
+ * keeps its dirty flag.
  *
  * There is no rejection list. The server does not report what it refused, so a
  * row it never names is never touched and stays dirty by itself — that needs no
  * code, no bookkeeping and no return value.
  *
- * One transaction. A reply is applied whole or not at all.
+ * One transaction, one savepoint per row: a row that fails is skipped, the rest are saved.
  */
-export function savePushResponse(response: Push.PushResponse, on: DbHandle): void {
+export function savePushResponse(
+  response: Push.PushResponse,
+  sent: Push.PushRequest,
+  on: DbHandle,
+): void {
   // `data` is declared required, but this is parsed JSON — the type is a
   // promise about the server, not a check on it. The legacy's periodic push
   // checks it too (`SyncDAO.java:564-572`).
   const data = response.data ?? {};
 
-  transact((tx) => {
+  transact((outer) => {
     // `personList` is read and ignored, as the legacy does. A person has no
     // sync flag of its own in this app: it is clean when its patient is.
 
-    for (const row of data.patientlist ?? []) {
+    eachRow(data.patientlist, outer, (row, tx) => {
       if (isVoided(row)) patientRepo.markVoidedFromServer(row.uuid, tx);
 
       // `openmrs_id` is the identifier the server mints, and this reply is the
@@ -41,22 +51,45 @@ export function savePushResponse(response: Push.PushResponse, on: DbHandle): voi
       // `markPatientSynced`.
       if (isAccepted(row)) {
         patientRepo.markPatientSynced(row.uuid, row.openmrs_id ?? null, SYNC_CLEAN, tx);
-      }
-    }
 
-    for (const row of data.visitlist ?? []) {
+        // The attributes ride on the person, whose uuid is the patient's.
+        const carried = sent.persons.find((item) => item.uuid === row.uuid)?.attributes ?? [];
+        patientRepo.markAttributesSynced(
+          carried.map((item) => item.uuid),
+          tx,
+        );
+      }
+    });
+
+    eachRow(data.visitlist, outer, (row, tx) => {
       if (isVoided(row)) visitRepo.markVoidedFromServer(row.uuid, tx);
 
-      if (isAccepted(row)) visitRepo.markSynced(row.uuid, tx);
-    }
+      if (isAccepted(row)) {
+        visitRepo.markSynced(row.uuid, tx);
 
-    for (const row of data.encounterlist ?? []) {
+        const carried = sent.visits.find((item) => item.uuid === row.uuid)?.attributes ?? [];
+        visitAttributeRepo.markSyncedByUuid(
+          carried.map((item) => item.uuid),
+          tx,
+        );
+      }
+    });
+
+    eachRow(data.encounterlist, outer, (row, tx) => {
       if (isVoided(row)) encounterRepo.markVoidedFromServer(row.uuid, tx);
 
-      // The encounter goes clean; its observations do not. They are the pull's
-      // to clear — see the note at the top of this file.
-      if (isAccepted(row)) encounterRepo.markSynced(row.uuid, tx);
-    }
+      if (isAccepted(row)) {
+        encounterRepo.markSynced(row.uuid, tx);
+
+        // Only the obs this request carried, so one saved during the wait stays dirty
+        // (Arpan, 2026-12-09).
+        const carried = sent.encounters.find((item) => item.uuid === row.uuid)?.obs ?? [];
+        obsRepo.markSynced(
+          carried.map((ob) => ob.uuid),
+          tx,
+        );
+      }
+    });
   }, on);
 }
 
@@ -88,4 +121,23 @@ function isAccepted(row: Push.UuidSyncStatus): boolean {
  */
 function isVoided(row: Push.UuidSyncStatus): boolean {
   return row.voided === 1;
+}
+
+/**
+ * Saves each row in its own savepoint (a nested `transact`). A row that throws is
+ * rolled back and skipped, so it stays dirty for the next push; the rows around
+ * it are still saved. No log (Arpan, 2026-12-11).
+ */
+function eachRow<T>(
+  rows: T[] | undefined,
+  on: DbHandle,
+  save: (row: T, tx: DbHandle) => void,
+): void {
+  for (const row of rows ?? []) {
+    try {
+      transact((tx) => save(row, tx), on);
+    } catch {
+      // Rolled back to its savepoint; the row stays dirty.
+    }
+  }
 }

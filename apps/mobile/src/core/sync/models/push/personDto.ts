@@ -45,16 +45,12 @@ export interface Address {
 }
 
 /**
- * A PERSON attribute. It has NO uuid: the server keys it by the person and the
- * attribute type together, so a second value of the same type replaces the
- * first.
- *
- * `VisitAttribute` in `visitDto.ts` is the same idea WITH a uuid. The two look
- * alike enough that the old module used one shared type for both, which
- * dropped the visit attribute's uuid from every push it ever sent. They are
- * separate types on purpose. Do not merge them, and do not add a uuid here.
+ * A PERSON attribute. It goes with our own row uuid, so the pull lands the
+ * server's copy on our row instead of beside it: the server keeps the uuid we
+ * send (Arpan, 2026-12-09). Same keys as `VisitAttribute` in `visitDto.ts`.
  */
 export interface Attribute {
+  uuid: string;
   attributeType: string;
   value: string;
 }

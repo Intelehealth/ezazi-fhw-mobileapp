@@ -10,7 +10,7 @@ import {
 } from '../../constants/visit';
 import {
   assignHolder,
-  markSynced,
+  markSyncedByUuid,
   findValue,
   hasValue,
   insertLocal,
@@ -74,7 +74,7 @@ describe('visit attribute repository', () => {
         db,
       );
 
-      expect(result).toEqual({ written: 2, skipped: ['some-future-type'] });
+      expect(result).toEqual({ skipped: ['some-future-type'] });
       expect(rows().every((r) => r.sync === SYNC_CLEAN)).toBe(true);
       expect(rows()).toHaveLength(2);
     });
@@ -95,7 +95,7 @@ describe('visit attribute repository', () => {
 
       const result = upsertManyFromPull([pulled('s1', 'some-future-type', 'new')], db);
 
-      expect(result).toEqual({ written: 1, skipped: [] });
+      expect(result).toEqual({ skipped: [] });
       expect(row('local-1')?.value).toBe('new');
       expect(row('local-1')?.sync).toBe(SYNC_CLEAN);
       expect(rows()).toHaveLength(1);
@@ -104,7 +104,7 @@ describe('visit attribute repository', () => {
     it('still refuses to CREATE a row for a type it does not read', () => {
       const result = upsertManyFromPull([pulled('s1', 'some-future-type', 'new')], db);
 
-      expect(result).toEqual({ written: 0, skipped: ['some-future-type'] });
+      expect(result).toEqual({ skipped: ['some-future-type'] });
       expect(rows()).toHaveLength(0);
     });
 
@@ -121,7 +121,7 @@ describe('visit attribute repository', () => {
         db,
       );
 
-      expect(result.written).toBe(5);
+      expect(rows()).toHaveLength(5);
       expect(result.skipped).toEqual(['rejected']);
     });
 
@@ -309,41 +309,25 @@ describe('visit attribute repository', () => {
 
       expect(listByVisit(VISIT, db).map((r) => r.uuid)).toEqual(['s1']);
     });
+  });
 
-    it('markSynced clears every attribute on the visit after a push', () => {
-      // The push sends ALL attributes of a dirty visit, so all of them are
-      // clean once the server accepts it. Without this they stay dirty and are
-      // re-sent on every cycle. (Arpan, 2026-10-12; SYNC_CONTRACT rule 7.)
-      insertLocal(VISIT, VISIT_RISK, '3', db);
-      insertLocal(VISIT, DECISION_PENDING, 'true', db);
-      expect(rows().every((r) => r.sync === SYNC_DIRTY)).toBe(true);
+  describe('markSyncedByUuid', () => {
+    it('clears only the rows named', () => {
+      const sent = insertLocal(VISIT, VISIT_RISK, '3', db);
+      const late = insertLocal(VISIT, DECISION_PENDING, 'true', db);
 
-      markSynced(VISIT, db);
+      markSyncedByUuid([sent], db);
 
-      expect(rows().every((r) => r.sync === SYNC_CLEAN)).toBe(true);
+      expect(row(sent)?.sync).toBe(SYNC_CLEAN);
+      expect(row(late)?.sync).toBe(SYNC_DIRTY);
     });
 
-    it('markSynced touches only that visit', () => {
-      insertLocal(VISIT, VISIT_RISK, '3', db);
-      insertLocal('v2', VISIT_RISK, '7', db);
-
-      markSynced(VISIT, db);
-
-      const other = rows().find((r) => r.visit_uuid === 'v2');
-      expect(other?.sync).toBe(SYNC_DIRTY);
-    });
-
-    it('markSynced clears a voided row too — it was pushed as well', () => {
+    it('changes nothing on an empty list', () => {
       const uuid = insertLocal(VISIT, VISIT_RISK, '3', db);
-      ctx.db
-        .update(visitAttribute)
-        .set({ voided: VOIDED_YES })
-        .where(eq(visitAttribute.uuid, uuid))
-        .run();
 
-      markSynced(VISIT, db);
+      markSyncedByUuid([], db);
 
-      expect(rows()[0].sync).toBe(SYNC_CLEAN);
+      expect(row(uuid)?.sync).toBe(SYNC_DIRTY);
     });
   });
 });
