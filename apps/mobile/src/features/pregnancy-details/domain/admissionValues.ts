@@ -1,3 +1,24 @@
+import {
+  OBS_ACTIVE_LABOR_DIAGNOSED,
+  OBS_ADMISSION_DATE,
+  OBS_ADMISSION_TIME,
+  OBS_BED_NUMBER,
+  OBS_EDD,
+  OBS_GRAVIDA,
+  OBS_HOSPITAL_ID,
+  OBS_LABOR_ONSET,
+  OBS_LMP,
+  OBS_MEMBRANE_RUPTURED_TIMESTAMP,
+  OBS_PARITY,
+  OBS_PRIMARY_DOCTOR,
+  OBS_RISK_FACTORS,
+  OBS_SECONDARY_DOCTOR,
+} from '@/core/db/constants/obs';
+import type { AdmissionConcept } from '@/core/db/repositories/obs';
+
+import type { PregnancyDetailsFormValues } from './pregnancyDetailsForm.schema';
+import { joinRiskFactors } from './riskFactors';
+
 /**
  * Stored admission values, byte for byte as the legacy writes them
  * (ObstetricValueFormats.kt, AdmissionValues.kt). The server and the legacy
@@ -64,4 +85,48 @@ export function parseCount(value: string): number {
 /** Births + abortions + this pregnancy, as the text shown and stored. */
 export function computeGravida(births: string, abortions: string): string {
   return String(parseCount(births) + parseCount(abortions) + 1);
+}
+
+/** Concept uuid → stored value, ready for the admission save. */
+export type PackedAdmissionValues = Partial<Record<AdmissionConcept, string>>;
+
+/**
+ * The legacy AdmissionValues.pack, minus Hospital / Maternity. A value that is
+ * empty or only spaces is left out (OpenMRS rejects a valueless obs); a kept
+ * value is never trimmed. Keys keep the legacy order.
+ */
+export function packAdmissionValues(form: PregnancyDetailsFormValues): PackedAdmissionValues {
+  const { admission, obstetric, labour } = form;
+  const packed: [AdmissionConcept, string][] = [
+    [OBS_ADMISSION_DATE, admission.admissionDate],
+    [OBS_ADMISSION_TIME, admission.admissionTime],
+    [OBS_PARITY, formatParity(obstetric.births, obstetric.abortions)],
+    [OBS_LABOR_ONSET, labour.labourOnset],
+    [OBS_ACTIVE_LABOR_DIAGNOSED, formatTimestamp(labour.activeLabourDate, labour.activeLabourTime)],
+    [
+      OBS_MEMBRANE_RUPTURED_TIMESTAMP,
+      formatMembraneRuptured(labour.membraneChoice, labour.membraneDate, labour.membraneTime),
+    ],
+    [OBS_RISK_FACTORS, joinRiskFactors(obstetric.riskFactors, obstetric.otherRiskFactors)],
+    [OBS_PRIMARY_DOCTOR, formatDoctor(admission.primaryDoctorUuid, admission.primaryDoctorName)],
+  ];
+  if (admission.secondaryDoctorName !== '') {
+    packed.push([
+      OBS_SECONDARY_DOCTOR,
+      formatDoctor(admission.secondaryDoctorUuid, admission.secondaryDoctorName),
+    ]);
+  }
+  packed.push(
+    [OBS_BED_NUMBER, formatBedNumber(admission.bedNumber)],
+    [OBS_GRAVIDA, computeGravida(obstetric.births, obstetric.abortions)],
+    [OBS_LMP, obstetric.lmp],
+    [OBS_EDD, obstetric.edd],
+    [OBS_HOSPITAL_ID, admission.hospitalId],
+  );
+
+  const values: PackedAdmissionValues = {};
+  for (const [concept, value] of packed) {
+    if (value.trim() !== '') values[concept] = value;
+  }
+  return values;
 }
