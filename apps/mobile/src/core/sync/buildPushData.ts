@@ -178,11 +178,9 @@ export function buildPushData(locationUuid: string, on: DbHandle): Push.PushRequ
 }
 
 /**
- * True when there is nothing to send.
- *
- * Group 10 uses this to skip the network call entirely rather than put four
- * empty lists over a metered connection. Observations are not checked: they
- * ride inside their encounter and cannot be the only thing present.
+ * True when there is nothing to send. The cycle then skips only the push call;
+ * the rest of the sync still runs. Observations are not checked: they ride
+ * inside their encounter and cannot be the only thing present.
  */
 export function isEmpty(request: Push.PushRequest): boolean {
   const { patients, persons, visits, encounters } = request;
