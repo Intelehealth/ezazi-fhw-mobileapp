@@ -33,15 +33,14 @@ import {
   upsertMany,
 } from '../../repositories/encounter';
 import { encounter } from '../../schema';
-import { SYNC_CLEAN, SYNC_DIRTY, VOIDED_YES } from '../../syncFlags';
+import { SYNC_CLEAN, SYNC_DIRTY, VOIDED_NO, VOIDED_YES } from '../../syncFlags';
 import { transact, type DbHandle } from '../../tx';
 import { createTestDb, type TestDb } from '../helpers/testDb';
 
 /**
- * The dedupe path above all — the legacy looked an encounter up by
- * (visit, type) and then updated by the INCOMING uuid, so a mismatch dropped
- * the encounter silently. Also the three behavioural asymmetries that were
- * preserved rather than tidied away.
+ * Local writes go to exactly the uuid given. The legacy matched by (visit, type)
+ * and updated by the INCOMING uuid, dropping the write. Also the behavioural
+ * asymmetries that were kept rather than tidied away.
  */
 
 const VISIT = 'v1';
@@ -61,10 +60,9 @@ describe('encounter repository', () => {
   const row = (uuid: string) =>
     ctx.db.select().from(encounter).where(eq(encounter.uuid, uuid)).get();
 
-  describe('dedupe by visit and type', () => {
-    it('updates the EXISTING row when the incoming uuid differs', () => {
-      // The legacy updated by the incoming uuid, matched zero rows, and lost
-      // the encounter without error. This is the bug, not a style preference.
+  describe('local writes by uuid', () => {
+    it("writes the caller's uuid even when the visit already holds that type", () => {
+      // The legacy dropped this write; switching it to 'first' lost the caller's obs.
       upsert({ uuid: 'first', visituuid: VISIT, encounter_type_uuid: ENCOUNTER_VITALS }, db);
       upsert(
         {
@@ -76,13 +74,12 @@ describe('encounter repository', () => {
         db,
       );
 
-      expect(rows()).toHaveLength(1);
-      expect(row('first')).toMatchObject({ provider_uuid: 'dr-1' });
-      expect(row('second')).toBeUndefined();
+      expect(rows()).toHaveLength(2);
+      expect(row('second')).toMatchObject({ provider_uuid: 'dr-1' });
+      expect(row('first')?.provider_uuid).toBeNull();
     });
 
-    it('treats a voided encounter of that type as still present', () => {
-      // No voided filter on the dedupe lookup, unlike findUuidByVisitAndType.
+    it('leaves a voided encounter alone and writes the new one beside it', () => {
       upsert(
         {
           uuid: 'first',
@@ -94,19 +91,19 @@ describe('encounter repository', () => {
       );
       upsert({ uuid: 'second', visituuid: VISIT, encounter_type_uuid: ENCOUNTER_VITALS }, db);
 
-      expect(rows()).toHaveLength(1);
+      expect(rows()).toHaveLength(2);
+      expect(row('first')?.voided).toBe(VOIDED_YES);
+      expect(row('second')?.voided).toBe(VOIDED_NO);
     });
 
-    it('never dedupes SOS — a visit may carry many', () => {
+    it('writes each SOS insert under its own uuid', () => {
       insertSos({ uuid: 's1', visituuid: VISIT }, db);
       insertSos({ uuid: 's2', visituuid: VISIT }, db);
 
       expect(rows()).toHaveLength(2);
     });
 
-    it('never dedupes SOS on the upsert path either', () => {
-      // insertSos bypasses writeOne, so only this exercises the guard inside
-      // it — the path a pulled SOS row takes.
+    it('writes each SOS upsert under its own uuid', () => {
       upsert({ uuid: 's1', visituuid: VISIT, encounter_type_uuid: LCG_SOS }, db);
       upsert({ uuid: 's2', visituuid: VISIT, encounter_type_uuid: LCG_SOS }, db);
 
@@ -138,6 +135,84 @@ describe('encounter repository', () => {
 
       expect(row('from-server')).toBeDefined();
       expect(row('from-server')?.sync).toBe(SYNC_CLEAN);
+    });
+
+    it('insertAdmission writes the uuid it is given on a visit that already holds an Admission', () => {
+      upsertMany(
+        [
+          {
+            uuid: 'pulled',
+            visituuid: VISIT,
+            encounter_type_uuid: ENCOUNTER_ADMISSION,
+            provider_uuid: 'dr-1',
+          },
+        ],
+        db,
+      );
+
+      insertAdmission(
+        { uuid: 'a2', visitUuid: VISIT, providerUuid: 'dr-2', encounterTime: '2026-01-02' },
+        db,
+      );
+
+      expect(row('a2')).toMatchObject({ provider_uuid: 'dr-2', sync: SYNC_DIRTY });
+      expect(row('pulled')).toMatchObject({ provider_uuid: 'dr-1', sync: SYNC_CLEAN });
+    });
+
+    it('never un-voids a server-voided encounter', () => {
+      upsertMany(
+        [
+          {
+            uuid: 'old',
+            visituuid: VISIT,
+            encounter_type_uuid: ENCOUNTER_ADMISSION,
+            voided: VOIDED_YES,
+          },
+        ],
+        db,
+      );
+
+      const uuid = findUuidByVisitAndType(VISIT, ENCOUNTER_ADMISSION, db) ?? 'new';
+      insertAdmission(
+        { uuid, visitUuid: VISIT, providerUuid: 'dr-1', encounterTime: '2026-01-02' },
+        db,
+      );
+
+      expect(row('old')?.voided).toBe(VOIDED_YES);
+      expect(row('new')?.voided).toBe(VOIDED_NO);
+    });
+
+    it('an upsert by an existing uuid writes that row when the visit holds two of the type', () => {
+      upsertMany(
+        [
+          {
+            uuid: 'first',
+            visituuid: VISIT,
+            encounter_type_uuid: ENCOUNTER_VITALS,
+            provider_uuid: 'dr-1',
+          },
+          {
+            uuid: 'second',
+            visituuid: VISIT,
+            encounter_type_uuid: ENCOUNTER_VITALS,
+            provider_uuid: 'dr-1',
+          },
+        ],
+        db,
+      );
+
+      upsert(
+        {
+          uuid: 'second',
+          visituuid: VISIT,
+          encounter_type_uuid: ENCOUNTER_VITALS,
+          provider_uuid: 'dr-2',
+        },
+        db,
+      );
+
+      expect(row('second')?.provider_uuid).toBe('dr-2');
+      expect(row('first')).toMatchObject({ provider_uuid: 'dr-1', sync: SYNC_CLEAN });
     });
   });
 
@@ -216,8 +291,8 @@ describe('encounter repository', () => {
   });
 
   describe('lookups', () => {
-    it('findUuidByVisitAndType SKIPS voided rows, unlike the dedupe check', () => {
-      // The asymmetry is deliberate; both call sites depend on their own half.
+    it('findUuidByVisitAndType SKIPS voided rows, unlike existsByVisitAndType', () => {
+      // existsByVisitAndType ports the legacy check and counts voided rows; this is the reuse lookup.
       upsert(
         {
           uuid: 'e1',
