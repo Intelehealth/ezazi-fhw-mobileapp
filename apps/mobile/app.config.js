@@ -97,6 +97,7 @@ module.exports = {
       'expo-localization',
       'expo-secure-store',
       'expo-local-authentication',
+      '@react-native-community/datetimepicker',
       [
         // Patient photo capture (registration). The strings below are the same
         // text as ios.infoPlist carries, so the two cannot drift apart
