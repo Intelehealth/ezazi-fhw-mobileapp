@@ -48,3 +48,8 @@ jest.mock('@react-native-community/datetimepicker', () => {
 jest.mock('react-native-safe-area-context', () =>
   require('react-native-safe-area-context/jest/mock').default,
 );
+
+// Online by default; a suite that needs offline overrides the next result.
+jest.mock('expo-network', () => ({
+  getNetworkStateAsync: jest.fn(async () => ({ isConnected: true, isInternetReachable: true })),
+}));

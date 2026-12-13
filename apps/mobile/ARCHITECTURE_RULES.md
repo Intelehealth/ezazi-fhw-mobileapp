@@ -90,6 +90,8 @@ Also added 2026-11-24: `expo-image-picker` — what `core/ui/PhotoSourceDialog`'
 
 Added 2026-12-13 with Pregnancy Details: `@react-native-community/datetimepicker` — the 24-hour time picker, reached only through `features/pregnancy-details/components/PregnancyDetailsTimeField`. New-Arch clear (ships a `codegenConfig`, `RNDateTimePickerCGen`). SDK 57 pins `9.1.0`. Its config plugin is in `app.config.js` `plugins` with no options (it only sets Android dialog colours). **Needs `npx expo prebuild --clean -p android` before it runs on a device.**
 
+Added 2026-12-13 for Reset app's offline check: `expo-network` — `getNetworkStateAsync()`, reached only through `core/sync/networkConnectivityManager.ts`. First-party Expo SDK module, installed at `~57.0.3`. **Needs `npx expo prebuild --clean -p android` before it runs on a device.**
+
 ### (C) Tooling — must be installed
 `typescript`, `eslint`, `@typescript-eslint/*`, `eslint-plugin-react(-hooks)`, **`eslint-plugin-boundaries`** (feature isolation), `prettier`, `jest`, `jest-expo`, `@testing-library/react-native`, `drizzle-kit`, `babel-plugin-inline-import`, `@react-native-community/cli`, `turbo` (root).
 
