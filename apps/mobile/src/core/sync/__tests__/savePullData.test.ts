@@ -1,7 +1,7 @@
 import { createTestDb, type TestDb } from '@/core/db/__tests__/helpers/testDb';
 import { VISIT_HOLDER } from '@/core/db/constants/visit';
 import { APP_STATE_ID } from '@/core/db/init';
-import { getPullCursor, PULL_EPOCH } from '@/core/db/repositories/appState';
+import { getPullCursor, PULL_EPOCH, setPullCursor } from '@/core/db/repositories/appState';
 import {
   appState,
   encounter,
@@ -14,7 +14,7 @@ import {
   visit,
   visitAttribute,
 } from '@/core/db/schema';
-import { SYNC_CLEAN, SYNC_DIRTY, VOIDED_NO } from '@/core/db/syncFlags';
+import { SYNC_CLEAN, SYNC_DIRTY, VOIDED_NO, VOIDED_YES } from '@/core/db/syncFlags';
 import type { DbHandle } from '@/core/db/tx';
 import type { PullData } from '@/core/sync/models/pull/pullDto';
 import { logger } from '@/core/utils/logger';
@@ -43,6 +43,7 @@ const VISIT_ATTRIBUTE_UUID = '3c4d5e6f-0000-4000-8000-0000000000b1';
 const ENCOUNTER_UUID = '4d5e6f70-0000-4000-8000-000000000001';
 const ENCOUNTER_TYPE_UUID = '4d5e6f70-0000-4000-8000-0000000000a1';
 const OBS_UUID = '5e6f7081-0000-4000-8000-000000000001';
+const VOIDED_OBS_UUID = '5e6f7081-0000-4000-8000-000000000002';
 const CONCEPT_UUID = '5e6f7081-0000-4000-8000-0000000000a1';
 
 const CURSOR = '2026-12-07 10:00:00 ';
@@ -110,6 +111,12 @@ function fullPage(): PullData {
       },
     ],
   };
+}
+
+function pageWithVoidedObs(): PullData {
+  const page = fullPage();
+  const voidedObs = { ...page.obslist![0], uuid: VOIDED_OBS_UUID, voided: VOIDED_YES };
+  return { ...page, obslist: [...page.obslist!, voidedObs] };
 }
 
 describe('savePullData', () => {
@@ -314,6 +321,40 @@ describe('savePullData', () => {
     expect(db.select().from(provider).get()).toMatchObject({
       family_name: null,
       imagePath: '/provider.jpg',
+    });
+  });
+
+  describe('voided obs', () => {
+    it('does not store a voided obs on the first sync', () => {
+      savePullData(pageWithVoidedObs(), null, db);
+
+      const rows = db.select().from(obs).all();
+      expect(rows.map((row) => row.uuid)).toEqual([OBS_UUID]);
+    });
+
+    it('stores a voided obs on a later pull', () => {
+      setPullCursor(CURSOR, db);
+
+      savePullData(pageWithVoidedObs(), null, db);
+
+      const rows = db.select().from(obs).all();
+      expect(rows).toHaveLength(2);
+      expect(rows.find((row) => row.uuid === VOIDED_OBS_UUID)).toMatchObject({
+        voided: VOIDED_YES,
+        sync: SYNC_CLEAN,
+      });
+    });
+
+    it('voids a stored obs when a later pull re-sends it voided', () => {
+      savePullData(fullPage(), CURSOR, db);
+
+      const page = fullPage();
+      savePullData({ obslist: [{ ...page.obslist![0], voided: VOIDED_YES }] }, null, db);
+
+      expect(db.select().from(obs).get()).toMatchObject({
+        uuid: OBS_UUID,
+        voided: VOIDED_YES,
+      });
     });
   });
 });

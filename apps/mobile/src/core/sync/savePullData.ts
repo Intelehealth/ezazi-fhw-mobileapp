@@ -9,6 +9,7 @@ import {
   visitAttributeRepo,
   visitRepo,
 } from '@/core/db/repositories';
+import { VOIDED_YES } from '@/core/db/syncFlags';
 import { transact, type DbHandle } from '@/core/db/tx';
 import {
   toEncounterRow,
@@ -46,12 +47,14 @@ import { logger } from '@/core/utils/logger';
  * Lists are written parents before children. An absent list is a no-op. A
  * failure throws and rolls the whole page back.
  *
- * The pulled rows are written straight through, clean, with no conflict guard.
- * That is deliberate: the pull is a delta of what changed on the server, so a
- * row whose only change is an unsent local edit is not in it.
+ * Rows are written straight through, clean, with no conflict guard, on purpose:
+ * the pull is a delta of server changes, so a row whose only change is an unsent
+ * local edit is not in it. The one skip: voided obs on the first sync (below).
  */
 export function savePullData(data: PullData, cursor: string | null, on: DbHandle): void {
   transact((tx) => {
+    const firstSync = appStateRepo.hasNeverPulled(tx);
+
     if (data.locationlist) {
       locationRepo.replaceAllFromPull(data.locationlist.map(toLocationDTO).map(toLocationRow), tx);
     }
@@ -112,7 +115,13 @@ export function savePullData(data: PullData, cursor: string | null, on: DbHandle
     }
 
     if (data.obslist) {
-      obsRepo.upsertManyFromServer(data.obslist.map(toObsDTO).map(toObsRow), tx);
+      const rows = data.obslist.map(toObsDTO).map(toObsRow);
+      // The first sync does not store voided obs; later pulls do. The legacy's rule
+      // (ObsDAO.java:71-72), kept by Arpan on 2026-12-08.
+      obsRepo.upsertManyFromServer(
+        firstSync ? rows.filter((row) => row.voided !== VOIDED_YES) : rows,
+        tx,
+      );
     }
 
     if (cursor !== null) appStateRepo.setPullCursor(cursor, tx);
