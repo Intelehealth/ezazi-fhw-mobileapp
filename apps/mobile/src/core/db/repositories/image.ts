@@ -14,12 +14,9 @@ import type { DbHandle } from '../tx';
  * The obs-image half was deleted 2026-11-16: this app does not store obs
  * images, so `obs.ts` is now the only owner of `tbl_obs`.
  *
- * NO BYTES ARE STORED. The picture's path lives in `image_path`; reading or
- * re-encoding the file is a file service's job, and that service is deferred
- * with the capture screen.
+ * NO BYTES ARE STORED. The picture's path lives in `image_path`. The upload
+ * reads the file through `readPhotoBase64` in `core/services/photo`.
  */
-
-export type NewImageRecord = typeof imageRecords.$inferInsert;
 
 /** A profile picture awaiting upload. The file itself is the caller's problem. */
 export interface DirtyProfileImage {

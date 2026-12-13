@@ -6,7 +6,7 @@ import { logger } from '@/core/utils/logger';
 import { PHOTO_DIRECTORY, PHOTO_EXTENSION, PHOTO_QUALITY, PHOTO_TEMP_DIRECTORY } from './constants';
 
 /**
- * Patient profile photo capture and deletion.
+ * Patient profile photo capture, deletion, and the read for the sync upload.
  *
  * THE SERVICE OWNS THE PATH. Neither caller ever builds
  * `patient-photos/<uuid>.jpg` itself — if they did, capture and delete could
@@ -163,4 +163,11 @@ export async function discardCapturedPhoto(patientUuid: string): Promise<void> {
   } catch (error) {
     logger.info('[photo] could not delete the captured photo', error);
   }
+}
+
+/** The saved photo at `uri` as base64, for the sync upload. Null when the file is not there. */
+export async function readPhotoBase64(uri: string): Promise<string | null> {
+  const file = new File(uri);
+  if (!file.exists) return null;
+  return file.base64();
 }

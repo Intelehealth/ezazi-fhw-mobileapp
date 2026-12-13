@@ -6,6 +6,7 @@ import {
   deletePatientPhoto,
   discardCapturedPhoto,
   isCapturedPhoto,
+  readPhotoBase64,
 } from '../photo';
 import { PHOTO_DIRECTORY, PHOTO_QUALITY } from '../constants';
 
@@ -14,6 +15,7 @@ import { PHOTO_DIRECTORY, PHOTO_QUALITY } from '../constants';
 // record their instances so a test can assert on the copy target without
 // having to reach through the module.
 const mockExistingUris = new Set<string>();
+const mockBase64 = jest.fn(async () => 'BASE64');
 const mockFiles: MockFile[] = [];
 const mockDirectories: MockDirectory[] = [];
 
@@ -32,6 +34,7 @@ const settleOnALaterTick = () => new Promise((resolve) => setTimeout(resolve, 0)
 
 class MockFile {
   uri: string;
+  base64 = mockBase64;
   delete = jest.fn(() => {
     mockExistingUris.delete(this.uri);
   });
@@ -380,5 +383,27 @@ describe('discardCapturedPhoto', () => {
 
     expect(mockExistingUris.has(TARGET_URI)).toBe(true);
     expect(mockExistingUris.has(TEMP_URI)).toBe(false);
+  });
+});
+
+describe('readPhotoBase64', () => {
+  it('reads a saved photo as base64', async () => {
+    mockExistingUris.add(TARGET_URI);
+
+    await expect(readPhotoBase64(TARGET_URI)).resolves.toBe('BASE64');
+  });
+
+  it('returns null when the file is not there, and reads nothing', async () => {
+    await expect(readPhotoBase64(TARGET_URI)).resolves.toBeNull();
+    expect(mockBase64).not.toHaveBeenCalled();
+  });
+
+  it('rejects when the read fails', async () => {
+    mockExistingUris.add(TARGET_URI);
+    const failed = new Error('read failed');
+    mockBase64.mockRejectedValueOnce(failed);
+
+    // The upload catches it for that one photo; nothing is swallowed here.
+    await expect(readPhotoBase64(TARGET_URI)).rejects.toBe(failed);
   });
 });
