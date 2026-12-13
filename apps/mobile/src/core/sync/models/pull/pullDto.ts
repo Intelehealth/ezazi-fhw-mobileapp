@@ -36,9 +36,9 @@ export interface PullData {
   /**
    * The delta cursor, in the SERVER's clock. Store it and send it back as-is
    * on the next pull. Never compare it to `Date.now()` and never reformat it.
-   * A fresh install sends `'2006-08-22 22:21:48 '` — trailing space included —
-   * and the server answers that with everything, which is why the initial sync
-   * is a zip rather than a separate endpoint.
+   * A fresh install asks from `'2006-08-22 22:21:48'` (the stored epoch, trimmed
+   * at the wire by `pullDataUrl`), and the server answers that with everything,
+   * which is why the initial sync is a zip rather than a separate endpoint.
    */
   pullexecutedtime?: string | null;
 

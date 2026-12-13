@@ -5,6 +5,11 @@ import { logApiTraffic } from '@/core/utils/logging/apiLogger';
 
 import { trackApiActivity } from './trackApiActivity';
 
+export interface AppClientOptions {
+  /** false for calls that may run in the background: the overlay blocks touches. */
+  showProgress?: boolean;
+}
+
 /**
  * The ONLY place an axios instance is created. Every `*.api.ts` goes through
  * this, so a new endpoint file inherits the progress spinner and the traffic
@@ -21,12 +26,14 @@ import { trackApiActivity } from './trackApiActivity';
  * its own, which is what makes a silent token refresh visible instead of
  * looking like one slow call.
  */
-export function createAppApiClient(label: string, options: CreateApiClientOptions): AxiosInstance {
+export function createAppApiClient(
+  label: string,
+  options: CreateApiClientOptions,
+  { showProgress = true }: AppClientOptions = {},
+): AxiosInstance {
   const instance = createApiClient(options);
-
-  trackApiActivity(instance);
+  if (showProgress) trackApiActivity(instance);
   // Debug builds only — gated on __DEV__ inside, not on APP_ENV.
   logApiTraffic(instance, label);
-
   return instance;
 }

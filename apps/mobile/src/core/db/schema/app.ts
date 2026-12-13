@@ -21,12 +21,12 @@ export const userCredentials = sqliteTable('tbl_user_credentials', {
  */
 /**
  * The cursor's starting value, and the one value that means "nothing has been
- * pulled yet". The trailing space is deliberate: it goes straight into the
- * pull URL and the legacy sends it exactly this way. Do not trim it.
+ * pulled yet". The trailing space is the legacy's stored value: keep it here and
+ * in the column. `pullDataUrl` (core/api/syncUrls.ts) trims it at the wire.
  *
  * Declared here rather than in the repository so the column default and the
- * "is this the first sync" test cannot drift apart — migration `0002` carries
- * the same literal, and that one is already on disk on every device.
+ * "is this the first sync" test cannot drift apart: the one migration (`0000`)
+ * carries the same literal, and that one is already on disk on every device.
  */
 export const PULL_EPOCH = '2006-08-22 22:21:48 ';
 

@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BackHandler, Platform } from 'react-native';
 
+import { deleteArchive } from '@/core/api/syncArchive.api';
 import { teardownDb } from '@/core/db/teardown';
 import { secureStorage } from '@/core/services/storage/secure-storage';
 import { useAuthStore } from '@/core/session/auth.store';
@@ -14,10 +15,10 @@ import { logger } from '@/core/utils/logger';
  * takes the device back to a fresh install. Arpan, 2026-11-16: *"Reset app ->
  * delete everything -> quit app."* See ARCHITECTURE_RULES §6 "DB lifecycle".
  *
- * There is no legacy counterpart. elcg has no reset at all — the only
- * `editor.clear()` in that repo is `OfflineLogin.java:148`, which is a
- * different thing, and `isFirstTimeLaunched` returns to its default only when
- * Android itself clears the app's data.
+ * The legacy has the same action: Home's menu "Reset app"
+ * (`HomeActivity.java:1521-1546`) syncs first, then wipes everything with
+ * `clearApplicationUserData` (`:2110-2116`), which also takes every file the
+ * app saved; the first-sync zip goes here for the same reason.
  */
 
 /**
@@ -36,17 +37,13 @@ export async function resetApp(): Promise<void> {
     secureStorage.clearAll(),
     teardownDb(),
     AsyncStorage.clear(),
+    Promise.resolve().then(deleteArchive), // the first-sync zip, if one was left
   ]);
 
   for (const result of results) {
     // Console-only. Nothing surfaces this — the app is about to close.
     if (result.status === 'rejected') logger.warn('[reset] a store did not clear', result.reason);
   }
-
-  // The archive delete goes back here with SYNC_PLAN.md 6.3, and the reason it
-  // was here survives the rebuild: a first-sync archive can be the whole
-  // location's data, and leaving it behind would hand the next launch a zip to
-  // apply against an empty database.
 
   useDbBootstrapStore.getState().reset();
   // needsSetup, not needsLogin: the setup keys are gone, so this device is no

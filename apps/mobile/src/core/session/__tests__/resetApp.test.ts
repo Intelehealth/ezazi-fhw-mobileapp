@@ -1,11 +1,14 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BackHandler, Platform } from 'react-native';
 
+import { deleteArchive } from '@/core/api/syncArchive.api';
 import { teardownDb } from '@/core/db/teardown';
 import { secureStorage } from '@/core/services/storage/secure-storage';
 import { useAuthStore } from '@/core/session/auth.store';
+import { logger } from '@/core/utils/logger';
 
 jest.mock('@react-native-async-storage/async-storage', () => ({ clear: jest.fn() }));
+jest.mock('@/core/api/syncArchive.api', () => ({ deleteArchive: jest.fn() }));
 jest.mock('@/core/db/teardown', () => ({ teardownDb: jest.fn() }));
 jest.mock('@/core/services/storage/secure-storage', () => ({
   secureStorage: { get: jest.fn(), set: jest.fn(), remove: jest.fn(), clearSession: jest.fn(), clearAll: jest.fn() },
@@ -96,5 +99,26 @@ describe('resetApp', () => {
     expect(BackHandler.exitApp).not.toHaveBeenCalled();
 
     Platform.OS = 'android';
+  });
+
+  it('deletes the first-sync zip', async () => {
+    await resetApp();
+
+    expect(deleteArchive).toHaveBeenCalledTimes(1);
+  });
+
+  it('still wipes and quits when the zip will not delete', async () => {
+    (deleteArchive as jest.Mock).mockImplementation(() => {
+      throw new Error('file busy');
+    });
+
+    await resetApp();
+
+    expect(secureStorage.clearAll).toHaveBeenCalledTimes(1);
+    expect(teardownDb).toHaveBeenCalledTimes(1);
+    expect(AsyncStorage.clear).toHaveBeenCalledTimes(1);
+    expect(logger.warn).toHaveBeenCalledTimes(1);
+    expect(BackHandler.exitApp).toHaveBeenCalledTimes(1);
+    expect(useAuthStore.getState().status).toBe('needsSetup');
   });
 });
