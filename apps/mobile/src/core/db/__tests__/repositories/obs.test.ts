@@ -57,7 +57,7 @@ import { transact, type DbHandle } from '../../tx';
 import { createTestDb, type TestDb } from '../helpers/testDb';
 
 /**
- * Above all: `comment` is the alert code and must survive every write path.
+ * Above all: `comment` is the alert code; a local write never overwrites it.
  * Then the ordering traps and absent voided filters that were ported verbatim —
  * each of those tests exists to stop a later reader "tidying" one away.
  */
