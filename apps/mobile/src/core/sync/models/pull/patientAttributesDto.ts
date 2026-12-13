@@ -11,7 +11,7 @@ import type { KeyMap } from '../../mappers/renameKeys';
  * carried `voided` on every row. So `tbl_patient_attribute.voided` keeps its
  * `DEFAULT 0` on a pulled row; there is nothing from the server to take.
  *
- * This list sends no `syncd` either. It is the only one that omits both.
+ * This list sends no `syncd` either. `locationlist` is the other list we read that omits both.
  *
  * The legacy's `PatientAttributesDTO` agrees on these four fields, but that is
  * not what settled it. Its `PatientDTO` and `VisitDTO` both leave `voided` out

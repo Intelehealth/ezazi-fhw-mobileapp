@@ -13,10 +13,9 @@ import type { KeyMap } from '../../mappers/renameKeys';
  * reason to force the field. The table's own `voided` column is local and the
  * server never sends it.
  *
- * `locationlist` was empty in the pull captured 2026-12-02, so these three
- * fields come from the legacy DTO and the plan, not from a measured payload.
- * The writer is `replaceAllFromPull`, which swaps the whole table rather than
- * upserting row by row.
+ * Measured on the first-sync pull captured 2026-12-02: all 633 rows carried
+ * exactly these three keys. The writer is `replaceAllFromPull`, which upserts
+ * row by row on `locationuuid` and deletes nothing, as the legacy does.
  */
 export interface LocationDTO {
   locationUuid: string;

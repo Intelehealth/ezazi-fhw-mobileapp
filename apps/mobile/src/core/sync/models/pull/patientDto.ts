@@ -6,7 +6,7 @@ import type { KeyMap } from '../../mappers/renameKeys';
  *
  * `PatientDTO` is our names; `PATIENT_KEYS` is the server's. The server's
  * spellings are measured, not guessed — from the legacy `PatientDTO` in
- * `syncModule` and from a pull captured against the test server on 2026-12-02.
+ * `models/dto` and from a pull captured against the test server on 2026-12-02.
  * They disagree with each other on purpose: `openmrs_id` has an underscore,
  * `dateofbirth` does not, `dateCreated` is already camelCase. Do not regularise
  * one. A wrong key compiles perfectly and then reads `undefined` on a device

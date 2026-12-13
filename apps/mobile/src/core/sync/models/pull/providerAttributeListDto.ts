@@ -6,14 +6,14 @@ import type { KeyMap } from '../../mappers/renameKeys';
  *
  * One wire shape, two destination tables. `upsertManyFromPull` sends a row to
  * `tbl_dr_speciality` when its `attributeTypeUuid` is `PROVIDER_SPECIALITY`,
- * and to `tbl_provider_attribute` otherwise. Both tables have these same four
+ * and to `tbl_provider_attribute` otherwise. Both tables have these same five
  * columns. That routing is the writer's; this interface describes the row as
  * it arrives.
  *
- * `providerAttributeList` was empty in the pull captured 2026-12-02, so these
- * fields come from the legacy DTO and the plan. `voided` is required on the
- * same rule as the other lists, but has NOT been seen in a payload — check it
- * against a non-empty list before trusting it.
+ * Measured on the first-sync pull captured 2026-12-02: all 493 rows carried
+ * exactly these five keys, `voided` an integer. `voided` is required on the
+ * same rule as the other lists: the server owns it and the column is
+ * `NOT NULL DEFAULT 0`.
  */
 export interface ProviderAttributeListDTO {
   uuid: string;

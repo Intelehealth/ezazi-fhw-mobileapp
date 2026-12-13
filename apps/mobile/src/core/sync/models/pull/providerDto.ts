@@ -18,11 +18,11 @@ import type { KeyMap } from '../../mappers/renameKeys';
  * `imagePath` on `tbl_provider` is device-local and never sent, which is why
  * it is absent below.
  *
- * `providerlist` was empty in the pull captured 2026-12-02, so this list comes
- * from the legacy DTO and the plan. `voided` is required on the same rule as
- * the other lists — the server owns it and the column is `NOT NULL DEFAULT 0`
- * — but unlike `PatientDTO` and `VisitDTO` that has NOT been seen in a payload.
- * Check it against a non-empty `providerlist` before trusting it.
+ * Measured on the first-sync pull captured 2026-12-02: all 61 rows carried
+ * `uuid`, `identifier`, `given_name`, `role`, `useruuid` and `voided` (an
+ * integer), and 59 carried `family_name`. The other seven fields come from the
+ * plan. `voided` is required on the same rule as the other lists: the server
+ * owns it and the column is `NOT NULL DEFAULT 0`.
  */
 export interface ProviderDTO {
   uuid: string;

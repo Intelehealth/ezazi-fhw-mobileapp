@@ -2,9 +2,9 @@
  * Key renaming for the pull DTOs.
  *
  * The server's field names and ours do not match, and no rule converts one into
- * the other: of the 77 fields across the ten pull lists, 14 are snake_case and
- * 63 are run together — `firstname`, `dateofbirth`, `cityvillage`. A generic
- * snake-to-camel converter fixes the 14 and silently leaves the 63, which is
+ * the other: of the 76 fields across the nine pull lists, 13 are snake_case and
+ * many others are run together — `firstname`, `dateofbirth`, `cityvillage`. A generic
+ * snake-to-camel converter fixes most of the 13 and silently leaves those, which is
  * worse than leaving all of them alone. So every DTO ships an explicit table
  * and this reads a response row through it.
  *

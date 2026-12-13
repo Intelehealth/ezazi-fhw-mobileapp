@@ -4,7 +4,7 @@ import type { KeyMap } from '../../mappers/renameKeys';
 /**
  * `encounterlist` — one row of the pull's encounter list.
  *
- * Measured against a pull captured 2026-12-02: all 90 rows carried `uuid`,
+ * Measured against the pulls captured 2026-12-02: every row carried `uuid`,
  * `visituuid`, `encounter_type_uuid`, `provider_uuid`, `encounter_time`,
  * `syncd` and `voided`. `privacynotice_value` appeared on none of them; it is
  * declared because the legacy `EncounterDTO.java` does and `tbl_encounter` has
