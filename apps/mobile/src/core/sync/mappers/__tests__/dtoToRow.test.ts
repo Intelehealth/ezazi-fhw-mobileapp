@@ -46,7 +46,7 @@ const patientDto: PatientDTO = {
   firstName: 'Asha',
   middleName: 'K',
   lastName: 'Devi',
-  dateOfBirth: '1998-04-02',
+  dateOfBirth: 'Apr 2, 1998 12:00:00 AM',
   phoneNumber: '9999999999',
   address1: 'House 1',
   address2: 'Lane 2',
@@ -263,6 +263,31 @@ describe('DTO to row mappers', () => {
     });
   });
 
+  describe('date of birth, wire to column', () => {
+    it.each([
+      ['Jul 13, 2001 12:00:00 AM', '2001-07-13'],
+      ['Dec 2, 2004 12:00:00 AM', '2004-12-02'],
+      ['Nov 30, 1998 12:00:00 AM', '1998-11-30'],
+      ['Sep 9, 1999 12:00:00 AM', '1999-09-09'],
+      ['July 13, 2001 12:00:00 AM', '2001-07-13'],
+    ])('%s becomes %s', (input, expected) => {
+      expect(toPatientRow({ ...patientDto, dateOfBirth: input }).date_of_birth).toBe(expected);
+    });
+
+    it.each([
+      ['2001-07-13', ''],
+      ['not a date', ''],
+      ['', ''],
+      [null, ''],
+    ])('%s becomes an empty string', (input, expected) => {
+      expect(toPatientRow({ ...patientDto, dateOfBirth: input }).date_of_birth).toBe(expected);
+    });
+
+    it('a key the server did not send becomes an empty string', () => {
+      expect(toPatientRow(without(patientDto, 'dateOfBirth')).date_of_birth).toBe('');
+    });
+  });
+
   describe('numbers that become text', () => {
     it('obs creator 2404 becomes "2404"', () => {
       expect(toObsRow({ ...obsDto, creator: 2404 }).creator).toBe('2404');
@@ -303,11 +328,118 @@ describe('DTO to row mappers', () => {
     );
   });
 
-  it('a field the server did not send stays undefined, never null', () => {
-    const row = toPatientRow(without(patientDto, 'firstName'));
+  describe('a key the server left out', () => {
+    it('toPatientRow clears every column it carries', () => {
+      expect(toPatientRow({ uuid: PATIENT_UUID, voided: 0 })).toStrictEqual({
+        uuid: PATIENT_UUID,
+        openmrs_id: null,
+        first_name: null,
+        middle_name: null,
+        last_name: null,
+        date_of_birth: '',
+        phone_number: null,
+        address1: null,
+        address2: null,
+        city_village: null,
+        state_province: null,
+        postal_code: null,
+        country: null,
+        education_status: null,
+        economic_status: null,
+        gender: null,
+        dateCreated: null,
+        creatoruuid: null,
+        dead: null,
+        voided: 0,
+      });
+    });
 
-    expect(row.first_name).toBeUndefined();
-    expect(row.first_name).not.toBeNull();
+    it('toLocationRow clears every column it carries', () => {
+      expect(toLocationRow({ locationUuid: LOCATION_UUID })).toStrictEqual({
+        locationuuid: LOCATION_UUID,
+        name: null,
+        retired: null,
+      });
+    });
+
+    it('toProviderRow clears every column it carries', () => {
+      expect(toProviderRow({ uuid: PROVIDER_UUID, voided: 0 })).toStrictEqual({
+        uuid: PROVIDER_UUID,
+        identifier: null,
+        given_name: null,
+        middle_name: null,
+        family_name: null,
+        gender: null,
+        dateofbirth: null,
+        emailId: null,
+        telephoneNumber: null,
+        countryCode: null,
+        role: null,
+        useruuid: null,
+        providerId: null,
+        voided: 0,
+      });
+    });
+
+    it('toVisitRow clears every column it carries', () => {
+      expect(toVisitRow({ uuid: VISIT_UUID, voided: 0 })).toStrictEqual({
+        uuid: VISIT_UUID,
+        patientuuid: null,
+        visit_type_uuid: null,
+        startdate: null,
+        enddate: null,
+        locationuuid: null,
+        creator: null,
+        voided: 0,
+      });
+    });
+
+    it('toEncounterRow clears every column it carries', () => {
+      expect(toEncounterRow({ uuid: ENCOUNTER_UUID, voided: 0 })).toStrictEqual({
+        uuid: ENCOUNTER_UUID,
+        visituuid: null,
+        encounter_type_uuid: null,
+        encounter_time: null,
+        provider_uuid: null,
+        privacynotice_value: null,
+        voided: 0,
+      });
+    });
+
+    it('toObsRow clears every column it carries', () => {
+      expect(toObsRow({ uuid: OBS_UUID, voided: 0 })).toStrictEqual({
+        uuid: OBS_UUID,
+        encounteruuid: null,
+        conceptuuid: null,
+        value: null,
+        comment: null,
+        creator: null,
+        creatoruuid: null,
+        obsservermodifieddate: null,
+        created_date: null,
+        voided: 0,
+      });
+    });
+
+    it('voided left out stays undefined, never null', () => {
+      expect(toPatientRow(without(patientDto, 'voided') as PatientDTO).voided).toBeUndefined();
+      expect(toProviderRow(without(providerDto, 'voided') as ProviderDTO).voided).toBeUndefined();
+      expect(
+        toProviderAttributeRow(
+          without(providerAttributeDto, 'voided') as ProviderAttributeListDTO,
+        )?.voided,
+      ).toBeUndefined();
+      expect(toVisitRow(without(visitDto, 'voided') as VisitDTO).voided).toBeUndefined();
+      expect(
+        toVisitAttributeRow(without(visitAttributeDto, 'voided') as VisitAttributeDTO)?.voided,
+      ).toBeUndefined();
+      expect(toEncounterRow(without(encounterDto, 'voided') as EncounterDTO).voided).toBeUndefined();
+      expect(toObsRow(without(obsDto, 'voided') as ObsDTO).voided).toBeUndefined();
+    });
+  });
+
+  it('a field the server did not send becomes null, so the column is cleared', () => {
+    expect(toPatientRow(without(patientDto, 'firstName')).first_name).toBeNull();
   });
 
   it('no row carries sync or modified_date', () => {

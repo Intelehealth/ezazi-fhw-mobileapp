@@ -51,9 +51,8 @@ export interface RegisteredPatientSummary {
 }
 
 /**
- * "10 Jan 1999". The column's format is NOT uniform - the pull writes
- * `yyyy-MM-dd`, older rows may not - so anything dayjs cannot read comes back
- * exactly as it was stored rather than as "Invalid Date".
+ * "10 Jan 1999". The column holds `yyyy-MM-dd`, or '' / NULL. Anything dayjs
+ * cannot read comes back exactly as it was stored rather than as "Invalid Date".
  */
 function displayDate(stored: string): string {
   const parsed = dayjs(stored);
@@ -192,7 +191,7 @@ export function loadRegistrationDraft(
     const attributes = patientRepo.listAttributes(patientUuid, tx);
     const image = imageRepo.findProfileImage(patientUuid, tx);
 
-    // The column is not uniform, and the date picker needs yyyy-MM-dd.
+    // The date picker needs yyyy-MM-dd; '' and NULL become ''.
     const stored = dayjs(row.date_of_birth ?? '');
     const dateOfBirth = stored.isValid() ? stored.format('YYYY-MM-DD') : '';
 

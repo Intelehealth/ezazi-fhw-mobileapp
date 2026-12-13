@@ -1,3 +1,6 @@
+import dayjs from 'dayjs';
+import customParseFormat from 'dayjs/plugin/customParseFormat';
+
 import type { EncounterRow } from '@/core/db/repositories/encounter';
 import type { LocationRow } from '@/core/db/repositories/location';
 import type { ObsRow } from '@/core/db/repositories/obs';
@@ -16,21 +19,22 @@ import type { ProviderDTO } from '@/core/sync/models/pull/providerDto';
 import type { VisitAttributeDTO } from '@/core/sync/models/pull/visitAttributeDto';
 import type { VisitDTO } from '@/core/sync/models/pull/visitDto';
 
+dayjs.extend(customParseFormat);
+
 /**
  * Pull DTO → table row. The `toXxxDTO` readers turn the server's keys into our
- * field names; these turn our field names into column names, ready for the
- * repository writer. In the legacy this was the `values.put(...)` block inside
- * each DAO insert.
+ * field names; these turn them into column names for the repository writer, and
+ * change one value's shape: date of birth, to `yyyy-MM-dd`. In the legacy this
+ * was the `values.put(...)` block inside each DAO insert.
  *
  * What these never do:
  * - set `sync` or `modified_date` — the writers own both;
  * - set a column the DTO does not carry (`imagePath`, `isdownloaded`, `sdw`
  *   and the like are this device's), because the writers write every key they
  *   are handed and would wipe the local value on every pull;
- * - turn a missing field into `null`. A field the server did not send stays
- *   `undefined`, which Drizzle leaves out of an update, so the column keeps
- *   what it had. `null` would wipe it. The one exception is `value` on the
- *   provider and visit attribute rows, whose types do not allow `undefined`.
+ * A key the server left out clears the column, as in the legacy (Arpan,
+ * 2026-12-08): the field is written as `null`, and date of birth as `''`.
+ * Not `voided`: its column is NOT NULL.
  *
  * Pure: no database, no clock, no logging.
  */
@@ -44,26 +48,43 @@ function numberToText(n: number | null | undefined): string | null | undefined {
   return String(n);
 }
 
+/**
+ * The server's `dateofbirth`, e.g. 'Jul 13, 2001 12:00:00 AM' (all 255 rows of the 2026-12-02
+ * captures); full month names read too, as the legacy does. `D`, never `DD`: 43 rows have a
+ * one-digit day, and this parser's `DD` takes two digits out of the year.
+ */
+const WIRE_DATE_OF_BIRTH = ['MMM D, YYYY h:mm:ss A', 'MMMM D, YYYY h:mm:ss A'];
+
+/**
+ * The legacy's pull write (PatientsDAO.java:74 → DateAndTimeUtils.java:430-448):
+ * 'yyyy-MM-dd', or '' for a missing key, null, or text it cannot read. English, not strict.
+ */
+function wireDateOfBirthToColumn(value: string | null | undefined): string {
+  if (value == null) return '';
+  const parsed = dayjs(value, WIRE_DATE_OF_BIRTH, 'en');
+  return parsed.isValid() ? parsed.format('YYYY-MM-DD') : '';
+}
+
 export const toPatientRow = (dto: PatientDTO): PatientRow => ({
   uuid: dto.uuid,
-  openmrs_id: dto.openmrsId,
-  first_name: dto.firstName,
-  middle_name: dto.middleName,
-  last_name: dto.lastName,
-  date_of_birth: dto.dateOfBirth,
-  phone_number: dto.phoneNumber,
-  address1: dto.address1,
-  address2: dto.address2,
-  city_village: dto.cityVillage,
-  state_province: dto.stateProvince,
-  postal_code: dto.postalCode,
-  country: dto.country,
-  education_status: dto.educationStatus,
-  economic_status: dto.economicStatus,
-  gender: dto.gender,
-  dateCreated: dto.dateCreated,
-  creatoruuid: dto.creatorUuid,
-  dead: numberToText(dto.dead),
+  openmrs_id: dto.openmrsId ?? null,
+  first_name: dto.firstName ?? null,
+  middle_name: dto.middleName ?? null,
+  last_name: dto.lastName ?? null,
+  date_of_birth: wireDateOfBirthToColumn(dto.dateOfBirth),
+  phone_number: dto.phoneNumber ?? null,
+  address1: dto.address1 ?? null,
+  address2: dto.address2 ?? null,
+  city_village: dto.cityVillage ?? null,
+  state_province: dto.stateProvince ?? null,
+  postal_code: dto.postalCode ?? null,
+  country: dto.country ?? null,
+  education_status: dto.educationStatus ?? null,
+  economic_status: dto.economicStatus ?? null,
+  gender: dto.gender ?? null,
+  dateCreated: dto.dateCreated ?? null,
+  creatoruuid: dto.creatorUuid ?? null,
+  dead: numberToText(dto.dead) ?? null,
   voided: dto.voided,
 });
 
@@ -82,24 +103,24 @@ export const toPatientAttributeRow = (dto: PatientAttributesDTO): PatientAttribu
 
 export const toLocationRow = (dto: LocationDTO): LocationRow => ({
   locationuuid: dto.locationUuid,
-  name: dto.name,
-  retired: dto.retired,
+  name: dto.name ?? null,
+  retired: dto.retired ?? null,
 });
 
 export const toProviderRow = (dto: ProviderDTO): ProviderRow => ({
   uuid: dto.uuid,
-  identifier: dto.identifier,
-  given_name: dto.givenName,
-  middle_name: dto.middleName,
-  family_name: dto.familyName,
-  gender: dto.gender,
-  dateofbirth: dto.dateOfBirth,
-  emailId: dto.emailId,
-  telephoneNumber: dto.telephoneNumber,
-  countryCode: dto.countryCode,
-  role: dto.role,
-  useruuid: dto.userUuid,
-  providerId: dto.providerId,
+  identifier: dto.identifier ?? null,
+  given_name: dto.givenName ?? null,
+  middle_name: dto.middleName ?? null,
+  family_name: dto.familyName ?? null,
+  gender: dto.gender ?? null,
+  dateofbirth: dto.dateOfBirth ?? null,
+  emailId: dto.emailId ?? null,
+  telephoneNumber: dto.telephoneNumber ?? null,
+  countryCode: dto.countryCode ?? null,
+  role: dto.role ?? null,
+  useruuid: dto.userUuid ?? null,
+  providerId: dto.providerId ?? null,
   voided: dto.voided,
 });
 
@@ -119,12 +140,12 @@ export const toProviderAttributeRow = (
 
 export const toVisitRow = (dto: VisitDTO): VisitRow => ({
   uuid: dto.uuid,
-  patientuuid: dto.patientUuid,
-  visit_type_uuid: dto.visitTypeUuid,
-  startdate: dto.startDate,
-  enddate: dto.endDate,
-  locationuuid: dto.locationUuid,
-  creator: dto.creatorUuid,
+  patientuuid: dto.patientUuid ?? null,
+  visit_type_uuid: dto.visitTypeUuid ?? null,
+  startdate: dto.startDate ?? null,
+  enddate: dto.endDate ?? null,
+  locationuuid: dto.locationUuid ?? null,
+  creator: dto.creatorUuid ?? null,
   voided: dto.voided,
 });
 
@@ -142,23 +163,23 @@ export const toVisitAttributeRow = (dto: VisitAttributeDTO): VisitAttributeRow |
 
 export const toEncounterRow = (dto: EncounterDTO): EncounterRow => ({
   uuid: dto.uuid,
-  visituuid: dto.visitUuid,
-  encounter_type_uuid: dto.encounterTypeUuid,
-  encounter_time: dto.encounterTime,
-  provider_uuid: dto.providerUuid,
-  privacynotice_value: dto.privacyNoticeValue,
+  visituuid: dto.visitUuid ?? null,
+  encounter_type_uuid: dto.encounterTypeUuid ?? null,
+  encounter_time: dto.encounterTime ?? null,
+  provider_uuid: dto.providerUuid ?? null,
+  privacynotice_value: dto.privacyNoticeValue ?? null,
   voided: dto.voided,
 });
 
 export const toObsRow = (dto: ObsDTO): ObsRow => ({
   uuid: dto.uuid,
-  encounteruuid: dto.encounterUuid,
-  conceptuuid: dto.conceptUuid,
-  value: dto.value,
-  comment: dto.comment,
-  creator: numberToText(dto.creator),
-  creatoruuid: dto.creatorUuid,
-  obsservermodifieddate: dto.obsServerModifiedDate,
-  created_date: dto.obsDatetime,
+  encounteruuid: dto.encounterUuid ?? null,
+  conceptuuid: dto.conceptUuid ?? null,
+  value: dto.value ?? null,
+  comment: dto.comment ?? null,
+  creator: numberToText(dto.creator) ?? null,
+  creatoruuid: dto.creatorUuid ?? null,
+  obsservermodifieddate: dto.obsServerModifiedDate ?? null,
+  created_date: dto.obsDatetime ?? null,
   voided: dto.voided,
 });

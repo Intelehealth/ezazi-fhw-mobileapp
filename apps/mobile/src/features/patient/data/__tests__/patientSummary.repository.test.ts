@@ -202,7 +202,7 @@ describe('loadRegisteredPatient', () => {
 
   describe('a date of birth that will not parse', () => {
     it('is handed back as it was stored, with no age beside it', () => {
-      // The column's format is not uniform across rows this app did not write.
+      // Neither the pull nor the screen writes this, but the read must still cope.
       //
       // 'NA' and not prose: dayjs falls back to the JS Date parser, which
       // reads 'sometime in 1998' as 1 Jan 1998 and calls it valid. Only a

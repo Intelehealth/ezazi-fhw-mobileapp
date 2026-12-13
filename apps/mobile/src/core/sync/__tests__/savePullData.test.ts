@@ -227,4 +227,93 @@ describe('savePullData', () => {
     expect(rows.map((r) => r.uuid)).toEqual([PATIENT_ATTRIBUTE_UUID]);
     expect(info).toHaveBeenCalledWith(expect.stringContaining('patientAttributesList'), 1);
   });
+
+  it('a key the server leaves out clears its column, and never this device\'s own', () => {
+    const page1: PullData = {
+      providerlist: [{ uuid: PROVIDER_UUID, given_name: 'Rita', family_name: 'Rao', voided: 0 }],
+      patientlist: [
+        {
+          uuid: PATIENT_UUID,
+          firstname: 'Asha',
+          dateofbirth: 'Jul 13, 2001 12:00:00 AM',
+          address2: 'Near Mahendra Cave Road',
+          voided: 0,
+        },
+      ],
+      visitlist: [
+        {
+          uuid: VISIT_UUID,
+          patientuuid: PATIENT_UUID,
+          startdate: '2026-12-01 10:00:00',
+          enddate: '2026-12-02 10:00:00',
+          voided: 1,
+        },
+      ],
+      obslist: [
+        {
+          uuid: OBS_UUID,
+          encounteruuid: ENCOUNTER_UUID,
+          conceptuuid: CONCEPT_UUID,
+          value: '120',
+          comment: 'R',
+          voided: 0,
+        },
+      ],
+    };
+    savePullData(page1, CURSOR, db);
+
+    expect(db.select().from(patient).get()?.date_of_birth).toBe('2001-07-13');
+
+    // Columns no pull DTO carries, set the way this device would.
+    db.update(patient).set({ sdw: 'S', patient_photo: '/photo.jpg' }).run();
+    db.update(visit)
+      .set({ isdownloaded: 'true', issubmitted: 1, modified_date: 'LOCAL' })
+      .run();
+    db.update(obs).set({ modified_date: 'LOCAL' }).run();
+    db.update(provider).set({ imagePath: '/provider.jpg' }).run();
+
+    const page2: PullData = {
+      providerlist: [{ uuid: PROVIDER_UUID, given_name: 'Rita', voided: 0 }],
+      patientlist: [{ uuid: PATIENT_UUID, firstname: 'Asha', voided: 0 }],
+      visitlist: [
+        { uuid: VISIT_UUID, patientuuid: PATIENT_UUID, startdate: '2026-12-01 10:00:00' },
+      ],
+      obslist: [
+        {
+          uuid: OBS_UUID,
+          encounteruuid: ENCOUNTER_UUID,
+          conceptuuid: CONCEPT_UUID,
+          value: '120',
+          voided: 0,
+        },
+      ],
+    };
+    savePullData(page2, null, db);
+
+    expect(db.select().from(patient).get()).toMatchObject({
+      address2: null,
+      date_of_birth: '',
+      first_name: 'Asha',
+      sdw: 'S',
+      patient_photo: '/photo.jpg',
+      sync: SYNC_CLEAN,
+    });
+    expect(db.select().from(visit).get()).toMatchObject({
+      enddate: null,
+      voided: 1,
+      isdownloaded: 'true',
+      issubmitted: 1,
+      modified_date: 'LOCAL',
+      sync: SYNC_CLEAN,
+    });
+    expect(db.select().from(obs).get()).toMatchObject({
+      comment: null,
+      modified_date: 'LOCAL',
+      sync: SYNC_CLEAN,
+    });
+    expect(db.select().from(provider).get()).toMatchObject({
+      family_name: null,
+      imagePath: '/provider.jpg',
+    });
+  });
 });

@@ -10,7 +10,7 @@ import { newUuid } from '../uuid';
 
 /**
  * `tbl_patient` and `tbl_patient_attribute`.
- * Every function is synchronous and takes an optional handle, so it runs alone
+ * Every function is synchronous and takes a required handle last, so it runs alone
  * or joins a caller's transaction — see `tx.ts`. Returns rows, never payload
  * shapes: push/pull field names belong to the sync mapper, not here.
  * The 15 admission values are NOT attributes in this app; see `repositories/obs`.
@@ -301,7 +301,7 @@ export function getPatientName(
   );
 }
 
-/** Format is not uniform: the pull writes `yyyy-MM-dd`, local writes store it raw. */
+/** `yyyy-MM-dd` from the pull and from the screen; '' or NULL when there is none. */
 export function getDateOfBirth(uuid: string, on: DbHandle): string | null {
   const row = on
     .select({ date_of_birth: patient.date_of_birth })
