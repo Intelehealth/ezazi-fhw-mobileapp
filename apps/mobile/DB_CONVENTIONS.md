@@ -50,8 +50,9 @@ transact((tx) => {
 }, db);
 ```
 
-That composition belongs in `core/useCases` — `obsWrites.recordAdmissionValues`
-is this exact pair. A screen calls the use case, never the two writers.
+That composition belongs in `core/useCases` — `admissionWrites.recordAdmission` writes this
+pair (after the visit and its attributes, for a new visit) in one transaction. A screen calls the
+use case, never the two writers.
 
 **The callback must be synchronous.** `transact` rejects an async callback at compile time
 (`Type 'Promise<void>' is not assignable to type 'never'`). This is not a style preference: drizzle

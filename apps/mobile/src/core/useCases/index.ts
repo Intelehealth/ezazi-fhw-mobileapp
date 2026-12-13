@@ -7,6 +7,7 @@
  * repeat across files.
  */
 
+export * as admissionWrites from './admissionWrites';
 export * as obsWrites from './obsWrites';
 export * as patientAttributeWrites from './patientAttributeWrites';
 export * as patientWrites from './patientWrites';
