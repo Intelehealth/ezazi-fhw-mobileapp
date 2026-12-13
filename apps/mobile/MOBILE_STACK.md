@@ -12,7 +12,7 @@
 
 ## 2. Folder structure (in the monorepo)
 
-> This is the **live** layout. Built today: `auth/`, `home/`, `patient/`, `labour-care-guide/`. The rest (`visit/`, `postpartum/`, `prescription/`, `teleconsult/`) are still to be built — they follow the same shape (§9).
+> This is the **live** layout. Built today: `auth/`, `home/`, `patient/`, `search/`, `labour-care-guide/`, `pregnancy-details/` (being built). The rest (`visit/`, `postpartum/`, `prescription/`, `teleconsult/`) are still to be built — they follow the same shape (§9).
 
 ```
 ezazi-monorepo/
@@ -48,7 +48,7 @@ ezazi-monorepo/
 │           │   ├── auth/
 │           │   │   ├── screens/ components/ data/   ( + stores/ domain/ as needed )
 │           │   ├── home/             #   post-login landing (legacy HomeActivity)
-│           │   ├── patient/ · visit/ · labour-care-guide/ · postpartum/ · prescription/ · teleconsult/
+│           │   ├── patient/ · search/ · visit/ · labour-care-guide/ · pregnancy-details/ · postpartum/ · prescription/ · teleconsult/
 │           ├── navigation/           # auth-gated root navigator + the two header presets (no per-feature navigators yet)
 │           └── types/                # ambient declarations only (process.d.ts)
 ```
