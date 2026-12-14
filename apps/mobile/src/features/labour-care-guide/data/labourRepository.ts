@@ -71,7 +71,11 @@ const obsRow = (
   voided: VOIDED_NO,
 });
 
-/** Recomputes VISIT_RISK as Android does after every save; marks the visit for sync when it changed. */
+/**
+ * Recomputes VISIT_RISK as Android does after every save (PartogramDataCaptureActivity 769-773): the attribute is
+ * always rewritten and marked for sync, even when the score is unchanged, and the visit is marked for sync
+ * (upsertVisitAttribute + updateVisitSync; decided 2026-12-15).
+ */
 export function refreshVisitRisk(visitUuid: string, now: number, on: DbHandle): string {
   const latest = obsRepo
     .getLatestObsByVisitAndConcepts(visitUuid, RISK_FIELD_IDS.map((id) => CONCEPTS[FIELD_CONCEPT_KEY[id]]), on)
@@ -85,7 +89,8 @@ export function refreshVisitRisk(visitUuid: string, now: number, on: DbHandle): 
   });
 
   const text = formatVisitRisk(computeVisitRisk(latest, cervix, encounterRepo.isStage3Started(visitUuid, on), now));
-  if (visitAttributeRepo.upsertLocal(visitUuid, VISIT_RISK, text, on) !== null) visitRepo.markDirty(visitUuid, on);
+  visitAttributeRepo.upsertAlways(visitUuid, VISIT_RISK, text, on);
+  visitRepo.markDirty(visitUuid, on);
   return text;
 }
 

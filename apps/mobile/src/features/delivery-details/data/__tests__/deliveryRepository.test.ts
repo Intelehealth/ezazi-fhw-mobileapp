@@ -183,8 +183,8 @@ describe('delivery repository', () => {
   });
 
   it('rolls everything back when a late step fails (Android leaves a half-saved visit)', () => {
-    const real = visitAttributeRepo.upsertLocal;
-    jest.spyOn(visitAttributeRepo, 'upsertLocal').mockImplementation((visit, type, value, on) => {
+    const real = visitAttributeRepo.upsertAlways;
+    jest.spyOn(visitAttributeRepo, 'upsertAlways').mockImplementation((visit, type, value, on) => {
       if (type === VISIT_RISK) throw new Error('disk full');
       return real(visit, type, value, on);
     });

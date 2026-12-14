@@ -154,7 +154,7 @@ describe('delivery save: QA stress', () => {
         insertMany: obsRepo.insertMany,
         insertCard: encounterRepo.insertCard,
         insertMarker: obsRepo.insertEncounterType,
-        upsert: visitAttributeRepo.upsertLocal,
+        upsert: visitAttributeRepo.upsertAlways,
         dirty: visitRepo.markDirty,
       };
       const steps: [string, () => jest.SpyInstance][] = [
@@ -164,7 +164,7 @@ describe('delivery save: QA stress', () => {
         ['card marker', () => jest.spyOn(obsRepo, 'insertEncounterType').mockImplementation(() => { throw new Error('x'); })],
         ['decision pending', () => jest.spyOn(visitAttributeRepo, 'updateValue').mockImplementation(() => { throw new Error('x'); })],
         ['visit dirty', () => jest.spyOn(visitRepo, 'markDirty').mockImplementation(() => { throw new Error('x'); })],
-        ['visit risk', () => jest.spyOn(visitAttributeRepo, 'upsertLocal').mockImplementation((v, type, val, on) => { if (type === VISIT_RISK) throw new Error('x'); return real.upsert(v, type, val, on); })],
+        ['visit risk', () => jest.spyOn(visitAttributeRepo, 'upsertAlways').mockImplementation((v, type, val, on) => { if (type === VISIT_RISK) throw new Error('x'); return real.upsert(v, type, val, on); })],
       ];
       // Force Decision Pending to differ from 'false' so its write really happens
       visitAttributeRepo.upsertLocal(DEV_VISIT_UUID, DECISION_PENDING, 'true', db);

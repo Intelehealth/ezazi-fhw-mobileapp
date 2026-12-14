@@ -100,7 +100,9 @@ export function saveDelivery(input: SaveDeliveryInput, on: DbHandle): SaveDelive
         currentDecision !== start.decisionPending &&
         visitAttributeRepo.updateValue(input.visitUuid, DECISION_PENDING, start.decisionPending, tx);
       if (decisionChanged) visitRepo.markDirty(input.visitUuid, tx);
-      visitAttributeRepo.upsertLocal(input.visitUuid, VISIT_RISK, start.visitRisk, tx);
+      // Android DeliveryDetailsRepository 39: upsertVisitAttribute always rewrites VISIT_RISK "0" and marks it for sync,
+      // even when it is already "0" (decided 2026-12-15).
+      visitAttributeRepo.upsertAlways(input.visitUuid, VISIT_RISK, start.visitRisk, tx);
 
       return { kind: 'saved', encounterUuid, firstCardUuid, warnings: validation.warnings };
     }, on);
