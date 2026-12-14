@@ -1,4 +1,4 @@
-import { STAGE, findCard, getCardStatus, getUpcomingStep } from '@ezazi/clinical-rules';
+import { STAGE, findCard, getCardStatus, getUpcomingStep, parseCardStageHour } from '@ezazi/clinical-rules';
 import type { CardState, StageId, TimelineVisitFacts, VisitOutcomeSummary } from '@ezazi/clinical-rules';
 
 import { epochToIso, utcTimestampToIso } from '@/core/utils/datetime';
@@ -41,6 +41,19 @@ export function labourStageOf(stage: StageId): LabourStage {
   return STAGE_ON_SCREEN[stage];
 }
 
+/**
+ * The stage a card name belongs to: Stage 1/2 from the card table, and the postpartum stage (Android's `Stage3_*`
+ * cards, the UI's "Very Early PP") from the digit in its name, as the package reads an SOS reference card. The
+ * package holds no schedule for the postpartum cards yet (Stage 4 work), so `findCard` alone cannot see them.
+ */
+export function stageOfCardName(name: string | null | undefined): StageId | undefined {
+  if (!name) return undefined;
+  return findCard(name)?.stage ?? parseCardStageHour(name)?.stage;
+}
+
+/** A postpartum card: named like a card, but with no capture form or schedule built yet (Stage 4 work). */
+const isPostpartumCard = (name: string | null | undefined): boolean => !!name && !findCard(name) && stageOfCardName(name) === STAGE.STAGE4;
+
 const statusOf = (state: CardState): CheckpointStatus => {
   if (state === 'submitted') return 'completed';
   return state === 'pending' ? 'dueNow' : 'missed';
@@ -60,6 +73,8 @@ export function buildCheckpoints(rows: readonly TimelineCardRow[], visit: Timeli
       { isNewest: index === rows.length - 1, hasRealObs: row.hasRealObs, hasMissedMarker: row.hasMissedMarker },
       visit,
     );
+    // Android shows the first postpartum card as pending, but its form is Stage 4's: nothing opens it until then.
+    const postpartum = isPostpartumCard(row.cardName);
     checkpoints.push({
       id: row.encounterUuid,
       encounterUuid: row.encounterUuid,
@@ -69,8 +84,8 @@ export function buildCheckpoints(rows: readonly TimelineCardRow[], visit: Timeli
       isSos: row.isSos,
       recordedAt: status.state === 'submitted' ? utcTimestampToIso(row.recordedAt) ?? undefined : undefined,
       vitals: status.state === 'submitted' ? row.vitals : undefined,
-      access: status.access,
-      showEditIcon: status.showEditIcon,
+      access: postpartum ? 'none' : status.access,
+      showEditIcon: postpartum ? false : status.showEditIcon,
     });
   });
 
@@ -100,7 +115,7 @@ export function buildCheckpoints(rows: readonly TimelineCardRow[], visit: Timeli
 export function stageHeadings(checkpoints: readonly TimelineCheckpoint[], fallback: LabourStage): (LabourStage | null)[] {
   let current: LabourStage | null = null;
   return checkpoints.map((checkpoint) => {
-    const stage = checkpoint.cardName ? findCard(checkpoint.cardName)?.stage : undefined;
+    const stage = stageOfCardName(checkpoint.cardName);
     const own: LabourStage = stage ? labourStageOf(stage) : (current ?? fallback);
     const heading = own === current ? null : own;
     current = own;
@@ -108,9 +123,14 @@ export function stageHeadings(checkpoints: readonly TimelineCheckpoint[], fallba
   });
 }
 
-/** The stage the stepper highlights: the stage of the visit's highest card. */
+/**
+ * The stage the stepper highlights: the stage of the visit's highest card. A saved delivery makes the first
+ * postpartum card the highest, so the strip shows steps 1 to 3 done and "Very Early PP" active. The strip's
+ * "Delivery Outcome" step is never the active one on the Timeline: the form is its own screen (Android: nothing
+ * is written until it is saved, and the running stage stays on the Timeline).
+ */
 export function activeStageOf(currentCardName: string | null): LabourStage {
-  const stage = currentCardName ? findCard(currentCardName)?.stage : undefined;
+  const stage = stageOfCardName(currentCardName);
   return stage ? labourStageOf(stage) : 'stage1';
 }
 
