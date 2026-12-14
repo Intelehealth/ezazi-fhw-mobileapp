@@ -26,7 +26,7 @@ const entries = Object.entries(FILES).flatMap(([file, mod]) =>
 describe('uuid constants', () => {
   it('exports the full ported set', () => {
     // Deliberately brittle: a changed count means a constant was added or lost.
-    expect(entries).toHaveLength(119); // 103 + the 16 Delivery Details (Stage 3) concepts, 2026-12-09
+    expect(entries).toHaveLength(136); // 103 + the 16 Delivery Details (Stage 3) concepts, 2026-12-09, + 17 postpartum risk concepts, 2026-12-14
   });
 
   it('gives every uuid exactly one name, with no exceptions', () => {

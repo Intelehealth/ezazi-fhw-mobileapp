@@ -118,6 +118,29 @@ export const IV_FLUID_PRESCRIBED = '0c21f925-d225-48ce-9e98-bb1cc5638e04';
 export const ONGOING_COMPLICATIONS_MOTHER = 'caa174fc-5889-443e-b53d-701fb2e85c23';
 export const ONGOING_COMPLICATIONS_NEWBORN = '820ae093-d3ab-402a-9a81-279963cf9dc8';
 
+// Postpartum monitoring (app Stage 4; the legacy calls it stage 3: cards Stage3_Hour1_1 …), the risk-scored
+// concepts not declared above. Ported verbatim from the legacy `PartogramConstants.Params` (whitelabel-master
+// 4a010a3, lines 89-109). The mother's pulse, BP, temperature and assessment are PULSE, SYSTOLIC_BP,
+// DIASTOLIC_BP, TEMPERATURE and ASSESSMENT above; her respiratory rate is RESPIRATORY; the ongoing
+// complications are the two ONGOING_COMPLICATIONS_* constants. Not written by the app yet (no Stage 4 capture).
+export const BLOOD_LOSS_MOTHER = '585c2f4a-16d3-4fd7-8b50-2927e14ca379';
+export const UTERUS_CONTRACTED_MOTHER = '13de11c4-76cc-4851-8b37-513cee310c93';
+export const URINE_PASSED_MOTHER = 'cb6ee6f9-6476-4b44-adac-8e85798a716c';
+export const HEMATOMA_MOTHER = 'afd25b45-cb3f-4e77-8c3d-8b8f6cc83944';
+export const PLAN_MOTHER = '5991aeaf-c4c3-457d-ada1-334d90c545fc';
+export const GRUNTING_NEWBORN = '694d18a3-8163-43ba-9ac8-cf07a8c84b6b';
+export const CHEST_INDRAWING_NEWBORN = '5d9c44df-eb2b-435b-aac9-ee6b83ee6d27';
+export const FAST_BREATHING_NEWBORN = '9d2ebbfd-538f-11e6-9cfe-86f436325720';
+export const RESPIRATORY_RATE_NEWBORN = 'e642e4a6-2799-488f-9f95-eec27a3bb756';
+export const SPO2_NEWBORN = 'ef9490bc-b039-45bc-98a8-34d55b750e04';
+export const FEET_WARM_NEWBORN = 'd16058b1-8756-4db2-bf71-834466e1f436';
+export const TEMPERATURE_NEWBORN = '5c74ba33-b194-4a1a-b6e8-cfca07d2a593';
+export const SKIN_COLOR_NEWBORN = '641cf6ac-ce38-42ca-9672-d30dce1c56de';
+export const UC_OOZING_NEWBORN = '995ab5c8-76a0-4e3c-ac70-2270fdbc14a8';
+export const SUCKING_FEEDING_NEWBORN = '1a49a4ef-ad20-4cd8-b176-06eb6fbf9971';
+export const ASSESSMENT_NEWBORN = '15fc4eca-7635-4e7c-baa4-20c250cfe62a';
+export const PLAN_NEWBORN = 'a79853d9-e45e-41b2-8473-b19e5cae66cb';
+
 // Patient exit survey answers.
 export const RATING = '78284507-fb71-4354-9b34-046ab205e18f';
 export const COMMENTS = '36d207d6-bee7-4b3e-9196-7d053c6eddce';

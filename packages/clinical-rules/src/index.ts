@@ -40,6 +40,15 @@ export {
 export type { FieldId, ConceptKey, InfusionInputId, SectionId, StageId, AlertCode, Stage1OutcomeId, OutcomeConceptKey } from './constants';
 export type { Stage2OutcomeId } from './constants';
 export type { DeliveryFieldId, DeliverySectionId, DeliveryConceptKey } from './constants';
+export {
+  POSTPARTUM_FIELD_ID,
+  POSTPARTUM_SECTION_ID,
+  POSTPARTUM_FIELD_CONCEPT_KEY,
+  POSTPARTUM_ANSWER,
+  ONGOING_COMPLICATION_JSON,
+  RISK_GROUP,
+} from './constants';
+export type { PostpartumFieldId, PostpartumSectionId, PostpartumConceptKey, RiskGroupId } from './constants';
 
 export {
   STAGE1_SCHEDULE,
@@ -175,9 +184,37 @@ export type {
   RiskScoreOverrideInput,
   ResolvedRiskScore,
   RiskIssue,
+  PostpartumAlertThresholdId,
+  PostpartumAlertThresholdTable,
+  PostpartumRangeId,
+  PostpartumRangeUnit,
+  PostpartumValidationRange,
+  PostpartumRangeTable,
 } from './ranges/types';
+export { POSTPARTUM_ALERT_THRESHOLDS, POSTPARTUM_VALIDATION_RANGES } from './ranges/postpartum';
 
 export { getAlertCode } from './alerts/alertCode';
+export { getPostpartumAlertCode } from './alerts/postpartumAlertCode';
+export { LABOUR_RISK_MAP } from './risk/labourRiskMap';
+export { POSTPARTUM_RISK_MAP, POSTPARTUM_WOMAN_RISK_MAP, POSTPARTUM_NEWBORN_RISK_MAP } from './risk/postpartumRiskMap';
+export {
+  getRiskMap,
+  ALL_RISK_MAP,
+  ALL_RISK_FIELD_IDS,
+  POSTPARTUM_RISK_FIELD_IDS,
+  getRiskConceptKey,
+  findRiskEntry,
+} from './risk/riskMaps';
+export type {
+  RiskFieldId,
+  RiskWeightKey,
+  LabourRedRule,
+  LabourRiskEntry,
+  PostpartumRedRule,
+  PostpartumRiskEntry,
+  RiskMapEntry,
+  PostpartumRiskMap,
+} from './risk/types';
 export { RISK_FIELD_IDS, computeVisitRisk, formatVisitRisk } from './alerts/riskScore';
 export type { RiskObs, CervixReading } from './alerts/riskScore';
 export { RISK_SCORE, RISK_PROFILES, getRiskScore } from './ranges/riskScore';

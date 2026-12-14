@@ -5,7 +5,7 @@ import type { AlertOverrides, AlertSource, AlertThreshold, AlertThresholdId, Ale
 
 /**
  * When a number is red, with Android's exact comparisons (`PartogramAlertEngine.getAlertNameUpdated`,
- * whitelabel-master b3ddd15). The Android base: a client profile (`ALERT_PROFILES`) or server config
+ * whitelabel-master 4a010a3, unchanged since b3ddd15). The Android base: a client profile (`ALERT_PROFILES`) or server config
  * (`resolveAlertTable`) may change a bound's number, never add a bound or change a comparison.
  */
 export const ALERT_THRESHOLDS: AlertThresholdTable = deepFreeze({

@@ -1,4 +1,4 @@
-import type { FIELD_ID, INFUSION_INPUT_ID } from '../constants';
+import type { FIELD_ID, INFUSION_INPUT_ID, POSTPARTUM_FIELD_ID } from '../constants';
 
 /** Every field or input that has a min/max range. */
 export type RangeId =
@@ -185,3 +185,38 @@ export type RiskIssue =
   | { readonly kind: 'unknownRiskKey'; readonly key: string }
   | { readonly kind: 'invalidValue'; readonly key: RiskScoreKey; readonly value: number }
   | { readonly kind: 'cutOffsCrossed'; readonly mediumFrom: number; readonly highAbove: number };
+
+/**
+ * Stage 4 (postpartum; Android "stage 3") numeric fields that can be coded red
+ * (`PartogramAlertEngine.getStage3AlertName`). Mother pulse, BP and temperature reuse the Stage 1/2 ids.
+ */
+export type PostpartumAlertThresholdId =
+  | typeof POSTPARTUM_FIELD_ID.WOMAN_PULSE
+  | typeof POSTPARTUM_FIELD_ID.WOMAN_SYSTOLIC_BP
+  | typeof POSTPARTUM_FIELD_ID.WOMAN_DIASTOLIC_BP
+  | typeof POSTPARTUM_FIELD_ID.WOMAN_TEMPERATURE
+  | typeof POSTPARTUM_FIELD_ID.WOMAN_RESPIRATORY_RATE
+  | typeof POSTPARTUM_FIELD_ID.WOMAN_BLOOD_LOSS
+  | typeof POSTPARTUM_FIELD_ID.NEWBORN_RESPIRATORY_RATE
+  | typeof POSTPARTUM_FIELD_ID.NEWBORN_SPO2
+  | typeof POSTPARTUM_FIELD_ID.NEWBORN_TEMPERATURE;
+
+/** The Stage 4 red bounds. Android-fixed: no client profile or server layer yet (README open point). */
+export type PostpartumAlertThresholdTable = Readonly<Record<PostpartumAlertThresholdId, AlertThreshold>>;
+
+/** Stage 4 fields with a save-time min/max (`ValidateStage3Fields` + `ValidationConstants`). */
+export type PostpartumRangeId = PostpartumAlertThresholdId;
+
+/** Units of the Stage 4 ranges: the Stage 1/2 units plus breaths per minute, millilitres and percent. */
+export type PostpartumRangeUnit = RangeUnit | 'breathsPerMin' | 'ml' | 'percent';
+
+/** One Stage 4 inclusive min/max, checked on Save. Android-fixed (no profile layer yet). */
+export interface PostpartumValidationRange {
+  readonly min: number;
+  readonly max: number;
+  readonly unit: PostpartumRangeUnit;
+  readonly checkedOn: 'save';
+  readonly androidSource: string;
+}
+
+export type PostpartumRangeTable = Readonly<Record<PostpartumRangeId, PostpartumValidationRange>>;
