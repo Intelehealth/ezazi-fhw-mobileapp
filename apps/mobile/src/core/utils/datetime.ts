@@ -40,6 +40,11 @@ export function utcIsoTimestamp(at?: number): string {
   return formatUtcTimestamp(at ?? Date.now());
 }
 
+/** The device's offset from UTC at `at`, in minutes east (Nepal 345, India 330): wall-clock checks compare in this zone. */
+export function utcOffsetMinutesAt(at: number): number {
+  return -new Date(at).getTimezoneOffset();
+}
+
 /** Epoch ms as ISO 8601 (UTC), the form the UI layer passes dates around in. */
 export function epochToIso(ms: number): string {
   return new Date(ms).toISOString();
@@ -73,4 +78,45 @@ export function ageInYears(dateOfBirth: string | null, now: number): number | nu
   const hadBirthday =
     today.getUTCMonth() + 1 > month || (today.getUTCMonth() + 1 === month && today.getUTCDate() >= day);
   return today.getUTCFullYear() - year - (hadBirthday ? 0 : 1);
+}
+
+// ── Calendar days as text (the Stage 3 delivery form) ────────────────────────
+// A date field draws Gregorian `YYYY-MM-DD` (the picker's value); the form stores Android's `dd/MM/yyyy` (Gregorian,
+// even in Nepal). Pure string work, no zone: the day is the one the nurse picked.
+
+const ISO_DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
+const STORED_DAY = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
+
+/** `2026-12-09` → `09/12/2026`, or null when it is not a `YYYY-MM-DD` text. */
+export function isoDayToStored(iso: string | null | undefined): string | null {
+  const match = iso ? ISO_DAY.exec(iso) : null;
+  return match ? `${match[3]}/${match[2]}/${match[1]}` : null;
+}
+
+/** `09/12/2026` → `2026-12-09`, or null when it is not a stored date. */
+export function storedDayToIso(stored: string | null | undefined): string | null {
+  const match = stored ? STORED_DAY.exec(stored.trim()) : null;
+  return match ? `${match[3]}-${match[2].padStart(2, '0')}-${match[1].padStart(2, '0')}` : null;
+}
+
+/** The device's calendar day at `at`, as `YYYY-MM-DD`. */
+export function isoDayOf(at: number): string {
+  const day = new Date(at);
+  return `${String(day.getFullYear()).padStart(4, '0')}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+}
+
+/** `YYYY-MM-DD` moved by whole days, months or years (negative: earlier); null when `iso` is not a day. */
+export function shiftIsoDay(iso: string, amount: number, unit: 'days' | 'weeks' | 'months' | 'years'): string | null {
+  const match = ISO_DAY.exec(iso);
+  if (!match) return null;
+  const [year, month, day] = [Number(match[1]), Number(match[2]) - 1, Number(match[3])];
+  const moved =
+    unit === 'days'
+      ? new Date(year, month, day + amount)
+      : unit === 'weeks'
+        ? new Date(year, month, day + amount * 7)
+        : unit === 'months'
+          ? new Date(year, month + amount, day)
+          : new Date(year + amount, month, day);
+  return isoDayOf(moved.getTime());
 }

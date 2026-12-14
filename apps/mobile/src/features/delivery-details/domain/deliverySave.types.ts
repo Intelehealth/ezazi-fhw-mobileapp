@@ -1,0 +1,44 @@
+import type { BirthWeightBounds, DeliveryInput, DeliveryValidationError, DeliveryWarning } from '@ezazi/clinical-rules';
+
+import type { WriterIdentity } from '@/core/session/writerIdentity';
+
+/** What the Stage 3 form hands over when the nurse saves. */
+export interface SaveDeliveryInput {
+  visitUuid: string;
+  /** The answers, dates `dd/MM/yyyy` and times `HH:mm`, keyed by the package's input ids. */
+  input: DeliveryInput;
+  /** When the form was opened: the delivery encounter's time (Android, `createEncounterDto`). */
+  openedAtMs: number;
+  /** The admin's birth weight limits through `useBirthWeightBounds()`; absent: no range, as Android. */
+  birthWeightBounds?: BirthWeightBounds;
+  writer: WriterIdentity;
+  /** The save moment: the first postpartum card's time and the obs `created_date`. */
+  now: number;
+}
+
+/**
+ * - `saved`: everything was written in one transaction.
+ * - `alreadySaved`: this visit already has a delivery (or its first postpartum card); nothing was written.
+ * - `invalid`: the package refused the answers; nothing was written. Errors are in Android's order.
+ * - `failed`: the write threw and was rolled back; nothing was written. The form keeps its input (ADR-0007).
+ */
+export type SaveDeliveryResult =
+  | {
+      kind: 'saved';
+      encounterUuid: string;
+      firstCardUuid: string;
+      warnings: readonly DeliveryWarning[];
+    }
+  | { kind: 'alreadySaved' }
+  | { kind: 'invalid'; errors: readonly DeliveryValidationError[] }
+  | { kind: 'failed'; error: unknown };
+
+/** What the form needs to know about the visit before it opens or saves. */
+export interface DeliveryContextRead {
+  /** The visit's ACTIVE_LABOR_DIAGNOSED value as stored (`dd/MM/yyyy <time>`), or null when none. */
+  activeLabourDiagnosed: string | null;
+  /** A non-voided delivery encounter with at least one obs exists. */
+  deliveryExists: boolean;
+  /** The first postpartum card (`Stage3_Hour1_1`) exists. */
+  postpartumStarted: boolean;
+}

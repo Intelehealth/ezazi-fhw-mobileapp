@@ -189,10 +189,47 @@ describe('encounter repository', () => {
       expect(findVisitCompleteUuid(VISIT, db)).toBe('c1');
     });
 
+    // 2026-12-14: Android's insertVisitCompleteEncounterToDb leaves modified_date unset (EncounterDAO 637, commented out).
+    // The End Stage completion opts in with 'leaveNull'; the default and every other writer keep the stamp.
+    it('stamps modified_date on a visit complete by default, and leaves it NULL only when asked (leaveNull)', () => {
+      insertVisitComplete({ uuid: 'c1', visitUuid: VISIT, providerUuid: 'dr-1', encounterTime: '2026-01-01' }, db);
+      insertVisitComplete(
+        { uuid: 'c2', visitUuid: 'v2', providerUuid: 'dr-1', encounterTime: '2026-01-01', modifiedDate: 'leaveNull' },
+        db,
+      );
+
+      expect(row('c1')?.modified_date).toMatch(/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/);
+      expect(row('c2')?.modified_date).toBeNull();
+    });
+
+    it('every other writer still stamps modified_date (admission, upsert, pull, card, SOS, Stage 3 delivery)', () => {
+      insertAdmission({ uuid: 'a1', visitUuid: VISIT, providerUuid: 'p', encounterTime: '2026-01-01' }, db);
+      upsert({ uuid: 'u1', visituuid: VISIT, encounter_type_uuid: ENCOUNTER_VITALS }, db);
+      upsertMany([{ uuid: 'm1', visituuid: 'v3', encounter_type_uuid: ENCOUNTER_VITALS, modified_date: null }], db);
+      insertCard(
+        { uuid: 'k1', visitUuid: VISIT, cardName: 'Stage1_Hour1_1', encounterTime: '2026-01-01', providerUuid: 'p', privacyNoticeValue: null },
+        db,
+      );
+      insertSos({ uuid: 's1', visituuid: VISIT }, db);
+      insertDeliveryOutcomeStage3({ uuid: 'd1', visituuid: VISIT }, db);
+
+      for (const uuid of ['a1', 'u1', 'm1', 'k1', 's1', 'd1']) expect(row(uuid)?.modified_date).toBeTruthy();
+    });
+
     it('stamps the stage-3 delivery outcome type', () => {
       insertDeliveryOutcomeStage3({ uuid: 'd1', visituuid: VISIT }, db);
 
       expect(row('d1')?.encounter_type_uuid).toBe(DELIVERY_OUTCOME_STAGE3);
+    });
+
+    it('never dedupes the delivery encounter by (visit, type): it keeps the uuid it was given (Android CONFLICT_REPLACE)', () => {
+      insertDeliveryOutcomeStage3({ uuid: 'old', visituuid: VISIT, voided: 1 }, db);
+      insertDeliveryOutcomeStage3({ uuid: 'new', visituuid: VISIT }, db);
+
+      expect(row('old')?.encounter_type_uuid).toBe(DELIVERY_OUTCOME_STAGE3);
+      expect(row('new')?.encounter_type_uuid).toBe(DELIVERY_OUTCOME_STAGE3);
+      insertDeliveryOutcomeStage3({ uuid: 'new', visituuid: VISIT, provider_uuid: 'dr-2' }, db);
+      expect(row('new')?.provider_uuid).toBe('dr-2'); // same uuid replaces
     });
 
     it('writes pulled rows clean and local rows dirty', () => {
@@ -292,6 +329,17 @@ describe('encounter repository', () => {
       seedTimeline();
 
       expect(findTimelineByVisit(VISIT, db).map((e) => e.uuid)).toEqual(['vitals', 'sos']);
+    });
+
+    it('hides the Stage 3 delivery encounter from the timeline (it is not a card, as Android)', () => {
+      seedTimeline();
+      insertDeliveryOutcomeStage3(
+        { uuid: 'delivery', visituuid: VISIT, encounter_time: '2026-01-01 09:30:00', provider_uuid: 'dr-1', voided: 0, sync: false },
+        db,
+      );
+
+      expect(findTimelineByVisit(VISIT, db).map((e) => e.uuid)).toEqual(['vitals', 'sos']);
+      expect(findByVisit(VISIT, db).map((e) => e.uuid)).toContain('delivery');
     });
 
     it('excludes all three bookkeeping types from the latest clinical encounter', () => {

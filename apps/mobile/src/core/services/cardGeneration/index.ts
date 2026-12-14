@@ -9,6 +9,7 @@ import { scanAllVisits, type ScanResult } from './scan';
 import { nowMs } from '@/core/utils/datetime';
 
 export type { ScanResult } from './scan';
+export { beginDeliveryForm, endDeliveryForm, isDeliveryFormOpen, resetDeliveryFormGate } from './deliveryFormGate';
 
 let current: Promise<ScanResult | null> | null = null;
 let currentNow = 0;

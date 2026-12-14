@@ -47,13 +47,20 @@ function findUuidForDedupe(visitUuid: string, typeUuid: string, on: DbHandle): s
 }
 
 /**
+ * What a write puts in `modified_date`: `stamp`, the write time in UTC (every writer); `leaveNull`, nothing, as Android's
+ * `EncounterDAO.insertVisitCompleteEncounterToDb` (its `modified_date` line is commented out). Added 2026-12-14 for the
+ * End Stage completion only, so it matches Android; every other writer keeps the stamp.
+ */
+export type EncounterModifiedDate = 'stamp' | 'leaveNull';
+
+/**
  * One row, reusing an existing encounter of the same type on the same visit.
  * The legacy looked the existing row up by (visit, type) but then UPDATEd by
  * the INCOMING uuid — so when they differed the update matched nothing and the
  * encounter was silently dropped. This updates the uuid the lookup returned.
  */
-function writeOne(row: NewEncounter, on: DbHandle): void {
-  const values = { ...row, modified_date: utcIsoTimestamp() };
+function writeOne(row: NewEncounter, modifiedDate: EncounterModifiedDate, on: DbHandle): void {
+  const values = { ...row, modified_date: modifiedDate === 'leaveNull' ? null : utcIsoTimestamp() };
   const type = values.encounter_type_uuid;
 
   // SOS is never deduped: a visit may carry many.
@@ -78,12 +85,12 @@ function writeOne(row: NewEncounter, on: DbHandle): void {
 
 /** Pull-path bulk write, one transaction's worth of rows. */
 export function upsertMany(rows: NewEncounter[], on: DbHandle): void {
-  for (const row of rows) writeOne({ ...row, sync: SYNC_CLEAN }, on);
+  for (const row of rows) writeOne({ ...row, sync: SYNC_CLEAN }, 'stamp', on);
 }
 
 /** The most-used write in the app. Dedupes by (visit, type). */
 export function upsert(row: NewEncounter, on: DbHandle): void {
-  writeOne(row, on);
+  writeOne(row, 'stamp', on);
 }
 
 /**
@@ -127,13 +134,23 @@ export function insertAdmission(
       voided: VOIDED_NO,
       sync: SYNC_DIRTY,
     },
+    'stamp',
     on,
   );
 }
 
-/** Marks the visit complete. The legacy minted the uuid and backdated the time here; both move out. */
+/**
+ * Marks the visit complete. The legacy minted the uuid and backdated the time here; both move out.
+ * `modifiedDate` defaults to `stamp`; the End Stage completion passes `leaveNull`, as Android (2026-12-14).
+ */
 export function insertVisitComplete(
-  input: { uuid: string; visitUuid: string; providerUuid: string; encounterTime: string },
+  input: {
+    uuid: string;
+    visitUuid: string;
+    providerUuid: string;
+    encounterTime: string;
+    modifiedDate?: EncounterModifiedDate;
+  },
   on: DbHandle,
 ): void {
   writeOne(
@@ -146,6 +163,7 @@ export function insertVisitComplete(
       voided: VOIDED_NO,
       sync: SYNC_DIRTY,
     },
+    input.modifiedDate ?? 'stamp',
     on,
   );
 }
@@ -193,11 +211,20 @@ export function insertSos(row: NewEncounter, on: DbHandle): void {
     .run();
 }
 
+/**
+ * Always replaces by uuid, NEVER deduped by (visit, type) — Android's `EncounterDAO` does the same (CONFLICT_REPLACE,
+ * 867-888). The caller writes obs under the uuid it passed, so the row must keep exactly that uuid: a dedupe would
+ * silently keep an older (voided, obs-less or pulled) delivery row under ITS uuid and leave the new obs orphaned.
+ */
 export function insertDeliveryOutcomeStage3(
   row: Omit<NewEncounter, 'encounter_type_uuid'>,
   on: DbHandle,
 ): void {
-  writeOne({ ...row, encounter_type_uuid: DELIVERY_OUTCOME_STAGE3 }, on);
+  const values = { ...row, encounter_type_uuid: DELIVERY_OUTCOME_STAGE3, modified_date: utcIsoTimestamp() };
+  on.insert(encounter)
+    .values(values)
+    .onConflictDoUpdate({ target: encounter.uuid, set: values })
+    .run();
 }
 
 // ── reads ─────────────────────────────────────────────────────────────────
@@ -246,7 +273,10 @@ export function findAll(on: DbHandle): Encounter[] {
   return on.select().from(encounter).orderBy(desc(encounter.encounter_time)).all();
 }
 
-/** The visit timeline, ascending, with the bookkeeping encounters filtered out. */
+/**
+ * The visit timeline, ascending, with the bookkeeping encounters filtered out. The Stage 3 delivery encounter
+ * (DELIVERY_OUTCOME_STAGE3) is not a card either, as Android's timeline.
+ */
 export function findTimelineByVisit(visitUuid: string, on: DbHandle): Encounter[] {
   return on
     .select()
@@ -258,6 +288,7 @@ export function findTimelineByVisit(visitUuid: string, on: DbHandle): Encounter[
         notInArray(encounter.encounter_type_uuid, [
           ENCOUNTER_VISIT_COMPLETE,
           ENCOUNTER_ADMISSION,
+          DELIVERY_OUTCOME_STAGE3,
         ]),
       ),
     )

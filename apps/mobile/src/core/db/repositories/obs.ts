@@ -678,6 +678,7 @@ export function hasStage3ObsForVisit(visitUuid: string, on: DbHandle): boolean {
       and(
         eq(encounter.visituuid, visitUuid),
         eq(encounter.encounter_type_uuid, DELIVERY_OUTCOME_STAGE3),
+        eq(encounter.voided, VOIDED_NO),
         notVoided,
       ),
     )

@@ -5,7 +5,11 @@ import {
   minutesUntil,
   localIsoTimestamp,
   utcIsoTimestamp,
-  utcTimestampToIso, nowMs } from '../datetime';
+  utcTimestampToIso, nowMs,
+  isoDayOf,
+  isoDayToStored,
+  shiftIsoDay,
+  storedDayToIso } from '../datetime';
 
 /**
  * Pins the wire format. The server parses these with Java's
@@ -115,3 +119,32 @@ describe('nowMs', () => {
   });
 });
 
+
+describe('calendar days as text', () => {
+  it('turns the picker day into the stored dd/MM/yyyy and back', () => {
+    expect(isoDayToStored('2026-12-09')).toBe('09/12/2026');
+    expect(storedDayToIso('09/12/2026')).toBe('2026-12-09');
+    expect(storedDayToIso('9/1/2026')).toBe('2026-01-09');
+  });
+
+  it('refuses text that is not a day', () => {
+    expect(isoDayToStored(null)).toBeNull();
+    expect(isoDayToStored('09/12/2026')).toBeNull();
+    expect(storedDayToIso('2026-12-09')).toBeNull();
+    expect(storedDayToIso('')).toBeNull();
+  });
+
+  it('names the device calendar day of a moment', () => {
+    expect(isoDayOf(new Date(2026, 11, 9, 23, 59).getTime())).toBe('2026-12-09');
+    expect(isoDayOf(new Date(2026, 0, 1, 0, 0).getTime())).toBe('2026-01-01');
+  });
+
+  it('moves a day by days, weeks, months and years across month and year ends', () => {
+    expect(shiftIsoDay('2026-12-31', 1, 'days')).toBe('2027-01-01');
+    expect(shiftIsoDay('2026-03-01', -1, 'days')).toBe('2026-02-28');
+    expect(shiftIsoDay('2026-12-09', -2, 'weeks')).toBe('2026-11-25');
+    expect(shiftIsoDay('2026-12-09', 1, 'months')).toBe('2027-01-09');
+    expect(shiftIsoDay('2026-12-09', -1, 'years')).toBe('2025-12-09');
+    expect(shiftIsoDay('nonsense', 1, 'days')).toBeNull();
+  });
+});
