@@ -10,6 +10,10 @@ import {
   FIELD_CONCEPT_KEY,
   FIELD_ID,
   INFUSION_INPUT_ID,
+  POSTPARTUM_FIELD_CONCEPT_KEY,
+  POSTPARTUM_FIELD_ID,
+  POSTPARTUM_SECTION_ID,
+  RISK_GROUP,
   SECTION_ID,
   STAGE,
 } from '..';
@@ -49,6 +53,10 @@ const NAMES = [
   ...Object.values(DELIVERY_CONCEPT_KEY),
   ...Object.values(DELIVERY_SECTION_ID),
   DELIVERY_STORED_KEY.OTHER_TEXT,
+  ...Object.values(POSTPARTUM_FIELD_ID),
+  ...Object.values(POSTPARTUM_FIELD_CONCEPT_KEY),
+  ...Object.values(POSTPARTUM_SECTION_ID),
+  ...Object.values(RISK_GROUP),
 ];
 
 describe('names live in constants/ only', () => {

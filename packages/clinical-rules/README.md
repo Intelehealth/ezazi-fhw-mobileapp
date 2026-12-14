@@ -307,17 +307,126 @@ The form shows all ten parts Android's `NewMedicineFragment` has (decided 2026-1
 
 ## Alert codes (Stage 1 and Stage 2)
 
-`getAlertCode(fieldId, value)` gives the `obs.comment` code for one value field, as Android's `PartogramAlertEngine.getAlertNameUpdated` (whitelabel-master `b3ddd15`):
+`getAlertCode(fieldId, value)` gives the `obs.comment` code for one value field, as Android's `PartogramAlertEngine.getAlertNameUpdated` (whitelabel-master `4a010a3`, unchanged since `b3ddd15`; re-verified 2026-12-14, one table per field in `alerts/__tests__/stage1And2AlertParity.test.ts`):
 
 - `ALERT_CODE.NONE` (`''`) when the value is empty;
 - `ALERT_CODE.RED` (`'R'`) for an option marked `alert` in the field data, or a number past its `ALERT_THRESHOLDS` entry (Android's exact `<`, `<=`, `>`, `>=`);
 - `ALERT_CODE.GREEN` (`'G'`) for any other value, including fields Android never codes red (Cervix, Descent, Supervisor Doctor).
 
-Options match ignoring case, as Java `equalsIgnoreCase`. Thresholds are the same for every client; they are not part of a range profile. Infusion, medicine and note rows are never coded: the app leaves their `comment` null, as Android does.
+Options match ignoring case, as Java `equalsIgnoreCase`. Infusion, medicine and note rows are never coded: the app leaves their `comment` null, as Android does. A decimal (Temperature) is read as Java `Double.parseDouble` reads it: trimmed, with an exponent or an `f`/`d` suffix (fixed 2026-12-14: `' 99.9'` was `'G'`, Android `'R'`).
 
 **Deviations from Android:**
 - **Amniotic fluid is coded** (decided 2026-10-23): `M+++` and `B` are `'R'`, the others `'G'`. Android's rule is keyed on "Amniotic fluid meconium" but the field is named "Amniotic Fluid", so on Android it is always `'G'`.
 - **Text that is not a number is `'G'`.** Android throws `NumberFormatException`; the input limits make it unreachable in practice.
+
+## Risk ranges and risk score (Stages 1, 2 and 4)
+
+Android whitelabel-master `4a010a3`. Stage 4 is the RN app's postpartum monitoring; **Android calls it "stage 3"** (`mStageNumber == 3`, cards `Stage3_Hour1_1` …, sections "Woman Monitoring" / "Newborn Monitoring"), and the stored card names keep the digit 3.
+
+**Two maps, in `src/risk/`** (each row: field id, concept key, section, stage(s), red rule, weight, group, Android alert line, Android risk line):
+
+| Map | Export | Stages | Android |
+|---|---|---|---|
+| Stage 1 + Stage 2 (one map, shared) | `LABOUR_RISK_MAP` | `stage1`, `stage2` | `RiskConcepts.STAGE_1_2_CONCEPTS`, coded by `getAlertNameUpdated` |
+| Stage 4 (its own map), woman and newborn kept apart | `POSTPARTUM_RISK_MAP` (`[womanMonitoring]`, `[newbornMonitoring]`), `POSTPARTUM_WOMAN_RISK_MAP`, `POSTPARTUM_NEWBORN_RISK_MAP` | `stage4` | `STAGE_3_WOMAN` + `STAGE_3_NEWBORN`, coded by `getStage3AlertName` |
+
+- `getRiskMap(stage)`: `stage1` and `stage2` return the same array (`LABOUR_RISK_MAP`); `stage4` returns woman then newborn.
+- Numbers live in `src/ranges/`: Stage 1/2 bounds in `ALERT_THRESHOLDS`, Stage 4 bounds in `POSTPARTUM_ALERT_THRESHOLDS`, Stage 4 min/max in `POSTPARTUM_VALIDATION_RANGES`. Stage 1/2 red options stay with their field (`alert: true` in `STAGE1_AND_2_FIELDS`); Stage 4 red answers are in its map (Stage 4 has no field data yet).
+- **Weights are data:** each row names a `RISK_SCORE` key (`weight: 'redObs'`, 1 today); the BP pair is `group: RISK_GROUP.BLOOD_PRESSURE` (the group adds its highest weight once). The cervix adds `RISK_SCORE.cervixStalled` (2). A weight change is a data change.
+- `getPostpartumAlertCode(fieldId, value)` codes a Stage 4 value as `getStage3AlertName`; `getAlertCode` stays the Stage 1/2 coder.
+
+### Stage 1 and Stage 2 (one table)
+
+Weight: `redObs` (1). `PartogramAlertEngine.java` / `RiskConcepts.kt` lines.
+
+| Field | Red when | Green | Alert line | Risk line |
+|---|---|---|---|---|
+| Companion | `N` | `Y`, `D` (Woman Declines) | 206-212 | 9 |
+| Pain relief | `N` | `Y`, `D` | 213-219 | 10 |
+| Oral fluid | `N` | `Y`, `D` | 220-226 | 11 |
+| Posture | `SP` (Supine) | `MO` | 227-233 | 12 |
+| Baseline FHR | < 110 or ≥ 160 | 110-159 | 236-244 | 13 |
+| FHR deceleration | `L` (Late) | `N`, `E`, `V` | 245-252 | 14 |
+| Amniotic fluid | `M+++`, `B` (deviation, see above) | `I`, `C`, `M+`, `M++` | 253-262 | 15 |
+| Fetal position | `P`, `T` | `A` | 263-272 | 16 |
+| Caput | `+++` | `0`, `+`, `++` | 273-280 | 17 |
+| Moulding | `+++` | `0`, `+`, `++` | 281-289 | 18 |
+| Pulse | < 60 or ≥ 120 | 60-119 | 291-299 | 19 |
+| Systolic BP (BP group) | < 80 or ≥ 140 | 80-139 | 300-306 | 20 |
+| Diastolic BP (BP group) | ≥ 90 | < 90 | 307-313 | 21 |
+| Temperature °F | < 95 or ≥ 99.5 | 95-99.4 | 314-323 | 22 |
+| Urine protein | `P2+`, `P3+`, `P4+` | `Negative`, `Trace`, `P1+` | 324-340 | 23 |
+| Urine acetone | `A2+`, `A3+`, `A4+` | `Negative`, `Trace`, `A1+` | 341-356 | 24 |
+| Contractions per 10 min | ≤ 2 or > 5 | 3-5 | 358-371 | 25 |
+| Duration of contractions | < 20 or > 60 s | 20-60 | 372-381 | 26 |
+
+### Stage 4: Woman Monitoring
+
+Weight: `redObs` (1). Numbers are read as Java does (`Integer.parseInt`: sign and ASCII digits only, no spaces, within `int`; `Double.parseDouble`: trimmed, exponent, `f`/`d` suffix); **a number Java cannot read gets no code (`''`), not `'G'`** (Android catches the exception, line 523). Stored Yes/No answers are `YES`/`NO` (the generic radio); `Y`/`N` are accepted too, ignoring case. Pulse, BP, temperature and assessment are the Stage 1/2 concepts and field ids.
+
+| Field | Concept key | Red when | Alert line | Risk line | Validation range (`ValidationConstants.kt`) |
+|---|---|---|---|---|---|
+| Pulse | `PULSE` | < 60 or ≥ 120 | 417-421 | 32 | 30-250 bpm |
+| Systolic BP (BP group) | `SYSTOLIC_BP` | < 80 or ≥ 140 | 423-427 | 33 | 30-300 mmHg |
+| Diastolic BP (BP group) | `DIASTOLIC_BP` | ≥ 90 | 429-433 | 34 | 20-180 mmHg (and below systolic) |
+| Temperature °F | `TEMPERATURE` | < 95 or ≥ 99.5 | 435-438 | 35 | 89.6-109.0 |
+| Respiratory rate | `RESPIRATORY` | > 30 | 440-444 | 36 | 10-80 /min |
+| Blood loss | `BLOOD_LOSS_MOTHER` | ≥ 500 ml | 446-450 | 37 | 0-3000 ml |
+| Uterus contracted | `UTERUS_CONTRACTED_MOTHER` | `N` / `NO` | 452-455 | 38 | - |
+| Urine passed in 2 hours | `URINE_PASSED_MOTHER` | `N` / `NO` | 457-460 | 39 | - |
+| Hematoma | `HEMATOMA_MOTHER` | `Y` / `YES` | 462-465 | 40 | - |
+| Any signs of ongoing complications | `ONGOING_COMPLICATIONS_MOTHER` | JSON `any ongoing complication` = `yes` (trimmed, any case) | 467-470, 394-405 | 41 | - |
+| Assessment | `ASSESSMENT` | never coded (`''`, no branch) | 526-529 | 42 | - |
+| Plan | `PLAN_MOTHER` | never coded | 526-529 | 43 | - |
+
+**Respiratory rate, decided 2026-12-14 (product owner):** red above 30, as `getStage3AlertName` codes it. `RiskConcepts.kt` 133-134 shows "<10 or >80 breaths/min" as the alert text, but that is the validation range (`WOMAN_RESPIRATORY_RATE_MIN/MAX`); the engine is what stores `'R'`.
+
+### Stage 4: Newborn Monitoring
+
+| Field | Concept key | Red when | Alert line | Risk line | Validation range |
+|---|---|---|---|---|---|
+| Grunting | `GRUNTING_NEWBORN` | `Y` / `YES` | 477-484 | 49 | - |
+| Chest indrawing | `CHEST_INDRAWING_NEWBORN` | `Y` / `YES` | 477-484 | 50 | - |
+| Fast breathing | `FAST_BREATHING_NEWBORN` | `Y` / `YES` | 477-484 | 51 | - |
+| Respiratory rate | `RESPIRATORY_RATE_NEWBORN` | > 60 | 486-490 | 52 | 10-98 /min |
+| SpO2 | `SPO2_NEWBORN` | < 92 % | 492-496 | 53 | 30-100 % |
+| Feet warm | `FEET_WARM_NEWBORN` | `N` / `NO` | 498-501 | 54 | - |
+| Temperature °F | `TEMPERATURE_NEWBORN` | < 97.7 or > 99.5 (strict: 99.5 is green) | 503-507 | 55 | 89.6-109.0 |
+| Colour of the skin (Cyanosed) | `SKIN_COLOR_NEWBORN` | `Y` / `YES` | 477-484 | 56 | - |
+| Umbilical cord oozing | `UC_OOZING_NEWBORN` | `Y` / `YES` | 477-484 | 57 | - |
+| Suckling & Feeding | `SUCKING_FEEDING_NEWBORN` | `N` only (`NO` and `Not yet breastfed` are green; the dropdown stores `Y`/`N`) | 509-512 | 58 | - |
+| Any signs of ongoing complications | `ONGOING_COMPLICATIONS_NEWBORN` | JSON `any ongoing complication` = `yes` | 514-517, 394-405 | 59 | - |
+| Assessment | `ASSESSMENT_NEWBORN` | never coded | 526-529 | 60 | - |
+| Plan | `PLAN_NEWBORN` | never coded | 526-529 | 61 | - |
+
+Android's `NEWBORN_PULSE_MIN/MAX` (30-250) belongs to no field and is not ported. The Stage 4 save checks (`ValidateStage3Fields`) are not ported yet: only their ranges, as data.
+
+### The visit risk score
+
+`computeVisitRisk(latest, cervixReadings, stage3Started, now, score?)` is Android's `VisitAlertProcessor` (24-60) over `RiskConcepts.ALL_RISK_CONCEPTS` = Stage 1/2 + woman + newborn:
+
+- **What it counts:** every field of `ALL_RISK_MAP` (the union of both maps, one row per concept: 39; `ALL_RISK_FIELD_IDS`). Other fields are ignored.
+- **Each obs:** a comment that is `R` after Kotlin `trim().uppercase()` (`AlertScoreCalculator.calculateUpdated` 26-36) adds its row's weight (`RISK_SCORE.redObs` = 1); anything else adds 0. Assessment and Plan are counted for parity but never carry a code, so they add 0.
+- **BP:** Systolic and Diastolic together add at most one weight (the group's highest), in every stage.
+- **Cervix:** until Stage 4 starts (`stage3Started`: a `Stage3_Hour1_1` card exists, Android `isStage3Started`), add 2 when the latest Cervix value has lasted its limit (9 cm 2 h, 8 cm 2.5 h, 7 cm 3 h, 6 cm 5 h, 5 cm 6 h), counted from the first card of the unbroken run of that value.
+- **`latest`** is one obs per concept, the newest of **Android's stage-scoped read** (`ObsDAO.getLatestObsByVisitAndConcepts` 1374-1469; mobile `obsRepo.getLatestObsByVisitAndConcepts` ports it): when the visit's newest Stage card is a `Stage3_*` card, only Stage3 cards and Stage3 SOS cards are read; otherwise only Stage 1/2 cards and their SOS cards. Rows with a blank comment or value are skipped. So the mother's pulse, BP and temperature (shared concepts) count once, from the current phase only: after delivery a red Stage 1 value no longer counts, and a red Stage 1 diastolic never pairs with a postpartum systolic. A field given twice counts once (its first entry).
+- `formatVisitRisk(score)` gives the `VISIT_RISK` text as Java writes a double (`3.0`). Android recomputes it after every partogram save. The older weighted formula (`RiskWeightConfig`, Y = 0.5) is dead code in Android and is not ported. The patient-list order built on the score belongs to the Home screen and is not ported yet.
+
+**Changed 2026-12-14 (all additive for callers):** `RiskObs.fieldId` widened to `RiskFieldId` (Stage 1/2 or Stage 4 field); Stage 4 fields and Assessment now count; a duplicated field counts once; the comment is trimmed as Kotlin does (no-break spaces stripped, other control characters kept), where it used Java's `trim`. `RISK_FIELD_IDS` is unchanged (the Stage 1/2 fields).
+
+**For the app, once Stage 4 capture exists:** read the latest obs for `ALL_RISK_FIELD_IDS.map(getRiskConceptKey)` instead of `RISK_FIELD_IDS`, and map each concept back to its field with the same pairs (the mother's shared concepts map to the Stage 1/2 ids). The 17 new concept uuids are in mobile `core/db/constants/obs.ts`. Store each Stage 4 value's `getPostpartumAlertCode` in `obs.comment`. Nothing else changes.
+
+**Deviations from Android (Stage 4 coding):**
+
+| Android | Here | Why |
+|---|---|---|
+| `org.json` is lenient: single quotes, unquoted keys, text after the object | Strict JSON: such a value is "not yes" (`'G'`) | Android writes the JSON with `JSONObject.toString()`, always strict |
+| `Integer.parseInt` reads non-ASCII Unicode digits (`١٢٠`) | No code (`''`) | No writer stores them (data in the DB is English only) |
+| `Double.parseDouble` reads hexadecimal floats (`0x1p6`) | No code (`''`) | No writer stores them |
+
+**Open points (need a decision):**
+- **Stage 4 numbers are Android-fixed.** No client profile and no server override for `POSTPARTUM_ALERT_THRESHOLDS` / `POSTPARTUM_VALIDATION_RANGES` yet: the config resolver in `@ezazi/services` runs only for the Stage 1/2 screens (`MONITORING_STAGES`), Stage 4's config screen is sectioned (`stage4.womanMonitoring.*`), and the mother's pulse/BP/temperature are shared with Stage 1/2. Decide whether a client's Stage 1/2 pulse/BP/temperature bound also applies after delivery before adding the layer.
+- The Stage 4 save checks (`ValidateStage3Fields`) and the Stage 4 fields themselves are not ported.
 
 ## End Stage 1
 
@@ -330,16 +439,6 @@ Options match ignoring case, as Java `equalsIgnoreCase`. Thresholds are the same
 The app also sets the visit end date and marks the visit read, as Android does.
 
 **Deviation:** REFER_TYPE stores the English label whatever the phone's language (decided 2026-10-23); Android stores the label in the UI language.
-
-## Visit risk score
-
-`computeVisitRisk(latest, cervixReadings, stage3Started, now)` is Android's `VisitAlertProcessor` score (whitelabel-master `b3ddd15`):
-
-- `latest` is the newest obs of each `RISK_FIELD_IDS` field across the visit (the app's latest-per-concept read); each `R` scores 1 (`RISK_SCORE.redObs`), anything else 0.
-- Systolic and Diastolic together score at most 1.
-- Until Stage 3 starts, add 2 (`RISK_SCORE.cervixStalled`) when the latest Cervix value has lasted its limit (9 cm 2 h, 8 cm 2.5 h, 7 cm 3 h, 6 cm 5 h, 5 cm 6 h), counted from the first card of the unbroken run of that value. `cervixReadings` are the visit's Cervix obs that have a value and an alert code, each with its card's time.
-
-`formatVisitRisk(score)` gives the `VISIT_RISK` text as Java writes a double (`3.0`). Android recomputes and stores it after every partogram save. The older weighted formula (`RiskWeightConfig`, Y = 0.5) is dead code in Android and is not ported. The patient-list order built on the score belongs to the Home screen and is not ported yet.
 
 ## How an app uses it (mobile)
 
@@ -356,9 +455,9 @@ The web app only reads, for example `getUpcomingStep` for "next card due" and `g
 
 ## Not yet included
 
-- Stage 4 (postpartum) cards and fields (SOS labels for Stage 4 are ready, and the first Stage 3 card comes from `getPostpartumStart`);
+- Stage 4 (postpartum) cards and fields (SOS labels for Stage 4 are ready, the first Stage 3 card comes from `getPostpartumStart`, and its alert codes, risk map and ranges are above);
 - Stage 3 (Delivery Details) is included above; not yet: reading a saved delivery back (the report and edit), the Stage 3 card schedule (Hour1_2 … Hour4_1) and `ValidateStage3Fields` for those later cards;
-- Stage 4 validation;
+- Stage 4 validation (the ranges are data in `POSTPARTUM_VALIDATION_RANGES`; the save checks are not ported);
 - the patient-list order built on the risk score (Home screen);
 - Assessment / Plan note rules (non-empty, add-only, timestamped when added) and the free-text filter on medicine inputs;
 - administering a doctor's prescription (`*_PRESCRIBED`) into a card;
