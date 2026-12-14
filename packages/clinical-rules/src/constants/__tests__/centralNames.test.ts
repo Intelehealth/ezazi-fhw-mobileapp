@@ -2,7 +2,17 @@ import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { FIELD_CONCEPT_KEY, FIELD_ID, INFUSION_INPUT_ID, SECTION_ID, STAGE } from '..';
+import {
+  DELIVERY_CONCEPT_KEY,
+  DELIVERY_FIELD_ID,
+  DELIVERY_SECTION_ID,
+  DELIVERY_STORED_KEY,
+  FIELD_CONCEPT_KEY,
+  FIELD_ID,
+  INFUSION_INPUT_ID,
+  SECTION_ID,
+  STAGE,
+} from '..';
 
 /**
  * Guards the one-place rule: no source file outside `constants/` writes a field, input,
@@ -35,6 +45,10 @@ const NAMES = [
   ...Object.values(INFUSION_INPUT_ID),
   ...Object.values(SECTION_ID),
   ...Object.values(STAGE),
+  ...Object.values(DELIVERY_FIELD_ID),
+  ...Object.values(DELIVERY_CONCEPT_KEY),
+  ...Object.values(DELIVERY_SECTION_ID),
+  DELIVERY_STORED_KEY.OTHER_TEXT,
 ];
 
 describe('names live in constants/ only', () => {

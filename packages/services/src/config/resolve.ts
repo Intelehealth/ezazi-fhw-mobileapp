@@ -1,4 +1,4 @@
-import type { MonitoringStage, RangeProfileId, ResolvedAlertTable, ResolvedRangeTable, ResolvedRiskScore } from '@ezazi/clinical-rules';
+import type { BirthWeightBounds, MonitoringStage, RangeProfileId, ResolvedAlertTable, ResolvedRangeTable, ResolvedRiskScore } from '@ezazi/clinical-rules';
 import {
   checkDocumentRules,
   listFields,
@@ -10,9 +10,12 @@ import {
   type PublishedConfig,
 } from '@ezazi/schemas';
 import { isRejecting, type ConfigIssue } from './issues';
+import { dropFaultyUnits, repairRule } from './tolerate';
 import { checkLockedFields } from './lockedFields';
-import { entryId, isKeyedList, mergeDocuments } from './merge';
+import { copyJson, fallbackValueAt, isPlainObject, setAt, valueAt } from './jsonPath';
+import { mergeDocuments } from './merge';
 import { dropInvalidLabelKeys, normaliseDocument } from './normalise';
+import { BIRTH_WEIGHT_PATH, resolveBirthWeight } from './birthWeight';
 import { MONITORING_STAGES, hasPackageAlert, hasPackageRange, resolveClinicalTables } from './ranges';
 
 /** A document the app can run on: merged over the app's fallback, validated, frozen, with lookups built once. */
@@ -27,6 +30,8 @@ export interface ResolvedConfig {
   readonly alerts: Readonly<Record<MonitoringStage, ResolvedAlertTable>>;
   /** Risk score numbers, by the same three layers. */
   readonly riskScore: ResolvedRiskScore;
+  /** Stage 3 birth weight limits in grams, from the admin only; empty = no limit (Android has none). */
+  readonly birthWeight: BirthWeightBounds;
 }
 
 export type ResolveResult =
@@ -55,17 +60,8 @@ export interface ResolveOptions {
 /** Longest server `pattern` compiled on the device; longer ones are dropped (they slow every keystroke). */
 export const MAX_PATTERN_LENGTH = 200;
 
-/** How many rounds of `null` replacement are tried before the document is rejected. */
-const NULL_REPLACEMENT_ROUNDS = 5;
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-/** A deep copy of plain JSON: the documents are JSON, and this works the same in Hermes and Node. */
-function copyJson<T>(value: T): T {
-  return value === undefined ? value : (JSON.parse(JSON.stringify(value)) as T);
-}
+/** How many rounds of null replacement and field-level repair are tried before the document is rejected. */
+const REPAIR_ROUNDS = 6;
 
 function deepFreeze<T>(value: T): T {
   if (value !== null && typeof value === 'object' && !Object.isFrozen(value)) {
@@ -133,48 +129,10 @@ function findNotApplied(document: PublishedConfig, fallback: PublishedConfig, is
     );
     for (const { key, now, was, at } of pairs) {
       if (monitored && hasPackageRange(key)) continue;
+      if (at === BIRTH_WEIGHT_PATH) continue; // applied (`resolveBirthWeight`), not ignored
       if (now?.min !== was?.min || now?.max !== was?.max) issues.push({ kind: 'notApplied', path: at, reason: 'noPackageRange' });
     }
   }
-}
-
-function valueAt(root: unknown, path: readonly PropertyKey[]): unknown {
-  let node = root;
-  for (const key of path) {
-    if (node === null || typeof node !== 'object') return undefined;
-    node = (node as Record<PropertyKey, unknown>)[key];
-  }
-  return node;
-}
-
-function setAt(root: unknown, path: readonly PropertyKey[], value: unknown): void {
-  const parent = valueAt(root, path.slice(0, -1));
-  if (parent !== null && typeof parent === 'object') (parent as Record<PropertyKey, unknown>)[path[path.length - 1]] = value;
-}
-
-/**
- * The fallback's value for a place in the merged document. Through a keyed list (fields, sections,
- * inputs, options, rules) the fallback entry is found by its key, never by position. A list the
- * server sends whole (languages, medicines, logos) has no matching fallback entry: undefined.
- */
-function fallbackValueAt(merged: unknown, fallback: unknown, path: readonly PropertyKey[]): unknown {
-  let node = merged;
-  let original = fallback;
-  for (const step of path) {
-    if (typeof step === 'number') {
-      if (!Array.isArray(node) || !Array.isArray(original) || !isKeyedList(original)) return undefined;
-      const id = entryId(node[step]);
-      if (id === undefined) return undefined;
-      node = node[step];
-      original = original.find((entry) => entryId(entry) === id);
-    } else {
-      if (!isPlainObject(node) || !isPlainObject(original)) return undefined;
-      node = node[step as string];
-      original = original[step as string];
-    }
-    if (original === undefined) return undefined;
-  }
-  return original;
 }
 
 /**
@@ -200,25 +158,24 @@ function handleNull(merged: unknown, fallback: unknown, path: readonly PropertyK
 
 /**
  * Validates the merged document. A `null` the schema doesn't allow is replaced or left out (see
- * `handleNull`) and validation runs again; any other mismatch rejects. A required key left out
- * still rejects on the next round.
+ * `handleNull`); any other fault puts back only the unit it sits in (`dropFaultyUnits`, ADR-0009) and validation
+ * runs again. Only a document-level fault (or one the fallback itself has) rejects.
  */
 function parse(merged: unknown, fallback: unknown, issues: ConfigIssue[]): PublishedConfig | null {
-  for (let round = 0; round <= NULL_REPLACEMENT_ROUNDS; round += 1) {
+  for (let round = 0; round <= REPAIR_ROUNDS; round += 1) {
     const result = publishedConfigSchema.safeParse(merged);
     if (result.success) return result.data;
-    let changed = false;
-    if (round < NULL_REPLACEMENT_ROUNDS) {
-      for (const issue of result.error.issues) {
-        if (valueAt(merged, issue.path) === null && handleNull(merged, fallback, issue.path, issues)) changed = true;
-      }
+    if (round === REPAIR_ROUNDS) break;
+    const unhandled: (readonly PropertyKey[])[] = [];
+    for (const issue of result.error.issues) {
+      if (valueAt(merged, issue.path) === null && handleNull(merged, fallback, issue.path, issues)) continue;
+      unhandled.push(issue.path);
     }
-    if (!changed) {
-      for (const issue of result.error.issues) {
-        issues.push({ kind: 'structure', path: issue.path.map(String).join('.'), message: issue.message });
-      }
-      return null;
-    }
+    // A null replaced this round may have cleared the fault; the next round validates again.
+    if (unhandled.length > 0 && !dropFaultyUnits(merged, fallback, unhandled, issues)) break;
+  }
+  for (const issue of publishedConfigSchema.safeParse(merged).error?.issues ?? []) {
+    issues.push({ kind: 'structure', path: issue.path.map(String).join('.'), message: issue.message });
   }
   return null;
 }
@@ -262,13 +219,20 @@ export function resolveConfig(sent: unknown, options: ResolveOptions): ResolveRe
 
   dropBadPatterns(document, issues);
   normaliseDocument(document, issues);
-  issues.push(...checkDocumentRules(document), ...checkLockedFields(document));
+  const original = sent === null ? null : parsedFallback(fallback, options.fallbackIsParsed === true);
+  const faults = [...checkDocumentRules(document), ...checkLockedFields(document)];
+  if (original) {
+    // Field-level tolerance (ADR-0009): put back only what each broken rule points at, then check again.
+    for (const fault of faults) {
+      if (fault.kind !== 'invariant' || !repairRule(document, original, fault.rule, fault.path, issues)) issues.push(fault);
+    }
+    if (faults.length > 0) issues.push(...checkDocumentRules(document), ...checkLockedFields(document));
+  } else {
+    issues.push(...faults);
+  }
   if (issues.some(isRejecting)) return { kind: 'rejected', issues };
 
-  if (sent !== null) {
-    const original = parsedFallback(fallback, options.fallbackIsParsed === true);
-    if (original) findNotApplied(document, original, issues);
-  }
+  if (original) findNotApplied(document, original, issues);
   const clinical = resolveClinicalTables(document, options.profile, options.applyClinicalOverrides ?? false, issues);
   const fields = Object.fromEntries(listFields(document).map(({ path, field }) => [path, field])) as Record<
     FieldPath,
@@ -283,6 +247,7 @@ export function resolveConfig(sent: unknown, options: ResolveOptions): ResolveRe
     ranges: clinical.ranges,
     alerts: clinical.alerts,
     riskScore: clinical.riskScore,
+    birthWeight: resolveBirthWeight(document, issues),
   };
   return { kind: 'resolved', config: deepFreeze(config), issues: deepFreeze(issues) };
 }

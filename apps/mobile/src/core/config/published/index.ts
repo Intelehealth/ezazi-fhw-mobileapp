@@ -6,6 +6,7 @@ export { useAlertTable, useFeature, useField, usePublishedConfig, useRangeTable,
 export { ConfigField } from './ConfigField';
 export { PinnedConfig } from './PinnedConfig';
 export { useScreenConfig } from './useScreenConfig';
+export { deliveryFieldPath, useBirthWeightBounds, useDeliveryField, useDeliveryFields } from './stage3';
 export { isPhoneNumber, phoneRuleOf, usePhoneRule, type PhoneRule } from './phoneRule';
 export type { ConfiguredProps, FormScreen, ScreenConfig, ScreenField } from './useScreenConfig';
 export { toFieldView } from './fieldView';

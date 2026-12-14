@@ -34,7 +34,14 @@ function mergeKeyedList(bundled: readonly Json[], sent: readonly Json[], path: s
   }
   return bundled.map((entry) => {
     const id = entryId(entry) as string;
-    return mergeDocuments(entry, sentById.get(id), `${path}[${id}]`, issues);
+    const merged = mergeDocuments(entry, sentById.get(id), `${path}[${id}]`, issues);
+    // An entry keeps the identity the app knows it by: a sent `key` / `value` can't rename it (or break the lookup
+    // the field-level fallback relies on).
+    if (isPlainObject(merged) && isPlainObject(entry)) {
+      const identity = typeof entry.key === 'string' ? 'key' : 'value';
+      merged[identity] = entry[identity];
+    }
+    return merged;
   });
 }
 
@@ -73,7 +80,7 @@ export function mergeDocuments(bundled: Json, sent: Json, path: string, issues: 
     for (const [key, value] of Object.entries(sent)) {
       const childPath = path ? `${path}.${key}` : key;
       // A whole screen, feature or top-level section this app has no code for: dropped by the schema.
-      if (CLOSED_OBJECTS.has(path) && !(key in bundled)) issues.push({ kind: 'unknownEntry', path: childPath });
+      if (CLOSED_OBJECTS.has(path) && !Object.prototype.hasOwnProperty.call(bundled, key)) issues.push({ kind: 'unknownEntry', path: childPath });
       merged[key] = mergeDocuments(bundled[key], value, childPath, issues);
     }
     dropContradictedBound(merged, sent, path);

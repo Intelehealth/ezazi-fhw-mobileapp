@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import example from '@ezazi/schemas/examples/publishedConfig.example.json';
-import { OPTIONS, field, rejectedWith, resolved, serverDoc } from './testDocs';
+import { OPTIONS, field, resolved, serverDoc } from './testDocs';
 
 const doc = (extra: Record<string, unknown>) => ({ schemaVersion: 1, configVersion: 2, ...extra });
 
@@ -20,17 +20,21 @@ describe('a null the contract has no null for', () => {
     expect(result.config.fields['setup.location'].label).toEqual({ en: 'Place' });
   });
 
-  it('rejects a null inside a list the server sends whole, never borrowing another entry (languages)', () => {
+  it('drops a list entry with a null in a list the server sends whole, never borrowing another entry (languages)', () => {
     const bengali = { ...example.locale.languages[0], code: 'bn', name: null, isDefault: true };
-    const issues = rejectedWith(doc({ locale: { languages: [bengali] } }));
-    expect(issues).not.toContainEqual(expect.objectContaining({ kind: 'nullReplaced' }));
-    expect(issues).toContainEqual(expect.objectContaining({ kind: 'structure', path: 'locale.languages.0.name' }));
+    const result = resolved(doc({ locale: { languages: [bengali] } }));
+    expect(result.issues).not.toContainEqual(expect.objectContaining({ kind: 'nullReplaced' }));
+    expect(result.issues).toContainEqual({ kind: 'dropped', path: 'locale.languages.0', reason: 'structure' });
+    // Nothing usable was left, so the whole list is the app's own (the contract needs one language).
+    expect(result.issues).toContainEqual({ kind: 'dropped', path: 'locale.languages', reason: 'structure' });
+    expect(result.config.document.locale.languages).toEqual(example.locale.languages);
   });
 
-  it('rejects a null inside a list the server sends whole, never borrowing another entry (medicines)', () => {
+  it('drops a list entry with a null in a list the server sends whole, never borrowing another entry (medicines)', () => {
     const newDrug = { ...example.masterData.medicines[0], name: 'NewDrug', strength: null };
-    const issues = rejectedWith(doc({ masterData: { medicines: [newDrug] } }));
-    expect(issues).toContainEqual(expect.objectContaining({ kind: 'structure', path: 'masterData.medicines.0.strength' }));
+    const result = resolved(doc({ masterData: { medicines: [example.masterData.medicines[0], newDrug] } }));
+    expect(result.issues).toContainEqual({ kind: 'dropped', path: 'masterData.medicines.1', reason: 'structure' });
+    expect(result.config.document.masterData.medicines.map((medicine) => medicine.name)).toEqual([example.masterData.medicines[0].name]);
   });
 
   it('keeps a null where the contract allows one', () => {

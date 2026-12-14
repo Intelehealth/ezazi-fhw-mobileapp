@@ -26,9 +26,20 @@ export {
   sectionLabelKey,
   infusionInputLabelKey,
   validationMessageKey,
+  DELIVERY_FIELD_ID,
+  DELIVERY_SECTION_ID,
+  DELIVERY_CONCEPT_KEY,
+  DELIVERY_VALUE,
+  DELIVERY_STORED_KEY,
+  VISIT_RISK_AFTER_DELIVERY,
+  deliveryFieldLabelKey,
+  deliveryOptionLabelKey,
+  deliverySectionLabelKey,
+  deliveryValidationMessageKey,
 } from './constants';
 export type { FieldId, ConceptKey, InfusionInputId, SectionId, StageId, AlertCode, Stage1OutcomeId, OutcomeConceptKey } from './constants';
 export type { Stage2OutcomeId } from './constants';
+export type { DeliveryFieldId, DeliverySectionId, DeliveryConceptKey } from './constants';
 
 export {
   STAGE1_SCHEDULE,
@@ -100,7 +111,7 @@ export type { FieldControl } from './fields/fieldControls';
 export { LOCKED_FIELD_IDS, isLockedField } from './fields/lockedFields';
 export { getStepperSpec } from './fields/stepper';
 export type { StepperSpec } from './fields/stepper';
-export { filterFreeText, filterDigits } from './fields/textInput';
+export { filterFreeText, filterFreeTextEdit, filterDigits } from './fields/textInput';
 export type {
   FieldFrequency,
   OptionDefinition,
@@ -189,7 +200,7 @@ export type { ObsDraft, CardNotes } from './save/newCardObs';
 export { buildEditedCardObs } from './save/editedCardObs';
 export type { StoredObs, CardEdit, ObsRewrite } from './save/editedCardObs';
 
-export { encodeInfusion, decodeInfusion } from './storage/infusionJson';
+export { encodeInfusion, decodeInfusion, strengthForEditing } from './storage/infusionJson';
 export type { InfusionEntry } from './storage/infusionJson';
 export { encodeMedicine, decodeMedicine, MEDICINE_REQUIRED_FIELDS, MEDICINE_ADD_REQUIRED_FIELDS } from './storage/medicineText';
 // Java's String.trim() (what Android trims stored values with): the app must match values the same way.
@@ -217,6 +228,7 @@ export type {
 } from './sos/types';
 
 export { getCardErrors } from './validation/saveRules';
+export { formatRangeBound, rangeMessageValues } from './validation/validationError';
 export {
   checkDiastolicTyping,
   systolicClearsDiastolic,
@@ -241,3 +253,38 @@ export {
   wholeMinutesBetween,
   assertEpochMs,
 } from './time/utcTimestamp';
+
+export { DELIVERY_LIMITS, DELIVERY_INPUT_LIMITS } from './ranges/deliveryLimits';
+export { resolveBirthWeightBounds } from './ranges/birthWeightBounds';
+export type {
+  BirthWeightBounds,
+  BirthWeightBoundsInput,
+  BirthWeightBoundIssue,
+  ResolvedBirthWeightBounds,
+} from './ranges/birthWeightBounds';
+export { parseWallMinutes, wallMinutesOfNow } from './time/wallClock';
+export { encodeWithDetails, encodeAmtsl, encodeBirthType, encodeCongenitalAnomaly } from './storage/deliveryText';
+
+export { DELIVERY_FIELDS, DELIVERY_SECTIONS, getDeliveryField, getDeliverySectionFields } from './delivery/deliveryFields';
+export { isDeliveryFieldVisible, getVisibleDeliveryFields } from './delivery/visibility';
+export { validateDelivery, placentaIntervalMinutes, isProlongedThirdStage } from './delivery/validateDelivery';
+export { buildDeliveryObs } from './delivery/buildDeliveryObs';
+export { getPostpartumStart } from './delivery/postpartumStart';
+export type { DeliveryObsDraft } from './delivery/buildDeliveryObs';
+export type { PostpartumStart } from './delivery/postpartumStart';
+export type {
+  DeliveryValidationReason,
+  DeliveryValidationError,
+  DeliveryWarning,
+  DeliveryContext,
+  DeliveryValidation,
+} from './delivery/validateDelivery';
+export type {
+  DeliveryCondition,
+  DeliveryRequirement,
+  DeliveryInputSpec,
+  DeliveryFieldDefinition,
+  DeliverySectionDefinition,
+  DeliveryAnswer,
+  DeliveryInput,
+} from './delivery/types';

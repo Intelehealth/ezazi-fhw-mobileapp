@@ -92,10 +92,24 @@ describe('refreshConfig', () => {
     fetchMock.mockResolvedValue(success(serverDoc(3)));
     await refreshConfig(T0);
     const applied = current();
-    fetchMock.mockResolvedValue(success({ ...serverDoc(4), features: { stage4: { isEnabled: 'no' } } }));
+    fetchMock.mockResolvedValue(success({ ...serverDoc(4), schemaVersion: 999 }));
     await refreshConfig(T0 + 1);
     expect(current()).toBe(applied);
     expect((await publishedConfigStorage.read())?.configVersion).toBe(3);
+  });
+
+  it('applies and saves a document with one bad field: only that field is put back (field-level tolerance)', async () => {
+    fetchMock.mockResolvedValue(
+      success({
+        ...serverDoc(4, false),
+        features: { stage4: { isEnabled: false }, chat: { isEnabled: 'no' } },
+      }),
+    );
+    await refreshConfig(T0);
+    expect(current()).toMatchObject({ origin: 'server', configVersion: 4 });
+    expect(current().document.features.stage4.isEnabled).toBe(false);
+    expect(current().document.features.chat.isEnabled).toBe((await loadConfigSnapshot()).document.features.chat.isEnabled);
+    expect((await publishedConfigStorage.read())?.configVersion).toBe(4);
   });
 
   it('rejects today\'s FHW-shaped response and stays on the bundled default', async () => {
@@ -170,7 +184,7 @@ describe('the cache', () => {
   });
 
   it('is kept but not used when this app version rejects it; the next server answer replaces it', async () => {
-    await publishedConfigStorage.write({ profileId: 'default', sourceUrl: env.CONFIG_URL, schemaVersion: 1, configVersion: 5, fetchedAt: T0, doc: { schemaVersion: 1, configVersion: 5, features: { stage4: { isEnabled: 'no' } } } });
+    await publishedConfigStorage.write({ profileId: 'default', sourceUrl: env.CONFIG_URL, schemaVersion: 1, configVersion: 5, fetchedAt: T0, doc: { schemaVersion: 99, configVersion: 5, features: { stage4: { isEnabled: false } } } });
     fetchMock.mockResolvedValue(failure(new ApiError('network', 'offline')));
     await startConfigSync();
     expect(current().origin).toBe('bundled');
@@ -180,6 +194,14 @@ describe('the cache', () => {
     await refreshConfig(T0 + 1);
     expect(current()).toMatchObject({ origin: 'server', configVersion: 6 });
     expect((await publishedConfigStorage.read())?.configVersion).toBe(6);
+  });
+
+  it('is used with a bad field put back: the cached document is not rejected for one field', async () => {
+    await publishedConfigStorage.write({ profileId: 'default', sourceUrl: env.CONFIG_URL, schemaVersion: 1, configVersion: 5, fetchedAt: T0, doc: { schemaVersion: 1, configVersion: 5, features: { stage4: { isEnabled: false }, chat: { isEnabled: 'no' } } } });
+    fetchMock.mockResolvedValue(failure(new ApiError('network', 'offline')));
+    await startConfigSync();
+    expect(current()).toMatchObject({ origin: 'server', configVersion: 5 });
+    expect(current().document.features.stage4.isEnabled).toBe(false);
   });
 
   it('is cleared, never used, when it came from another server or range profile', async () => {

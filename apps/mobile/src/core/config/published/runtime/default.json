@@ -1634,9 +1634,6 @@
               "isMandatory": true,
               "isEditable": true,
               "validation": {
-                "minDate": {
-                  "field": "visitDetails.activeLabourDate"
-                },
                 "maxDate": {
                   "value": 0,
                   "unit": "days"
@@ -1756,9 +1753,6 @@
               "isMandatory": true,
               "isEditable": true,
               "validation": {
-                "minDate": {
-                  "field": "stage3.deliveryDetails.deliveryDate"
-                },
                 "maxDate": {
                   "value": 0,
                   "unit": "days"
@@ -1788,7 +1782,7 @@
             {
               "key": "placentaCordAbnormality",
               "isEnabled": true,
-              "isMandatory": true,
+              "isMandatory": false,
               "isEditable": true,
               "options": [
                 {
@@ -2049,12 +2043,7 @@
               "key": "birthWeight",
               "isEnabled": true,
               "isMandatory": true,
-              "isEditable": true,
-              "validation": {
-                "min": 0,
-                "max": 90000,
-                "unit": "g"
-              }
+              "isEditable": true
             },
             {
               "key": "skinToSkinContact",
@@ -2182,7 +2171,8 @@
                   "isEnabled": true
                 }
               ],
-              "codingStandard": null
+              "codingStandard": null,
+              "multiSelect": true
             },
             {
               "key": "congenitalAnomalyOther",
@@ -2197,7 +2187,7 @@
             {
               "key": "typeOfStillbirth",
               "isEnabled": true,
-              "isMandatory": true,
+              "isMandatory": false,
               "isEditable": true,
               "options": [
                 {
