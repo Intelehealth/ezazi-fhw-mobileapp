@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Keyboard, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, radii, spacing } from '@/core/config/theme';
 
@@ -45,6 +46,9 @@ export const PickerField: React.FC<PickerFieldProps> = ({
 }) => {
   const { t } = useTranslation();
   const sizes = useControlSizes();
+  // Read the inset here, in the app's own window: inside the Modal it reads 0 and the last option sat under the
+  // tablet taskbar (2026-12-14, device QA: "B (Blood stained)", "P4+", "Days", the last medicine).
+  const { bottom: bottomInset } = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const picked = options.find((option) => option.value === value);
@@ -78,7 +82,13 @@ export const PickerField: React.FC<PickerFieldProps> = ({
         }}
         style={[
           styles.field,
-          { height: sizes.height, borderRadius: sizes.radius, backgroundColor: look.background, borderColor: look.border },
+          {
+            height: sizes.height,
+            borderRadius: sizes.radius,
+            borderWidth: sizes.borderWidth,
+            backgroundColor: look.background,
+            borderColor: look.border,
+          },
         ]}
       >
         <Text
@@ -92,7 +102,7 @@ export const PickerField: React.FC<PickerFieldProps> = ({
 
       <Modal visible={open} transparent animationType="slide" onRequestClose={close}>
         <Pressable accessibilityRole="button" accessibilityLabel={t('common.a11y.close')} style={styles.backdrop} onPress={close} />
-        <View style={[styles.sheet, { gap: sizes.gap }]}>
+        <View style={[styles.sheet, { gap: sizes.gap, paddingBottom: spacing.lg + bottomInset }]}>
           <Text style={[styles.title, { fontSize: sizes.text }]}>{label}</Text>
           {freeText && (
             <ControlTextInput label={t('common.a11y.search', { label })} value={query} onChangeText={setQuery} placeholder={placeholder} />
