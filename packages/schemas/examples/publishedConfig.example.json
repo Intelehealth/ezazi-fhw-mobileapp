@@ -2542,9 +2542,6 @@
               "isEnabled": true,
               "isMandatory": true,
               "validation": {
-                "minDate": {
-                  "field": "visitDetails.activeLabourDate"
-                },
                 "maxDate": {
                   "value": 0,
                   "unit": "days"
@@ -2720,9 +2717,6 @@
               "isEnabled": true,
               "isMandatory": true,
               "validation": {
-                "minDate": {
-                  "field": "stage3.deliveryDetails.deliveryDate"
-                },
                 "maxDate": {
                   "value": 0,
                   "unit": "days"
@@ -2757,7 +2751,7 @@
                 "en": "Placental or cord abnormality"
               },
               "isEnabled": true,
-              "isMandatory": true,
+              "isMandatory": false,
               "options": [
                 {
                   "value": "Yes",
@@ -3167,12 +3161,7 @@
                 "en": "Birth weight (g)"
               },
               "isEnabled": true,
-              "isMandatory": true,
-              "validation": {
-                "min": 0,
-                "max": 90000,
-                "unit": "g"
-              }
+              "isMandatory": true
             },
             {
               "key": "skinToSkinContact",
@@ -3370,7 +3359,8 @@
                   "isEnabled": true
                 }
               ],
-              "codingStandard": null
+              "codingStandard": null,
+              "multiSelect": true
             },
             {
               "key": "congenitalAnomalyOther",
@@ -3390,7 +3380,7 @@
                 "en": "Type of still birth"
               },
               "isEnabled": true,
-              "isMandatory": true,
+              "isMandatory": false,
               "appliesTo": [
                 "Stillbirth"
               ],

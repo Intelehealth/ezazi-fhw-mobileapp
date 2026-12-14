@@ -30,8 +30,9 @@ const entries = Object.entries(FILES).flatMap(([file, mod]) =>
 describe('uuid constants', () => {
   it('exports the full ported set', () => {
     // Deliberately brittle: a changed count means a constant was added or lost.
-    // 110 = 105 before 2026-12-03, the four patient types, and the phone type (2026-12-09).
-    expect(entries).toHaveLength(110);
+    // 126 = 110 on development_master (105 before 2026-12-03, the four patient types and the phone
+    // type of 2026-12-09) + the 16 Delivery Details (Stage 3) concepts, 2026-12-09.
+    expect(entries).toHaveLength(126);
   });
 
   it('gives every uuid exactly one name, with no exceptions', () => {

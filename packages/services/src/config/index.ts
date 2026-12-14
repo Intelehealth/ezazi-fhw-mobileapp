@@ -6,3 +6,5 @@ export { MONITORING_STAGES, hasPackageAlert, hasPackageRange } from './ranges';
 export type { ClinicalTables } from './ranges';
 export { MAX_PATTERN_LENGTH } from './resolve';
 export { CLINICAL_SCREENS } from './lockedFields';
+export { DELIVERY_FIELD_PATH } from './stage3Paths';
+export { BIRTH_WEIGHT_PATH } from './birthWeight';

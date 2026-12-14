@@ -22,9 +22,14 @@ export const HIDEABLE_FIELDS = [
 ] as const satisfies readonly FieldPath[];
 
 /**
- * Form-screen fields the admin may not make optional: the Phase 1 sheet's "Locked mandatory" rows.
- * Clinical screens are locked whole by `@ezazi/services`, so only form screens are listed. Ruptured
- * membranes date and time are left out until the sheet settles whether they may be optional.
+ * Fields the admin may not make optional: the Phase 1 sheet's "Locked mandatory" rows on the form
+ * screens, and the Stage 3 (Delivery Details) fields the Android form requires (Android
+ * `WomenDeliveryDetailsActivity`; `@ezazi/clinical-rules` `DELIVERY_FIELDS`, whose `required` is not
+ * `optional`; a services test keeps the two lists equal). A "when shown" or "live birth" field is
+ * listed too: mandatory applies only while it is shown. The two fields Android leaves optional,
+ * `placentaCordAbnormality` and `typeOfStillbirth`, are not listed. Other clinical screens are locked
+ * whole by `@ezazi/services` (no hiding, no disabled option). Ruptured membranes date and time are
+ * left out until the sheet settles whether they may be optional.
  */
 export const LOCKED_MANDATORY_FIELDS = [
   'registration.personal.firstName',
@@ -39,6 +44,30 @@ export const LOCKED_MANDATORY_FIELDS = [
   'visitDetails.activeLabourDate',
   'visitDetails.activeLabourTime',
   'visitDetails.hospitalMaternity',
+  'stage3.deliveryDetails.deliveryDate',
+  'stage3.deliveryDetails.deliveryTime',
+  'stage3.deliveryDetails.modeOfDelivery',
+  'stage3.deliveryDetails.modeOfDeliveryOther',
+  'stage3.deliveryDetails.perinealTear',
+  'stage3.deliveryDetails.perinealTearDegree',
+  'stage3.placentaAndMembranes.placentaStatus',
+  'stage3.placentaAndMembranes.placentaDeliveryDate',
+  'stage3.placentaAndMembranes.placentaDeliveryTime',
+  'stage3.placentaAndMembranes.placentaCordAbnormalityDetails',
+  'stage3.placentaAndMembranes.amtslMedications',
+  'stage3.placentaAndMembranes.amtslMedicationsOther',
+  'stage3.newbornDetails.typeOfBirth',
+  'stage3.newbornDetails.sex',
+  'stage3.newbornDetails.apgar1',
+  'stage3.newbornDetails.apgar5',
+  'stage3.newbornDetails.resuscitation',
+  'stage3.newbornDetails.birthWeight',
+  'stage3.newbornDetails.skinToSkinContact',
+  'stage3.newbornDetails.breastfedWithin1Hour',
+  'stage3.newbornDetails.gestation',
+  'stage3.newbornDetails.congenitalAnomalies',
+  'stage3.newbornDetails.congenitalAnomalyType',
+  'stage3.newbornDetails.congenitalAnomalyOther',
 ] as const satisfies readonly FieldPath[];
 
 const LOCKED_MANDATORY: ReadonlySet<string> = new Set(LOCKED_MANDATORY_FIELDS);

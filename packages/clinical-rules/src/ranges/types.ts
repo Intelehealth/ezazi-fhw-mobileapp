@@ -78,7 +78,7 @@ export type RangeIssue =
 
 /** Keystroke limits (Android InputFilters). The same for every client. */
 export type InputLimits =
-  | { readonly kind: 'integer'; readonly maxDigits: 1 | 2 | 3 | 4 }
+  | { readonly kind: 'integer'; readonly maxDigits: 1 | 2 | 3 | 4 | 5 }
   | {
       readonly kind: 'decimal';
       readonly maxLength: number;
