@@ -4,7 +4,7 @@ import { RISK_FIELD_IDS, computeVisitRisk, formatVisitRisk, type CervixReading, 
 import { FIELD_ID } from '../../constants';
 
 // A literal port of Android VisitAlertProcessor + AlertScoreCalculator.calculateUpdated +
-// CervixHistoryResolver + CervixPlotEvaluator (whitelabel-master b3ddd15), independent of the package.
+// CervixHistoryResolver + CervixPlotEvaluator (whitelabel-master 4a010a3, unchanged since b3ddd15), independent of the package.
 function androidRisk(latest: RiskObs[], cervix: CervixReading[], stage3: boolean, now: number): number {
   const calc = (c: string | null) => ((c ?? '').trim().toUpperCase() === 'R' ? 1.0 : 0.0);
   const bpIds = new Set<string>(['systolicBp', 'diastolicBp']);

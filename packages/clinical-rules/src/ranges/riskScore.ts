@@ -3,7 +3,7 @@ import { RISK_PROFILE_DATA } from './clientProfiles';
 import type { RangeProfileId, RiskScoreOverrides, RiskScoreValues } from './types';
 
 /**
- * Risk score numbers, as Android (whitelabel-master b3ddd15): `AlertScoreCalculator.calculateUpdated`
+ * Risk score numbers, as Android (whitelabel-master 4a010a3, unchanged since b3ddd15): `AlertScoreCalculator.calculateUpdated`
  * (R = 1), `CervixPlotConfig` (cervix limits, +2) and `VisitQueryResultBinder` (list order cut-offs).
  */
 export const RISK_SCORE: RiskScoreValues = deepFreeze({

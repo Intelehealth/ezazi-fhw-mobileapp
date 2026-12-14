@@ -17,6 +17,7 @@ import {
   listByVisit,
   markRead,
   updateValue,
+  upsertAlways,
   upsertLocal,
   upsertManyFromPull,
   type PulledVisitAttribute,
@@ -190,6 +191,22 @@ describe('visit attribute repository', () => {
 
       expect(upsertLocal(VISIT, VISIT_RISK, '3', db)).toBeNull();
       expect(rows()[0].sync).toBe(SYNC_CLEAN);
+    });
+
+    it('upsertAlways rewrites the pair and flips the flag even when the value already matches (Android)', () => {
+      upsertManyFromPull([pulled('s1', VISIT_RISK, '3')], db);
+      expect(rows()[0].sync).toBe(SYNC_CLEAN);
+
+      expect(upsertAlways(VISIT, VISIT_RISK, '3', db)).toBeTruthy();
+      expect(rows()).toHaveLength(1);
+      expect(rows()[0]).toMatchObject({ value: '3', sync: SYNC_DIRTY });
+    });
+
+    it('upsertAlways creates the pair when it is missing', () => {
+      upsertAlways(VISIT, VISIT_RISK, '0', db);
+
+      expect(rows()).toHaveLength(1);
+      expect(findValue(VISIT, VISIT_RISK, db)).toBe('0');
     });
 
     it('upsertLocal DOES flip the flag when the value really changes', () => {

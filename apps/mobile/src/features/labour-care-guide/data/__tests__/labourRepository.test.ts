@@ -182,6 +182,19 @@ describe('labour repository', () => {
       expect(readStatus).toMatchObject({ value: '$', sync: SYNC_DIRTY });
     });
 
+    it('rewrites VISIT_RISK and marks it for sync even when the score is unchanged, as Android upsertVisitAttribute', () => {
+      save('150');
+      visitAttributeRepo.markSynced(DEV_VISIT_UUID, db);
+
+      save('150');
+
+      const risk = visitAttributeRepo
+        .listByVisit(DEV_VISIT_UUID, db)
+        .filter((row) => row.visit_attribute_type_uuid === VISIT_RISK);
+      expect(risk).toHaveLength(1);
+      expect(risk[0]).toMatchObject({ value: '1.0', voided: 0, sync: SYNC_DIRTY });
+    });
+
     it('edits in place as Android: the same row takes the new value and its alert code', () => {
       save('165');
       const fhrRows = () => obsRepo.listByEncounter(dueCard, db).filter((row) => row.conceptuuid === BASELINE_FHR);

@@ -1,36 +1,23 @@
-import { ALERT_CODE, FIELD_ID } from '../constants';
-import type { FieldId } from '../constants';
+import { ALERT_CODE } from '../constants';
+import type { FieldId, RiskGroupId } from '../constants';
 import { deepFreeze } from '../internal/deepFreeze';
 import { parseJavaInt } from '../internal/javaNumbers';
-import { javaTrim } from '../internal/javaTrim';
+import { kotlinTrim } from '../internal/kotlinTrim';
 import { RISK_SCORE } from '../ranges/riskScore';
 import type { RiskScoreValues } from '../ranges/types';
+import { LABOUR_RISK_MAP } from '../risk/labourRiskMap';
+import { ALL_RISK_MAP } from '../risk/riskMaps';
+import type { RiskFieldId, RiskMapEntry } from '../risk/types';
 
-/** The Stage 1 / 2 fields that count towards the risk score (Android `RiskConcepts.STAGE_1_2_CONCEPTS`). */
-export const RISK_FIELD_IDS: readonly FieldId[] = deepFreeze([
-  FIELD_ID.COMPANION,
-  FIELD_ID.PAIN_RELIEF,
-  FIELD_ID.ORAL_FLUID,
-  FIELD_ID.POSTURE,
-  FIELD_ID.BASELINE_FHR,
-  FIELD_ID.FHR_DECELERATION,
-  FIELD_ID.AMNIOTIC_FLUID,
-  FIELD_ID.FETAL_POSITION,
-  FIELD_ID.CAPUT,
-  FIELD_ID.MOULDING,
-  FIELD_ID.PULSE,
-  FIELD_ID.SYSTOLIC_BP,
-  FIELD_ID.DIASTOLIC_BP,
-  FIELD_ID.TEMPERATURE,
-  FIELD_ID.URINE_PROTEIN,
-  FIELD_ID.URINE_ACETONE,
-  FIELD_ID.CONTRACTIONS_PER_10MIN,
-  FIELD_ID.CONTRACTION_DURATION,
-]);
+/** The Stage 1 / 2 fields that count towards the risk score (Android `RiskConcepts.STAGE_1_2_CONCEPTS`): the Stage 1/2 risk map's fields. */
+export const RISK_FIELD_IDS: readonly FieldId[] = deepFreeze(LABOUR_RISK_MAP.map((entry) => entry.fieldId));
 
-/** The newest obs of one risk field across the visit, as the app's latest-per-concept read returns it. */
+/**
+ * The newest obs of one risk field across the visit, as the app's latest-per-concept read returns it.
+ * `fieldId` may be a Stage 1/2 field or a Stage 4 (postpartum) field (`ALL_RISK_FIELD_IDS`).
+ */
 export interface RiskObs {
-  readonly fieldId: FieldId;
+  readonly fieldId: RiskFieldId;
   readonly comment: string | null;
 }
 
@@ -40,11 +27,12 @@ export interface CervixReading {
   readonly at: number;
 }
 
-const BLOOD_PRESSURE: readonly FieldId[] = [FIELD_ID.SYSTOLIC_BP, FIELD_ID.DIASTOLIC_BP];
 const MS_PER_HOUR = 3_600_000;
 
-const obsScore = (obs: RiskObs, score: RiskScoreValues) =>
-  javaTrim(obs.comment ?? '').toUpperCase() === ALERT_CODE.RED ? score.redObs : 0;
+const ENTRY_BY_FIELD = new Map<RiskFieldId, RiskMapEntry>(ALL_RISK_MAP.map((entry) => [entry.fieldId, entry]));
+
+// Android `AlertScoreCalculator.calculateUpdated` 26-36: `comment.trim().uppercase()` (Kotlin trim) == "R".
+const isRed = (comment: string | null): boolean => kotlinTrim(comment ?? '').toUpperCase() === ALERT_CODE.RED;
 
 // Android `CervixHistoryResolver` + `CervixPlotEvaluator`: +2 once the latest value has lasted its limit.
 function cervixScore(readings: readonly CervixReading[], now: number, score: RiskScoreValues): number {
@@ -63,8 +51,12 @@ function cervixScore(readings: readonly CervixReading[], now: number, score: Ris
 }
 
 /**
- * The visit risk score, as Android's `VisitAlertProcessor` (whitelabel-master b3ddd15): each red
- * risk field scores 1, Systolic and Diastolic together at most 1, plus the cervix score until Stage 3.
+ * The visit risk score, as Android's `VisitAlertProcessor` (whitelabel-master 4a010a3, 24-60) over
+ * `RiskConcepts.ALL_RISK_CONCEPTS`: every field of the Stage 1/2 map and the Stage 4 map (`ALL_RISK_MAP`).
+ * A red obs adds its map entry's weight (`RISK_SCORE.redObs` = 1); a group (Systolic + Diastolic BP) adds
+ * its highest weight once; until Stage 4 (Android "Stage3") starts, plus the cervix score.
+ * `latest` holds one obs per concept, the newest of Android's stage-scoped read (README); a field given
+ * twice counts once (its first entry), as Android keeps one row per concept. Fields not in the maps are ignored.
  * `score` (optional) is a client profile's or a resolved set of numbers; without it, the Android base.
  */
 export function computeVisitRisk(
@@ -74,11 +66,18 @@ export function computeVisitRisk(
   now: number,
   score: RiskScoreValues = RISK_SCORE,
 ): number {
-  const risk = latest.filter((obs) => RISK_FIELD_IDS.includes(obs.fieldId));
-  const others = risk.filter((obs) => !BLOOD_PRESSURE.includes(obs.fieldId));
-  const pressure = risk.filter((obs) => BLOOD_PRESSURE.includes(obs.fieldId)).map((obs) => obsScore(obs, score));
-
-  const total = others.reduce((sum, obs) => sum + obsScore(obs, score), 0) + (pressure.length ? Math.max(...pressure) : 0);
+  const seen = new Set<RiskFieldId>();
+  const groups = new Map<RiskGroupId, number>();
+  let total = 0;
+  for (const obs of latest) {
+    const entry = ENTRY_BY_FIELD.get(obs.fieldId);
+    if (!entry || seen.has(obs.fieldId)) continue;
+    seen.add(obs.fieldId);
+    const points = isRed(obs.comment) ? score[entry.weight] : 0;
+    if (entry.group === undefined) total += points;
+    else groups.set(entry.group, Math.max(groups.get(entry.group) ?? points, points));
+  }
+  for (const points of groups.values()) total += points;
   return stage3Started ? total : total + cervixScore(cervixReadings, now, score);
 }
 

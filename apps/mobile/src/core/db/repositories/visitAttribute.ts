@@ -182,6 +182,15 @@ export function upsertLocal(
 }
 
 /**
+ * Android `VisitAttributeListDAO.upsertVisitAttribute` (313-353): always writes the pair, even when the value is
+ * unchanged, and marks it for sync (sync "0"). Used where Android must be matched byte for byte, such as VISIT_RISK
+ * after every save (decided 2026-12-15). Returns the row uuid.
+ */
+export function upsertAlways(visitUuid: string, typeUuid: string, value: string, on: DbHandle): string {
+  return writePair(visitUuid, typeUuid, value, SYNC_DIRTY, on);
+}
+
+/**
  * Update-only. Returns false when the pair has no row, which the legacy could
  * not distinguish from a swallowed SQL error.
  */
