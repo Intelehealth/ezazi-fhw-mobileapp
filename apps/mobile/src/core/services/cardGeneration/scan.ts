@@ -8,6 +8,8 @@ import { transact, type DbHandle } from '@/core/db/tx';
 import type { WriterIdentity } from '@/core/session/writerIdentity';
 import { logger } from '@/core/utils/logger';
 
+import { isDeliveryFormOpen } from './deliveryFormGate';
+
 export interface ScanResult {
   cardsCreated: number;
   decisionPendingSet: number;
@@ -35,6 +37,8 @@ const earliest = (a: number | null, b: number | null): number | null =>
  * otherwise the alarm would be set for a moment that is always already past.
  */
 export function nextDueAtForVisit(visitUuid: string, on: DbHandle): number | null {
+  // Paused while the delivery form is open: no due time, so no alarm is armed for it (deliveryFormGate).
+  if (isDeliveryFormOpen(visitUuid)) return null;
   const latest = encounterRepo.findLatestClinicalByVisit(visitUuid, on);
   const name = latest?.encounter_type_uuid ? encounterTypeName(latest.encounter_type_uuid) : null;
   if (!latest || !name || !latest.encounter_time) return null;
@@ -71,8 +75,16 @@ function writeMissedMarkers(visitUuid: string, identity: WriterIdentity, on: DbH
   return written;
 }
 
-/** One visit, one transaction: the next card or Decision Pending, then any missed markers now due. */
+/**
+ * One visit, one transaction: the next card or Decision Pending, then any missed markers now due.
+ * Nothing at all while the visit's delivery form is open.
+ */
 export function scanVisit(visitUuid: string, identity: WriterIdentity, now: number, on: DbHandle): ScanResult {
+  // The delivery form is open: write nothing for this visit until it closes (deliveryFormGate).
+  if (isDeliveryFormOpen(visitUuid)) {
+    logger.debug('[cardGeneration] visit paused, delivery form open', visitUuid);
+    return emptyResult();
+  }
   return transact((tx) => {
     const result = emptyResult();
     const latest = encounterRepo.findLatestClinicalByVisit(visitUuid, tx);
