@@ -95,7 +95,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
    *  authenticated on success; the caller maps a failed ApiResult to whatever
    *  it wants to show (field errors, an error banner, …). */
   login: async (username: string, password: string) => {
-    const result = await sessionApi.login({ username, password });
+    // A stray leading/trailing space (keyboard autocomplete adds one) is never part of a username, and it would
+    // fail the login and count toward the server's account lock (device-tested 2026-12-11).
+    const result = await sessionApi.login({ username: username.trim(), password });
 
     if (result.ok) {
       const { accessToken, refreshToken, sessionId, user, provider } = result.data;
