@@ -22,6 +22,21 @@ describe('useCaptureForm', () => {
     expect(result.current.api.fieldValue('supervisorDoctor')).toBe('Dr rao ');
   });
 
+  // Android FirstLetterUpperCaseInputFilter upper-cases only text typed at position 0 (dstart == 0).
+  it('upper-cases Supervisor / Doctor only where Android does: typed at the start, not on every edit', () => {
+    const { result } = setup();
+    act(() => result.current.api.setValue('supervisorDoctor', 'd'));
+    act(() => result.current.api.setValue('supervisorDoctor', 'dr'));
+    expect(result.current.api.fieldValue('supervisorDoctor')).toBe('Dr');
+
+    act(() => result.current.api.setValue('supervisorDoctor', 'r')); // the first letter deleted
+    expect(result.current.api.fieldValue('supervisorDoctor')).toBe('r');
+    act(() => result.current.api.setValue('supervisorDoctor', 'ra')); // typed at the end
+    expect(result.current.api.fieldValue('supervisorDoctor')).toBe('ra');
+    act(() => result.current.api.setValue('supervisorDoctor', 'dra')); // typed in front
+    expect(result.current.api.fieldValue('supervisorDoctor')).toBe('Dra');
+  });
+
   it('shows a range error once the value has the maximum\'s digits, not before (Figma "Record 24")', () => {
     const { result } = setup();
     act(() => result.current.api.setValue('baselineFhr', '25'));

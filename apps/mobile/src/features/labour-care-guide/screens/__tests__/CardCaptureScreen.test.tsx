@@ -1,5 +1,6 @@
 import '@/core/i18n';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { Keyboard } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { getCardLayout } from '@ezazi/clinical-rules';
 
@@ -83,14 +84,14 @@ describe('CardCaptureScreen', () => {
 
     expect(screen.getAllByRole('tab').map((tab) => tab.props.accessibilityLabel)).toEqual([
       'Baby',
-      'Labour progress',
+      'Labour Progress',
       'Medication',
-      'Shared decision',
+      'Shared Decision',
     ]);
     expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
 
     fireEvent.press(screen.getByRole('button', { name: 'Next' }));
-    expect(screen.getByRole('tab', { name: 'Labour progress' }).props.accessibilityState.selected).toBe(true);
+    expect(screen.getByRole('tab', { name: 'Labour Progress' }).props.accessibilityState.selected).toBe(true);
     expect(screen.getByRole('button', { name: 'Back' })).toBeTruthy();
   });
 
@@ -98,7 +99,7 @@ describe('CardCaptureScreen', () => {
     (useCardCaptureViewModel as jest.Mock).mockReturnValue({ header: HEADER, layout: LAYOUT, stored: [] });
     const { navigation } = setup();
 
-    fireEvent.press(screen.getByRole('tab', { name: 'Shared decision' }));
+    fireEvent.press(screen.getByRole('tab', { name: 'Shared Decision' }));
     fireEvent.press(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(navigation.goBack).toHaveBeenCalled());
@@ -112,7 +113,7 @@ describe('CardCaptureScreen', () => {
     });
     const { navigation } = setup();
 
-    fireEvent.press(screen.getByRole('tab', { name: 'Shared decision' }));
+    fireEvent.press(screen.getByRole('tab', { name: 'Shared Decision' }));
     fireEvent.press(screen.getByRole('button', { name: 'Save' }));
 
     expect(await screen.findByText('The observation could not be saved. Please try again.')).toBeTruthy();
@@ -156,11 +157,41 @@ describe('CardCaptureScreen', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Back' }));
     expect(navigation.goBack).toHaveBeenCalledTimes(1);
 
-    fireEvent.press(screen.getByRole('tab', { name: 'Shared decision' }));
+    fireEvent.press(screen.getByRole('tab', { name: 'Shared Decision' }));
     const next = screen.getByRole('button', { name: 'Next' });
     expect(next.props.accessibilityState.disabled).toBe(true);
     fireEvent.press(next);
     expect(navigation.goBack).toHaveBeenCalledTimes(1);
     expect(saveCard).not.toHaveBeenCalled();
+  });
+
+  // 2026-12-11 device QA: with the soft keyboard up the bar took about 3/4 of the portrait tablet; it gives way, as on Stage 3.
+  it('hides the bottom bar while the soft keyboard is open and brings it back after', () => {
+    const listeners: Record<string, (() => void)[]> = {};
+    jest.spyOn(Keyboard, 'addListener').mockImplementation(((name: string, handler: () => void) => {
+      (listeners[name] ??= []).push(handler);
+      return { remove: jest.fn() };
+    }) as never);
+    const fire = (name: string) => act(() => listeners[name]?.forEach((handler) => handler()));
+    (useCardCaptureViewModel as jest.Mock).mockReturnValue({ header: HEADER, layout: LAYOUT, stored: [] });
+    setup();
+
+    expect(screen.getByRole('button', { name: 'Next' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Start video call' })).toBeTruthy();
+    fire('keyboardDidShow');
+    expect(screen.queryByRole('button', { name: 'Next' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Start video call' })).toBeNull();
+    expect(screen.getAllByRole('tab')).toHaveLength(4); // the form stays
+    fire('keyboardDidHide');
+    expect(screen.getByRole('button', { name: 'Next' })).toBeTruthy();
+    jest.restoreAllMocks();
+  });
+
+  it('the leave dialog\'s message says what happens next, not the title again', () => {
+    (useCardCaptureViewModel as jest.Mock).mockReturnValue({ header: HEADER, layout: LAYOUT, stored: [] });
+    const { leave } = setup();
+    leave();
+    expect(screen.getByText('Are you sure you want to close patient observation?')).toBeTruthy();
+    expect(screen.getByText('Save & Exit saves this observation and closes it. Continue keeps it open.')).toBeTruthy();
   });
 });

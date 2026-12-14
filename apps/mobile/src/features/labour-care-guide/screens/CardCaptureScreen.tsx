@@ -7,9 +7,11 @@ import type { CardAccess, CardLayout, StoredObs } from '@ezazi/clinical-rules';
 
 import { colors, letterSpacing, spacing } from '@/core/config/theme';
 import { ConfirmDialog } from '@/core/ui/ConfirmDialog';
+import { ControlSkinProvider } from '@/core/ui/controlSkin';
 import { KeyboardSafeView } from '@/core/ui/KeyboardSafeView';
 import { TabPager } from '@/core/ui/TabPager';
 import { Text } from '@/core/ui/Text';
+import { useKeyboardVisible } from '@/core/ui/hooks/useKeyboardVisible';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
 import { formatClockTime } from '@/core/utils/calendar';
 import { logger } from '@/core/utils/logger';
@@ -38,36 +40,39 @@ export const CardCaptureScreen: React.FC<Props> = ({ route, navigation }) => {
   const stage = t(`timeline.stages.${header.stage}`).toUpperCase();
 
   return (
-    // Shrinks above the keyboard, so a field low on a tab (Supervisor, infusion rate) stays visible.
-    <KeyboardSafeView style={styles.screen}>
-      {/* An SOS card is never scheduled, so it has no title (Kaveri, 2026-10-27). */}
-      {!header.isSos && (
-        <View
-          style={[
-            styles.titleBlock,
-            isTablet && { paddingHorizontal: fromFigma(40), paddingTop: fromFigma(24), gap: fromFigma(8) },
-          ]}
-        >
-          {/* Figma sets 18 and 32; both a little smaller on the device (Kaveri, 2026-11-01). */}
-          <Text style={[styles.kicker, { fontSize: isTablet ? fromFigma(16) : fs('captureKicker') }]}>
-            {t('capture.kicker', { stage })}
-          </Text>
-          <Text style={[styles.title, { fontSize: isTablet ? fromFigma(28) : fs('captureTitle') }]}>
-            {t('capture.title', { time: formatClockTime(header.scheduledAt) })}
-          </Text>
-        </View>
-      )}
-      {layout && (
-        <CaptureForm
-          visitUuid={visitUuid}
-          encounterUuid={encounterUuid}
-          layout={layout}
-          access={access}
-          stored={stored}
-          navigation={navigation}
-        />
-      )}
-    </KeyboardSafeView>
+    // The capture controls take the Figma "Record 8 / 14 / 24" sizes on the tablet (`labour` skin, 2026-12-11).
+    <ControlSkinProvider value="labour">
+      {/* Shrinks above the keyboard, so a field low on a tab (Supervisor, infusion rate) stays visible. */}
+      <KeyboardSafeView style={styles.screen}>
+        {/* An SOS card is never scheduled, so it has no title (Kaveri, 2026-10-27). */}
+        {!header.isSos && (
+          <View
+            style={[
+              styles.titleBlock,
+              isTablet && { paddingHorizontal: fromFigma(40), paddingTop: fromFigma(24), gap: fromFigma(8) },
+            ]}
+          >
+            {/* Figma sets 18 and 32; both a little smaller on the device (Kaveri, 2026-11-01). */}
+            <Text style={[styles.kicker, { fontSize: isTablet ? fromFigma(16) : fs('captureKicker') }]}>
+              {t('capture.kicker', { stage })}
+            </Text>
+            <Text style={[styles.title, { fontSize: isTablet ? fromFigma(28) : fs('captureTitle') }]}>
+              {t('capture.title', { time: formatClockTime(header.scheduledAt) })}
+            </Text>
+          </View>
+        )}
+        {layout && (
+          <CaptureForm
+            visitUuid={visitUuid}
+            encounterUuid={encounterUuid}
+            layout={layout}
+            access={access}
+            stored={stored}
+            navigation={navigation}
+          />
+        )}
+      </KeyboardSafeView>
+    </ControlSkinProvider>
   );
 };
 
@@ -105,6 +110,9 @@ const CaptureForm: React.FC<CaptureFormProps> = ({ visitUuid, encounterUuid, lay
     onExit: () => navigation.goBack(),
   });
   const readOnly = viewModel.readOnly;
+  // With the soft keyboard open the form needs the room: the bottom bar gives way and comes back when it closes,
+  // as on the Stage 3 form (2026-12-11 device QA).
+  const keyboardVisible = useKeyboardVisible();
 
   useEffect(
     () =>
@@ -138,19 +146,22 @@ const CaptureForm: React.FC<CaptureFormProps> = ({ visitUuid, encounterUuid, lay
         ))}
       </TabPager>
 
-      <CaptureActionBar
-        showBack={viewModel.showBack}
-        onBack={viewModel.goBack}
-        onVideoCall={() => logger.debug('[capture] Video Call tapped')}
-        onChat={() => logger.debug('[capture] Chat tapped')}
-        onRx={() => logger.debug('[capture] Rx tapped')}
-        onNext={viewModel.goNext}
-        nextLabelKey={viewModel.nextLabelKey}
-        nextDisabled={viewModel.nextDisabled}
-      />
+      {!keyboardVisible && (
+        <CaptureActionBar
+          showBack={viewModel.showBack}
+          onBack={viewModel.goBack}
+          onVideoCall={() => logger.debug('[capture] Video Call tapped')}
+          onChat={() => logger.debug('[capture] Chat tapped')}
+          onRx={() => logger.debug('[capture] Rx tapped')}
+          onNext={viewModel.goNext}
+          nextLabelKey={viewModel.nextLabelKey}
+          nextDisabled={viewModel.nextDisabled}
+        />
+      )}
 
       {/* A failed save (Kaveri, 2026-11-18): say so and keep the card open; Android has no message here. */}
       <ConfirmDialog
+        variant="figmaModal"
         visible={viewModel.saveState === 'failed'}
         tone="danger"
         title={t('capture.saveFailed.title')}
@@ -162,6 +173,7 @@ const CaptureForm: React.FC<CaptureFormProps> = ({ visitUuid, encounterUuid, lay
       />
 
       <ConfirmDialog
+        variant="figmaModal"
         visible={askToLeave}
         tone="warning"
         title={t('capture.leave.title')}

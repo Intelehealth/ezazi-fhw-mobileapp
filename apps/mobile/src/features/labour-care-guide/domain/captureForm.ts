@@ -1,4 +1,4 @@
-import { FIELD_ID, decodeInfusion, decodeMedicine, isNoResponse } from '@ezazi/clinical-rules';
+import { FIELD_ID, decodeInfusion, decodeMedicine, isNoResponse, strengthForEditing } from '@ezazi/clinical-rules';
 import type {
   CardInput,
   CardLayout,
@@ -34,7 +34,9 @@ function infusionFrom(rows: readonly StoredObs[]): InfusionAnswer {
   const latest = rows[0];
   if (!latest) return NO_INFUSION;
   if (isNoResponse(latest.value)) return { answer: 'no', entry: {} };
-  return { answer: 'yes', entry: decodeInfusion(latest.value) ?? {} };
+  const entry = decodeInfusion(latest.value) ?? {};
+  // An older Android row stored "5 (U/L)": shown and re-saved as "5", as Android setOxytocinDataNew does (2026-12-11).
+  return { answer: 'yes', entry: entry.strength === undefined ? entry : { ...entry, strength: strengthForEditing(entry.strength) } };
 }
 
 const savedMedicineRows = (rows: readonly StoredObs[]) => rows.filter((row) => !isNoResponse(row.value) && decodeMedicine(row.value));
