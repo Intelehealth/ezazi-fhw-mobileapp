@@ -61,7 +61,9 @@
   7. Engineering confirmation that save, the stepper and Visit Risk use the same resolved tables (above).
 - Not covered by the guardrails and owned by the backend: the document is unauthenticated and unsigned (the sha256 in
   `config.db` only detects corruption).
-- `default.json` carries some numbers clinical-rules does not own (Stage 4 vitals, birth weight, gravida, contractions,
+- Exception (2026-12-09, ADR-0008 item 8): the Stage 3 birth weight bound has no code layer, so it is applied from the
+  admin config through its own resolver and not held back by `APPLY_CLINICAL_OVERRIDES`.
+- `default.json` carries some numbers clinical-rules does not own (Stage 4 vitals, gravida, contractions,
   medicine dose). No code reads them as limits (`FieldView.validation` is text rules only); they describe the sheet.
 - The fallback marks Stage 1/2 fields mandatory while Android saves treat every field as optional: wiring `required`
   from config on capture cards needs the core-field list first.

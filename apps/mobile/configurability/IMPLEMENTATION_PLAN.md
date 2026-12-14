@@ -139,9 +139,9 @@ How data moves:
    - Fields, sections, inputs, options and rules are matched by `key` or `value`.
    - An entry the app has no code for (an unknown field, or a new option value) is **dropped and logged**, not rejected. It has no stored-value mapping yet.
    - Lists without keys (languages, medicines, logos) are replaced whole.
-3. **Parse with zod.** A wrong type rejects the whole document. Unknown keys are stripped.
+3. **Parse with zod.** A wrong type puts back only the unit it sits in (ADR-0009, 2026-12-09; the plan first said "rejects the whole document"). Unknown keys are stripped.
 4. **Drop patterns that don't compile**, with a log (README, "The field object").
-5. **Check invariants.** Any failure rejects the whole document, and the caller keeps the last good config:
+5. **Check invariants.** Any failure puts back only what the rule names and logs `dropped` (ADR-0009; the plan first said "rejects the whole document"):
    - stage4 on requires stage3 on
    - a locked field (`LOCKED_FIELD_IDS`) can't be hidden, nor any of its options disabled
    - `min < max` and `minLength ≤ maxLength`
@@ -152,9 +152,9 @@ How data moves:
 7. **Report what this version can't apply** (`notApplied`): changed alert bands, and min/max on fields with no package range.
 8. **Build lookup maps once, deep-freeze**, and give the result an identity (`configVersion`).
 
-### 6.2 Why reject the whole document
+### 6.2 Why not reject the whole document (changed 2026-12-09, ADR-0009)
 
-Taking part of a document can produce a combination nobody published, such as Stage 4 on without Stage 3. Last good config plus a log is safer than a mix.
+This plan first rejected the whole document, because taking part of one can produce a combination nobody published. Product decided that one bad field must not cost the others. Each rule now names the one unit to put back to the app's value, so a combination stays safe (Stage 3 has no switch any more); document-level faults (envelope, version, profile) still reject and keep the last good config.
 
 ### 6.3 Ranges (decision 1)
 
@@ -294,7 +294,8 @@ Lint can't check that new screens use `<ConfigField>`. That rule goes in `CONFIG
 | Server down, slow or returning HTML | Last good config; backoff |
 | Today's server response (old shape) | Rejected; bundled default |
 | Server sends a newer `schemaVersion` | Ignored; current config kept; logged |
-| Bad structure or failed invariant | Whole document rejected; last good config kept |
+| Bad structure or failed invariant in one field or block | That unit put back to the app's value, logged `dropped`; the rest applied (ADR-0009) |
+| Bad envelope, version or profile | Whole document rejected; last good config kept |
 | A range outside its limit | Clamped; logged |
 | Corrupt cache | Deleted; bundled default until the next fetch |
 | Killed mid-write | Old or new document, never half (single key) |

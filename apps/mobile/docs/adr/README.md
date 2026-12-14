@@ -23,6 +23,9 @@ HLD asks for is recorded (v3.3: Eng Lead + Clinical Lead + Product for any depar
 | [0006](0006-shared-client-profiles-in-ezazi-config.md) | Each client's shared facts live once in `@ezazi/config`; each app adds only its images, display name and servers | 2026-12-03 | Proposed (sign-off pending) |
 | [0007](0007-phase1-response-shape.md) | The published config's shape follows the Phase 1 sheet: input type, date limits, care team, parity rule | 2026-12-08 | Proposed (sign-off pending) |
 | [0008](0008-merging-development-master.md) | Merging `development_master` into the sync branch — what changed on each side, and why | 2026-12-18 | Accepted |
+| [0009](0009-stage3-delivery-form-config.md) | The Stage 3 delivery form reads its config through one small hook; Android's required inputs are locked mandatory | 2026-12-09 | Proposed (clinical sign-off pending) |
+| [0010](0010-field-level-tolerance.md) | A bad field in a server config is skipped on its own; only a document-level fault rejects the document | 2026-12-09 | Proposed (sign-off pending) |
+| [0011](0011-stage3-delivery-save.md) | The Stage 3 delivery form saves in one transaction, starts only the first postpartum card, and pauses Stage 1/2 cards while it is open | 2026-12-09 | Proposed (sign-off pending) |
 
 ## Template
 

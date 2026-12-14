@@ -241,6 +241,57 @@ A medicine needs `MEDICINE_REQUIRED_FIELDS` before it can be added (Android `New
 
 **Deviation:** Android crashes on text that is not a number in a number box; here it is `notANumber`. The input limits make it unreachable in practice.
 
+## Delivery Details (Stage 3)
+
+Android's Women Delivery Details form (UI: "Delivery Outcome"), ported from whitelabel-master `4a010a3` (`stage3/`, `WomenDeliveryDetailsActivity.kt`, `DeliveryDetailsUIController.kt`, `DeliveryDetailsObsMapper.kt`, `DeliveryDetailsRepository.kt`, `res/values/arrays_ezazi.xml`). Line numbers in the code comments refer to the files with CR line endings turned into LF (`tr '\r' '\n'`). The package holds what the form *is* and *accepts*; the screen, the concept uuids (mobile `core/db/constants/obs.ts`) and the save belong to the app.
+
+| Piece | Use |
+|---|---|
+| `DELIVERY_FIELDS`, `DELIVERY_SECTIONS`, `getDeliveryField`, `getDeliverySectionFields` | The 26 inputs in Android's order, in 3 sections (Woman Delivery Details / Placenta & Membrane Delivery / Newborn Details): control, options with Android's stored values, `required`, `visibleWhen`, concept key, Android source |
+| `isDeliveryFieldVisible`, `getVisibleDeliveryFields` | Which inputs the answers show: tear Yes → degree; mode Other, abnormality Yes, AMTSL Other, anomaly Other → their text; APGAR 1/5, resuscitation, skin-to-skin and breastfeeding show from the start and hide only for a Stillbirth (Android); Stillbirth → type of stillbirth; anomaly Yes → the list |
+| `validateDelivery(input, { activeLabourDiagnosed, utcOffsetMinutes }, now)` | Save's rules, as `{ errors, warnings }` (see below) |
+| `buildDeliveryObs(input)` | The obs to insert, in Android's mapper order, empty values skipped |
+| `getPostpartumStart(now)` | What the save also starts: first card `Stage3_Hour1_1` with the `NORMAL` marker, Decision Pending `false`, `VISIT_RISK` `0` |
+| `encodeWithDetails`, `encodeAmtsl`, `encodeBirthType`, `encodeCongenitalAnomaly` | The stored text shapes |
+| `parseWallMinutes`, `wallMinutesOfNow`, `placentaIntervalMinutes` | Stored `dd/MM/yyyy` + `HH:mm` as wall-clock minutes |
+| `DELIVERY_LIMITS`, `DELIVERY_INPUT_LIMITS` | Placenta interval 30 / 60 minutes, APGAR 0–10, birth weight 5 digits, birth weight guardrails (0 to 99999 g) |
+| `resolveBirthWeightBounds(sent)` | The admin's birth weight min/max after the guardrails; no code default |
+
+**Inputs and storage.** The app passes `DeliveryInput`: one answer per input id (a list for AMTSL and the anomaly types), dates `dd/MM/yyyy` (Gregorian, even in Nepal), times `HH:mm`. Stored values are Android's English strings, never labels. Examples: `Other - Breech`, `Yes - Velamentous cord`, `Oxytocin 10 IU intramuscular (IM), Other - Ergometrine`, `Stillbirth-Fresh`. The congenital-anomaly text is hand-built by Android and kept byte for byte, including the key `CONGENITAL_ANOMALY` twice and no escaping: `{ "CONGENITAL_ANOMALY": "Yes", "CONGENITAL_ANOMALY": ["Hypospadias", "Other"], "other_text": "…" }`. The AMTSL option "None" is exclusive (`exclusiveValue`): the screen clears the others when it is picked, and clears it when another is.
+
+**What Save checks** (`validateFields`, in Android's order; the first error is the one Android shows):
+
+| Rule | Reason |
+|---|---|
+| Date, time, mode, tear, placenta status/date/time, AMTSL, type of birth, sex, anomaly question: filled | `mandatory` |
+| Shown details (mode Other, tear degree, abnormality text, AMTSL Other, anomaly list, anomaly Other): filled | `mandatory` |
+| Live Birth only: APGAR 1 and 5, resuscitation, birth weight, skin-to-skin, breastfeeding, gestation: filled | `mandatory` |
+| Delivery strictly before the current minute | `future` |
+| Delivery strictly after the active-labour time (skipped when that value is missing or unreadable) | `beforeActiveLabour` |
+| Placenta not after the current minute (equal is allowed) | `future` (on the placenta date) |
+| Placenta after the delivery | `notAfterDelivery` |
+| Placenta at most 60 minutes after the delivery | `tooLate` |
+| APGAR 0–10 | `outOfRange` |
+| Placenta more than 30 minutes after the delivery | warning `prolongedThirdStage` (does not block) |
+
+Message keys: `delivery.validation.<inputId>.<reason>`; field labels `delivery.field.<id>`, options `delivery.option.<id>.<slug>`, sections `delivery.section.<id>`. Birth weight has **no code range** (Android has none), only 5 digits; an admin's bound, passed as `context.birthWeightBounds` (already through `resolveBirthWeightBounds`: whole grams, 0 to 99999, unit `g`), gives `outOfRange` with `error.bounds`, whenever a weight is entered (new rule, not Android).
+
+**The device's time zone.** Android compares the typed times with the device clock in the device zone. The package has no clock or zone, so the app passes `now` and `utcOffsetMinutes` (the device's offset from UTC at `now`; mobile `-new Date(now).getTimezoneOffset()`).
+
+**Deviations from Android:**
+
+| Android | Here | Why |
+|---|---|---|
+| Stops at the first error | Returns all errors in Android's order | The tabbed screen shows a count per tab; the first one is still Android's |
+| The prolonged-third-stage toast fires only when a placenta date or time is picked | `validateDelivery` returns the warning whenever the answers are valid | The screen can show it on any change |
+| A hidden input keeps its text and is still saved: Perineal Tear Yes, a degree, then No saved the degree (A 434); the same for the "Please specify" texts | An input the form does not show is never stored | A stale value is wrong data |
+| No birth weight range | An admin's bound is enforced (`outOfRange`) for a Live Birth only, when a weight is entered (like Android's "weight required" rule; a Stillbirth is never blocked) | Decided 2026-12-09: limits are the admin's; none by default |
+| A whitespace-only "Please specify" / "Specify" text passes the mandatory check and the main value is then saved without the text (A 205 trims only Mode of Delivery) | Every text is trimmed for the mandatory check, so whitespace-only counts as empty | Decided 2026-12-09: no silent loss of the text |
+| `equalsIgnoreCase` on "Other" / "Live Birth" | Exact match on the option value | Values come from the option lists, so the case cannot differ |
+| Date parser accepts one-digit day and month (`SimpleDateFormat`) | Same (1–2 digits), year must have 4 | Stored values are always padded |
+
+**Android behaviour kept on purpose** (open points for the product owner and clinicians): the delivery must be strictly before the current minute while the placenta may equal it; there is no check against admission or the Stage 2 start; birth weight and gestation are always on screen but only a Live Birth must fill them; gestation is a category (Full-term, Pre-term, IUGR, Post-term) although its label says "weeks"; Stillbirth never writes APGAR, resuscitation, skin-to-skin or breastfeeding; twins are not modelled (one baby per visit). The Perineal Tear concept is the OpenMRS-style id `123620AAAA…` (36 characters), like Weight `5089AAAA…`, not a random uuid: confirm with the backend that it is the one the server and web read.
+
 ## Add Medicine form
 
 The form shows all ten parts Android's `NewMedicineFragment` has (decided 2026-10-23); the six in `MEDICINE_REQUIRED_FIELDS` must be filled before a medicine can be added.
@@ -305,8 +356,8 @@ The web app only reads, for example `getUpcomingStep` for "next card due" and `g
 
 ## Not yet included
 
-- Stage 4 (postpartum) cards and fields (SOS labels for Stage 4 are ready);
-- the delivery form;
+- Stage 4 (postpartum) cards and fields (SOS labels for Stage 4 are ready, and the first Stage 3 card comes from `getPostpartumStart`);
+- Stage 3 (Delivery Details) is included above; not yet: reading a saved delivery back (the report and edit), the Stage 3 card schedule (Hour1_2 … Hour4_1) and `ValidateStage3Fields` for those later cards;
 - Stage 4 validation;
 - the patient-list order built on the risk score (Home screen);
 - Assessment / Plan note rules (non-empty, add-only, timestamped when added) and the free-text filter on medicine inputs;
