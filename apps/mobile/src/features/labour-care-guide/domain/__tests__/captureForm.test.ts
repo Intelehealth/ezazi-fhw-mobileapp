@@ -29,6 +29,17 @@ describe('initialCaptureValues', () => {
     expect(form[FIELD_ID.MEDICINE].answer).toBe('yes');
     expect(form[FIELD_ID.MEDICINE].medicines[0].name).toBe('Paracetamol');
   });
+
+  it('shows an older Android row\'s strength "5 (U/L)" as "5" (Android setOxytocinDataNew), so the stepper parses it', () => {
+    const form = initialCaptureValues(halfHour, [
+      { uuid: 'c', fieldId: FIELD_ID.OXYTOCIN, value: '{"infusionRate":"20","infusionStatus":"Started","strength":"5 (U/L)"}', createdAt: '2026-10-23 10:00:00' },
+      { uuid: 'e', fieldId: FIELD_ID.IV_FLUIDS, value: '{"infusionRate":"30","infusionStatus":"Continued","type":"Normal Saline"}', createdAt: '2026-10-23 10:00:00' },
+    ]);
+
+    expect(form[FIELD_ID.OXYTOCIN].entry).toEqual({ infusionRate: '20', infusionStatus: 'Started', strength: '5' });
+    expect(form[FIELD_ID.IV_FLUIDS].entry).toEqual({ infusionRate: '30', infusionStatus: 'Continued', type: 'Normal Saline' });
+    expect(getCardErrors(toCardInput(form, halfHour), 'default')).toEqual([]);
+  });
 });
 
 describe('toCardInput', () => {

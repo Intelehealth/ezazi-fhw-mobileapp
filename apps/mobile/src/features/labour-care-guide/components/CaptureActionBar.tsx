@@ -3,7 +3,7 @@ import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
-import { colors, dimens, radii, spacing } from '@/core/config/theme';
+import { colors, dimens, labourCaptureUi, radii, spacing } from '@/core/config/theme';
 import { AppButton } from '@/core/ui/AppButton';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
 import { AppIcon, ChatRoundIcon, PillIcon, VideoCameraIcon, type IconProps } from '@/core/ui/icons';
@@ -26,10 +26,11 @@ interface CaptureActionBarProps {
 type ActionKey = 'videoCall' | 'chat' | 'rx';
 
 // Figma 251:556 order; labels and accessibility text are the Timeline's (`timeline.actions.*`).
-const ACTIONS: readonly { key: ActionKey; Icon: React.FC<IconProps> }[] = [
-  { key: 'videoCall', Icon: VideoCameraIcon },
-  { key: 'chat', Icon: ChatRoundIcon },
-  { key: 'rx', Icon: PillIcon },
+// `figmaIcon`: the glyph's Figma size on the tablet (Record 8, 2026-12-11).
+const ACTIONS: readonly { key: ActionKey; Icon: React.FC<IconProps>; figmaIcon: number }[] = [
+  { key: 'videoCall', Icon: VideoCameraIcon, figmaIcon: labourCaptureUi.barIconVideo },
+  { key: 'chat', Icon: ChatRoundIcon, figmaIcon: labourCaptureUi.barIcon },
+  { key: 'rx', Icon: PillIcon, figmaIcon: labourCaptureUi.barIcon },
 ];
 
 /**
@@ -50,8 +51,9 @@ export const CaptureActionBar: React.FC<CaptureActionBarProps> = ({
   const { isTablet, fs, fromFigma } = useResponsive();
   const insets = useSafeAreaInsets();
   const onPress: Record<ActionKey, () => void> = { videoCall: onVideoCall, chat: onChat, rx: onRx };
-  const iconSize = isTablet ? fromFigma(30) : dimens.actionBarIcon;
-  const labelStyle = { fontSize: isTablet ? fromFigma(20) : fs('timelineActionLabel') };
+  const iconSize = (figmaUnits: number) => (isTablet ? fromFigma(figmaUnits) : dimens.actionBarIcon);
+  // Figma: Lato SemiBold 24. SemiBold is not bundled, so the label draws Bold (the closer weight), 2026-12-11.
+  const labelStyle = { fontSize: isTablet ? fromFigma(labourCaptureUi.barLabel) : fs('timelineActionLabel') };
   const pillStyle = isTablet
     ? { height: fromFigma(80), gap: fromFigma(12), borderRadius: fromFigma(16) }
     : { height: dimens.actionBarPillHeight, gap: spacing.xs, borderRadius: radii.card };
@@ -76,15 +78,19 @@ export const CaptureActionBar: React.FC<CaptureActionBarProps> = ({
       style={[
         styles.container,
         isTablet
-          ? { paddingHorizontal: fromFigma(40), paddingTop: fromFigma(25), paddingBottom: insets.bottom + fromFigma(24) }
+          ? {
+              paddingHorizontal: fromFigma(40),
+              paddingTop: fromFigma(labourCaptureUi.barPadY),
+              paddingBottom: insets.bottom + fromFigma(labourCaptureUi.barPadY),
+            }
           : { paddingHorizontal: spacing.md, paddingTop: spacing.md, paddingBottom: insets.bottom + spacing.md },
       ]}
     >
       <View style={[styles.actions, { gap: isTablet ? fromFigma(16) : spacing.sm }]}>
         {showBack &&
-          pill('back', t('capture.back'), t('capture.back'), <AppIcon name="chevronLeft" color={colors.primary} size={iconSize} />, onBack)}
-        {ACTIONS.map(({ key, Icon }) =>
-          pill(key, t(`timeline.actions.${key}`), t(`timeline.a11y.${key}`), <Icon size={iconSize} color={colors.primary} />, onPress[key]),
+          pill('back', t('capture.back'), t('capture.back'), <AppIcon name="chevronLeft" color={colors.primary} size={iconSize(labourCaptureUi.barIconBack)} />, onBack)}
+        {ACTIONS.map(({ key, Icon, figmaIcon }) =>
+          pill(key, t(`timeline.actions.${key}`), t(`timeline.a11y.${key}`), <Icon size={iconSize(figmaIcon)} color={colors.primary} />, onPress[key]),
         )}
       </View>
       <AppButton
@@ -120,6 +126,6 @@ const styles = StyleSheet.create({
   },
   pillLabel: {
     color: colors.timelineActionText,
-    fontWeight: '600',
+    fontWeight: '700',
   },
 });

@@ -3,8 +3,9 @@ import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/core/ui/Text';
-import { AppIcon, type IconName } from '@/core/ui/icons';
-import { colors, dimens, fontSizes, radii, spacing } from '@/core/config/theme';
+import { AppIcon } from '@/core/ui/icons';
+import { HeaderShortcutChips } from '@/core/ui/HeaderShortcutChips';
+import { colors, dimens, fontSizes, spacing } from '@/core/config/theme';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
 import type { PatientSummary } from '../domain/timeline.types';
 
@@ -19,14 +20,6 @@ interface PatientHeaderProps {
   onViewLcg: () => void;
   onViewPostpartumReport: () => void;
 }
-
-type ShortcutKey = 'viewLcg' | 'postpartumReport';
-
-// Labels and accessibility text come from `timeline.<key>` / `timeline.a11y.<key>`.
-const SHORTCUTS: readonly { key: ShortcutKey; icon: IconName }[] = [
-  { key: 'viewLcg', icon: 'document' },
-  { key: 'postpartumReport', icon: 'report' },
-];
 
 /**
  * Patient identity strip + LCG/Postpartum Report shortcuts + the back or close button.
@@ -45,13 +38,6 @@ export const PatientHeader: React.FC<PatientHeaderProps> = ({
 
   // The app draws edge to edge, so the header starts below the status bar's inset.
   const statusBarH = useSafeAreaInsets().top;
-  const onPress: Record<ShortcutKey, () => void> = { viewLcg: onViewLcg, postpartumReport: onViewPostpartumReport };
-  const pillIconSize = isTablet ? fromFigma(24) : dimens.patientPillIcon;
-  const pillStyle = isTablet
-    ? { height: fromFigma(50), paddingHorizontal: fromFigma(12), gap: fromFigma(9), borderRadius: fromFigma(15) }
-    : styles.pillPhone;
-  const pillLabelSize = isTablet ? fromFigma(16) : fs('timelineCardLabel');
-
   const navSize = isTablet ? fromFigma(52) : dimens.headerNavButton;
   const backButton = (
     <TouchableOpacity
@@ -69,25 +55,7 @@ export const PatientHeader: React.FC<PatientHeaderProps> = ({
     </TouchableOpacity>
   );
 
-  const shortcuts = (
-    <View style={[styles.actionRow, isTablet ? { gap: fromFigma(14) } : styles.actionRowPhone]}>
-      {SHORTCUTS.map(({ key, icon }) => (
-        <TouchableOpacity
-          key={key}
-          onPress={onPress[key]}
-          accessibilityRole="button"
-          accessibilityLabel={t(`timeline.a11y.${key}`)}
-          style={[styles.pill, pillStyle]}
-          activeOpacity={0.8}
-        >
-          <AppIcon name={icon} size={pillIconSize} color={colors.primary} />
-          <Text style={[styles.pillLabel, { fontSize: pillLabelSize }]} numberOfLines={1}>
-            {t(`timeline.${key}`)}
-          </Text>
-        </TouchableOpacity>
-      ))}
-    </View>
-  );
+  const shortcuts = <HeaderShortcutChips onViewLcg={onViewLcg} onViewPostpartumReport={onViewPostpartumReport} />;
 
   return (
     <View
@@ -175,29 +143,5 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderFigma,
     backgroundColor: colors.headerPillBg,
-  },
-  actionRow: {
-    flexDirection: 'row',
-  },
-  actionRowPhone: {
-    gap: spacing.sm,
-    marginTop: spacing.md,
-  },
-  pill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: colors.borderFigma,
-    backgroundColor: colors.headerPillBg,
-  },
-  pillPhone: {
-    gap: spacing.xs,
-    borderRadius: radii.card,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-  },
-  pillLabel: {
-    color: colors.primary,
-    fontWeight: '700',
   },
 });
