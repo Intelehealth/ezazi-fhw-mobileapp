@@ -17,6 +17,12 @@ export const noHeader: NativeStackNavigationOptions = {
   headerShown: false,
 };
 
+/** No stack header over a white screen that draws its own patient header (Stage 3): dark status-bar icons (2026-12-12, device QA: light icons vanished). */
+export const noHeaderDarkStatus: NativeStackNavigationOptions = {
+  headerShown: false,
+  statusBarStyle: 'dark',
+};
+
 // Only labour routes use these presets, and each carries its visit (VisitRouteParams).
 const patientHeader = (navigation: HeaderNavigation): NativeStackNavigationOptions => ({
   headerShown: true,
