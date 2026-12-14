@@ -8,6 +8,7 @@ import { useTimelineViewModel } from '../../stores/useTimelineViewModel';
 import { TimelineScreen } from '../TimelineScreen';
 
 jest.mock('../../stores/useTimelineViewModel', () => ({ useTimelineViewModel: jest.fn() }));
+jest.mock('../../stores/usePatientHeaderViewModel', () => ({ usePatientHeaderViewModel: () => ({ name: 'Shravani' }) }));
 
 const captureSos = jest.fn();
 const startStage2 = jest.fn();
@@ -150,64 +151,90 @@ describe('TimelineScreen', () => {
     expect(screen.queryByText('SOS Data Entry!')).toBeNull();
   });
 
-  it('End First Stage opens Android\'s six choices; Move to Stage 2 then asks, and starts Stage 2 on Yes', () => {
+  const s1 = (id: string) => screen.getByTestId(`end-stage1-option-${id}`);
+  const s2 = (id: string) => screen.getByTestId(`end-stage2-option-${id}`);
+  const S1_IDS = ['moveToStage2', 'referOtherHospital', 'selfDischarge', 'shiftToCSection', 'referToIcu', 'motherDeath'];
+  const S2_IDS = ['stage3EarlyPostpartum', 'referOtherHospital', 'selfDischarge', 'shiftToCSection', 'referToIcu', 'motherDeath'];
+  const stage2VM = () => (useTimelineViewModel as jest.Mock).mockReturnValue({ ...viewModel, activeStage: 'stage2', endStage: 'stage2' });
+
+  it('End First Stage opens the Figma choices with nothing picked (Android); Move to Stage 2 then asks, and starts Stage 2 on Yes', async () => {
     render(<TimelineScreen {...props} />);
 
     fireEvent.press(screen.getByRole('button', { name: 'End First Stage' }));
-    expect(screen.getByText('Select an option')).toBeTruthy();
+    expect(screen.getByText('Complete Stage 1?')).toBeTruthy();
+    expect(screen.getByText('OTHER OUTCOMES - THESE END THE VISIT')).toBeTruthy();
     ['Move to Stage 2', 'Refer to other Hospital', 'Self discharge against Medical Advice', 'Shift to C-Section',
-      'Refer to high dependency unit / ICU', 'Mother Death'].forEach((label) => expect(screen.getByText(label)).toBeTruthy());
+      'Refer to high dependency unit/ICU', 'Maternal Mortality'].forEach((label) => expect(screen.getAllByText(label).length).toBeGreaterThan(0));
+    S1_IDS.forEach((id) => expect(s1(id).props.accessibilityState.selected).toBe(false));
+    expect(screen.queryByTestId('end-stage1-banner')).toBeNull();
 
-    fireEvent.press(screen.getByRole('radio', { name: 'Move to Stage 2' }));
+    // 2026-12-14: Confirm with nothing picked says Android's "Please select item" and hands nothing on.
+    fireEvent.press(screen.getByRole('button', { name: 'Confirm' }));
+    expect(screen.getByText('Please select item')).toBeTruthy();
+    expect(screen.getByText('Complete Stage 1?')).toBeTruthy();
+    expect(screen.queryByText('Are you sure you want to Complete Stage 1?')).toBeNull();
+
+    fireEvent.press(s1('moveToStage2'));
+    expect(screen.queryByText('Please select item')).toBeNull();
+    fireEvent.press(screen.getByRole('button', { name: 'Move to Stage 2' }));
+    expect(await screen.findByText('Are you sure you want to Complete Stage 1?')).toBeTruthy();
+    expect(startStage2).not.toHaveBeenCalled();
     fireEvent.press(screen.getByRole('button', { name: 'Yes' }));
-    return waitFor(() => expect(screen.getByText('Are you sure you want to End Stage 1?')).toBeTruthy()).then(() => {
-      expect(startStage2).not.toHaveBeenCalled();
-      fireEvent.press(screen.getByRole('button', { name: 'Yes' }));
-      expect(startStage2).toHaveBeenCalledTimes(1);
-    });
+    expect(startStage2).toHaveBeenCalledTimes(1);
+    expect(endStage1).not.toHaveBeenCalled();
   });
 
-  it('Yes with nothing chosen keeps the list open with Android\'s message; Cancel writes nothing', async () => {
+  it('picking an outcome shows the inline banner with the patient and outcome; picking another replaces it; Cancel writes nothing', () => {
     render(<TimelineScreen {...props} />);
 
     fireEvent.press(screen.getByRole('button', { name: 'End First Stage' }));
-    fireEvent.press(screen.getByRole('button', { name: 'Yes' }));
-    expect(await screen.findByText('Please select item')).toBeTruthy();
-    expect(screen.getByText('Select an option')).toBeTruthy();
+    fireEvent.press(s1('referToIcu'));
+    expect(screen.getByText('End visit for Shravani with outcome “Refer to high dependency unit/ICU”?')).toBeTruthy();
+    expect(screen.getByText('Saved observations will be retained.')).toBeTruthy();
+    expect(s1('moveToStage2').props.accessibilityState.selected).toBe(false);
+    expect(screen.getByRole('button', { name: 'Confirm & End Visit' })).toBeTruthy();
+
+    fireEvent.press(s1('shiftToCSection'));
+    expect(screen.getByText('End visit for Shravani with outcome “Shift to C-Section”?')).toBeTruthy();
+    expect(s1('referToIcu').props.accessibilityState.selected).toBe(false);
+
+    fireEvent.press(s1('moveToStage2'));
+    expect(screen.queryByTestId('end-stage1-banner')).toBeNull();
 
     fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
-    expect(screen.queryByText('Select an option')).toBeNull();
+    expect(screen.queryByText('Complete Stage 1?')).toBeNull();
     expect(startStage2).not.toHaveBeenCalled();
     expect(endStage1).not.toHaveBeenCalled();
   });
 
-  it('a referral asks Android\'s question, completes the visit and goes back to Home', async () => {
+  it.each([['referToIcu'], ['selfDischarge'], ['shiftToCSection']])(
+    'Confirm & End Visit on %s completes the visit and goes back to Home, with the same stored outcome and no second question',
+    async (id) => {
+      endStage1.mockResolvedValue(COMPLETED);
+      render(<TimelineScreen {...props} />);
+
+      fireEvent.press(screen.getByRole('button', { name: 'End First Stage' }));
+      fireEvent.press(s1(id));
+      fireEvent.press(screen.getByRole('button', { name: 'Confirm & End Visit' }));
+
+      await waitFor(() => expect(popTo).toHaveBeenCalledWith('Home'));
+      expect(endStage1).toHaveBeenCalledTimes(1);
+      expect(endStage1).toHaveBeenCalledWith(id, { otherComment: undefined });
+    },
+  );
+
+  it('Refer to other Hospital: Confirm & End Visit takes the Refer Section details, then writes', async () => {
     endStage1.mockResolvedValue(COMPLETED);
     render(<TimelineScreen {...props} />);
 
     fireEvent.press(screen.getByRole('button', { name: 'End First Stage' }));
-    fireEvent.press(screen.getByRole('radio', { name: 'Refer to high dependency unit / ICU' }));
-    fireEvent.press(screen.getByRole('button', { name: 'Yes' }));
-    expect(await screen.findByText('Are you sure patient wants to "Refer to high dependency unit / ICU"?')).toBeTruthy();
-
-    fireEvent.press(screen.getByRole('button', { name: 'Yes' }));
-    await waitFor(() => expect(popTo).toHaveBeenCalledWith('Home'));
-    expect(endStage1).toHaveBeenCalledWith('referToIcu', { otherComment: undefined });
-  });
-
-  it('Refer to other Hospital asks, then takes the Refer Section details', async () => {
-    endStage1.mockResolvedValue(COMPLETED);
-    render(<TimelineScreen {...props} />);
-
-    fireEvent.press(screen.getByRole('button', { name: 'End First Stage' }));
-    fireEvent.press(screen.getByRole('radio', { name: 'Refer to other Hospital' }));
-    fireEvent.press(screen.getByRole('button', { name: 'Yes' }));
-    expect(await screen.findByText('Are you sure you want to "Refer to other hospital"?')).toBeTruthy();
-    fireEvent.press(screen.getByRole('button', { name: 'Yes' }));
+    fireEvent.press(s1('referOtherHospital'));
+    fireEvent.press(screen.getByRole('button', { name: 'Confirm & End Visit' }));
     expect(await screen.findByText('Refer Section')).toBeTruthy();
+    expect(endStage1).not.toHaveBeenCalled();
 
     fireEvent.changeText(screen.getByLabelText('Hospital Name'), 'district hospital');
-    fireEvent.press(screen.getByRole('button', { name: 'Yes' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Confirm' })); // PD-4: Cancel / Confirm
     await waitFor(() => expect(endStage1).toHaveBeenCalledWith('referOtherHospital', {
       hospitalName: 'District hospital',
       doctorName: '',
@@ -215,54 +242,304 @@ describe('TimelineScreen', () => {
     }));
   });
 
-  it('Mother Death needs a reason before anything is written', async () => {
+  it('Maternal Mortality: its banner, then the reason is still required before anything is written', async () => {
     endStage1.mockResolvedValue(COMPLETED);
     render(<TimelineScreen {...props} />);
 
     fireEvent.press(screen.getByRole('button', { name: 'End First Stage' }));
-    fireEvent.press(screen.getByRole('radio', { name: 'Mother Death' }));
-    fireEvent.press(screen.getByRole('button', { name: 'Yes' }));
+    fireEvent.press(s1('motherDeath'));
+    expect(screen.getByText('End visit for Shravani with outcome “Maternal Mortality”?')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Confirm & End Visit' }));
     await screen.findByPlaceholderText('Enter Reason');
 
-    fireEvent.press(screen.getByRole('button', { name: 'Yes' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Confirm' })); // PD-4: Cancel / Confirm
     expect(await screen.findByText('Please enter reason')).toBeTruthy();
     expect(endStage1).not.toHaveBeenCalled();
 
+    fireEvent.changeText(screen.getByPlaceholderText('Enter Reason'), '   '); // PD-1: blank is no reason
+    fireEvent.press(screen.getByRole('button', { name: 'Confirm' }));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(endStage1).not.toHaveBeenCalled();
+
     fireEvent.changeText(screen.getByPlaceholderText('Enter Reason'), 'PPH');
-    fireEvent.press(screen.getByRole('button', { name: 'Yes' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Confirm' }));
     await waitFor(() => expect(endStage1).toHaveBeenCalledWith('motherDeath', { reason: 'PPH' }));
   });
 
-  it('End Second Stage: "Other" asks with the comment, then completes the visit', async () => {
+  it('End Second Stage: the Figma dialog opens with nothing picked (Android); the comment box is the "Other" choice, ended through the banner', async () => {
     endStage2.mockResolvedValue(COMPLETED);
-    (useTimelineViewModel as jest.Mock).mockReturnValue({ ...viewModel, activeStage: 'stage2', endStage: 'stage2' });
+    stage2VM();
     render(<TimelineScreen {...props} />);
 
     fireEvent.press(screen.getByRole('button', { name: 'End Second Stage' }));
-    expect(screen.getByText('Additional Information')).toBeTruthy();
-    fireEvent.changeText(screen.getByPlaceholderText('Enter Other Comment'), 'family took her home');
-    fireEvent.press(screen.getByRole('button', { name: 'Yes' }));
-    expect(await screen.findByText('Are you sure you want to complete visit now with "Family took her home"?')).toBeTruthy();
+    expect(screen.getByText('Complete Stage 2')).toBeTruthy();
+    expect(screen.getByText('Continue this visit in Stage 3 - Delivery Details')).toBeTruthy();
+    S2_IDS.forEach((id) => expect(s2(id).props.accessibilityState.selected).toBe(false));
+    expect(screen.queryByTestId('end-stage2-banner')).toBeNull();
 
-    fireEvent.press(screen.getByRole('button', { name: 'Yes' }));
+    // 2026-12-14: Confirm with nothing picked says Android's "Please select an option" and hands nothing on.
+    fireEvent.press(screen.getByRole('button', { name: 'Confirm' }));
+    expect(await screen.findByText('Please select an option')).toBeTruthy();
+    expect(endStage2).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+
+    fireEvent.press(s2('stage3EarlyPostpartum'));
+    expect(s2('stage3EarlyPostpartum').props.accessibilityState.selected).toBe(true);
+    fireEvent.changeText(screen.getByPlaceholderText('Enter Other Comment'), 'family took her home');
+    expect(s2('stage3EarlyPostpartum').props.accessibilityState.selected).toBe(false);
+    expect(screen.getByText('End visit for Shravani with outcome “Family took her home”?')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Confirm & End Visit' }));
+
     await waitFor(() => expect(endStage2).toHaveBeenCalledWith('other', { otherComment: 'Family took her home' }));
     expect(popTo).toHaveBeenCalledWith('Home');
   });
 
-  it('End Second Stage: Stage-3 and Mother Death clear each other; Stage-3 says the delivery form comes later', async () => {
-    (useTimelineViewModel as jest.Mock).mockReturnValue({ ...viewModel, activeStage: 'stage2', endStage: 'stage2' });
+  it('End Second Stage: it is one choice, a card empties the comment, and a blank "Other" keeps the dialog open', async () => {
+    stage2VM();
     render(<TimelineScreen {...props} />);
 
     fireEvent.press(screen.getByRole('button', { name: 'End Second Stage' }));
-    fireEvent.press(screen.getByRole('radio', { name: 'Stage-3 & Early Postpartum' }));
-    fireEvent.press(screen.getByRole('radio', { name: 'Mother Death' }));
-    expect(screen.getByRole('radio', { name: 'Stage-3 & Early Postpartum' }).props.accessibilityState.selected).toBe(false);
-    expect(screen.getByRole('radio', { name: 'Mother Death' }).props.accessibilityState.selected).toBe(true);
+    fireEvent.press(s2('motherDeath'));
+    expect(s2('motherDeath').props.accessibilityState.selected).toBe(true);
+    expect(s2('stage3EarlyPostpartum').props.accessibilityState.selected).toBe(false);
+    expect(screen.getByText('End visit for Shravani with outcome “Maternal Mortality”?')).toBeTruthy();
 
-    fireEvent.press(screen.getByRole('radio', { name: 'Stage-3 & Early Postpartum' }));
-    fireEvent.press(screen.getByRole('button', { name: 'Yes' }));
-    expect(await screen.findByText('The Women Delivery Details form is not available yet.')).toBeTruthy();
+    fireEvent.changeText(screen.getByPlaceholderText('Enter Other Comment'), 'x');
+    expect(s2('motherDeath').props.accessibilityState.selected).toBe(false);
+    fireEvent.press(s2('referToIcu'));
+    expect(screen.getByPlaceholderText('Enter Other Comment').props.value).toBe('');
+
+    fireEvent(screen.getByPlaceholderText('Enter Other Comment'), 'focus');
+    expect(screen.queryByTestId('end-stage2-banner')).toBeNull();
+    // A blank "Other" is no choice yet, so the button is the neutral Confirm (2026-12-14).
+    fireEvent.press(screen.getByRole('button', { name: 'Confirm' }));
+    expect(await screen.findByText('Please select an option')).toBeTruthy();
     expect(endStage2).not.toHaveBeenCalled();
+
+    // only spaces is no comment either (PD-2, 2026-12-12)
+    fireEvent.changeText(screen.getByPlaceholderText('Enter Other Comment'), '   ');
+    expect(screen.queryByTestId('end-stage2-banner')).toBeNull();
+    fireEvent.press(screen.getByRole('button', { name: 'Confirm' }));
+    expect(await screen.findByText('Please select an option')).toBeTruthy();
+    expect(endStage2).not.toHaveBeenCalled();
+  });
+
+  it('L-1 (2026-12-11): a quick double tap on Yes opens ONE delivery form', async () => {
+    endStage2.mockResolvedValue({ kind: 'openDeliveryForm' });
+    stage2VM();
+    render(<TimelineScreen {...props} />);
+
+    fireEvent.press(screen.getByRole('button', { name: 'End Second Stage' }));
+    fireEvent.press(s2('stage3EarlyPostpartum'));
+    const yes = screen.getByRole('button', { name: 'Yes' });
+    fireEvent.press(yes);
+    fireEvent.press(yes);
+    fireEvent.press(yes);
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('DeliveryDetails', { visitUuid: 'visit-1' }));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(endStage2).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('L-1: a double tap on the Maternal Mortality Confirm writes once', async () => {
+    endStage1.mockResolvedValue(COMPLETED);
+    render(<TimelineScreen {...props} />);
+
+    fireEvent.press(screen.getByRole('button', { name: 'End First Stage' }));
+    fireEvent.press(s1('motherDeath'));
+    fireEvent.press(screen.getByRole('button', { name: 'Confirm & End Visit' }));
+    fireEvent.changeText(await screen.findByPlaceholderText('Enter Reason'), 'PPH');
+    const confirm = screen.getByRole('button', { name: 'Confirm' });
+    fireEvent.press(confirm);
+    fireEvent.press(confirm);
+
+    await waitFor(() => expect(endStage1).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 50));
+    expect(endStage1).toHaveBeenCalledTimes(1);
+  });
+
+  describe('L-6 (2026-12-11): a write that saved nothing says "Not saved" instead of closing silently', () => {
+    const notSaved = 'timeline-end-stage-failed-dialog';
+
+    it('End Stage 1 ending that returns null: the dialog, no navigation; Okay closes it', async () => {
+      endStage1.mockResolvedValue(null);
+      render(<TimelineScreen {...props} />);
+
+      fireEvent.press(screen.getByRole('button', { name: 'End First Stage' }));
+      fireEvent.press(s1('selfDischarge'));
+      fireEvent.press(screen.getByRole('button', { name: 'Confirm & End Visit' }));
+
+      expect(await screen.findByTestId(notSaved)).toBeTruthy();
+      expect(screen.getByText('The stage could not be ended. Please try again.')).toBeTruthy();
+      expect(popTo).not.toHaveBeenCalled();
+      fireEvent.press(screen.getByTestId(`${notSaved}-confirm`));
+      expect(screen.queryByTestId(notSaved)).toBeNull();
+    });
+
+    it('Move to Stage 2 that writes nothing (false): the dialog', async () => {
+      startStage2.mockResolvedValue(false);
+      render(<TimelineScreen {...props} />);
+
+      fireEvent.press(screen.getByRole('button', { name: 'End First Stage' }));
+      fireEvent.press(s1('moveToStage2'));
+      fireEvent.press(screen.getByRole('button', { name: 'Move to Stage 2' }));
+      fireEvent.press(await screen.findByRole('button', { name: 'Yes' }));
+
+      expect(await screen.findByTestId(notSaved)).toBeTruthy();
+    });
+
+    it('Move to Stage 2 that succeeds: no dialog', async () => {
+      startStage2.mockResolvedValue(true);
+      render(<TimelineScreen {...props} />);
+
+      fireEvent.press(screen.getByRole('button', { name: 'End First Stage' }));
+      fireEvent.press(s1('moveToStage2'));
+      fireEvent.press(screen.getByRole('button', { name: 'Move to Stage 2' }));
+      fireEvent.press(await screen.findByRole('button', { name: 'Yes' }));
+
+      await waitFor(() => expect(startStage2).toHaveBeenCalledTimes(1));
+      expect(screen.queryByTestId(notSaved)).toBeNull();
+    });
+
+    it('End Stage 2 ending and Stage 3 that return null: the dialog', async () => {
+      endStage2.mockResolvedValue(null);
+      stage2VM();
+      render(<TimelineScreen {...props} />);
+
+      fireEvent.press(screen.getByRole('button', { name: 'End Second Stage' }));
+      fireEvent.press(s2('stage3EarlyPostpartum'));
+      fireEvent.press(screen.getByRole('button', { name: 'Yes' }));
+      expect(await screen.findByTestId(notSaved)).toBeTruthy();
+      expect(navigate).not.toHaveBeenCalled();
+    });
+  });
+
+  it.each([['referToIcu'], ['selfDischarge'], ['shiftToCSection']])(
+    'End Second Stage: Confirm & End Visit on %s writes the same outcome with no second question',
+    async (id) => {
+      endStage2.mockResolvedValue(COMPLETED);
+      stage2VM();
+      render(<TimelineScreen {...props} />);
+
+      fireEvent.press(screen.getByRole('button', { name: 'End Second Stage' }));
+      fireEvent.press(s2(id));
+      expect(screen.getByTestId('end-stage2-banner')).toBeTruthy();
+      fireEvent.press(screen.getByRole('button', { name: 'Confirm & End Visit' }));
+
+      await waitFor(() => expect(endStage2).toHaveBeenCalledTimes(1));
+      expect(endStage2).toHaveBeenCalledWith(id, { otherComment: '' });
+      expect(popTo).toHaveBeenCalledWith('Home');
+    },
+  );
+
+  it('End Second Stage: Refer to other Hospital takes the Refer Section details, then writes', async () => {
+    endStage2.mockResolvedValue(COMPLETED);
+    stage2VM();
+    render(<TimelineScreen {...props} />);
+
+    fireEvent.press(screen.getByRole('button', { name: 'End Second Stage' }));
+    fireEvent.press(s2('referOtherHospital'));
+    fireEvent.press(screen.getByRole('button', { name: 'Confirm & End Visit' }));
+    expect(await screen.findByText('Refer Section')).toBeTruthy();
+    expect(endStage2).not.toHaveBeenCalled();
+
+    fireEvent.changeText(screen.getByLabelText('Hospital Name'), 'district hospital');
+    fireEvent.press(screen.getByRole('button', { name: 'Confirm' })); // PD-4: Cancel / Confirm
+    await waitFor(() => expect(endStage2).toHaveBeenCalledWith('referOtherHospital', {
+      hospitalName: 'District hospital',
+      doctorName: '',
+      note: '',
+    }));
+  });
+
+  it('End Second Stage: Maternal Mortality still needs a reason before anything is written', async () => {
+    endStage2.mockResolvedValue(COMPLETED);
+    stage2VM();
+    render(<TimelineScreen {...props} />);
+
+    fireEvent.press(screen.getByRole('button', { name: 'End Second Stage' }));
+    fireEvent.press(s2('motherDeath'));
+    fireEvent.press(screen.getByRole('button', { name: 'Confirm & End Visit' }));
+    fireEvent.changeText(await screen.findByPlaceholderText('Enter Reason'), 'PPH');
+    fireEvent.press(screen.getByRole('button', { name: 'Confirm' }));
+    await waitFor(() => expect(endStage2).toHaveBeenCalledWith('motherDeath', { reason: 'PPH' }));
+  });
+
+  it('End Second Stage: Move to Stage 3 - Delivery Details opens the delivery form for this visit, with no second confirmation (Android)', async () => {
+    endStage2.mockResolvedValue({ kind: 'openDeliveryForm' });
+    stage2VM();
+    render(<TimelineScreen {...props} />);
+
+    fireEvent.press(screen.getByRole('button', { name: 'End Second Stage' }));
+    fireEvent.press(s2('stage3EarlyPostpartum'));
+    fireEvent.press(screen.getByRole('button', { name: 'Yes' }));
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('DeliveryDetails', { visitUuid: 'visit-1' }));
+    // Re-read and gated by the view model; the form itself writes the delivery on Save, so nothing here completes the visit.
+    expect(endStage2).toHaveBeenCalledWith('stage3EarlyPostpartum', {});
+    expect(popTo).not.toHaveBeenCalled();
+    expect(screen.queryByText('Complete Stage 2')).toBeNull();
+  });
+
+  it('End Second Stage: the form does not open when the visit read refuses it (stale screen, not the holder, already saved)', async () => {
+    endStage2.mockResolvedValue(null);
+    stage2VM();
+    render(<TimelineScreen {...props} />);
+
+    fireEvent.press(screen.getByRole('button', { name: 'End Second Stage' }));
+    fireEvent.press(s2('stage3EarlyPostpartum'));
+    fireEvent.press(screen.getByRole('button', { name: 'Yes' }));
+
+    await waitFor(() => expect(endStage2).toHaveBeenCalled());
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('End Second Stage: only an openDeliveryForm answer opens the form (any other answer does not)', async () => {
+    endStage2.mockResolvedValue({ kind: 'alreadyCompleted' });
+    stage2VM();
+    render(<TimelineScreen {...props} />);
+
+    fireEvent.press(screen.getByRole('button', { name: 'End Second Stage' }));
+    fireEvent.press(s2('stage3EarlyPostpartum'));
+    fireEvent.press(screen.getByRole('button', { name: 'Yes' }));
+
+    await waitFor(() => expect(endStage2).toHaveBeenCalled());
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['End First Stage', 'motherDeath', 'end-stage1-option-'],
+    ['End Second Stage', 'stage3EarlyPostpartum', 'end-stage2-option-'],
+  ])('%s: after a pick and Cancel, the reopened dialog has nothing picked again (Android, 2026-12-14)', (button, picked, prefix) => {
+    if (button === 'End Second Stage') stage2VM();
+    render(<TimelineScreen {...props} />);
+
+    fireEvent.press(screen.getByRole('button', { name: button }));
+    fireEvent.press(screen.getByTestId(`${prefix}${picked}`));
+    expect(screen.getByTestId(`${prefix}${picked}`).props.accessibilityState.selected).toBe(true);
+    fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    fireEvent.press(screen.getByRole('button', { name: button }));
+    (button === 'End Second Stage' ? S2_IDS : S1_IDS).forEach((id) =>
+      expect(screen.getByTestId(`${prefix}${id}`).props.accessibilityState.selected).toBe(false),
+    );
+    expect(screen.getByRole('button', { name: 'Confirm' })).toBeTruthy();
+    expect(endStage1).not.toHaveBeenCalled();
+    expect(endStage2).not.toHaveBeenCalled();
+    expect(startStage2).not.toHaveBeenCalled();
+  });
+
+  it('End Second Stage: Cancel on the choice dialog opens nothing and leaves the stage as it was', () => {
+    stage2VM();
+    render(<TimelineScreen {...props} />);
+
+    fireEvent.press(screen.getByRole('button', { name: 'End Second Stage' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(endStage2).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+    expect(screen.queryByText('Complete Stage 2')).toBeNull();
   });
 
   it('End Stage is disabled for a nurse who does not hold the visit, and does nothing without a stage to end', () => {
@@ -290,7 +567,7 @@ describe('TimelineScreen', () => {
     expect(screen.queryByRole('button', { name: 'View more' })).toBeNull();
   });
 
-  it('a Mother Death outcome shows its reason, and View more the full text', () => {
+  it('a Maternal Mortality outcome (stored as "Mother Death") shows its reason, and View more the full text', () => {
     (useTimelineViewModel as jest.Mock).mockReturnValue({
       ...viewModel,
       visitComplete: true,
@@ -298,9 +575,9 @@ describe('TimelineScreen', () => {
     });
     render(<TimelineScreen {...props} />);
 
-    expect(screen.getByText('Outcome: Mother Death')).toBeTruthy();
+    expect(screen.getByText('Outcome: Maternal Mortality')).toBeTruthy();
     expect(screen.getByText('Reason: PPH')).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'View more' }));
-    expect(screen.getByText('Mother Deceased Reason:\nPPH')).toBeTruthy();
+    expect(screen.getByText('Maternal Mortality Reason:\nPPH')).toBeTruthy();
   });
 });

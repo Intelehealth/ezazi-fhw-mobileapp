@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
+import { MOTHER_DEATH_OUTCOME_LABEL } from '@ezazi/clinical-rules';
 
 import { colors, spacing } from '@/core/config/theme';
 import { AppButton } from '@/core/ui/AppButton';
@@ -20,6 +21,8 @@ export const VisitOutcomePanel: React.FC<{ view: OutcomeView }> = ({ view }) => 
   const { isTablet, fromFigma } = useResponsive();
   const insets = useSafeAreaInsets();
   const [moreVisible, setMoreVisible] = useState(false);
+  // The stored outcome text stays Android's "Mother Death"; the screen says Maternal Mortality (Figma, 2026-12-11).
+  const outcomeName = view.outcome === MOTHER_DEATH_OUTCOME_LABEL ? t('timeline.outcome.maternalMortality') : view.outcome;
 
   const moreText = view.more
     ? [
@@ -43,7 +46,7 @@ export const VisitOutcomePanel: React.FC<{ view: OutcomeView }> = ({ view }) => 
       ]}
     >
       <Text style={[styles.line, view.kind === 'mother' && styles.centred]}>
-        {t(view.kind === 'mother' ? 'timeline.outcome.mother' : 'timeline.outcome.outcome', { outcome: view.outcome })}
+        {t(view.kind === 'mother' ? 'timeline.outcome.mother' : 'timeline.outcome.outcome', { outcome: outcomeName })}
       </Text>
       {view.reason !== null && <Text style={styles.line}>{t('timeline.outcome.reason', { reason: view.reason })}</Text>}
       {view.more && (
@@ -56,9 +59,10 @@ export const VisitOutcomePanel: React.FC<{ view: OutcomeView }> = ({ view }) => 
         />
       )}
       <ConfirmDialog
+        variant="figmaModal"
         visible={moreVisible}
         tone="warning"
-        title={view.outcome}
+        title={outcomeName}
         message={moreText}
         confirmLabel={t('timeline.endStageFlow.okay')}
         onConfirm={() => setMoreVisible(false)}

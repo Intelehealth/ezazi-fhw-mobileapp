@@ -17,8 +17,8 @@ export const LABOUR_TEST_IDS = {
     endStage: 'timeline-end-stage',
     sosDialog: 'timeline-sos-dialog',
     moveToStage2Dialog: 'timeline-move-to-stage2-dialog',
+    endStageFailedDialog: 'timeline-end-stage-failed-dialog',
     outcomeConfirmDialog: 'timeline-outcome-confirm-dialog',
-    deliveryLaterDialog: 'timeline-delivery-later-dialog',
   },
   capture: {
     back: 'capture-back',
@@ -33,7 +33,9 @@ export const LABOUR_TEST_IDS = {
   endStage: {
     stage1Dialog: 'end-stage1-dialog',
     stage1Option: (outcomeId: string) => `end-stage1-option-${outcomeId}`,
+    stage1Banner: 'end-stage1-banner',
     stage2Dialog: 'end-stage2-dialog',
+    stage2Banner: 'end-stage2-banner',
     stage2Option: (outcomeId: string) => `end-stage2-option-${outcomeId}`,
     stage2OtherComment: 'end-stage2-other-comment',
     referDialog: 'end-stage-refer-dialog',

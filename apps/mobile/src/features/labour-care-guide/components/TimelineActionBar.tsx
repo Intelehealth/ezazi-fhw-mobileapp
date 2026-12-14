@@ -7,7 +7,7 @@ import { Text } from '@/core/ui/Text';
 import { LABOUR_TEST_IDS } from '../testIds';
 import { AppButton } from '@/core/ui/AppButton';
 import { ChatRoundIcon, DangerTriangleIcon, PillIcon, VideoCameraIcon, type IconProps } from '@/core/ui/icons';
-import { colors, dimens, radii, spacing } from '@/core/config/theme';
+import { colors, dimens, labourCaptureUi, radii, spacing } from '@/core/config/theme';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
 
 interface TimelineActionBarProps {
@@ -27,12 +27,13 @@ interface TimelineActionBarProps {
 type ActionKey = 'sos' | 'chat' | 'videoCall' | 'rx';
 
 // In Figma order (251:527); `weight` = the button's Figma width, as a flex weight so the row keeps
-// its proportions. Labels and accessibility text come from `timeline.actions.*` / `timeline.a11y.*`.
-const ACTIONS: readonly { key: ActionKey; Icon: React.FC<IconProps>; weight: number }[] = [
-  { key: 'sos', Icon: DangerTriangleIcon, weight: 152 },
-  { key: 'chat', Icon: ChatRoundIcon, weight: 151 },
-  { key: 'videoCall', Icon: VideoCameraIcon, weight: 219 },
-  { key: 'rx', Icon: PillIcon, weight: 150 },
+// its proportions; `figmaIcon` = the glyph's Figma size on the tablet ("Stage 12", 2026-12-11). Labels and
+// accessibility text come from `timeline.actions.*` / `timeline.a11y.*`.
+const ACTIONS: readonly { key: ActionKey; Icon: React.FC<IconProps>; weight: number; figmaIcon: number }[] = [
+  { key: 'sos', Icon: DangerTriangleIcon, weight: 152, figmaIcon: labourCaptureUi.barIcon },
+  { key: 'chat', Icon: ChatRoundIcon, weight: 151, figmaIcon: labourCaptureUi.barIcon },
+  { key: 'videoCall', Icon: VideoCameraIcon, weight: 219, figmaIcon: labourCaptureUi.barIconVideo },
+  { key: 'rx', Icon: PillIcon, weight: 150, figmaIcon: labourCaptureUi.barIcon },
 ];
 
 /**
@@ -55,9 +56,9 @@ export const TimelineActionBar: React.FC<TimelineActionBarProps> = ({
   // bottom margin goes on top of it.
   const insets = useSafeAreaInsets();
   const onPress: Record<ActionKey, () => void> = { sos: onSos, chat: onChat, videoCall: onVideoCall, rx: onRx };
-  // One visible size for all four icons: the Chat bubble's 30 units in its Figma slot.
-  const iconSize = isTablet ? fromFigma(30) : dimens.actionBarIcon;
-  const labelStyle = { fontSize: isTablet ? fromFigma(20) : fs('timelineActionLabel') };
+  const iconSize = (figmaUnits: number) => (isTablet ? fromFigma(figmaUnits) : dimens.actionBarIcon);
+  // Figma: Lato SemiBold 24. SemiBold is not bundled, so the label draws Bold (the closer weight), 2026-12-11.
+  const labelStyle = { fontSize: isTablet ? fromFigma(labourCaptureUi.barLabel) : fs('timelineActionLabel') };
   const pillStyle = isTablet
     ? { flexDirection: 'row' as const, height: fromFigma(80), gap: fromFigma(12), borderRadius: fromFigma(16) }
     : styles.pillPhone;
@@ -76,7 +77,7 @@ export const TimelineActionBar: React.FC<TimelineActionBarProps> = ({
       ]}
     >
       <View style={[styles.quickActions, isTablet && { gap: fromFigma(16) }]}>
-        {ACTIONS.map(({ key, Icon, weight }) => {
+        {ACTIONS.map(({ key, Icon, weight, figmaIcon }) => {
           const isSos = key === 'sos';
           const disabled = isSos && sosDisabled;
           return (
@@ -97,7 +98,7 @@ export const TimelineActionBar: React.FC<TimelineActionBarProps> = ({
               activeOpacity={0.8}
               testID={LABOUR_TEST_IDS.timeline[key]}
             >
-              <Icon size={iconSize} color={isSos ? colors.onPrimary : colors.primary} />
+              <Icon size={iconSize(figmaIcon)} color={isSos ? colors.onPrimary : colors.primary} />
               <Text style={[styles.pillLabel, isSos && styles.sosLabel, labelStyle]}>{t(`timeline.actions.${key}`)}</Text>
             </TouchableOpacity>
           );

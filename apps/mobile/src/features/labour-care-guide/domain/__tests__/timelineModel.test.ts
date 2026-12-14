@@ -7,6 +7,7 @@ import {
   outcomeView,
   scrollTargetId,
   stageHeadings,
+  stageOfCardName,
   type TimelineCardRow,
 } from '../timelineModel';
 import type { TimelineCheckpoint } from '../timeline.types';
@@ -92,6 +93,16 @@ describe('patient and stage helpers', () => {
     expect(labourStageOf('stage4')).toBe('earlyPostpartum');
   });
 
+  it('a saved delivery makes the first postpartum card the highest: the strip shows Very Early PP', () => {
+    expect(stageOfCardName('Stage3_Hour1_1')).toBe('stage4');
+    expect(stageOfCardName('Stage2_Hour5_4')).toBe('stage2');
+    expect(stageOfCardName('SomethingElse')).toBeUndefined();
+    expect(stageOfCardName(null)).toBeUndefined();
+    expect(activeStageOf('Stage3_Hour1_1')).toBe('earlyPostpartum');
+    // The End Stage button still does nothing there: End Third Stage is Stage 4's work.
+    expect(endStageOf('Stage3_Hour1_1')).toBeNull();
+  });
+
   it('joins the name parts, skipping blanks', () => {
     expect(fullName({ patientUuid: 'p', openmrsId: null, firstName: 'Test', middleName: ' ', lastName: 'Patient', dateOfBirth: null, gravida: null })).toBe('Test Patient');
   });
@@ -148,6 +159,35 @@ describe('outcomeView (Android setVisitOutcome / updateOutOfTimeOutcomeText)', (
   it('nothing stored, or the visit still open: nothing to show', () => {
     expect(outcomeView(summary(''))).toBeNull();
     expect(outcomeView(null)).toBeNull();
+  });
+});
+
+describe('the first postpartum card (Android Stage3_Hour1_1)', () => {
+  const rows = [card('Stage2_Hour1_1', 40, { hasRealObs: true }), card('Stage3_Hour1_1', 2)];
+
+  it('is pending but opens nothing until Stage 4 builds its form, and projects no next card', () => {
+    const checkpoints = buildCheckpoints(rows, OPEN, NOW);
+
+    expect(checkpoints).toHaveLength(2);
+    expect(checkpoints[1]).toMatchObject({ cardName: 'Stage3_Hour1_1', status: 'dueNow', access: 'none', showEditIcon: false });
+    expect(checkpoints.some((checkpoint) => checkpoint.status === 'upcoming')).toBe(false);
+  });
+
+  it('a Stage 2 card keeps opening as before', () => {
+    expect(buildCheckpoints(rows, OPEN, NOW)[0]).toMatchObject({ access: 'read' });
+  });
+
+  it('gets its own stage heading (Android: a chip over the first postpartum card)', () => {
+    const at = '2026-11-18T10:00:00.000Z';
+    expect(
+      stageHeadings(
+        [
+          { id: '1', cardName: 'Stage2_Hour5_4', scheduledAt: at, status: 'completed' },
+          { id: '2', cardName: 'Stage3_Hour1_1', scheduledAt: at, status: 'dueNow' },
+        ],
+        'earlyPostpartum',
+      ),
+    ).toEqual(['stage2', 'earlyPostpartum']);
   });
 });
 
