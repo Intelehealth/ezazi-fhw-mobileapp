@@ -363,8 +363,8 @@ module.exports = {
 
     // ── UI_CONVENTIONS / LABOUR_CONVENTIONS exemptions. General first; later entries win. ──
     {
-      // One clock read per action: labour and the card services read the time through nowMs().
-      files: ['src/features/labour-care-guide/**', 'src/core/services/**', 'src/core/db/card.ts'],
+      // One clock read per action: labour, Stage 3 delivery and the card services read the time through nowMs().
+      files: ['src/features/labour-care-guide/**', 'src/features/delivery-details/**', 'src/core/services/**', 'src/core/db/card.ts'],
       excludedFiles: ['src/**/__tests__/**'],
       rules: {
         'no-restricted-properties': ['error', NO_DATE_NOW],

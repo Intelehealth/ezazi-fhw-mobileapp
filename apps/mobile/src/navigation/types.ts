@@ -25,6 +25,8 @@ export type RootStackParamList = {
   /** One card of that visit, opened from Record Now to capture its observations. */
   // `access`: how the Timeline opens the card (Record Now = write; Show = edit or read).
   CardCapture: VisitRouteParams & { encounterUuid: string; access: Exclude<CardAccess, 'none'> };
+  /** Stage 3: the delivery details of that visit, opened when the nurse ends Stage 2 with "Stage 3 & early postpartum". */
+  DeliveryDetails: VisitRouteParams;
 };
 
 /** Every labour route names its visit; the patient app bar reads it from here. */

@@ -18,10 +18,30 @@
       "close": "Close",
       "increase": "Increase {{label}}",
       "decrease": "Decrease {{label}}",
-      "search": "Search {{label}}"
+      "search": "Search {{label}}",
+      "remove": "Remove {{label}}",
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month",
+      "previousYear": "Previous year",
+      "nextYear": "Next year",
+      "hours": "Hours",
+      "minutes": "Minutes",
+      "selectedDate": "Selected {{date}}"
     },
     "useTypedText": "Use “{{text}}”",
-    "tabWithErrors": "{{label}} ({{count}})"
+    "tabWithErrors": "{{label}} ({{count}})",
+    "noResults": "No results",
+    "calendar": {
+      "weekdays": {
+        "sun": "Su",
+        "mon": "Mo",
+        "tue": "Tu",
+        "wed": "We",
+        "thu": "Th",
+        "fri": "Fr",
+        "sat": "Sa"
+      }
+    }
   },
   "splash": {
     "tagline": "Empowering labour management\nthrough digital precision",
@@ -352,7 +372,9 @@
       "title": "End Stage 1",
       "message": "Are you sure you want to End Stage 1?",
       "cancel": "Cancel",
-      "confirm": "Yes"
+      "confirm": "Yes",
+      "figmaTitle": "Are you sure you want to Complete Stage 1?",
+      "figmaMessage": "Completing Stage 1 will complete the Stage 1 observations. You can continue with stage 2 afterward."
     },
     "endStageFlow": {
       "yes": "Yes",
@@ -364,6 +386,28 @@
       "stage2Title": "Additional Information",
       "stage2NothingSelected": "Please select an option",
       "otherCommentPlaceholder": "Enter Other Comment",
+      "figma": {
+        "stage1Title": "Complete Stage 1?",
+        "stage1Supporting": "Choose how this visit continues. Moving to Stage 2 keeps the visit open; every other outcome ends it.",
+        "stage2Title": "Complete Stage 2",
+        "stage2Supporting": "Choose how this visit continues. Moving to Stage 3 keeps the visit open; every other outcome ends it.",
+        "moveToStage2": "Move to Stage 2",
+        "moveToStage2Desc": "Stage 1 is completed and the visit continues in stage 2",
+        "moveToStage3": "Move to Stage 3 - Delivery Details",
+        "moveToStage3Desc": "Continue this visit in Stage 3 - Delivery Details",
+        "otherOutcomes": "OTHER OUTCOMES - THESE END THE VISIT",
+        "confirmEndVisit": "Confirm & End Visit",
+        "bannerTitle": "End visit for {{patient}} with outcome “{{outcome}}”?",
+        "bannerSub": "Saved observations will be retained.",
+        "patientFallback": "the patient",
+        "option": {
+          "referOtherHospital": "Refer to other Hospital",
+          "selfDischarge": "Self discharge against Medical Advice",
+          "shiftToCSection": "Shift to C-Section",
+          "referToIcu": "Refer to high dependency unit/ICU",
+          "motherDeath": "Maternal Mortality"
+        }
+      },
       "confirm": {
         "referOtherHospital": "Are you sure you want to \"Refer to other hospital\"?",
         "selfDischarge": "Are you sure patient wants to \"Self discharge against Medical Advice\"?",
@@ -381,18 +425,23 @@
         "notePlaceholder": "Enter Note"
       },
       "motherDeath": {
-        "title": "Mother Death",
+        "title": "Maternal Mortality",
         "placeholder": "Enter Reason",
         "required": "Please enter reason"
       },
-      "deliveryFormLater": "The Women Delivery Details form is not available yet."
+      "confirmButton": "Confirm",
+      "saveFailed": {
+        "title": "Not saved",
+        "message": "The stage could not be ended. Please try again."
+      }
     },
     "outcome": {
       "mother": "Mother Outcome: {{outcome}}",
       "outcome": "Outcome: {{outcome}}",
       "reason": "Reason: {{reason}}",
       "viewMore": "View more",
-      "motherDeceasedReason": "Mother Deceased Reason:",
+      "motherDeceasedReason": "Maternal Mortality Reason:",
+      "maternalMortality": "Maternal Mortality",
       "otherComment": "Other Comment:"
     },
     "a11y": {
@@ -419,7 +468,7 @@
     "update": "Update",
     "leave": {
       "title": "Are you sure you want to close patient observation?",
-      "message": "Are you sure you want to close the patient observation?",
+      "message": "Save & Exit saves this observation and closes it. Continue keeps it open.",
       "saveAndExit": "Save & Exit"
     },
     "answer": {
@@ -520,9 +569,9 @@
         "bloodStained": "B (Blood stained)"
       },
       "fetalPosition": {
-        "anterior": "A (Occiput anterior)",
-        "posterior": "P (Occiput posterior)",
-        "transverse": "T (Occiput transverse)"
+        "anterior": "A — Occiput anterior",
+        "posterior": "P — Occiput posterior",
+        "transverse": "T — Occiput transverse"
       },
       "caput": {
         "none": "0 (None)",
@@ -531,10 +580,10 @@
         "plus3": "+++ (Marked)"
       },
       "moulding": {
-        "none": "0 (None)",
-        "plus1": "+ (Sutures apposed)",
-        "plus2": "++ (Sutures overlapped but reducible)",
-        "plus3": "+++ (Sutures overlapped but not reducible)"
+        "none": "0 — None",
+        "plus1": "+ — Sutures apposed",
+        "plus2": "++ — Overlapped, reducible",
+        "plus3": "+++ — Overlapped, not reducible"
       },
       "urineProtein": {
         "negative": "No Proteinuria (P-)",
@@ -585,9 +634,9 @@
       "supportiveCare": "Supportive care",
       "baby": "Baby",
       "woman": "Woman",
-      "labourProgress": "Labour progress",
+      "labourProgress": "Labour Progress",
       "medication": "Medication",
-      "sharedDecisionMaking": "Shared decision"
+      "sharedDecisionMaking": "Shared Decision"
     },
     "infusion": {
       "oxytocinStrength": "Strength (U/L)",
@@ -601,14 +650,14 @@
       "selfDischarge": "Self discharge against Medical Advice",
       "shiftToCSection": "Shift to C-Section",
       "referToIcu": "Refer to high dependency unit / ICU",
-      "motherDeath": "Mother Death",
+      "motherDeath": "Maternal Mortality",
       "stage2": {
         "stage3EarlyPostpartum": "Stage-3 & Early Postpartum",
         "referOtherHospital": "Refer to other Hospital",
         "selfDischarge": "Self discharge against Medical Advice",
         "shiftToCSection": "Shift to C-Section",
         "referToIcu": "Refer to high dependency unit / ICU",
-        "motherDeath": "Mother Death",
+        "motherDeath": "Maternal Mortality",
         "other": "Other"
       }
     },
@@ -683,5 +732,291 @@
       "inputType": "Contains characters that are not allowed",
       "pattern": "Not in the expected format"
     }
+  },
+  "delivery": {
+    "title": "Delivery Details",
+    "next": "Next",
+    "continue": "Continue",
+    "back": "Back",
+    "save": "Save",
+    "header": {
+      "gravida": "G{{gravida}}",
+      "gravidaMissing": "G-",
+      "identityLine": "{{ezId}} · {{age}} years · {{gravida}}",
+      "identityLineNoAge": "{{ezId}} · {{gravida}}",
+      "close": "Close delivery details"
+    },
+    "section": {
+      "womenDelivery": "Women Delivery Details",
+      "placentaAndMembranes": "Placenta & Membrane Delivery",
+      "newbornDetails": "Newborn Details"
+    },
+    "field": {
+      "dateOfDelivery": "Date of delivery",
+      "timeOfDelivery": "Time of delivery",
+      "modeOfDelivery": "Mode of delivery",
+      "modeOfDeliveryOther": "Please specify",
+      "perinealTear": "Perineal tear",
+      "perinealTearDegree": "Select degree",
+      "placentaStatus": "Placenta & membrane status",
+      "placentaDate": "Date of placenta delivery",
+      "placentaTime": "Time of placenta delivery",
+      "placentaAbnormality": "Placental or cord abnormality",
+      "placentaAbnormalityDetails": "Specify abnormality",
+      "amtsl": "Medications for AMTSL",
+      "amtslOther": "Please specify",
+      "birthType": "Type of birth",
+      "stillbirthType": "Type of still birth",
+      "sex": "Select sex",
+      "apgar1Min": "APGAR score at 1 minute",
+      "apgar5Min": "APGAR score at 5 minutes",
+      "resuscitation": "Resuscitation",
+      "birthWeight": "Birth weight (in grams)",
+      "skinToSkin": "Skin to skin contact",
+      "breastfedFirstHour": "Early initiation of breastfeeding (within 1 hour)",
+      "gestation": "Gestation (weeks)",
+      "congenitalAnomaly": "Congenital anomalies",
+      "congenitalAnomalyTypes": "Specify anomaly",
+      "congenitalAnomalyOther": "Please specify"
+    },
+    "option": {
+      "modeOfDelivery": {
+        "normalVaginal": "Normal Vaginal Delivery",
+        "normalVaginalEpisiotomy": "Normal Vaginal Delivery with Episiotomy",
+        "ventouse": "Ventouse Assisted Vaginal Delivery",
+        "forceps": "Forceps Assisted Vaginal Delivery",
+        "other": "Other"
+      },
+      "perinealTear": {
+        "yes": "Yes",
+        "no": "No"
+      },
+      "perinealTearDegree": {
+        "first": "First Degree",
+        "second": "Second Degree",
+        "third": "Third Degree",
+        "fourth": "Fourth Degree"
+      },
+      "placentaStatus": {
+        "complete": "Yes",
+        "retained": "Retained"
+      },
+      "placentaAbnormality": {
+        "yes": "Yes",
+        "no": "No"
+      },
+      "amtsl": {
+        "none": "None",
+        "oxytocinIm": "Oxytocin 10 IU intramuscular (IM)",
+        "oxytocinIv": "Oxytocin 10 IU slow intravenous (IV)",
+        "misoprostol200": "Misoprostol 200 µg Oral",
+        "misoprostol400": "Misoprostol 400 µg Oral",
+        "misoprostol600": "Misoprostol 600 µg Oral",
+        "tranexamicAcid": "Tranexamic acid 1 g (100 mg/1 ml) slow intravenous (IV)",
+        "methylergometrine": "Methylergometrine Injection",
+        "carbetocinIm": "Carbetocin 100 µg intramuscular (IM)",
+        "carbetocinIv": "Carbetocin 100 µg intravenous (IV)",
+        "other": "Other"
+      },
+      "birthType": {
+        "liveBirth": "Live Birth",
+        "stillbirth": "Still Birth"
+      },
+      "stillbirthType": {
+        "fresh": "Fresh",
+        "macerated": "Macerated"
+      },
+      "sex": {
+        "female": "Female",
+        "male": "Male",
+        "ambiguous": "Ambiguous"
+      },
+      "apgar1Min": {
+        "score0": "0",
+        "score1": "1",
+        "score2": "2",
+        "score3": "3",
+        "score4": "4",
+        "score5": "5",
+        "score6": "6",
+        "score7": "7",
+        "score8": "8",
+        "score9": "9",
+        "score10": "10"
+      },
+      "apgar5Min": {
+        "score0": "0",
+        "score1": "1",
+        "score2": "2",
+        "score3": "3",
+        "score4": "4",
+        "score5": "5",
+        "score6": "6",
+        "score7": "7",
+        "score8": "8",
+        "score9": "9",
+        "score10": "10"
+      },
+      "resuscitation": {
+        "yes": "Yes",
+        "no": "No"
+      },
+      "skinToSkin": {
+        "yes": "Yes",
+        "no": "No"
+      },
+      "breastfedFirstHour": {
+        "yes": "Yes",
+        "no": "No"
+      },
+      "gestation": {
+        "fullTerm": "Full - Term",
+        "preTerm": "Pre term",
+        "iugr": "IUGR",
+        "postTerm": "Post Term"
+      },
+      "congenitalAnomaly": {
+        "yes": "Yes",
+        "no": "No"
+      },
+      "congenitalAnomalyTypes": {
+        "oroFacialClefts": "Oro-facial clefts (Cleft lip/cleft palate)",
+        "neuralTubeDefects": "Neural tube defects",
+        "ctev": "Congenital talipes equinovarus (CTEV/Clubfoot)",
+        "limbReductionDefects": "Limb reduction defects",
+        "hypospadias": "Hypospadias",
+        "exomphalos": "Exomphalos",
+        "omphalocele": "Omphalocele",
+        "gastroschisis": "Gastroschisis",
+        "imperforateAnus": "Imperforate anus",
+        "other": "Other"
+      }
+    },
+    "placeholder": {
+      "dateOfDelivery": "Select Delivery date",
+      "timeOfDelivery": "Select time of delivery",
+      "modeOfDelivery": "Search mode of delivery",
+      "modeOfDeliveryOther": "Enter details",
+      "placentaDate": "Select placenta date",
+      "placentaTime": "Select placenta time",
+      "placentaAbnormalityDetails": "Enter details",
+      "amtsl": "Search Medications",
+      "amtslOther": "Enter details",
+      "birthWeight": "Birth weight (in grams)",
+      "congenitalAnomalyTypes": "Search anomalies",
+      "congenitalAnomalyOther": "Enter details"
+    },
+    "validation": {
+      "dateOfDelivery": {
+        "mandatory": "This field is mandatory",
+        "future": "Date of delivery cannot be a future date",
+        "beforeActiveLabour": "Date of delivery cannot be before or same as the active labor date"
+      },
+      "timeOfDelivery": {
+        "mandatory": "This field is mandatory"
+      },
+      "modeOfDelivery": {
+        "mandatory": "This field is mandatory"
+      },
+      "modeOfDeliveryOther": {
+        "mandatory": "This field is mandatory"
+      },
+      "perinealTear": {
+        "mandatory": "This field is mandatory"
+      },
+      "perinealTearDegree": {
+        "mandatory": "This field is mandatory"
+      },
+      "placentaStatus": {
+        "mandatory": "This field is mandatory"
+      },
+      "placentaDate": {
+        "mandatory": "This field is mandatory",
+        "future": "Date and time of placenta delivery cannot be in the future"
+      },
+      "placentaTime": {
+        "mandatory": "This field is mandatory",
+        "notAfterDelivery": "Time of placenta delivery must be after time of delivery",
+        "tooLate": "Placenta delivery must be within {{minutes}} minutes of the delivery time"
+      },
+      "placentaAbnormality": {
+        "mandatory": "This field is mandatory"
+      },
+      "placentaAbnormalityDetails": {
+        "mandatory": "This field is mandatory"
+      },
+      "amtsl": {
+        "mandatory": "This field is mandatory",
+        "exclusiveOption": "None cannot be chosen together with another medication"
+      },
+      "amtslOther": {
+        "mandatory": "This field is mandatory"
+      },
+      "birthType": {
+        "mandatory": "This field is mandatory"
+      },
+      "stillbirthType": {
+        "mandatory": "This field is mandatory"
+      },
+      "sex": {
+        "mandatory": "This field is mandatory"
+      },
+      "apgar1Min": {
+        "mandatory": "This field is mandatory",
+        "outOfRange": "Apgar range is invalid"
+      },
+      "apgar5Min": {
+        "mandatory": "This field is mandatory",
+        "outOfRange": "Apgar range is invalid"
+      },
+      "resuscitation": {
+        "mandatory": "This field is mandatory"
+      },
+      "birthWeight": {
+        "mandatory": "This field is mandatory",
+        "outOfRange": "Birth weight must be {{range}}"
+      },
+      "skinToSkin": {
+        "mandatory": "This field is mandatory"
+      },
+      "breastfedFirstHour": {
+        "mandatory": "This field is mandatory"
+      },
+      "gestation": {
+        "mandatory": "This field is mandatory"
+      },
+      "congenitalAnomaly": {
+        "mandatory": "This field is mandatory"
+      },
+      "congenitalAnomalyTypes": {
+        "mandatory": "This field is mandatory"
+      },
+      "congenitalAnomalyOther": {
+        "mandatory": "This field is mandatory"
+      }
+    },
+    "range": {
+      "between": "between {{min}} and {{max}} g",
+      "atLeast": "at least {{min}} g",
+      "atMost": "at most {{max}} g",
+      "digits": "a whole number of grams (up to 5 digits)"
+    },
+    "warning": {
+      "prolongedThirdStage": "Prolonged third stage: placenta delivered more than {{minutes}} min after birth. Monitor for PPH"
+    },
+    "leave": {
+      "title": "Are you sure you want to go back?",
+      "message": "The delivery details you entered will not be saved.",
+      "yes": "Yes"
+    },
+    "saveFailed": {
+      "title": "Not saved",
+      "message": "The delivery details could not be saved. Please try again."
+    },
+    "alreadyRecorded": {
+      "title": "Delivery already recorded",
+      "message": "The delivery details of this patient are already saved."
+    },
+    "saved": "Delivery outcome details saved successfully"
   }
 }
