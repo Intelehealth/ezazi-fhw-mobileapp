@@ -46,6 +46,17 @@ describe('AppButton', () => {
     }
   });
 
+  it('sizes the gradient from the measured button, so a rotation cannot leave a flat band', () => {
+    render(<AppButton label="Save" onPress={jest.fn()} gradient testID="save" />);
+    const button = screen.getByTestId('save');
+
+    fireEvent(button, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 902, height: 64 } } });
+    expect(screen.getByTestId('app-button-gradient').props).toMatchObject({ width: 902, height: 64 });
+
+    fireEvent(button, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 720, height: 64 } } });
+    expect(screen.getByTestId('app-button-gradient').props).toMatchObject({ width: 720, height: 64 });
+  });
+
   it('draws the Figma Main CTA gradient only when asked, on an enabled primary button', () => {
     const { rerender } = render(<AppButton label="Next" onPress={jest.fn()} gradient />);
     expect(screen.getByTestId('app-button-gradient')).toBeTruthy();

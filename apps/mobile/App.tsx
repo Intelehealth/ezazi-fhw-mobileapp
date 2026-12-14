@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
-import { useFonts, Lato_400Regular, Lato_700Bold } from '@expo-google-fonts/lato';
+import { useFonts, Lato_400Regular, Lato_700Bold, Lato_900Black } from '@expo-google-fonts/lato';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { RootNavigator } from '@/navigation/RootNavigator';
@@ -12,7 +12,7 @@ import { useAuthStore } from '@/core/session/auth.store';
 import '@/core/i18n';
 
 // Keep the native splash up until Lato is loaded — core/ui/Text.tsx assumes
-// Lato_400Regular/Lato_700Bold are already registered, so nothing should
+// Lato_400Regular/Lato_700Bold are already registered (Lato_900Black too, used only by the Stage 3 form's title and patient name), so nothing should
 // render (and fall back to the system font for a frame) before that.
 void SplashScreen.preventAutoHideAsync();
 
@@ -22,7 +22,7 @@ void SplashScreen.preventAutoHideAsync();
 // Applying them on boot would create the database for a logged-out user
 // (ARCHITECTURE_RULES §6 "DB lifecycle").
 export default function App() {
-  const [fontsLoaded] = useFonts({ Lato_400Regular, Lato_700Bold });
+  const [fontsLoaded] = useFonts({ Lato_400Regular, Lato_700Bold, Lato_900Black });
   const authStatus = useAuthStore((s) => s.status);
 
   useMonitorService(authStatus === 'authenticated');

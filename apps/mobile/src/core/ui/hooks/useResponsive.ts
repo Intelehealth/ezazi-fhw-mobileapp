@@ -51,5 +51,10 @@ export function useResponsive() {
   const fromFigma = (figmaUnits: number): number =>
     scale((figmaUnits * TABLET_SCALE_REFERENCE_WIDTH) / FIGMA_TABLET_FRAME_WIDTH);
 
-  return { width, height, isTablet, fs, cornerRadius, scale, fromFigma };
+  // The same without the rounding, for hairline values (a 1.333 border, a 0.84 letter spacing) that must not
+  // snap to a whole dp. Tablet branch only, as fromFigma().
+  const fromFigmaExact = (figmaUnits: number): number =>
+    (figmaUnits * TABLET_SCALE_REFERENCE_WIDTH * tabletScale) / FIGMA_TABLET_FRAME_WIDTH;
+
+  return { width, height, isTablet, fs, cornerRadius, scale, fromFigma, fromFigmaExact };
 }

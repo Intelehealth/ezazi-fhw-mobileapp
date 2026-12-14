@@ -202,6 +202,41 @@ const palette = {
   controlErrorText: '#FB0077',
   tabUnselectedText: '#9B97AA',
   tabIndicator: '#460092',
+
+  // ── Stage 3 Delivery Details, Figma "Stage 3 & 4" (1:8054; frames 1:10963, 1:14749, 1:15032), 2026-12-10 ──
+  // Exact values read through the Figma MCP. Only the delivery form (core/ui `delivery` control skin) uses them.
+  deliveryFieldPlaceholder: '#A1A1AA', // placeholder text and the calendar / clock glyphs
+  deliveryChevron: '#A4A7AE', // Alt Arrow Down in a dropdown
+  deliveryChipSelectedBg: '#F0EDFF',
+  deliveryChipSelectedBorder: '#2E1E91',
+  deliveryChipSelectedText: '#2E1E91',
+  deliveryListSeparator: '#EFEFEF', // between the rows of a dropdown list
+  deliveryPickText: '#615D75', // a picked value (pill) label
+  deliveryCheckSquare: '#323B47', // the check-square glyph in a list row
+  deliveryShadowCard: '#1713340A', // card drop shadow
+  deliveryShadowChip: '#0A0D120D', // skeuomorphic shadow of chips and buttons (drop, and the 2px inner bottom)
+  deliveryInsetChip: '#0A0D122E', // its 1px inner ring
+  deliveryButtonBorder: '#FFFFFF1F', // gradient button's 2px inner border
+
+  // ── End Stage dialogs and the shared "Modal", Figma frames 1:13619 / 1:11811 / 1:14093, 2026-12-11 ──
+  dialogTitleFigma: '#181D27', // Gray/900: dialog title
+  dialogMessageFigma: '#535862', // Gray/600: a Modal's supporting text (the End Stage dialogs use secondaryTextFigma)
+  dialogOptionSelectedBg: '#F8F7FE', // a picked option's fill ("Background blue")
+  dialogShadowLow: '#0A0D120A', // Figma shadow-xl, its three layers from the smallest
+  dialogShadowMid: '#0A0D1208',
+  dialogShadowHigh: '#0A0D1214',
+  // The flow of 2026-12-11 (1:13161 / 1:13619 / 1:13856): the inline "End visit for ..." banner and the red state.
+  dialogBannerBg: '#F5F3FE', // the banner's fill
+  dialogBannerIconBg: '#F0EDFF', // its badge circle
+  dialogMortalityBg: '#FEF0F4', // the picked Maternal Mortality option and its banner
+  // 2026-12-11, QA against 1:11810 / 1:13929 / 1:14093: only the End Stage sheets and the labour / Stage 3 figmaModal use these.
+  dialogOverlayFigma: 'rgba(0,0,0,0.5)', // the dim behind the sheet (black at 50 %)
+  dialogCloseIconFigma: '#A4A7AE', // Gray/400: the close X glyph
+  dialogCancelTextFigma: '#4A4665', // "--Secondary-text": the Cancel label
+  dialogDestructiveFigma: '#D4154A', // "--Alert": the red Confirm of a Maternal Mortality ending
+  dialogDestructiveBorderFigma: '#FFFFFF1F', // its 2px inner border
+  dialogWarningBgFigma: '#FFF0E8', // Accent/Light Orange: the warning badge
+  dialogWarningIconFigma: '#FF9E67', // Primary/Orange: the warning glyph
 } as const;
 
 export const colors = {
@@ -218,6 +253,8 @@ export const colors = {
   // flat primary button, as Android draws it.
   ctaGradientStart: clientConfig.theme.ctaGradient?.start ?? clientConfig.theme.primary,
   ctaGradientEnd: clientConfig.theme.ctaGradient?.end ?? clientConfig.theme.primary,
+  // 2026-12-11: was a fixed '#2E1E91'; Figma 1:10992 binds the Stage 3 tab underline to the client primary colour.
+  deliveryTabIndicator: clientConfig.theme.primary,
   black: palette.colorBlack,
   error: palette.error_red,
   // Network-error banner only (core/ui/ApiErrorBanner) — a separate, exact
@@ -261,6 +298,7 @@ export const dimens = {
   labelGap: 6, // gap between label and its input
   fieldGap: 20, // vertical gap between form fields
   timelineDotSize: { phone: 28, tablet: 34 }, // TimelineCheckpointCard — checkpoint circle
+  minTouchTarget: 48, // smallest hit area of any control (UI_CONVENTIONS s11)
   headerNavButton: 40, // PatientHeader back / close on phone; tablet follows Figma 251:565
   headerNavIcon: 24, // icon inside it
   // Capture controls on phone; tablet follows the Figma tab frames via fromFigma
@@ -386,6 +424,174 @@ export const dimens = {
   splashHeartIcon: 12, // heart between the divider lines, phone and tablet
 } as const;
 
+/**
+ * Stage 1 / 2 capture sizes on the tablet (core/ui `labour` control skin and the labour bottom bars), in Figma units of
+ * the 800-wide frames "Record 8 / 14 / 24" and "Stage 12" (2026-12-11 QA). Phone sizes stay the theme's.
+ */
+export const labourCaptureUi = {
+  fieldHeight: 80, // text input, stepper and segmented chips
+  caption: 18, // Lato Bold
+  captionTracking: 0.84,
+  fieldText: 18, // typed value, Lato Regular
+  fieldBorder: 1.333,
+  stepperIcon: 40, // minus / plus glyph
+  barLabel: 24, // Back, Video Call, Chat, RX, SOS: Figma Lato SemiBold (not bundled; drawn Bold)
+  barIconBack: 24,
+  barIconVideo: 29,
+  barIcon: 34, // chat, Rx, SOS
+  barPadY: 16, // bar padding above the buttons and below Next
+} as const;
+
+/**
+ * Stage 3 Delivery Details sizes, in Figma units of the 800-wide tablet frame (read with `fromFigma` /
+ * `fromFigmaExact`; frames 1:10963, 1:14749, 1:15032). `phone` values have no Figma frame: derived, with the 48dp
+ * minimum touch target (UI_CONVENTIONS).
+ */
+export const deliveryUi = {
+  pageMargin: 40,
+  headerBottomPad: 16,
+  stripGap: 26, // name row to the four-step strip
+  stripBarRadius: 4,
+  headerToTitle: 24,
+  title: 32,
+  titleTracking: -0.68,
+  blackFont: 'Lato_900Black', // Figma title and patient name: Lato Black. Used by the Stage 3 form only; core/ui/Text.tsx still maps every other weight to Regular/Bold
+  titleToTabs: 16,
+  tab: 16,
+  tabPadX: 32, // content-sized tabs: the label plus this each side
+  tabGap: 12, // label to underline
+  tabIndicator: 5,
+  tabsToCard: 24,
+  cardRadius: 24,
+  fieldGap: 24,
+  caption: 18,
+  captionTracking: 0.84,
+  captionGap: 8, // caption to its control
+  fieldHeight: 80,
+  fieldRadius: 16,
+  fieldBorder: 1.333,
+  fieldPadX: 18,
+  fieldText: 18,
+  fieldIcon: 24,
+  fieldIconGap: 8,
+  searchIconGap: 12,
+  chipText: 20,
+  chipMinWidth: 151,
+  apgarChipWidth: 105, // Figma 104 to 106
+  chipGap: 8,
+  // 2026-12-11: row pitch read from 1:15016 / 1:15032; the separators there are 0 high, so they add nothing.
+  listRowHeight: 54, // single list: 22 text line with 16 above and below
+  listCheckRowHeight: 55, // multi list: the 23 check square with 16 above and below
+  listRowPadY: 16, // the space above and below a row's content
+  listPadX: 18,
+  listPadY: 18, // the card's own top and bottom padding (the rows already carry listRowPadY of it)
+  listIcon: 23,
+  listIconGap: 12,
+  pickHeight: 52,
+  picksTop: 16, // the field to the first row of pills (1:14793)
+  pickBorder: 1.6,
+  pickPadX: 18,
+  pickGap: 9,
+  pickText: 16,
+  pickIcon: 18,
+  buttonHeight: 80,
+  buttonText: 24,
+  buttonGap: 12,
+  backWidth: 187,
+  buttonRadius: 16,
+  buttonBorder: 2,
+  chipShadowBlur: 2,
+  closeBox: 45,
+  closeIcon: 45,
+  phone: { fieldHeight: 48, chipHeight: 48, tabIndicator: 4, pageMargin: 16, cardPadding: 16 },
+} as const;
+
+/**
+ * The End Stage dialogs and the shared Modal on the tablet, in Figma units of the 800 wide tablet frames
+ * (convert with useResponsive().fromFigma / fromFigmaExact). Frames 1:13619 (Stage 1), 1:11811 (Stage 2), 1:14093 (Modal).
+ */
+export const dialogUi = {
+  cardWidth: 800, // End Stage dialogs; the shared Modal is 560
+  modalWidth: 560,
+  cardRadius: 16,
+  padX: 24,
+  headerTop: 24, // card top to the title
+  titleGap: 14, // title to supporting text
+  title: 34,
+  titleTracking: -0.68,
+  message: 24,
+  messageLine: 28,
+  modalMessageLine: 26,
+  sectionGap: 24,
+  closeBox: 44,
+  closeIcon: 24,
+  closeInset: 12,
+  optionHeight: 80,
+  optionText: 24,
+  optionRadius: 16,
+  optionGap: 24,
+  optionPadX: 16, // an option's text inset at each side
+  buttonGap: 12,
+  commentHeight: 122,
+  commentRadius: 16,
+  commentBorder: 1.333,
+  commentPadX: 18,
+  commentPadY: 12,
+  commentText: 18,
+  modalBadge: 48, // the tone circle: a 21 icon in 13.5 padding
+  modalBadgeIcon: 21,
+  modalActionsTop: 32,
+  modalBadgeGap: 16, // the badge to the title
+  // The move-on card (Component 8, 1:13181) and the caption over the other outcomes.
+  moveCardHeight: 105,
+  moveCardPadX: 16,
+  moveCardPadY: 10,
+  moveTitle: 24,
+  moveTitleLine: 24,
+  moveDescLine: 28,
+  moveTextGap: 10,
+  moveChevron: 20,
+  moveChevronGap: 12, // the text column to the chevron
+  caption: 18,
+  captionTracking: 0.84,
+  // The inline confirm banner (1:13677).
+  bannerPad: 16,
+  bannerGap: 16,
+  bannerBadge: 48,
+  bannerIcon: 24,
+  bannerTitle: 18,
+  bannerSub: 16,
+} as const;
+
+/** Figma "Shadows/shadow-xl": the End Stage dialog and Modal card shadow. */
+export const dialogCardShadow: ShadowLayer[] = [
+  { offsetX: 0, offsetY: 20, blurRadius: 24, spreadDistance: -4, color: palette.dialogShadowHigh },
+  { offsetX: 0, offsetY: 8, blurRadius: 8, spreadDistance: -4, color: palette.dialogShadowMid },
+  { offsetX: 0, offsetY: 3, blurRadius: 3, spreadDistance: -1.5, color: palette.dialogShadowLow },
+];
+
+/** One layer of a CSS-like box shadow (React Native `boxShadow`). */
+export interface ShadowLayer {
+  offsetX: number;
+  offsetY: number;
+  blurRadius: number;
+  spreadDistance: number;
+  color: string;
+  inset?: boolean;
+}
+
+/** Figma "Shadows/shadow-xs-skeuomorphic": the drop shadow plus two inner layers, on delivery chips and buttons. */
+export const skeuomorphicShadow: ShadowLayer[] = [
+  { offsetX: 0, offsetY: 1, blurRadius: 2, spreadDistance: 0, color: palette.deliveryShadowChip },
+  { offsetX: 0, offsetY: 0, blurRadius: 0, spreadDistance: 1, color: palette.deliveryInsetChip, inset: true },
+  { offsetX: 0, offsetY: -2, blurRadius: 0, spreadDistance: 0, color: palette.deliveryShadowChip, inset: true },
+];
+
+/** The delivery card's drop shadow (Figma 0 / 1 / 1.5 #1713340A). */
+export const deliveryCardShadow: ShadowLayer[] = [
+  { offsetX: 0, offsetY: 1, blurRadius: 1.5, spreadDistance: 0, color: palette.deliveryShadowCard },
+];
+
 export const spacing = {
   xs: 4,
   sm: 8,
@@ -480,5 +686,5 @@ export const typography = {
   button: { fontSize: 16, fontWeight: '600' as const },
 } as const;
 
-export const theme = { colors, dimens, spacing, radii, fontSizes, letterSpacing, typography };
+export const theme = { colors, dimens, deliveryUi, spacing, radii, fontSizes, letterSpacing, typography };
 export type Theme = typeof theme;

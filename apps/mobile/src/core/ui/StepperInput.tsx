@@ -47,7 +47,7 @@ export const StepperInput: React.FC<StepperInputProps> = ({
   const { canDecrease, canIncrease } = stepperLimits(value, bounds);
 
   const field = controlLook({ disabled, alert: alert && value !== '', error, focused } satisfies ControlState);
-  const box = { height: sizes.height, borderRadius: sizes.radius };
+  const box = { height: sizes.height, borderRadius: sizes.radius, borderWidth: sizes.borderWidth };
 
   const renderButton = (direction: 1 | -1) => {
     const enabled = !disabled && !readOnly && (direction === 1 ? canIncrease : canDecrease);
@@ -61,7 +61,7 @@ export const StepperInput: React.FC<StepperInputProps> = ({
         onPress={() => onChange(stepValue(value, direction, bounds))}
         style={[styles.button, box, { width: sizes.height, backgroundColor: look.background, borderColor: look.border }]}
       >
-        <AppIcon name={direction === 1 ? 'plus' : 'minus'} color={look.text} size={sizes.icon} />
+        <AppIcon name={direction === 1 ? 'plus' : 'minus'} color={look.text} size={sizes.stepperIcon} />
       </Pressable>
     );
   };

@@ -1,8 +1,9 @@
 import '@/core/i18n';
 import { StyleSheet } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import * as SafeArea from 'react-native-safe-area-context';
 
-import { colors } from '@/core/config/theme';
+import { colors, spacing } from '@/core/config/theme';
 
 import { PickerField } from '../PickerField';
 
@@ -77,5 +78,19 @@ describe('PickerField with free text', () => {
     expect(screen.getByText('Clear')).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'Amniotic fluid' }));
     expect(screen.queryByRole('radio', { name: 'Thick meconium' })).toBeNull();
+  });
+
+  it('keeps the last option above the tablet taskbar (2026-12-14 device QA)', () => {
+    const spy = jest.spyOn(SafeArea, 'useSafeAreaInsets').mockReturnValue({ top: 0, left: 0, right: 0, bottom: 48 });
+    setup();
+    fireEvent.press(screen.getByRole('button', { name: 'Amniotic fluid' }));
+    let node = screen.getByText('Amniotic fluid', { includeHiddenElements: true }).parent;
+    let padding: number | undefined;
+    while (node && padding === undefined) {
+      padding = (StyleSheet.flatten(node.props.style) as { paddingBottom?: number } | undefined)?.paddingBottom;
+      node = node.parent;
+    }
+    expect(padding).toBe(spacing.lg + 48);
+    spy.mockRestore();
   });
 });

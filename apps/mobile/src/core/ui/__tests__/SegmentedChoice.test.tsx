@@ -45,3 +45,18 @@ describe.each([
     expect(onChange).not.toHaveBeenCalled();
   });
 });
+
+describe('SegmentedChoice testID', () => {
+  it('names each option <id>-<value> for QA', () => {
+    render(<SegmentedChoice options={OPTIONS} value={null} onChange={jest.fn()} testID="field" />);
+
+    expect(screen.getByTestId('field-Yes')).toBeTruthy();
+    expect(screen.getByTestId('field-No')).toBeTruthy();
+  });
+
+  it('adds no locator when none is given', () => {
+    render(<SegmentedChoice options={OPTIONS} value={null} onChange={jest.fn()} />);
+
+    expect(screen.queryByTestId('field-Yes')).toBeNull();
+  });
+});
