@@ -55,7 +55,7 @@
   (0 to 10, live birth only), and `complicationSignsType` (multi-select, options from Android) on both Stage 4 sections.
 - A date or time limit, or an `interval.from`, that names a time field (`deliveryTime`) is read together with its date field.
 - **Locked mandatory:** `LOCKED_MANDATORY_FIELDS` lists the form-screen fields the admin may not make optional. A document
-  that does is rejected by `checkDocumentRules` (`lockedMandatory`); the app makes the field mandatory again
+  that does is refused by `checkDocumentRules` (`lockedMandatory`, the backend's check); the app makes the field mandatory again
   (`normalised`, reason `lockedMandatory`). Ruptured membranes date/time are left out until the sheet says whether they
   may be optional. Clinical screens are already locked whole.
 - Labels only in the response: "Parity" for `totalBirth`, "Province/State" for the province level.

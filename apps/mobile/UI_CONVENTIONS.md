@@ -148,6 +148,11 @@ design. A toast is only for a note the person can safely miss, and never carries
 | Inline panel | End First Stage on the Timeline (`1:8661`) | An action panel inside a screen, one button |
 | Values legend | "Values in red meet the existing postpartum alert…" | Explains red values on a report |
 | Search field | Patient lists | Search with a magnifier icon |
+| Searchable dropdown | Mode of delivery (`1:15016`, `1:15032`), Medications for AMTSL | A choice from a longer list: the field turns into a search box and the list opens as a card under it; `multiple` keeps several picks in click order with a remove icon (`SearchableDropdown`) |
+| Stage stepper | "1. Stage 1 … 4. Very Early PP" (`296:812`; Delivery Details strip) | The four-segment bar over the screen: done and active segments filled, the active label bold (`StageStepper`, `core/ui`). It only draws; the Timeline decides each step from its cards (`StageProgressBar`), Delivery Details always shows the third as active |
+| Date field | "Select Delivery date" | A calendar icon and a month picker in AD or BS; the value is a Gregorian ISO date, with `minDate` / `maxDate` (`DateField`) |
+| Time field | "Select time of delivery" | A clock icon and a 24-hour picker; the value is `HH:mm` (`TimeField`) |
+| Number grid | APGAR score at 1 / 5 minutes | A scale of more than six chips, wrapped into equal rows (`NumberChipGrid`; `NumberChips` stays one row) |
 
 ## 11. Buttons and touch
 
@@ -183,7 +188,9 @@ smaller.
 
 | Difference | Where |
 |---|---|
-| `PickerField` opens a bottom sheet; Figma draws a dropdown card | `core/ui/PickerField.tsx` |
+| `PickerField` opens a bottom sheet; Figma draws a dropdown card. **Closed 2026-12-09 for new screens:** `SearchableDropdown` draws the card; `PickerField` stays for the Stage 1/2 capture screens until they move | `core/ui/PickerField.tsx` |
+| The Stage 3 pickers have no exported Figma values yet (the Figma tool limit was hit on 2026-12-09): the dropdown card's border and shadow, row height and radius, the calendar and time sheets, and the Material placeholder icons (search, calendar, clock, check square) are provisional. Check them against the frames at the pixel check | `SearchableDropdown`, `DateField`, `TimeField`, `iconPaths.ts` |
+| The Stage 3 screen was built from screenshots and notes (the Figma tool limit was still hit on 2026-12-09). Its provisional look values and the frames it could not read are listed in `features/delivery-details/README.md` ("Figma TODO"): confirm them at the pixel check | `features/delivery-details` |
 | Choice and form dialogs are drawn as centred dialogs; Figma draws bottom sheets with a ✕ | `EndStageDialogs.tsx` |
 | Placeholder and unselected-tab text, the Completed and Missed chips and the field-error red are below 4.5:1 | `theme.ts` |
 | Controls 44, header buttons 40, compact buttons 40 and the timeline dot 28 are below 48 dp | `theme.ts` `dimens` |

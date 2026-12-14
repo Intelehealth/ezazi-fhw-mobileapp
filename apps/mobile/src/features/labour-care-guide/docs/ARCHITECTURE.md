@@ -96,7 +96,7 @@ stateDiagram-v2
   Stage2 --> DecisionPending2: after Stage2_Hour5_4
   Stage2 --> EndStage2: End Second Stage
   DecisionPending2 --> EndStage2
-  EndStage2 --> DeliveryForm: Stage-3 and Early Postpartum (form not built yet)
+  EndStage2 --> DeliveryForm: Stage-3 and Early Postpartum (opens the DeliveryDetails route; nothing is written until its Save)
   EndStage2 --> Complete: refer, self discharge, C-section, ICU, mother death, other
   DeliveryForm --> Postpartum
   Complete --> [*]
@@ -136,6 +136,6 @@ After any End Stage that changes the stage, the alarms are re-armed for the new 
 
 - **A new field or rule:** in the package first (additively, with its Android source cited), then its view in
   `domain/captureFieldView.ts`; screens pick it up from the layout.
-- **A new stage (the delivery form, Stage 4):** a decision in the package, a writer in `data/`, a ViewModel in
+- **A new stage (Stage 4; the delivery form is built, in `features/delivery-details`, opened by route name from the Timeline):** a decision in the package, a writer in `data/`, a ViewModel in
   `stores/`, screens last; re-arm after any write that changes the stage.
 - **A new client's ranges:** a range profile in the package (`ARCHITECTURE_RULES.md` §7a), never a branch in the app.

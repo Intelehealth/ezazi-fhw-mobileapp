@@ -241,7 +241,8 @@ Enforcing it immediately surfaced a real violation: `HomeScreen` imported `featu
 | `addNewPatient`, `patientDetailActivity`, `searchPatientActivity`, `ui/patient` | `features/patient` |
 | `visitSummaryActivity`, `ui/visit` | `features/visit` |
 | `ui/elcg` (WHO LCG), `partogram/`, `epartogramActivity` | `features/labour-care-guide` |
-| `stage3/` (delivery, postpartum) | `features/postpartum` |
+| `stage3/` (delivery form) | `features/delivery-details` |
+| `stage3/` (postpartum monitoring, report) | `features/postpartum` (Stage 4, not built) |
 | `ui/prescription` | `features/prescription` |
 | `ui/rtc`, `:klivekit` | `features/teleconsult` + `core/services/{livekit,socket}` |
 | `database/` + DAOs | `core/db` (expo-sqlite + Drizzle) |
@@ -250,6 +251,10 @@ Enforcing it immediately surfaced a real violation: `HomeScreen` imported `featu
 | `networkApiCalls/ApiClient` | `@ezazi/api-client` (shared) |
 | `AppConstants`, whitelabel config | `@ezazi/config` (shared) |
 | shared DTOs / models | `@ezazi/types` (shared) |
+
+<!-- Superseded 2026-12-09: Stage 3 (delivery form) and Stage 4 (postpartum) are separate features. Original table row kept for reference:
+| `stage3/` (delivery, postpartum) | `features/postpartum` |
+-->
 
 ## 9. How to add a new feature (checklist)
 

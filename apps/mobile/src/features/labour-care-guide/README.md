@@ -49,8 +49,18 @@ and the conflict is raised.
 | 1. Stage 1 | `Stage1_Hour1_1` … `Stage1_Hour15_2` | Every 30 min; Decision Pending after the last |
 | 2. Stage 2 | `Stage2_Hour1_1` … `Stage2_Hour5_4` | Every 15 min; Decision Pending after the last |
 | 3. Delivery Outcome | `DELIVERY_OUTCOME_STAGE3` | One form |
-| 4. Very Early PP | Android `Stage3_*` cards | Android's "Stage 3" is the UI's Stage 4 |
+| 4. Very Early PP | Android `Stage3_*` cards | Android's "Stage 3" is the UI's Stage 4. Only the first card exists (from the delivery save); it opens nothing until Stage 4 |
 
+- **Delivery Details (Stage 3) from the Timeline:** End Second Stage → "Stage-3 & Early Postpartum" → Yes calls `endStage2`, which
+  re-reads the visit (Stage 2, visit holder, not completed, no delivery saved yet) and writes nothing; on `openDeliveryForm` the
+  Timeline navigates to the `DeliveryDetails` route **by name** with `{ visitUuid }` (this feature never imports
+  `features/delivery-details`). The form's Save writes the delivery and `Stage3_Hour1_1` in one transaction; Stage 1/2 cards pause
+  while the form is open and resume if it is cancelled (ADR-0010).
+- **After the save:** the highest card is `Stage3_Hour1_1`, so the strip shows steps 1 to 3 done and "Very Early PP" active
+  (`stageOfCardName` reads the stage from the card name; the package holds no postpartum schedule yet). The card is drawn pending
+  with a stage heading but opens nothing (`access: 'none'`) until Stage 4. **Stage 4 plugs in here:** a schedule in the package,
+  `findCard` knowing the cards, `endStageOf` returning End Third Stage, and `getCardStatus` access. SOS is disabled after a
+  delivery for now (`endStageOf` is null there; Android allows it).
 - **SOS card:** an `LCG_SOS` encounter plus one `SOS_STAGE_HOUR` obs, `StageX_HourY_SOSn`.
 - **Card time:** `encounter_time` is `yyyy-MM-dd HH:mm:ss` in UTC.
 

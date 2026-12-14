@@ -31,7 +31,7 @@ GET /api/config/getPublishedConfig            (unauthenticated; whole document; 
 - **Server first; the fallback is a safety net.** A device not yet set up waits at Splash for the server's config before Setup (Retry when unreachable, as the Android FHW app); Setup needs the network anyway. After that the app never waits for the network: it applies the cache (the splash waits ≤ 1 s for it), then asks the server in the background. The fallback (`runtime/default.json`) applies only to what the server did not send, or when its document is rejected or missing.
 - **Rule by rule, the server wins.** A rule the server sends (`maxLength`, `inputType`, …) replaces the fallback's; a rule it doesn't send stays from the fallback. Looser works too. One guard on form screens: when the server sends one length bound and the fallback's other bound contradicts it (fallback `minLength` 10, server `maxLength` 8), the fallback's bound is dropped, so the server's rule applies instead of the whole document being rejected.
 - **A missing key means the fallback value.** Never "on", never "off".
-- **A bad document is rejected whole** (wrong shape, unsupported `schemaVersion`, `configVersion` not a whole number ≥ 1, a rule broken). The app keeps the config it has.
+- **A bad field is skipped on its own; only a document-level fault rejects the document** (ADR-0009). Not an object, unsupported `schemaVersion`, `configVersion` not a whole number ≥ 1 or a bad `profile` block reject the document, and the app keeps the config it has. Any other fault (wrong type in one field, min not below max, a locked field hidden, a locked option disabled, a date limit naming an unknown field, a care team or language list that breaks its rule) puts back just that unit to the app's own value, logs `dropped` with the path, and applies and saves the rest.
 - **Small mistakes don't reject:** a `null` the contract doesn't allow takes the fallback value, or is left out where the fallback has none (a `null` inside a list sent whole, such as languages or medicines, rejects: no other entry's value is borrowed); a bad label key or pattern is dropped; a hidden mandatory field becomes not mandatory; duplicate languages or medicines keep the first. Each is logged.
 - **Only a higher `configVersion` replaces the current config.** A rollback is a new, higher version. Versions never reset and are never timestamps.
 
@@ -43,6 +43,8 @@ Import from `@/core/config/published` only. eslint refuses the runtime folder.
 |---|---|
 | Is a module on (stage4, chat, videoCall, …)? Stage 3 has no switch: it is always on | `useFeature('stage4')` |
 | How to render one field | `useField('registration.personal.middleName')` → `FieldView` |
+| One Stage 3 (Delivery Details) input | `useDeliveryField(DELIVERY_FIELD_ID.…)` → `FieldView` ([ADR-0008](docs/adr/0008-stage3-delivery-form-config.md)) |
+| Stage 3 birth weight limits (admin only, grams; `{}` = none) | `useBirthWeightBounds()` → pass as `validateDelivery` `context.birthWeightBounds` |
 | Hide, mark required, disable a field | `<ConfigField path="…">{(field) => …}</ConfigField>` |
 | Ranges for a Stage 1/2 card | `useRangeTable(stage)`, passed to clinical-rules where a profile id goes |
 | Alert thresholds for a Stage 1/2 card | `useAlertTable(stage)`, passed to `getAlertCode` as its source |
@@ -91,7 +93,7 @@ const location = cfg.props('location', 'setup.location');                 // 3. 
 - **Don't spread `cfg.props()` onto a control.** Pass `label`, `required` and `editable` by name; a picker field keeps its own read-only behaviour.
 - **Only some fields can be hidden.** On form screens the server may hide only `HIDEABLE_FIELDS` (`@ezazi/schemas`); anything else stays shown, so `cfg.show()` is always true for it. A field is mandatory only while it is shown. Some fields can't be made optional either: `LOCKED_MANDATORY_FIELDS` (Phase 1 sheet, "Locked mandatory"); the app makes them mandatory again.
 - **A hidden field keeps its stored value** when a saved record is edited. Don't clear it.
-- **Labour screens don't use this hook.** Stage 1–4 and the End Stage dialogs will get config in the card builder, once. That is not built yet; until then they use the clinical tables (§4).
+- **Labour screens don't use this hook.** Stage 3 (the delivery form) is wired through `useDeliveryField`, one input at a time, inside `<PinnedConfig>` (ADR-0008); conditions and required-for-live-birth stay in `@ezazi/clinical-rules`. Stage 1, Stage 2, Stage 4 and the End Stage dialogs will get config in the card builder, once. That is not built yet; until then they use the clinical tables (§4).
 - **Test:** `setConfigForTests({ screens: { setup: { fields: [{ key: 'location', isEnabled: false }] } } })` from `@/core/config/published/testing`, and `resetConfigForTests()` in `beforeEach`. Keep the fallback test, which shows the screen is unchanged with no server.
 
 ## 3. Non-negotiables
@@ -101,7 +103,7 @@ const location = cfg.props('location', 'setup.location');                 // 3. 
 - **Every form that reads config is wrapped in `<PinnedConfig>`.** A new version never changes fields while the nurse is typing.
 - **Never call the endpoint from anywhere but `runtime/configApi.ts`.** eslint refuses the path elsewhere.
 - **Never `setState` on the config store from outside `runtime/configStore.ts`.**
-- **Every field and section on a clinical screen is locked** (interim, until the clinical team names the core fields): Stage 1, Stage 2, End Stage 1 and 2, Stage 3, Stage 4, End Stage 4. Config can't hide a field or a section, or disable an option; such a document is rejected.
+- **Every field and section on a clinical screen is locked** (interim, until the clinical team names the core fields): Stage 1, Stage 2, End Stage 1 and 2, Stage 3, Stage 4, End Stage 4. Config can't hide a field or a section, or disable an option; such a flag is ignored (the field stays as the app has it, logged `dropped`) and the rest of the document is used. On Stage 3 the inputs Android requires are also locked mandatory (`LOCKED_MANDATORY_FIELDS`, ADR-0008).
 
 ## 4. Clinical numbers: three layers
 

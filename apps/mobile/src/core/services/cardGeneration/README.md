@@ -30,6 +30,8 @@ Why: `src/features/labour-care-guide/docs/adr/0005-due-time-alarms-and-a-short-s
 | The Missed marker's `creatoruuid` and `created_date` are NULL | Both filled | Written through `writeOne` like every obs (decided 2026-10-27) |
 | One failing visit throws and aborts the whole tick, so no visit gets a card that minute | The failing visit is logged and skipped; the others still get their cards | One bad visit must not block every patient's cards (decided 2026-10-27) |
 
+**Paused while the Stage 3 delivery form is open.** `deliveryFormGate.ts` holds the set of visits whose delivery form is open (in memory). `scanVisit` writes nothing for such a visit and `nextDueAtForVisit` returns null, so no alarm is armed for it. The form's session (`features/delivery-details/data/deliveryFormSession.ts`) releases it and rescans when the form closes. Deviation from Android, where Stage 2 keeps running (decided 2026-12-09, ADR-0010). Stage 3 cards (`Stage3_*`) are not monitored by this engine until Stage 4 is built.
+
 When at least one card was created, `newCardAlert.ts` posts Android's "Alert!" notification with the `al_1` sound.
 
 ## Files
@@ -38,4 +40,5 @@ When at least one card was created, `newCardAlert.ts` posts Android's "Alert!" n
 |---|---|
 | `index.ts` | `runCardScan`: session check, single-flight, the alert |
 | `scan.ts` | `scanVisit`, `scanAllVisits`: the database writes |
+| `deliveryFormGate.ts` | The visits whose delivery form is open: the scan skips them |
 | `newCardAlert.ts`, `constants.ts` | Notification channel `labour-new-card-v1`, sound `al_1` |
