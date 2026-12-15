@@ -13,6 +13,11 @@ import { Text } from './Text';
 import { colors } from '@/core/config/theme';
 import { clientConfig } from '@/core/config/clients';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
+import dayjs from 'dayjs';
+import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
+import { getDb } from '@/core/db';
+import { appState, PULL_EPOCH } from '@/core/db/schema';
+import { useDbBootstrapStore } from '@/core/session/dbBootstrap.store';
 
 /**
  * The app bar — client wordmark, "Last Refreshed" + hamburger menu. Mounted by
@@ -28,9 +33,25 @@ interface BrandAppBarProps {
   onMenuPress?: () => void;
 }
 
+/**
+ * The pull cursor: the server's time of the last pull that landed (Arpan,
+ * 2026-12-11), or a dash at the epoch. Live, so a pull that moves it shows at once.
+ */
+function LastRefreshedTime(): string {
+  const { data } = useLiveQuery(
+    getDb().select({ cursor: appState.last_successful_pull_time }).from(appState),
+  );
+  const cursor = data[0]?.cursor ?? PULL_EPOCH;
+  return cursor === PULL_EPOCH ? '—' : dayjs(cursor).format('DD MMM YYYY HH:mm');
+}
+
 export const BrandAppBar: React.FC<BrandAppBarProps> = ({ onMenuPress }) => {
   const { t } = useTranslation();
   const { isTablet, scale } = useResponsive();
+
+  // Read only once the schema is in: before that there is no table, and before
+  // login there is no database to open (CLAUDE.md tripwire 11).
+  const dbReady = useDbBootstrapStore((s) => s.phase === 'ready');
 
   const statusBarH = Platform.OS === 'android' ? (StatusBar.currentHeight ?? 24) : 0;
   const barHeight  = isTablet ? scale(56) : 52;
@@ -57,13 +78,8 @@ export const BrandAppBar: React.FC<BrandAppBarProps> = ({ onMenuPress }) => {
             <Text style={[styles.refreshTxt, { fontSize: textSize, lineHeight: textLineH }]}>
               {t('appBar.lastRefreshed')}
             </Text>
-            {/*
-              A dash until SYNC_PLAN.md 13.2 puts a real timestamp back. Better
-              than what was here: the old value was `new Date()` at module load,
-              so every cold start claimed a refresh that never happened.
-            */}
             <Text style={[styles.refreshTxt, { fontSize: textSize, lineHeight: textLineH }]}>
-              {'—'}
+              {dbReady ? <LastRefreshedTime /> : '—'}
             </Text>
           </View>
 

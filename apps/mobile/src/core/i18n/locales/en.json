@@ -241,7 +241,6 @@
   },
   "appBar": {
     "lastRefreshed": "Last Refreshed",
-    "bsSuffix": "BS",
     "a11y": {
       "menu": "Open menu"
     }
@@ -252,7 +251,7 @@
     "logout": "Log out (EZ-943)",
     "addPatient": "Add Patient",
     "searchPatients": "Search Patients",
-    "initialSyncComplete": "Initial Sync Complete"
+    "sync": "Refresh"
   },
   "biometric": {
     "prompt": "Authenticate to unlock eZAZI"

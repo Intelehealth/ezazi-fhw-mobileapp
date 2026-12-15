@@ -134,7 +134,7 @@ Rules:
 
 - **The app bar is mounted by the navigator only.** Never import `BrandAppBar` in a screen, and never build a screen-local top bar, logo row or "Last Refreshed" label.
 - **Defaults live on the group, exceptions on the screen.** A group's `screenOptions` is whatever most of its screens need; a screen that differs sets `options={brandAppBar}` / `options={noHeader}` where it is registered. A header that must toggle at runtime (e.g. full-screen mode) uses `navigation.setOptions({ headerShown })`.
-- **App-bar data comes from stores, not props.** "Last Refreshed" has **no source today** — `core/session/syncStatus.store` was deleted with the sync module on 2026-12-02 and `BrandAppBar` renders a literal em dash (`BrandAppBar.tsx:66`). The store, its `markRefreshed()` caller and the date formatting come back together; `.notes/SYNC_PLAN.md` Group 13 carries the deleted formatter verbatim. Do not rebuild it from scratch or wire the label to anything else. The menu will call `navigation.openDrawer()` once the drawer navigator exists — put the `header` option on that drawer navigator then.
+- **"Last Refreshed" shows the pull cursor.** `BrandAppBar` reads `tbl_app_state.last_successful_pull_time` with `useLiveQuery`, and only once `dbBootstrap.store` says the database is `ready`; before that, and before login, it shows a dash. The value is the server's `pullexecutedtime` from the last pull that landed (Arpan, 2026-12-11), shown as `DD MMM YYYY HH:mm`, and a dash while the cursor is still at the epoch. There is no `syncStatus.store` and no phone-clock time. The menu will call `navigation.openDrawer()` once the drawer navigator exists — put the `header` option on that drawer navigator then.
 - **App-bar changes go in `core/ui/BrandAppBar` only**, so every screen picks them up at once.
 
 **Screen body shells** (`core/ui/`, body only — no app bar inside):
@@ -222,7 +222,7 @@ Enforcing it immediately surfaced a real violation: `HomeScreen` imported `featu
 1. Create `apps/mobile/src/features/<x>/{screens,components,stores,data,domain}`.
 2. Put shared types in `@ezazi/types`; feature-local types + zod schemas in `domain/`. Clinical semantics stay shared (ARCHITECTURE_RULES §7).
 3. New persistence: add Drizzle tables/migrations in `core/db/schema`; expose a `useLiveQuery` read.
-4. Write the **repository** in `data/` (DB ⊕ `@ezazi/api-client`). Never call sync/API from screens or stores.
+4. Write the **repository** in `data/` (DB ⊕ `@ezazi/api-client`). Screens never call sync or an endpoint. A store never calls an endpoint, but it may start a sync through `core/sync` (`syncForeground`, `syncBackground`), and a store that saves a change to a patient calls `void syncForeground()` once after the save (Arpan, 2026-12-11).
 5. Build screens inside the right body shell (§3.1); **RHF+zod** for forms; subscribe to live queries / Zustand.
 6. Register screens in `src/navigation/RootNavigator.tsx` — inside the authenticated `Stack.Group` if they need a session. (There are no per-feature navigators yet; add one only when a feature needs its own nested stack.) App bar: inherit the group's header preset, or override with `options={brandAppBar | noHeader}` (§3.1).
 7. Tests: repository, critical live query, sync reconciliation.

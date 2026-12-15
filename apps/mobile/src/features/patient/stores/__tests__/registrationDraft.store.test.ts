@@ -8,6 +8,7 @@ import {
 } from '@/core/services/photo';
 import { newUuid } from '@/core/db/uuid';
 import { useAuthStore } from '@/core/session/auth.store';
+import { syncForeground } from '@/core/sync/syncUtils';
 import { logger } from '@/core/utils/logger';
 
 import { loadRegistrationDraft } from '../../data/patientSummary.repository';
@@ -47,6 +48,10 @@ jest.mock('../../data/patientSummary.repository', () => ({
   loadRegistrationDraft: jest.fn(),
 }));
 
+jest.mock('@/core/sync/syncUtils', () => ({
+  syncForeground: jest.fn(),
+}));
+
 const mintedUuid = newUuid as jest.MockedFunction<typeof newUuid>;
 const deletePhoto = deletePatientPhoto as jest.MockedFunction<typeof deletePatientPhoto>;
 const discardCapture = discardCapturedPhoto as jest.MockedFunction<typeof discardCapturedPhoto>;
@@ -54,6 +59,7 @@ const commit = commitPhoto as jest.MockedFunction<typeof commitPhoto>;
 const isCaptured = isCapturedPhoto as jest.MockedFunction<typeof isCapturedPhoto>;
 const save = saveRegistration as jest.MockedFunction<typeof saveRegistration>;
 const loadDraft = loadRegistrationDraft as jest.MockedFunction<typeof loadRegistrationDraft>;
+const sync = syncForeground as jest.MockedFunction<typeof syncForeground>;
 
 // Raw uuid literals are banned under src/ by eslint's NO_RAW_UUID rule, which
 // excludes src/**/__tests__/** — exactly so a test can name one.
@@ -375,6 +381,7 @@ describe('submitRegistration', () => {
     save.mockResolvedValue(undefined);
     isCaptured.mockReturnValue(true);
     commit.mockResolvedValue(SAVED_PHOTO);
+    sync.mockResolvedValue(undefined);
   });
 
   it('hands the repository the whole draft, with the nulls resolved', async () => {
@@ -604,5 +611,61 @@ describe('submitRegistration', () => {
     expect(result).toEqual({ ok: false, reason: 'failed' });
     expect(save).not.toHaveBeenCalled();
     expect(store().patientUuid).toBe(FIRST_UUID);
+  });
+
+  it('syncs after a create that saves', async () => {
+    readyToSave();
+
+    await store().submitRegistration();
+
+    expect(sync).toHaveBeenCalledTimes(1);
+    expect(sync.mock.invocationCallOrder[0]).toBeGreaterThan(save.mock.invocationCallOrder[0]);
+  });
+
+  it('syncs after an edit that saves', async () => {
+    store().startRegistration({ mode: 'edit', patientUuid: EXISTING_PATIENT });
+    store().setPersonal(PERSONAL);
+    store().setAddress(ADDRESS);
+
+    await store().submitRegistration();
+
+    expect(sync).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not sync when the save fails', async () => {
+    save.mockRejectedValueOnce(new Error('disk is full'));
+    readyToSave();
+
+    await store().submitRegistration();
+
+    expect(sync).not.toHaveBeenCalled();
+  });
+
+  it('does not sync on the call it refuses as busy', async () => {
+    let finishTheWrite: () => void = () => {};
+    save.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        finishTheWrite = resolve;
+      }),
+    );
+    readyToSave();
+
+    const first = store().submitRegistration();
+    const second = await store().submitRegistration();
+
+    expect(second).toEqual({ ok: false, reason: 'busy' });
+    expect(sync).not.toHaveBeenCalled();
+
+    finishTheWrite();
+    await first;
+  });
+
+  it('does not wait for the sync before it returns', async () => {
+    sync.mockReturnValueOnce(new Promise<void>(() => {}));
+    readyToSave();
+
+    const result = await store().submitRegistration();
+
+    expect(result).toEqual({ ok: true, patientUuid: FIRST_UUID });
   });
 });

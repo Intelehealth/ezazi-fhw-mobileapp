@@ -1,6 +1,7 @@
 import { ensureSchema } from '@/core/db/init';
-import { userCredentialsRepo } from '@/core/db/repositories';
+import { appStateRepo, userCredentialsRepo } from '@/core/db/repositories';
 import { secureStorage } from '@/core/services/storage/secure-storage';
+import { initialSync } from '@/core/sync/syncUtils';
 
 jest.mock('@/core/db/init', () => ({ ensureSchema: jest.fn(), resetSchemaInit: jest.fn() }));
 jest.mock('@/core/db/tx', () => ({
@@ -8,8 +9,10 @@ jest.mock('@/core/db/tx', () => ({
   transact: jest.fn((fn: (tx: unknown) => unknown) => fn({})),
 }));
 jest.mock('@/core/db/repositories', () => ({
+  appStateRepo: { hasNeverPulled: jest.fn() },
   userCredentialsRepo: { replaceCurrentUser: jest.fn() },
 }));
+jest.mock('@/core/sync/syncUtils', () => ({ initialSync: jest.fn() }));
 jest.mock('@/core/services/storage/secure-storage', () => ({
   secureStorage: { get: jest.fn(), set: jest.fn(), remove: jest.fn(), clearSession: jest.fn(), clearAll: jest.fn() },
 }));
@@ -20,13 +23,9 @@ jest.mock('@/core/utils/logger', () => ({
 import { useDbBootstrapStore } from '../dbBootstrap.store';
 
 /**
- * No sync here — the module was removed 2026-12-02. What is left is what has
- * to keep working without it: schema init, the credentials move, and the phase
- * machine that stops Home's effect running this twice.
- *
- * The failure and re-entrancy cases used to be driven through the archive
- * download. They are driven through ensureSchema now, because that is the only
- * thing in initialise() that can still fail or take a tick.
+ * The phase machine: schema init, the credentials move, the first download, and
+ * the guard that stops Home's effect running this twice. The repositories and
+ * initialSync are mocked.
  */
 
 const ROW = {
@@ -43,6 +42,7 @@ describe('useDbBootstrapStore.initialise', () => {
     useDbBootstrapStore.setState({ phase: 'idle' });
     (ensureSchema as jest.Mock).mockResolvedValue(undefined);
     (secureStorage.get as jest.Mock).mockResolvedValue(null);
+    (appStateRepo.hasNeverPulled as jest.Mock).mockReturnValue(false);
   });
 
   it('applies the schema and goes ready', async () => {
@@ -103,5 +103,53 @@ describe('useDbBootstrapStore.initialise', () => {
     await useDbBootstrapStore.getState().initialise();
 
     expect(ensureSchema).not.toHaveBeenCalled();
+  });
+
+  it('runs the first download when nothing has been pulled yet', async () => {
+    (appStateRepo.hasNeverPulled as jest.Mock).mockReturnValue(true);
+    let phaseDuring = '';
+    (initialSync as jest.Mock).mockImplementation(() => {
+      phaseDuring = useDbBootstrapStore.getState().phase;
+      return Promise.resolve(true);
+    });
+
+    await useDbBootstrapStore.getState().initialise();
+
+    expect(initialSync).toHaveBeenCalledTimes(1);
+    expect(phaseDuring).toBe('hydrating');
+    expect(useDbBootstrapStore.getState().phase).toBe('ready');
+  });
+
+  it('goes to failed when the first download fails, and retries on the next mount', async () => {
+    (appStateRepo.hasNeverPulled as jest.Mock).mockReturnValue(true);
+    (initialSync as jest.Mock).mockResolvedValue(false);
+
+    await useDbBootstrapStore.getState().initialise();
+    expect(useDbBootstrapStore.getState().phase).toBe('failed');
+
+    await useDbBootstrapStore.getState().initialise();
+    expect(initialSync).toHaveBeenCalledTimes(2);
+  });
+
+  it('skips the first download once the cursor has moved', async () => {
+    await useDbBootstrapStore.getState().initialise();
+
+    expect(initialSync).not.toHaveBeenCalled();
+    expect(useDbBootstrapStore.getState().phase).toBe('ready');
+  });
+
+  it('does not start a second first download while one is in flight', async () => {
+    (appStateRepo.hasNeverPulled as jest.Mock).mockReturnValue(true);
+    let secondMount: Promise<void> | undefined;
+    (initialSync as jest.Mock).mockImplementationOnce(() => {
+      // A remount lands while the first download is still running.
+      secondMount = useDbBootstrapStore.getState().initialise();
+      return Promise.resolve(true);
+    });
+
+    await useDbBootstrapStore.getState().initialise();
+    await secondMount;
+
+    expect(initialSync).toHaveBeenCalledTimes(1);
   });
 });

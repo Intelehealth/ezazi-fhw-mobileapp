@@ -9,18 +9,12 @@ import { useMonitorTickCount, useBackboneStatus } from '@/core/services/monitor'
 import { AppButton } from '@/core/ui/AppButton';
 import { Text } from '@/core/ui/Text';
 import { colors, radii, spacing, typography } from '@/core/config/theme';
+import { useHomeStore } from '../stores/home.store';
 
 /**
- * Placeholder Home — full implementation lands in the Home sprint.
- * Sprint 42 only needs Logout from here (EZ-943).
- *
- * Home also owns the **database bootstrap trigger** (ARCHITECTURE_RULES §6
- * "DB lifecycle"), matching the native Android flow of creating the DB once the
- * user is on Home. It mounts on both routes into the authenticated stack — cold
- * start with a stored token, and fresh login — so this single effect covers
- * both. The work is idempotent, and it renders nothing: schema init is two
- * migrations, far too fast to be worth gating the screen on. A failure is
- * logged and the next mount retries.
+ * Placeholder Home until the Home sprint. Its mount effect is the database
+ * bootstrap trigger (ARCHITECTURE_RULES §6), which also starts the first
+ * download; the bootstrap store stops a remount starting it twice.
  */
 type Props = NativeStackScreenProps<RootStackParamList, 'Home'>;
 
@@ -31,6 +25,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
   const backbone = useBackboneStatus();
 
   const initialiseDb = useDbBootstrapStore((s) => s.initialise);
+  const syncNow = useHomeStore((s) => s.syncNow);
 
   useEffect(() => {
     void initialiseDb();
@@ -50,6 +45,10 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
       </View>
       <View style={styles.btn}>
         <AppButton label={t('home.logout')} onPress={() => void logout()} variant="destructive" />
+      </View>
+
+      <View style={styles.btn}>
+        <AppButton label={t('home.sync')} onPress={syncNow} variant="outline" />
       </View>
 
       {/* TEMPORARY entry to Search Patient. The bottom nav bar replaces it. */}

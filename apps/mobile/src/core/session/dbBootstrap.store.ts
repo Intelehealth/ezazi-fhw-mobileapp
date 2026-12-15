@@ -1,23 +1,18 @@
 import { create } from 'zustand';
 
 import { ensureSchema, resetSchemaInit } from '@/core/db/init';
-import { userCredentialsRepo, type UserCredentialsRow } from '@/core/db/repositories';
+import { appStateRepo, userCredentialsRepo, type UserCredentialsRow } from '@/core/db/repositories';
 import { transact } from '@/core/db/tx';
 import { secureStorage } from '@/core/services/storage/secure-storage';
+import { initialSync } from '@/core/sync/syncUtils';
 import { logger } from '@/core/utils/logger';
 
 /**
- * Readiness of the local offline store.
- *
- * `preparing` is the re-entrancy guard — Home's effect runs on every mount,
- * and zustand's set is synchronous, so a second caller in the same tick sees
- * it and returns.
- *
- * There is no sync phase: the module was removed 2026-12-02 and is being
- * rebuilt. `hydrating` comes back with the first sync (SYNC_PLAN.md 10.2),
- * which is also what restores the reason that guard matters.
+ * Readiness of the local offline store. `hydrating` is the first download, and
+ * `failed` is what a screen will read to say "Something went wrong" (Arpan,
+ * 2026-12-11). `preparing` and `hydrating` stop a second run (see initialise).
  */
-export type DbPhase = 'idle' | 'preparing' | 'ready' | 'failed';
+export type DbPhase = 'idle' | 'preparing' | 'hydrating' | 'ready' | 'failed';
 
 interface DbBootstrapState {
   phase: DbPhase;
@@ -48,7 +43,7 @@ export const useDbBootstrapStore = create<DbBootstrapState>((set, get) => ({
     // Already running, or already done — nothing to do. zustand's set is
     // synchronous, so a second caller in the same tick sees 'preparing'.
     const { phase } = get();
-    if (phase === 'preparing' || phase === 'ready') return;
+    if (phase === 'preparing' || phase === 'hydrating' || phase === 'ready') return;
 
     set({ phase: 'preparing' });
 
@@ -56,13 +51,16 @@ export const useDbBootstrapStore = create<DbBootstrapState>((set, get) => ({
       await ensureSchema();
       await writePendingCredentials();
 
-      // The first sync ran here, gated on appStateRepo.hasNeverPulled. It went
-      // with the sync module; SYNC_PLAN.md 10.2 wires it back as initialSync().
-      // Reaching 'ready' without it is deliberate — the app runs with no sync.
+      if (transact((tx) => appStateRepo.hasNeverPulled(tx))) {
+        set({ phase: 'hydrating' });
+        if (!(await initialSync())) {
+          set({ phase: 'failed' }); // initialSync has logged it
+          return;
+        }
+      }
       set({ phase: 'ready' });
     } catch (error: unknown) {
-      // Console-only. Nothing surfaces this to the user by design — the Toast
-      // is success-only for now, and a failure retries on the next mount.
+      // Logged here; 'failed' lets the next mount retry.
       logger.error('[db] bootstrap failed', error);
       set({ phase: 'failed' });
     }

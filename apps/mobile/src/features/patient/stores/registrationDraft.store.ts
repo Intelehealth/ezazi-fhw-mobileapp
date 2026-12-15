@@ -8,6 +8,7 @@ import {
   isCapturedPhoto,
 } from '@/core/services/photo';
 import { useAuthStore } from '@/core/session/auth.store';
+import { syncForeground } from '@/core/sync/syncUtils';
 import { localIsoTimestamp } from '@/core/utils/datetime';
 import { logger } from '@/core/utils/logger';
 import { loadRegistrationDraft } from '../data/patientSummary.repository';
@@ -292,6 +293,10 @@ export const useRegistrationDraftStore = create<RegistrationDraftState>((set, ge
 
     // Clears isSaving too, through EMPTY.
     set({ ...EMPTY, mode: 'create' });
+
+    // Any save that changes a patient is followed by a sync (Arpan, 2026-12-11).
+    // Not awaited: the row is on disk, and a failed push leaves it for the next.
+    void syncForeground();
 
     return { ok: true, patientUuid };
   },

@@ -2,6 +2,7 @@ import '@/core/i18n';
 import { render, screen, fireEvent } from '@testing-library/react-native';
 import { HomeScreen } from '../HomeScreen';
 import { useAuthStore } from '@/core/session/auth.store';
+import { useHomeStore } from '../../stores/home.store';
 
 // HomeScreen pulls in the labour-monitor service, which imports AsyncStorage
 // (no native module under Jest), so use the library's official jest mock.
@@ -11,6 +12,10 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 
 jest.mock('@/core/session/auth.store', () => ({
   useAuthStore: jest.fn(),
+}));
+
+jest.mock('../../stores/home.store', () => ({
+  useHomeStore: jest.fn(),
 }));
 
 const mockNavigate = jest.fn();
@@ -23,11 +28,15 @@ function renderScreen() {
 
 describe('HomeScreen', () => {
   const logout = jest.fn();
+  const syncNow = jest.fn();
 
   beforeEach(() => {
     jest.clearAllMocks();
     (useAuthStore as unknown as jest.Mock).mockImplementation(
       (selector: (s: { logout: () => Promise<void> }) => unknown) => selector({ logout }),
+    );
+    (useHomeStore as unknown as jest.Mock).mockImplementation(
+      (selector: (s: { syncNow: () => void }) => unknown) => selector({ syncNow }),
     );
   });
 
@@ -65,5 +74,13 @@ describe('HomeScreen', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Search Patients' }));
 
     expect(mockNavigate).toHaveBeenCalledWith('SearchPatient');
+  });
+
+  it('starts a sync when Refresh is pressed', () => {
+    renderScreen();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Refresh' }));
+
+    expect(syncNow).toHaveBeenCalledTimes(1);
   });
 });
