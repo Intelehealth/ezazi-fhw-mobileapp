@@ -2,7 +2,7 @@
 
 > **Read this when:** adding or moving a file, creating a new feature, or deciding where code belongs. **Do not read it to answer "may X import Y" — that is enforced by eslint; run `npm run lint`.** Always-loaded summary: [`CLAUDE.md`](CLAUDE.md).
 >
-> Companion to [`ARCHITECTURE_RULES.md`](ARCHITECTURE_RULES.md) (stack + versions) and the monorepo overview [`../../ARCHITECTURE.md`](../../ARCHITECTURE.md). Defines **how `apps/mobile` is organized** and **why**. Pattern is **LOCKED**. (The sync engine is **ours to hand-roll** — the single-seam rule is locked. The module was deleted on 2026-12-02 and is being rebuilt at `core/sync`: the pull writer, the push builder and the push-reply writer are back, but there is no transport and no orchestrator, so nothing syncs yet — §7.)
+> Companion to [`ARCHITECTURE_RULES.md`](ARCHITECTURE_RULES.md) (stack + versions) and the monorepo overview [`../../ARCHITECTURE.md`](../../ARCHITECTURE.md). Defines **how `apps/mobile` is organized** and **why**. Pattern is **LOCKED**. (The sync engine is **ours to hand-roll** — the single-seam rule is locked. The module was deleted on 2026-12-02 and is being rebuilt at `core/sync`: the pull writer, the push builder, the push-reply writer, the transport and the sync cycle are back. The app syncs on the first download, on Refresh and after a registration saves; logout and Reset app do not sync yet — §7. *Built 2026-12-13 (commits `6a11c68`, `ef53640`, `fe94b9d`) and 2026-12-15 (steps TRIG-3 to TRIG-7, commit `6c0d7b1`). Until 2026-12-15 this said there is no transport and no orchestrator, so nothing syncs yet.*)
 >
 > **Current state:** `apps/mobile/src` **is** feature-modular — the layout below is live, not aspirational (restructure Phases 0–4, 2026-09-10; see [`RESTRUCTURE_PLAN.md`](RESTRUCTURE_PLAN.md)). Import boundaries are enforced by eslint (§6), so `npm run lint` is the source of truth for "may X import Y".
 
@@ -35,6 +35,7 @@ ezazi-monorepo/
 │           │   │   ├── photo/        #   camera + gallery capture (livekit/ · socket/ · fcm/ · firebase/ are not built — §7)
 │           │   │   ├── monitor/      #   labour monitor: foreground service + AlarmManager backbone (ARCHITECTURE_RULES §11)
 │           │   │   ├── batteryGuard/ #   low-battery dialog + notifications (ARCHITECTURE_RULES §11)
+│           │   │   ├── files/        #   chunk reader for big files, e.g. the first-sync zip (added 2026-12-13)
 │           │   │   └── storage/      #   secure-store (JWT) + async-storage wrappers
 │           │   ├── ui/               #   RN design-system primitives (AppButton, …) + screen shells (§3.1)
 │           │   │   ├── hooks/        #   UI/layout hooks (useResponsive)
@@ -196,7 +197,7 @@ Enforcing it immediately surfaced a real violation: `HomeScreen` imported `featu
 | 🔧 **Port with structural rewrite** | **Auth screens** and existing screens — keep flows/logic, rebuild to **RHF+zod**. *"Reuse" ≠ copy verbatim.* ✅ The feature-modular structure itself is **done** (restructure Phases 0–4, 2026-09-10). |
 | ✅ **Replaced (done)** | `apps/mobile/src/db` — WatermelonDB → **expo-sqlite + Drizzle** (15-table schema ported, migrations generated; landed with the SDK 57 migration) |
 | ✅ **DB layer (done)** | 12 repositories behind `core/db/repositories/index.ts`, `relations()` for `with:` queries, FK + dirty-flag (`sync`) indexes, and the test suite — 22 specs under `core/db/__tests__/`. Migrations run through `migrate()` inside `ensureSchema()`, **not** `useMigrations` in `App.tsx`. Verified on device 2026-10-12. |
-| 🔴 **Removed, being rebuilt** | `core/sync` — the sync module was deleted on 2026-12-02 and is being rebuilt at that path (it used to be `core/db/sync`). Nothing of it is running. The plan is `.notes/SYNC_PLAN.md`; read it before building any part of sync. **Still to build:** `core/services` LiveKit, RNFirebase, socket.io (the background-task half — `monitor/`, `batteryGuard/` — is done). |
+| 🔴 **Removed, being rebuilt** | `core/sync` — the sync module was deleted on 2026-12-02 and is being rebuilt at that path (it used to be `core/db/sync`). It runs on the first download, on Refresh and after a registration saves; logout and Reset app do not sync yet (`.notes/SYNC_BUILD_PLAN.md` Steps 99 to 109). *(Built 2026-12-15: steps TRIG-3 to TRIG-7, commit `6c0d7b1`. Until then this said "Nothing of it is running.")* The plan is `.notes/SYNC_PLAN.md`; read it before building any part of sync. **Still to build:** `core/services` LiveKit, RNFirebase, socket.io (the background-task half — `monitor/`, `batteryGuard/` — is done). |
 
 ## 8. Legacy Android module → `apps/mobile` / `packages` mapping
 

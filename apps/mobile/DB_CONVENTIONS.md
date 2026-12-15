@@ -76,7 +76,8 @@ the moment `foreign_keys = ON`.
 reaches OpenMRS. `closeVisit` sets `enddate` and `SYNC_DIRTY` together; anything new must too. A child row (obs, patient attribute, visit
 attribute) is collected only through its parent, so never call a repository writer for one —
 go through `core/useCases`, which pairs the child write and the parent's flag in one
-transaction (`CLAUDE.md` tripwire 10).
+transaction (`CLAUDE.md` tripwire 10). The push reply and the pull may mark child rows, from
+`core/sync` only. *(Arpan, 2026-12-11. Built 2026-12-13: Steps 35 to 37, commit `34adf09`.)*
 
 **Explicit column sets on conflict. Never a whole-row replace.**
 
@@ -107,12 +108,12 @@ the pull, 2026-12-08: "let's just handle this in the same way legacy does.")*
 **The 15 admission values are obs, not patient attributes** — bed number, admission date/time,
 gravida, parity, LMP, EDD, labour onset, membrane rupture, risk factors, hospital, doctors.
 Written as obs under `ENCOUNTER_ADMISSION`, read back through the obs repository. There is no
-attribute fallback and no region branch. Four registration-only values stay attributes: registration
-number, profile-image timestamp, alternate number, registration start time. **Decided 2026-12-09
-(Arpan), not built yet:** the patient phone number becomes the fifth — "store it as a patient
-attribute within the attribute table ... do not store it within the phone_number columns." Today
-registration still writes `tbl_patient.phone_number`. Steps PHONE-1 to PHONE-5 in
-`.notes/SYNC_BUILD_PLAN.md`.
+attribute fallback and no region branch. Five registration-only values stay attributes: registration
+number, profile-image timestamp, alternate number, registration start time, and the patient phone
+number. **Decided 2026-12-09 (Arpan):** "store it as a patient attribute within the attribute table
+... do not store it within the phone_number columns." **Built 2026-12-09:** Steps PHONE-1 to PHONE-5
+in `.notes/SYNC_BUILD_PLAN.md` (commits `fec6536` to `0953eec`). Registration no longer writes
+`tbl_patient.phone_number`; the column stays for now.
 
 **Editing an obs means writing a new one.** Reads take the first row per concept ordered by
 `created_date DESC`, so the latest wins and the previous value survives as history.

@@ -1,9 +1,10 @@
 # `core/services/photo` — patient profile photo capture
 
-Five functions. Opens the camera or the gallery and copies what comes back to a
+Six functions. Opens the camera or the gallery and copies what comes back to a
 capture named after the patient, in a temp folder. The save moves the capture
 into place. Abandoning the registration deletes the capture — and on a new
-patient, the saved file a failed save may have left.
+patient, the saved file a failed save may have left. The sync's photo upload
+reads a saved photo as base64.
 
 ## Public surface
 
@@ -13,6 +14,7 @@ isCapturedPhoto(photoPath: string | null, patientUuid: string): boolean
 commitPhoto(patientUuid: string): Promise<string>
 discardCapturedPhoto(patientUuid: string): Promise<void>
 deletePatientPhoto(patientUuid: string): Promise<void>
+readPhotoBase64(uri: string): Promise<string | null>
 ```
 
 Import from `@/core/services/photo`, never from `./photo` or `./constants`.
@@ -22,7 +24,7 @@ Import from `@/core/services/photo`, never from `./photo` or `./constants`.
 | File | Role |
 |---|---|
 | `constants.ts` | the directory names, the extension, the capture quality |
-| `photo.ts` | the five functions, and `photoFile()` / `tempPhotoFile()` — the only places an on-disk name is decided |
+| `photo.ts` | the six functions, and `photoFile()` / `tempPhotoFile()` — the only places an on-disk name is decided |
 | `index.ts` | the public surface |
 | `__tests__/photo.test.ts` | tests over an in-memory filesystem |
 
@@ -41,9 +43,7 @@ patient structurally cannot have two profile photos, which is the same reason
 `temp/`, until the save moves them up.
 
 **`Paths.document`, not `Paths.cache`.** App-private and survives eviction. A
-photo the system deleted would leave `patient_photo` pointing at nothing. The
-first-sync archive is held to the same rule for the same reason; it was removed
-2026-12-02 and comes back with `.notes/SYNC_PLAN.md` 6.3.
+photo the system deleted would leave `patient_photo` pointing at nothing.
 
 **A capture waits in `temp/` until the save.** Each capture empties `temp/` first
 and then writes, so a retake replaces the previous capture and a capture left
@@ -76,7 +76,7 @@ permissions are declared in `app.config.js` and requested up front by
 
 **No `use<Name>(enabled)` hook**, unlike `monitor/` and `batteryGuard/`. This
 service is not long-lived and has nothing to start or stop at the composition
-root — it is called in response to a tap and a save.
+root — it is called on a tap, a save and the sync's photo upload.
 
 **No database write.** The service moves files and returns paths. The store
 calls `commitPhoto` before the repository writes `patient_photo` and the

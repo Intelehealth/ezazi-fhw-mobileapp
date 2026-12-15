@@ -68,11 +68,14 @@ a second patient.
   the tap (`stores/openVisit.ts`): none opens `PregnancyDetails`
   (`features/pregnancy-details`), an open one opens the Timeline. Neither screen
   lives in this feature.
-- **Any push.** A saved patient sits `SYNC_DIRTY`. The push half of the sync
-  module has no transport and no orchestrator, so nothing sends it — see
-  ARCHITECTURE_RULES §10. (The location uuid is no longer a blocker: Setup
-  writes it to secure storage, and `buildPushData` in `core/sync` takes it as a
-  parameter.)
+- **Any push.** A saved patient sits `SYNC_DIRTY` until a sync sends it. The
+  push lives in `core/sync`. `submitRegistration` starts a sync after a save and
+  does not wait for it; Refresh on Home starts one too. Logout and Reset app do
+  not push yet — see ARCHITECTURE_RULES §10. (Built 2026-12-15: step TRIG-7,
+  commit `6c0d7b1`. Until then this said the sync module had no transport and
+  no orchestrator, so nothing sends it.) (The location uuid is no longer a
+  blocker: Setup writes it to secure storage, and `buildPushData` in
+  `core/sync` takes it as a parameter.)
 - **The Privacy Notice step.** Skipped for now; Home's Add Patient button goes
   straight to step 1. Restoring it is that one destination changing back.
 - **Gender and country as form fields.** Gender is a write-side `'F'` constant in
