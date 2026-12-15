@@ -7,6 +7,7 @@ import { FormProvider, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { RootStackParamList } from '@/navigation/types';
 import { AppButton } from '@/core/ui/AppButton';
+import { PregnancyDetailsAdmissionStep } from '../components/PregnancyDetailsAdmissionStep';
 import { PregnancyDetailsGradientButton } from '../components/PregnancyDetailsGradientButton';
 import type { PregnancyDetailsStepNumber } from '../components/PregnancyDetailsStepIndicator';
 import { PregnancyDetailsStepLayout } from '../components/PregnancyDetailsStepLayout';
@@ -15,6 +16,7 @@ import {
   EMPTY_PREGNANCY_DETAILS_FORM,
   type PregnancyDetailsFormValues,
 } from '../domain/pregnancyDetailsForm.schema';
+import { useFacilityDoctors } from '../stores/useFacilityDoctors';
 
 /**
  * The legacy AdmissionDataActivity as four steps on ONE route (C1). One form holds
@@ -42,6 +44,7 @@ export const PregnancyDetailsScreen: React.FC = () => {
   const { t } = useTranslation();
   const navigation = useNavigation<Nav>();
   const [step, setStep] = useState<PregnancyDetailsStepNumber>(1);
+  const doctors = useFacilityDoctors();
 
   const schema = useMemo(() => createPregnancyDetailsFormSchema(t), [t]);
   const form = useForm<PregnancyDetailsFormValues>({
@@ -50,8 +53,15 @@ export const PregnancyDetailsScreen: React.FC = () => {
     reValidateMode: 'onSubmit', // typing clears an error; only Continue sets one
   });
 
+  // From this render's step, so two quick taps during a check move one step.
   const goToNextStep = () => setStep(NEXT_STEP[step]);
   const goToPreviousStep = () => setStep(PREVIOUS_STEP[step]);
+
+  /** Continue checks only the section of the step on screen (C1, DF1). */
+  const onContinue = async () => {
+    if (step === 1 && !(await form.trigger('admission'))) return;
+    goToNextStep();
+  };
 
   const isReview = step === 4;
 
@@ -60,7 +70,7 @@ export const PregnancyDetailsScreen: React.FC = () => {
     step === 1 ? (
       <PregnancyDetailsGradientButton
         label={t('pregnancyDetails.common.continue')}
-        onPress={goToNextStep}
+        onPress={onContinue}
       />
     ) : (
       <View style={styles.footer}>
@@ -76,7 +86,7 @@ export const PregnancyDetailsScreen: React.FC = () => {
               ? t('pregnancyDetails.review.startObservation')
               : t('pregnancyDetails.common.continue')
           }
-          onPress={goToNextStep}
+          onPress={onContinue}
           style={styles.nextButton}
         />
       </View>
@@ -93,7 +103,7 @@ export const PregnancyDetailsScreen: React.FC = () => {
         onClose={() => navigation.goBack()}
         footer={footer}
       >
-        {null}
+        {step === 1 && <PregnancyDetailsAdmissionStep doctors={doctors} />}
       </PregnancyDetailsStepLayout>
     </FormProvider>
   );
