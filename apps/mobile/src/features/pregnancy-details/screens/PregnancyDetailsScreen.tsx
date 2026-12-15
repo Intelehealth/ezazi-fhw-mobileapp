@@ -1,22 +1,28 @@
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import type { RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { FormProvider, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { RootStackParamList } from '@/navigation/types';
 import { AppButton } from '@/core/ui/AppButton';
 import { PregnancyDetailsAdmissionStep } from '../components/PregnancyDetailsAdmissionStep';
+import { PregnancyDetailsDialog } from '../components/PregnancyDetailsDialog';
 import { PregnancyDetailsGradientButton } from '../components/PregnancyDetailsGradientButton';
+import { PregnancyDetailsObstetricStep } from '../components/PregnancyDetailsObstetricStep';
 import type { PregnancyDetailsStepNumber } from '../components/PregnancyDetailsStepIndicator';
 import { PregnancyDetailsStepLayout } from '../components/PregnancyDetailsStepLayout';
+import { checkGravida, parityExceedsAge } from '../domain/admissionChecks';
+import { computeGravida } from '../domain/admissionValues';
 import {
   createPregnancyDetailsFormSchema,
   EMPTY_PREGNANCY_DETAILS_FORM,
   type PregnancyDetailsFormValues,
 } from '../domain/pregnancyDetailsForm.schema';
 import { useFacilityDoctors } from '../stores/useFacilityDoctors';
+import { usePatientDateOfBirth } from '../stores/usePatientDateOfBirth';
 
 /**
  * The legacy AdmissionDataActivity as four steps on ONE route (C1). One form holds
@@ -25,6 +31,7 @@ import { useFacilityDoctors } from '../stores/useFacilityDoctors';
  */
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'PregnancyDetails'>;
+type Route = RouteProp<RootStackParamList, 'PregnancyDetails'>;
 
 /** Where Continue and Back go. Step 1 has no Back; Review is the last step. */
 const NEXT_STEP: Record<PregnancyDetailsStepNumber, PregnancyDetailsStepNumber> = {
@@ -45,6 +52,9 @@ export const PregnancyDetailsScreen: React.FC = () => {
   const navigation = useNavigation<Nav>();
   const [step, setStep] = useState<PregnancyDetailsStepNumber>(1);
   const doctors = useFacilityDoctors();
+  const { patientUuid } = useRoute<Route>().params;
+  const dateOfBirth = usePatientDateOfBirth(patientUuid);
+  const [parityWarningVisible, setParityWarningVisible] = useState(false);
 
   const schema = useMemo(() => createPregnancyDetailsFormSchema(t), [t]);
   const form = useForm<PregnancyDetailsFormValues>({
@@ -57,10 +67,35 @@ export const PregnancyDetailsScreen: React.FC = () => {
   const goToNextStep = () => setStep(NEXT_STEP[step]);
   const goToPreviousStep = () => setStep(PREVIOUS_STEP[step]);
 
+  /** Step 2's last rule (C3), after the section rules and the parity warning. */
+  const checkGravidaThenNext = () => {
+    const { births, abortions } = form.getValues('obstetric');
+    const errorKey = checkGravida(computeGravida(births, abortions));
+    if (errorKey === null) goToNextStep();
+    else form.setError('root.gravida', { type: 'custom', message: t(errorKey) });
+  };
+
   /** Continue checks only the section of the step on screen (C1, DF1). */
   const onContinue = async () => {
     if (step === 1 && !(await form.trigger('admission'))) return;
+    if (step === 2) {
+      form.clearErrors('root.gravida'); // trigger() never touches root errors
+      if (!(await form.trigger('obstetric'))) return;
+      const { births, abortions } = form.getValues('obstetric');
+      if (parityExceedsAge(births, abortions, dateOfBirth)) {
+        setParityWarningVisible(true); // soft: Confirm & Submit still goes on
+        return;
+      }
+      checkGravidaThenNext();
+      return;
+    }
     goToNextStep();
+  };
+
+  /** The parity warning's Confirm & Submit (AdmissionDataActivity.kt:264-273). */
+  const confirmParity = () => {
+    setParityWarningVisible(false);
+    checkGravidaThenNext();
   };
 
   const isReview = step === 4;
@@ -104,7 +139,18 @@ export const PregnancyDetailsScreen: React.FC = () => {
         footer={footer}
       >
         {step === 1 && <PregnancyDetailsAdmissionStep doctors={doctors} />}
+        {step === 2 && <PregnancyDetailsObstetricStep />}
       </PregnancyDetailsStepLayout>
+
+      <PregnancyDetailsDialog
+        visible={parityWarningVisible}
+        title={t('pregnancyDetails.common.parityWarning.title')}
+        body={t('pregnancyDetails.common.parityWarning.body')}
+        confirmLabel={t('pregnancyDetails.common.parityWarning.confirm')}
+        dismissLabel={t('pregnancyDetails.common.parityWarning.review')}
+        onConfirm={confirmParity}
+        onDismiss={() => setParityWarningVisible(false)}
+      />
     </FormProvider>
   );
 };
