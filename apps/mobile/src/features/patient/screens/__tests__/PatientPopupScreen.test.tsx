@@ -8,6 +8,7 @@ import {
   useRegisteredPatient,
   type RegisteredPatientSummary,
 } from '../../stores/useRegisteredPatient';
+import { findOpenVisitUuid } from '../../stores/openVisit';
 
 // The screen calls useNavigation for its two ways out. Same shape as
 // PatientAddressInfoScreen.test.tsx.
@@ -26,11 +27,15 @@ jest.mock('../../stores/useRegisteredPatient', () => ({
   useRegisteredPatient: jest.fn(),
 }));
 
+// Start Visit's tap-time read. Its own test covers the database side.
+jest.mock('../../stores/openVisit', () => ({ findOpenVisitUuid: jest.fn() }));
+
 // Without this the real toast does nothing under jest, and "toast shown"
 // cannot be asserted.
 jest.mock('@/core/utils/toast', () => ({ showToast: jest.fn() }));
 
 const mockHook = useRegisteredPatient as jest.MockedFunction<typeof useRegisteredPatient>;
+const mockOpenVisit = findOpenVisitUuid as jest.MockedFunction<typeof findOpenVisitUuid>;
 
 // Raw uuid literals are banned under src/ by eslint's NO_RAW_UUID rule, which
 // excludes src/**/__tests__/**.
@@ -94,6 +99,7 @@ describe('PatientPopupScreen', () => {
     // Most cases are about the laid-out screen rather than about the read, so
     // the default is a filled row. The cases that care say so themselves.
     ready(SUMMARY);
+    mockOpenVisit.mockReturnValue(null);
   });
 
   // 1 -------------------------------------------------------------------------
@@ -152,10 +158,8 @@ describe('PatientPopupScreen', () => {
     });
 
     /**
-     * Start Visit stays enabled. There is no visit route, no visit screen and no
-     * visit repository, and Start Visit still renders the way the frame draws
-     * it — it is simply not plugged into anything yet. A disabled button here
-     * would be a half-built state that outlives the gap.
+     * Start Visit stays enabled: it renders the way the frame draws it, and it
+     * always has somewhere to go.
      */
     it('leaves Start Visit enabled', () => {
       render(<PatientPopupScreen />);
@@ -201,16 +205,32 @@ describe('PatientPopupScreen', () => {
       expect(mockPopTo).toHaveBeenCalledWith('Home');
       expect(mockNavigate).not.toHaveBeenCalled();
     });
+  });
 
-    // Start Visit is not a disabled button: it renders normally and simply has
-    // nowhere to go yet.
-    it('goes nowhere when Start Visit is tapped', () => {
+  // 4c ------------------------------------------------------------------------
+
+  /** DF12: where Start Visit goes depends on whether she has an open visit. */
+  describe('Start Visit', () => {
+    it('opens Pregnancy Details when she has no open visit', () => {
+      render(<PatientPopupScreen />);
+      // Read at the tap, not at render: a visit can open while the screen is up.
+      expect(mockOpenVisit).not.toHaveBeenCalled();
+
+      fireEvent.press(screen.getByRole('button', { name: 'Start Visit' }));
+
+      expect(mockOpenVisit).toHaveBeenCalledWith(PATIENT_UUID);
+      expect(mockNavigate).toHaveBeenCalledWith('PregnancyDetails', { patientUuid: PATIENT_UUID });
+      expect(mockPopTo).not.toHaveBeenCalled();
+    });
+
+    it('opens the Timeline when she has an open visit', () => {
+      mockOpenVisit.mockReturnValue('visit-1');
       render(<PatientPopupScreen />);
 
       fireEvent.press(screen.getByRole('button', { name: 'Start Visit' }));
 
-      expect(mockPopTo).not.toHaveBeenCalled();
-      expect(mockNavigate).not.toHaveBeenCalled();
+      expect(mockNavigate).toHaveBeenCalledTimes(1);
+      expect(mockNavigate).toHaveBeenCalledWith('Timeline');
     });
   });
 
@@ -315,8 +335,7 @@ describe('PatientPopupScreen', () => {
 
       fireEvent.press(startVisit);
 
-      expect(mockPopTo).not.toHaveBeenCalled();
-      expect(mockNavigate).not.toHaveBeenCalled();
+      expect(mockNavigate).toHaveBeenCalledWith('PregnancyDetails', { patientUuid: PATIENT_UUID });
     });
   });
 

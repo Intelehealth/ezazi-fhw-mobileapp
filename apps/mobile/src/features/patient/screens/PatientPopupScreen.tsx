@@ -15,6 +15,7 @@ import { PatientDetailHeader } from '../components/PatientDetailHeader';
 import { PatientIdentityCard } from '../components/PatientIdentityCard';
 import { PatientRegistrationButton } from '../components/PatientRegistrationButton';
 import { PersonalDetailsSection } from '../components/PersonalDetailsSection';
+import { findOpenVisitUuid } from '../stores/openVisit';
 import { useRegistrationDraftStore } from '../stores/registrationDraft.store';
 import { useRegisteredPatient } from '../stores/useRegisteredPatient';
 
@@ -114,6 +115,19 @@ export const PatientPopupScreen: React.FC = () => {
    */
   const goHome = () => navigation.popTo('Home');
 
+  /**
+   * No open visit: admit her in Pregnancy Details. An open one: show it on the
+   * Timeline. Read at the tap, as the legacy (PatientDetailActivity.java:479-492).
+   * `navigate` is right: both push a screen that is not in the stack.
+   */
+  const onStartVisit = () => {
+    if (findOpenVisitUuid(patientUuid) === null) {
+      navigation.navigate('PregnancyDetails', { patientUuid });
+    } else {
+      navigation.navigate('Timeline');
+    }
+  };
+
   const startEditing = useRegistrationDraftStore((s) => s.startEditing);
 
   /**
@@ -211,8 +225,7 @@ export const PatientPopupScreen: React.FC = () => {
       {/* Both buttons already exist exactly as the frame draws them: the
           secondary variant is the frame's white fill, #D5D7DA stroke and
           #414651 label, and the gradient button's two stops are its
-          #2E1E91 → #3922CF. Neither is disabled — Start Visit renders
-          normally and simply has nowhere to go yet.
+          #2E1E91 → #3922CF. Neither is disabled.
 
           THE TWO-BUTTON FOOTER IS THIS SCREEN'S. The profile draws one
           full-width Start Visit and no Back to Dashboard. */}
@@ -228,14 +241,9 @@ export const PatientPopupScreen: React.FC = () => {
           onPress={goHome}
           style={styles.flex1}
         />
-        {/* The callback is empty on purpose, not by oversight: there is no
-            visit route, no visit screen and no visit repository, and visits
-            are out of scope for this port. The button renders exactly as the
-            frame draws it and is deliberately NOT disabled — a half-built
-            disabled state outlives the gap that caused it. */}
         <PatientRegistrationButton
           label={t('patientDetail.startVisit')}
-          onPress={() => {}}
+          onPress={onStartVisit}
           style={styles.startVisit}
         />
       </View>

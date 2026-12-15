@@ -8,6 +8,7 @@ import {
   useRegisteredPatient,
   type RegisteredPatientSummary,
 } from '../../stores/useRegisteredPatient';
+import { findOpenVisitUuid } from '../../stores/openVisit';
 
 // The screen calls useNavigation for its one way out. Same shape as
 // PatientPopupScreen.test.tsx.
@@ -27,11 +28,15 @@ jest.mock('../../stores/useRegisteredPatient', () => ({
   useRegisteredPatient: jest.fn(),
 }));
 
+// Start Visit's tap-time read. Its own test covers the database side.
+jest.mock('../../stores/openVisit', () => ({ findOpenVisitUuid: jest.fn() }));
+
 // Without this the real toast does nothing under jest, and "toast shown"
 // cannot be asserted.
 jest.mock('@/core/utils/toast', () => ({ showToast: jest.fn() }));
 
 const mockHook = useRegisteredPatient as jest.MockedFunction<typeof useRegisteredPatient>;
+const mockOpenVisit = findOpenVisitUuid as jest.MockedFunction<typeof findOpenVisitUuid>;
 
 // Raw uuid literals are banned under src/ by eslint's NO_RAW_UUID rule, which
 // excludes src/**/__tests__/**.
@@ -96,6 +101,7 @@ describe('PatientDetailScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     ready(SUMMARY);
+    mockOpenVisit.mockReturnValue(null);
   });
 
   // 1 -------------------------------------------------------------------------
@@ -149,11 +155,7 @@ describe('PatientDetailScreen', () => {
 
   // 3 -------------------------------------------------------------------------
 
-  /**
-   * The profile's footer is the popup's minus a button. Start Visit is enabled
-   * with an empty callback on both screens, because there is no visit route,
-   * screen or repository to disable it against.
-   */
+  /** The profile's footer is the popup's minus a button. */
   describe('the footer', () => {
     it('offers Start Visit', () => {
       render(<PatientDetailScreen />);
@@ -181,13 +183,25 @@ describe('PatientDetailScreen', () => {
       expect(startVisit.props.accessibilityState?.disabled).toBeFalsy();
     });
 
-    it('goes nowhere when Start Visit is tapped', () => {
+    it('opens Pregnancy Details when she has no open visit', () => {
+      render(<PatientDetailScreen />);
+      expect(mockOpenVisit).not.toHaveBeenCalled();
+
+      fireEvent.press(screen.getByRole('button', { name: 'Start Visit' }));
+
+      expect(mockOpenVisit).toHaveBeenCalledWith(PATIENT_UUID);
+      expect(mockNavigate).toHaveBeenCalledWith('PregnancyDetails', { patientUuid: PATIENT_UUID });
+      expect(mockGoBack).not.toHaveBeenCalled();
+    });
+
+    it('opens the Timeline when she has an open visit', () => {
+      mockOpenVisit.mockReturnValue('visit-1');
       render(<PatientDetailScreen />);
 
       fireEvent.press(screen.getByRole('button', { name: 'Start Visit' }));
 
-      expect(mockPopTo).not.toHaveBeenCalled();
-      expect(mockNavigate).not.toHaveBeenCalled();
+      expect(mockNavigate).toHaveBeenCalledTimes(1);
+      expect(mockNavigate).toHaveBeenCalledWith('Timeline');
     });
   });
 

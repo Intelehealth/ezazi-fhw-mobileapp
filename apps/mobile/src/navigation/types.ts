@@ -45,6 +45,9 @@ export type RootStackParamList = {
   // back out of the database under the uuid rather than carrying patient data
   // through navigation state, which React Navigation persists.
   PatientProfile: { patientUuid: string };
+  // Pregnancy Details, opened by Start Visit when she has no open visit. The
+  // uuid only, as PatientProfile: the screen reads the rest from the database.
+  PregnancyDetails: { patientUuid: string };
   // Search Patient, two tabs. No params. Opened from Home's temporary button;
   // a bottom navigation bar replaces that button later.
   SearchPatient: undefined;

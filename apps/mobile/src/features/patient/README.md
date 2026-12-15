@@ -29,6 +29,7 @@ domain/        personalInfoForm.schema.ts   addressInfoForm.schema.ts
                addressMaster.ts  +  state_district_tehsil.json
 stores/        registrationDraft.store.ts   { mode, patientUuid, editOrigin, startedAt, personal, address, isSaving }
                useRegisteredPatient.ts      the detail screens' live read
+               openVisit.ts                 Start Visit's open-visit read, at the tap
 data/          registration.repository.ts   the mapper — the ONE place a field becomes a column
 components/    the chrome, shared by both screens
 screens/       one file per step, plus addressLayoutSeam.ts
@@ -63,8 +64,10 @@ a second patient.
 
 ## What is NOT here
 
-- **Start Visit.** Enabled on both detail screens, with an empty callback — there
-  is no visit route, screen or repository yet.
+- **The visit screens.** Start Visit on both detail screens reads her open visit at
+  the tap (`stores/openVisit.ts`): none opens `PregnancyDetails`
+  (`features/pregnancy-details`), an open one opens the Timeline. Neither screen
+  lives in this feature.
 - **Any push.** A saved patient sits `SYNC_DIRTY`. The push half of the sync
   module has no transport and no orchestrator, so nothing sends it — see
   ARCHITECTURE_RULES §10. (The location uuid is no longer a blocker: Setup

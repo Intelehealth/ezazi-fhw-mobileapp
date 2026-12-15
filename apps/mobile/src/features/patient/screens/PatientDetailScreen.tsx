@@ -14,6 +14,7 @@ import { PatientDetailHeader } from '../components/PatientDetailHeader';
 import { PatientIdentityCard } from '../components/PatientIdentityCard';
 import { PatientRegistrationButton } from '../components/PatientRegistrationButton';
 import { PersonalDetailsSection } from '../components/PersonalDetailsSection';
+import { findOpenVisitUuid } from '../stores/openVisit';
 import { useRegistrationDraftStore } from '../stores/registrationDraft.store';
 import { useRegisteredPatient } from '../stores/useRegisteredPatient';
 
@@ -92,6 +93,19 @@ export const PatientDetailScreen: React.FC = () => {
    * which leaves Search Patient under this screen, so goBack still lands there.
    */
   const close = () => navigation.goBack();
+
+  /**
+   * No open visit: admit her in Pregnancy Details. An open one: show it on the
+   * Timeline. Read at the tap, as the legacy (PatientDetailActivity.java:479-492).
+   * `navigate` is right: both push a screen that is not in the stack.
+   */
+  const onStartVisit = () => {
+    if (findOpenVisitUuid(patientUuid) === null) {
+      navigation.navigate('PregnancyDetails', { patientUuid });
+    } else {
+      navigation.navigate('Timeline');
+    }
+  };
 
   const startEditing = useRegistrationDraftStore((s) => s.startEditing);
 
@@ -189,13 +203,7 @@ export const PatientDetailScreen: React.FC = () => {
       {/* ONE BUTTON, FULL WIDTH. The popup's footer puts Back to Dashboard
           beside this at 263:437; the profile frame draws Start Visit alone.
           You did not just finish registering a patient here, so there is no
-          dashboard to go back to — the X is the way out.
-
-          The callback is empty on purpose, not by oversight: there is no
-          visit route, no visit screen and no visit repository, and visits are
-          out of scope for this port. The button renders exactly as the frame
-          draws it and is deliberately NOT disabled — a half-built disabled
-          state outlives the gap that caused it. */}
+          dashboard to go back to — the X is the way out. */}
       <View
         style={[
           styles.footer,
@@ -204,7 +212,7 @@ export const PatientDetailScreen: React.FC = () => {
       >
         <PatientRegistrationButton
           label={t('patientDetail.startVisit')}
-          onPress={() => {}}
+          onPress={onStartVisit}
           style={styles.flex1}
         />
       </View>
