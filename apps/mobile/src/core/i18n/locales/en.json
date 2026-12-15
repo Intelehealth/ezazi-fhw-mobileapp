@@ -253,6 +253,19 @@
     "searchPatients": "Search Patients",
     "sync": "Refresh"
   },
+  "resetApp": {
+    "menuItem": "Reset app",
+    "networkErrorTitle": "Network Error",
+    "networkError": "You are not connected to the internet. Please try again later.",
+    "syncing": "Syncing App..",
+    "syncFailedTitle": "Error",
+    "syncFailed": "Sync Failed! Please try again later.",
+    "confirm": "Are you sure you want to reset app?",
+    "yes": "Yes",
+    "ok": "OK",
+    "resetting": "Resetting App",
+    "done": "App Reset is done!"
+  },
   "biometric": {
     "prompt": "Authenticate to unlock eZAZI"
   },

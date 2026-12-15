@@ -3,6 +3,7 @@ import { BackHandler, Platform } from 'react-native';
 
 import { deleteArchive } from '@/core/api/syncArchive.api';
 import { teardownDb } from '@/core/db/teardown';
+import { deleteAllPhotos } from '@/core/services/photo';
 import { secureStorage } from '@/core/services/storage/secure-storage';
 import { useAuthStore } from '@/core/session/auth.store';
 import { useDbBootstrapStore } from '@/core/session/dbBootstrap.store';
@@ -18,7 +19,7 @@ import { logger } from '@/core/utils/logger';
  * The legacy has the same action: Home's menu "Reset app"
  * (`HomeActivity.java:1521-1546`) syncs first, then wipes everything with
  * `clearApplicationUserData` (`:2110-2116`), which also takes every file the
- * app saved; the first-sync zip goes here for the same reason.
+ * app saved; the first-sync zip and the patient photos go here for the same reason.
  */
 
 /**
@@ -38,6 +39,7 @@ export async function resetApp(): Promise<void> {
     teardownDb(),
     AsyncStorage.clear(),
     Promise.resolve().then(deleteArchive), // the first-sync zip, if one was left
+    Promise.resolve().then(deleteAllPhotos), // patient photos, and the picker's copies
   ]);
 
   for (const result of results) {

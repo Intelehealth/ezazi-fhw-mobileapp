@@ -5,11 +5,12 @@
  *
  * Unlike monitor/ and batteryGuard/, this service exposes no `use<Name>(enabled)`
  * hook: it is not long-lived and has nothing to start or stop at the
- * composition root. It is called on a tap, a save and the sync's photo upload.
+ * composition root. It is called on a tap, a save, the sync's photo upload and Reset app.
  */
 export {
   capturePhoto,
   commitPhoto,
+  deleteAllPhotos,
   deletePatientPhoto,
   discardCapturedPhoto,
   isCapturedPhoto,

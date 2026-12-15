@@ -171,3 +171,14 @@ export async function readPhotoBase64(uri: string): Promise<string | null> {
   if (!file.exists) return null;
   return file.base64();
 }
+
+/**
+ * Reset app only. Deletes every saved photo and capture, and empties the cache,
+ * where the picker leaves its own copy of each capture. The legacy Reset app
+ * empties the cache, then clears all app data (`HomeActivity.java:2006-2016`).
+ */
+export function deleteAllPhotos(): void {
+  const photos = new Directory(Paths.document, PHOTO_DIRECTORY);
+  if (photos.exists) photos.delete();
+  for (const item of new Directory(Paths.cache).list()) item.delete();
+}

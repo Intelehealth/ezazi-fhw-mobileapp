@@ -3,6 +3,7 @@ import { launchCameraAsync, launchImageLibraryAsync } from 'expo-image-picker';
 import {
   capturePhoto,
   commitPhoto,
+  deleteAllPhotos,
   deletePatientPhoto,
   discardCapturedPhoto,
   isCapturedPhoto,
@@ -71,6 +72,12 @@ class MockDirectory {
     }
   });
 
+  list = jest.fn(() =>
+    [...mockExistingUris]
+      .filter((uri) => uri.startsWith(`${this.uri}/`))
+      .map((uri) => new MockFile(uri)),
+  );
+
   constructor(...parts: unknown[]) {
     this.uri = parts.map(String).join('/');
     mockDirectories.push(this);
@@ -82,7 +89,7 @@ class MockDirectory {
 }
 
 jest.mock('expo-file-system', () => ({
-  Paths: { document: 'file:///document' },
+  Paths: { document: 'file:///document', cache: 'file:///cache' },
   File: jest.fn((...parts: unknown[]) => new MockFile(...parts)),
   Directory: jest.fn((...parts: unknown[]) => new MockDirectory(...parts)),
 }));
@@ -405,5 +412,23 @@ describe('readPhotoBase64', () => {
 
     // The upload catches it for that one photo; nothing is swallowed here.
     await expect(readPhotoBase64(TARGET_URI)).rejects.toBe(failed);
+  });
+});
+
+describe('deleteAllPhotos', () => {
+  it("deletes every saved photo, every capture and the picker's cache copies", () => {
+    mockExistingUris.add(DIRECTORY_URI);
+    mockExistingUris.add(TARGET_URI);
+    mockExistingUris.add(TEMP_URI);
+    mockExistingUris.add('file:///cache/ImagePicker/x.jpg');
+
+    deleteAllPhotos();
+
+    expect(mockExistingUris.size).toBe(0);
+  });
+
+  it('does not throw when there is nothing to delete', () => {
+    expect(() => deleteAllPhotos()).not.toThrow();
+    expect(mockDirectories.find((d) => d.uri === DIRECTORY_URI)?.delete).not.toHaveBeenCalled();
   });
 });

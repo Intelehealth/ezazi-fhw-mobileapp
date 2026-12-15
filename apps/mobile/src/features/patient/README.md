@@ -70,10 +70,13 @@ a second patient.
   lives in this feature.
 - **Any push.** A saved patient sits `SYNC_DIRTY` until a sync sends it. The
   push lives in `core/sync`. `submitRegistration` starts a sync after a save and
-  does not wait for it; Refresh on Home starts one too. Logout and Reset app do
-  not push yet — see ARCHITECTURE_RULES §10. (Built 2026-12-15: step TRIG-7,
-  commit `6c0d7b1`. Until then this said the sync module had no transport and
-  no orchestrator, so nothing sends it.) (The location uuid is no longer a
+  does not wait for it; Refresh on Home starts one too. Logout starts one in
+  the background, and Reset app pushes first and waits, but nothing calls the
+  Reset app store yet — see ARCHITECTURE_RULES §10. (Built 2026-12-15: step
+  TRIG-7, commit `6c0d7b1`. Until then this said the sync module had no
+  transport and no orchestrator, so nothing sends it.) (Logout and Reset app
+  built 2026-12-15: steps TRIG-8 to TRIG-10. Until then this said they do not
+  push yet.) (The location uuid is no longer a
   blocker: Setup writes it to secure storage, and `buildPushData` in
   `core/sync` takes it as a parameter.)
 - **The Privacy Notice step.** Skipped for now; Home's Add Patient button goes

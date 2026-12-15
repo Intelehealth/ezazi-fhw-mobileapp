@@ -7,8 +7,8 @@ import { schema } from './schema';
 /**
  * The offline store (replaces the WatermelonDB `localrecords` database).
  *
- * Opened **lazily**, never at import time. The database must not exist for a
- * logged-out user (ARCHITECTURE_RULES §6 "DB lifecycle"), so importing this
+ * Opened **lazily**, never at import time. The database must not exist before
+ * the first login (ARCHITECTURE_RULES §6 "DB lifecycle"), so importing this
  * module has no side effect — only calling `getDb()` creates/opens the file.
  *
  * `enableChangeListener: true` is REQUIRED or Drizzle's `useLiveQuery` never
@@ -40,7 +40,7 @@ export function getDb(): ReturnType<typeof createOrm> {
 
 /**
  * The raw expo-sqlite handle — only for `addDatabaseChangeListener` and for
- * closing the connection during logout teardown. Prefer `getDb()` everywhere else.
+ * closing the connection during the Reset app teardown. Prefer `getDb()` everywhere else.
  */
 export function getRawDb(): SQLiteDatabase {
   if (!rawHandle) getDb();
@@ -55,7 +55,7 @@ export function isDbOpen(): boolean {
 /**
  * Discard the memoised handles.
  *
- * Logout deletes the `.db` file, after which any retained handle points at a
+ * Reset app deletes the `.db` file, after which any retained handle points at a
  * deleted file and every later query fails. Teardown MUST call this after
  * closing the connection.
  */

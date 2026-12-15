@@ -1,10 +1,11 @@
 # `core/services/photo` — patient profile photo capture
 
-Six functions. Opens the camera or the gallery and copies what comes back to a
+Seven functions. Opens the camera or the gallery and copies what comes back to a
 capture named after the patient, in a temp folder. The save moves the capture
 into place. Abandoning the registration deletes the capture — and on a new
 patient, the saved file a failed save may have left. The sync's photo upload
-reads a saved photo as base64.
+reads a saved photo as base64. Reset app deletes every photo and capture, and
+empties the cache, where the picker leaves its own copies.
 
 ## Public surface
 
@@ -15,6 +16,7 @@ commitPhoto(patientUuid: string): Promise<string>
 discardCapturedPhoto(patientUuid: string): Promise<void>
 deletePatientPhoto(patientUuid: string): Promise<void>
 readPhotoBase64(uri: string): Promise<string | null>
+deleteAllPhotos(): void
 ```
 
 Import from `@/core/services/photo`, never from `./photo` or `./constants`.
@@ -24,7 +26,7 @@ Import from `@/core/services/photo`, never from `./photo` or `./constants`.
 | File | Role |
 |---|---|
 | `constants.ts` | the directory names, the extension, the capture quality |
-| `photo.ts` | the six functions, and `photoFile()` / `tempPhotoFile()` — the only places an on-disk name is decided |
+| `photo.ts` | the seven functions, and `photoFile()` / `tempPhotoFile()` — the only places an on-disk name is decided |
 | `index.ts` | the public surface |
 | `__tests__/photo.test.ts` | tests over an in-memory filesystem |
 
@@ -76,7 +78,7 @@ permissions are declared in `app.config.js` and requested up front by
 
 **No `use<Name>(enabled)` hook**, unlike `monitor/` and `batteryGuard/`. This
 service is not long-lived and has nothing to start or stop at the composition
-root — it is called on a tap, a save and the sync's photo upload.
+root — it is called on a tap, a save, the sync's photo upload and Reset app.
 
 **No database write.** The service moves files and returns paths. The store
 calls `commitPhoto` before the repository writes `patient_photo` and the
@@ -97,4 +99,4 @@ it belongs here rather than at a call site.
 The native modules are mocked at the top of the test file in the house style.
 `expo-file-system` is replaced with an in-memory filesystem — a `Set` of
 existing uris that the tests drive — so the copy target, the temp folder being
-emptied, the move and both deletes can all be asserted without touching disk.
+emptied, the move and every delete can all be asserted without touching disk.

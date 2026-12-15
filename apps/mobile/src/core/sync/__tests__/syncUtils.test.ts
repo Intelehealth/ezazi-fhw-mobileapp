@@ -27,7 +27,13 @@ import { patientProfileImagesPush } from '../imagesPushDao';
 import { pullAllPages } from '../pullAllPages';
 import { readPullArchive } from '../readPullArchive';
 import { withRetry } from '../retry';
-import { initialSync, periodicSync, syncBackground, syncForeground } from '../syncUtils';
+import {
+  initialSync,
+  periodicSync,
+  pushBeforeReset,
+  syncBackground,
+  syncForeground,
+} from '../syncUtils';
 
 let mockDb: DbHandle;
 
@@ -578,6 +584,157 @@ describe('syncUtils', () => {
       await flush();
 
       expect(logStopped).toHaveBeenCalled();
+    });
+  });
+
+  describe('pushBeforeReset', () => {
+    beforeEach(() => {
+      mockDb.insert(appState).values({ id: APP_STATE_ID }).run();
+      appStateRepo.setPullCursor(CURSOR, mockDb);
+    });
+
+    function insertDirtyPatient(uuid: string): void {
+      mockDb
+        .insert(patient)
+        .values({
+          uuid,
+          first_name: 'Asha',
+          last_name: 'Patil',
+          voided: VOIDED_NO,
+          sync: SYNC_DIRTY,
+        })
+        .run();
+    }
+
+    const patientSync = (uuid: string) =>
+      mockDb.select().from(patient).where(eq(patient.uuid, uuid)).get()?.sync;
+
+    it('sends the photos and never pulls when there is nothing to push', async () => {
+      const result = await pushBeforeReset();
+
+      expect(result).toBe(true);
+      expect(sendPush).not.toHaveBeenCalled();
+      expect(pushPhotos).toHaveBeenCalledTimes(1);
+      expect(walkPages).not.toHaveBeenCalled();
+      expect(download).not.toHaveBeenCalled();
+    });
+
+    it('sends a dirty patient, saves the reply, and still never pulls', async () => {
+      insertDirtyPatient(PATIENT_UUID);
+      sendPush.mockResolvedValue(
+        success({ status: 'OK', data: { patientlist: [{ uuid: PATIENT_UUID, sync: true }] } }),
+      );
+
+      const result = await pushBeforeReset();
+
+      expect(result).toBe(true);
+      expect(patientSync(PATIENT_UUID)).toBe(SYNC_CLEAN);
+      expect(walkPages).not.toHaveBeenCalled();
+    });
+
+    it('stops before the photos when the push call got no reply', async () => {
+      insertDirtyPatient(PATIENT_UUID);
+      sendPush.mockResolvedValue(failure(new NetworkError()));
+
+      const result = await pushBeforeReset();
+
+      expect(result).toBe(false);
+      expect(pushPhotos).not.toHaveBeenCalled();
+    });
+
+    it('stops before the photos when the push call failed on the server', async () => {
+      insertDirtyPatient(PATIENT_UUID);
+      sendPush.mockResolvedValue(failure(new ServerError()));
+
+      const result = await pushBeforeReset();
+
+      expect(result).toBe(false);
+      expect(pushPhotos).not.toHaveBeenCalled();
+    });
+
+    it('says no when a photo did not go up after a good push', async () => {
+      insertDirtyPatient(PATIENT_UUID);
+      sendPush.mockResolvedValue(
+        success({ status: 'OK', data: { patientlist: [{ uuid: PATIENT_UUID, sync: true }] } }),
+      );
+      pushPhotos.mockResolvedValue(false);
+
+      const result = await pushBeforeReset();
+
+      expect(result).toBe(false);
+      expect(sendPush).toHaveBeenCalledTimes(1);
+      expect(pushPhotos).toHaveBeenCalledTimes(1);
+    });
+
+    it('stops and logs when the location uuid is missing', async () => {
+      insertDirtyPatient(PATIENT_UUID);
+      readLocation.mockResolvedValue(null);
+
+      const result = await pushBeforeReset();
+
+      expect(result).toBe(false);
+      expect(logStopped).toHaveBeenCalled();
+    });
+
+    it('waits for a running cycle before it pushes', async () => {
+      insertDirtyPatient(PATIENT_UUID);
+      const gate = deferred<void>();
+      walkPages.mockReturnValue(gate.promise);
+
+      const held = periodicSync();
+      await flush();
+
+      expect(sendPush).toHaveBeenCalledTimes(1);
+
+      const reset = pushBeforeReset();
+      await flush();
+
+      expect(sendPush).toHaveBeenCalledTimes(1);
+
+      gate.resolve();
+      await Promise.all([held, reset]);
+
+      expect(sendPush).toHaveBeenCalledTimes(2);
+    });
+
+    it('makes a cycle asked for during it wait for it', async () => {
+      const gate = deferred<boolean>();
+      pushPhotos.mockReturnValueOnce(gate.promise);
+
+      const reset = pushBeforeReset();
+      await flush();
+
+      const cycle = periodicSync();
+      await flush();
+
+      expect(pushPhotos).toHaveBeenCalledTimes(1);
+
+      gate.resolve(true);
+      await Promise.all([reset, cycle]);
+
+      expect(pushPhotos).toHaveBeenCalledTimes(2);
+    });
+
+    it('waits again for a cycle queued while it was waiting', async () => {
+      insertDirtyPatient(PATIENT_UUID);
+      const first = deferred<void>();
+      const second = deferred<void>();
+      walkPages.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+
+      const held = periodicSync();
+      await flush();
+      const reset = pushBeforeReset();
+      const queued = periodicSync();
+
+      first.resolve();
+      await flush();
+
+      expect(sendPush).toHaveBeenCalledTimes(2);
+
+      second.resolve();
+      await Promise.all([held, reset, queued]);
+
+      expect(sendPush).toHaveBeenCalledTimes(3);
     });
   });
 });

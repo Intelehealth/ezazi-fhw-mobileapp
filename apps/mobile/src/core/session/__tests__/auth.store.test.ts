@@ -3,6 +3,7 @@ import { secureStorage } from '@/core/services/storage/secure-storage';
 import { sessionApi } from '@/core/session/session.api';
 import { hashPassword } from '@/core/session/credentials';
 import { logApiError } from '@/core/api/errors/logApiError';
+import { syncBackground } from '@/core/sync/syncUtils';
 
 const mockSyncConfig = jest.fn().mockResolvedValue(undefined);
 
@@ -24,6 +25,7 @@ jest.mock('@/core/config/featureConfig.store', () => ({
   useFeatureConfigStore: { getState: () => ({ syncConfig: mockSyncConfig }) },
 }));
 jest.mock('@/core/db/teardown', () => ({ teardownDb: jest.fn() }));
+jest.mock('@/core/sync/syncUtils', () => ({ syncBackground: jest.fn() }));
 
 import { SPLASH_MIN_MS, useAuthStore } from '../auth.store';
 import { requestSessionEnd } from '../sessionEnd';
@@ -307,6 +309,31 @@ describe('useAuthStore', () => {
       });
     });
 
+    it('calls syncBackground once, before the server logout call', async () => {
+      (sessionApi.logout as jest.Mock).mockResolvedValue({ ok: true, data: undefined });
+
+      await useAuthStore.getState().logout();
+
+      expect(syncBackground).toHaveBeenCalledTimes(1);
+      expect((syncBackground as jest.Mock).mock.invocationCallOrder[0]).toBeLessThan(
+        (sessionApi.logout as jest.Mock).mock.invocationCallOrder[0],
+      );
+    });
+
+    it('still syncs in the background and still ends the session when the server call fails', async () => {
+      (sessionApi.logout as jest.Mock).mockResolvedValue({
+        ok: false,
+        error: new Error('offline'),
+      });
+      useAuthStore.setState({ status: 'authenticated', userUuid: 'user-1', role: 'fhw' });
+
+      await useAuthStore.getState().logout();
+
+      expect(syncBackground).toHaveBeenCalledTimes(1);
+      expect(secureStorage.clearSession).toHaveBeenCalledTimes(1);
+      expect(useAuthStore.getState().status).toBe('needsLogin');
+    });
+
     it('leaves the database alone, so the next login does not re-download the archive', async () => {
       // Logout follows the legacy and destroys nothing. The pull cursor lives
       // in this database, so deleting it here would make every logout cost a
@@ -363,6 +390,12 @@ describe('useAuthStore', () => {
         userUuid: null,
         role: null,
       });
+    });
+
+    it('does not sync in the background on a token expiry, only on logout', async () => {
+      await requestSessionEnd('tokenExpired');
+
+      expect(syncBackground).not.toHaveBeenCalled();
     });
 
     it('does not call the server on a token expiry, only on logout', async () => {

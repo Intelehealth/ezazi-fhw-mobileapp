@@ -43,6 +43,30 @@ export function syncBackground(): void {
   void periodicSync();
 }
 
+/**
+ * Reset app: rows, then photos, no pull. Waits for any running or waiting sync,
+ * then runs alone. True when the push and every photo upload went through.
+ */
+export async function pushBeforeReset(): Promise<boolean> {
+  while (running !== null || waiting !== null) await (waiting ?? running);
+  running = sendForReset().finally(() => {
+    running = null;
+  });
+  return running;
+}
+
+async function sendForReset(): Promise<boolean> {
+  try {
+    const db = getDb();
+    const pushed = await push(db);
+    if (pushed === 'failed' || pushed === 'unreached') return false;
+    return await patientProfileImagesPush(db);
+  } catch (error) {
+    logStop('reset push', error);
+    return false;
+  }
+}
+
 /** A call during a run waits for it. Calls during that wait share one run (D13). */
 function enqueue(firstSync: boolean): Promise<boolean> {
   if (waiting !== null) {

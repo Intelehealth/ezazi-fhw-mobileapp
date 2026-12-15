@@ -8,6 +8,7 @@ import { logApiError } from '@/core/api/errors/logApiError';
 import { useFeatureConfigStore } from '@/core/config/featureConfig.store';
 import { useDbBootstrapStore } from '@/core/session/dbBootstrap.store';
 import { setSessionEndHandler, type SessionEndReason } from '@/core/session/sessionEnd';
+import { syncBackground } from '@/core/sync/syncUtils';
 import { isJwtExpired } from '@/core/utils/jwt';
 import { logger } from '@/core/utils/logger';
 
@@ -124,9 +125,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       };
       await secureStorage.set('pendingCredentials', JSON.stringify(pending));
 
-      // Setup only. Written BEFORE setAuthenticated, so that by the time the
-      // status flips and Home mounts, buildPushBody has a locationUuid to use
-      // and bootstrap can see that this device is set up.
+      // Setup only. Written before setAuthenticated, so the sync push has a
+      // location when Home mounts, and bootstrap sees the device is set up.
       if (location) {
         await secureStorage.set('locationUuid', location.uuid);
         await secureStorage.set('locationName', location.display);
@@ -160,6 +160,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   logout: async () => {
+    // A sync in the background; logout never waits for it (Arpan, 2026-12-09).
+    // Here, not in endSession: a token expiry ends the session too, and pushes nothing.
+    syncBackground();
     // Result intentionally unused — server may be offline, we still clear local state.
     await sessionApi.logout();
     await endSession();
@@ -180,9 +183,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
  */
 async function endSession(): Promise<void> {
   await secureStorage.clearSession();
-  // Not teardown — only readiness. The schema survives, so the next login's
-  // Home mount re-runs ensureSchema() (idempotent, two no-op migrations) and,
-  // more to the point, re-checks whether the first sync still has to happen.
+  // Readiness only: the schema survives, so the next login's Home mount re-runs
+  // ensureSchema() (an applied migration is skipped) and re-checks the first sync.
   useDbBootstrapStore.getState().reset();
   // Moving OFF 'authenticated' is what stops the monitor service and the
   // backbone alarm: App.tsx gates useMonitorService on this very value, and

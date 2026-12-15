@@ -122,9 +122,10 @@ in `.notes/SYNC_BUILD_PLAN.md` (commits `fec6536` to `0953eec`). Registration no
 
 ## 4. Database lifecycle
 
-**`getDb()` is lazy and memoised. Never cache it in a module const.** The database must not exist for
-a logged-out user; an eager open silently creates `localrecords.db` at import time. A cached handle
-also survives Reset app, pointing at a deleted file — logout itself deletes nothing.
+**`getDb()` is lazy and memoised. Never cache it in a module const.** The database must not exist before
+the first login; an eager open silently creates `localrecords.db` at import time. A cached handle
+also survives Reset app, pointing at a deleted file — logout itself deletes nothing. *(Until
+2026-12-15 this said the database must not exist "for a logged-out user": logout keeps it.)*
 
 **Never call `db.close()` outside `teardown.ts`.** The legacy `getAllVisits` closes the shared handle
 and breaks every call after it.

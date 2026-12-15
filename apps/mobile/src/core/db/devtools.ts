@@ -25,7 +25,7 @@ import { getRawDb, isDbOpen } from './index';
  */
 export function useDbDevTools(_phase: DbPhase): void {
   // The handle must NOT be fetched unconditionally. `getRawDb()` OPENS the
-  // file, and the database must not exist for a logged-out user
+  // file, and the database must not exist before the first login
   // (ARCHITECTURE_RULES §6 "DB lifecycle" · CLAUDE.md tripwire 11) — calling it
   // from the composition root would create `localrecords.db` at boot, which is
   // the precise bug the lazy getter exists to prevent. Attach only to a
