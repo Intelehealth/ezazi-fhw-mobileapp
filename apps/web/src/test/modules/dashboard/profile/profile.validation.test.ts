@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { profileSchema } from '../../../../modules/dashboard/profile/profile.validation';
+import {
+  DOCTOR_MINIMUM_AGE,
+  profileSchema,
+} from '../../../../modules/dashboard/profile/profile.validation';
 
 function validValues(overrides: Partial<Record<string, string>> = {}) {
   return {
@@ -24,22 +27,39 @@ function validValues(overrides: Partial<Record<string, string>> = {}) {
   };
 }
 
+/** The local date `years` years before today, shifted by `days`, as YYYY-MM-DD. */
+function yearsAgo(years: number, days = 0): string {
+  const date = new Date();
+  date.setFullYear(date.getFullYear() - years);
+  date.setDate(date.getDate() + days);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
 describe('profileSchema birthdate/age', () => {
-  it('accepts a birthdate at least 18 years in the past', () => {
-    const result = profileSchema.safeParse(validValues());
+  it('accepts a doctor who turns 25 today', () => {
+    expect(DOCTOR_MINIMUM_AGE).toBe(25);
+    const result = profileSchema.safeParse(
+      validValues({ birthdate: yearsAgo(25) })
+    );
     expect(result.success).toBe(true);
   });
 
-  it("rejects a birthdate less than 18 years ago, matching profile.component.ts's age min(18)", () => {
-    const under18 = new Date();
-    under18.setFullYear(under18.getFullYear() - 10);
+  it('rejects a doctor one day short of 25', () => {
     const result = profileSchema.safeParse(
-      validValues({ birthdate: under18.toISOString().slice(0, 10) })
+      validValues({ birthdate: yearsAgo(25, 1) })
     );
     expect(result.success).toBe(false);
     expect(result.success ? undefined : result.error.issues[0]?.message).toBe(
-      'Age should be greater than or equal to 18'
+      'Age should be greater than or equal to 25'
     );
+  });
+
+  it('rejects a 22-year-old doctor, though a nurse that age is accepted', () => {
+    const result = profileSchema.safeParse(
+      validValues({ birthdate: yearsAgo(22) })
+    );
+    expect(result.success).toBe(false);
   });
 
   it('rejects a missing birthdate with the required message, not the age message', () => {

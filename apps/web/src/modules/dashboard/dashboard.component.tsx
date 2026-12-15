@@ -33,7 +33,7 @@ const SECTIONS: SectionConfig[] = [
     title: 'Priority cases',
     helpText: 'In-progress high priority cases',
     variant: 'active',
-    emptyMessage: 'No any priority cases.',
+    emptyMessage: 'There are no priority cases.',
     searchPlaceholder: 'Search priority cases',
   },
   {
@@ -43,7 +43,7 @@ const SECTIONS: SectionConfig[] = [
     title: 'In-progress cases',
     helpText: 'In-progress normal cases',
     variant: 'active',
-    emptyMessage: 'No any normal cases.',
+    emptyMessage: 'There are no in-progress cases.',
     searchPlaceholder: 'Search in-progress cases',
   },
   {
@@ -53,7 +53,7 @@ const SECTIONS: SectionConfig[] = [
     title: 'Completed cases',
     helpText: 'Completed cases',
     variant: 'completed',
-    emptyMessage: 'No any completed cases.',
+    emptyMessage: 'There are no completed cases.',
     searchPlaceholder: 'Search completed cases',
   },
 ];

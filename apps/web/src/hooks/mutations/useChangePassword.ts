@@ -39,9 +39,8 @@ export function useChangePassword() {
        * out on its own schedule — a 401/403 here usually means that, not a
        * bad password (OpenMRS reports a wrong old password differently).
        */
-      const sessionTimedOut =
-        error instanceof ApiError &&
-        (error.status === 401 || error.status === 403);
+      const status = error instanceof ApiError ? error.status : undefined;
+      const sessionTimedOut = status === 401 || status === 403;
 
       showToast(
         'Password Change Failed',
@@ -49,7 +48,14 @@ export function useChangePassword() {
           ? 'Your OpenMRS session has timed out. Please log out and log in again, then retry.'
           : getErrorMessage(
               error,
-              'Could not change your password. Please try again.'
+              /*
+               * A 400 is OpenMRS refusing the change itself, most often for
+               * a wrong old password; when it gives no message of its own,
+               * say what to check rather than "Request failed with status 400".
+               */
+              status === 400
+                ? 'Could not change your password. Please check that your old password is correct and try again.'
+                : 'Could not change your password. Please try again.'
             ),
         'error'
       );

@@ -197,7 +197,17 @@ export function CaseSectionComponent({
         tabIndex={0}
         onClick={onToggle}
         onKeyDown={e => {
-          if (e.key === 'Enter' || e.key === ' ') onToggle();
+          /*
+           * Only keys pressed on the header itself: the search box sits
+           * inside it, and a space or Enter typed there (e.g. "Arpan Test")
+           * must stay in the box instead of collapsing the section.
+           */
+          if (e.target !== e.currentTarget) return;
+          if (e.key === 'Enter' || e.key === ' ') {
+            /* Space would otherwise also scroll the page. */
+            e.preventDefault();
+            onToggle();
+          }
         }}
         className="flex w-full cursor-pointer items-center gap-2 p-6 text-left"
       >
