@@ -31,6 +31,12 @@ describe('parseWallMinutes (NepaliDateUtils.parseGregDateTime, non-lenient)', ()
     expect(parseWallMinutes('29/02/2028', '10:00')).toBe(MIN(2028, 2, 29, 10, 0));
     expect(parseWallMinutes('29/02/2027', '10:00')).toBeNull();
   });
+  it("trims stored text as Java's trim: spaces, tabs and line breaks go, a no-break space stays (and fails)", () => {
+    expect(parseWallMinutes(' 09/12/2026\t', '\n15:20 ')).toBe(MIN(2026, 12, 9, 15, 20));
+    expect(parseWallMinutes('09/12/2026', ' 03:20 PM ')).toBe(MIN(2026, 12, 9, 15, 20));
+    expect(parseWallMinutes(' 09/12/2026', '15:20')).toBeNull();
+    expect(parseWallMinutes('09/12/2026', '15:20 ')).toBeNull();
+  });
 });
 
 describe('wallMinutesOfNow', () => {

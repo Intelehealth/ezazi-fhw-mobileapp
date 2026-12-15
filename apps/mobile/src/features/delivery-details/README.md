@@ -20,7 +20,7 @@ This README describes what is here and why; it holds **no status** (status lives
 | Domain | `domain/deliveryForm.ts`, `deliveryForm.schema.ts`, `deliveryControls.ts`, `deliveryOptions.ts`, `dateLimits.ts` | Form values and their stored form, the package's Save rules + the admin's mandatory flag as a zod schema, which control draws which input, the options that are on, the date limits from config | Phase 5 |
 | Model | `data/deliveryHeaderReader.ts` | The patient the header shows (name, EZ id, age, gravida) | Phase 5 |
 | ViewModel | `stores/useDeliveryFormViewModel.ts`, `useDeliveryHeaderViewModel.ts` | Three tabs over one react-hook-form, Next checks its own tab, one Save, the card pause, `alreadyRecorded`, the header patient | Phase 5 |
-| View | `screens/DeliveryDetailsScreen.tsx`, `components/` | Header, 4-step strip, title, tabs, action bar, the leave / save-failed / already-recorded dialogs | Phase 5 |
+| View | `screens/DeliveryDetailsScreen.tsx`, `components/` | Title, tabs, action bar, the leave / save-failed / already-recorded dialogs; the app bar (`components/DeliveryAppBar.tsx`: header + 4-step strip) is mounted by the navigator | Phase 5 |
 
 All clinical content (fields, options, conditions, limits, validation, stored values, the first card's content) is in
 `@ezazi/clinical-rules` (`delivery/`, ported from Android with source lines); concept uuids are in
@@ -29,7 +29,13 @@ This feature imports nothing from `labour-care-guide` (lint-enforced); what both
 
 ## The screen (Phase 5)
 
+<!-- 2026-12-15: the app bar moved from the screen into the navigator (MOBILE_STACK §3.1). Original line kept for reference:
 Route `DeliveryDetails` (`{ visitUuid }`, registered in `RootNavigator`, no navigator app bar: the screen draws its own header).
+-->
+Route `DeliveryDetails` (`{ visitUuid }`, registered in `RootNavigator` with the header preset `deliveryAppBar`). The navigator
+mounts `components/DeliveryAppBar` (patient, shortcuts, ✕, the four-step strip; dark status-bar icons); the screen never draws
+it. Sideways with the keyboard up the screen hides it with `navigation.setOptions({ headerShown: false })`; the strip and the
+title give way with the keyboard up or sideways (`components/useDeliveryChrome`, read by both).
 **Opened from the Timeline (Phase 6):** End Second Stage → "Stage-3 & Early Postpartum" → Yes navigates here by route name with
 `{ visitUuid }`, after the view model re-read the visit (Stage 2, visit holder, not completed, nothing saved yet). Nothing is written
 until Save. After a save the Timeline shows "Very Early PP" in the strip and the first postpartum card, which opens nothing until
@@ -51,7 +57,7 @@ Stage 4.
   mandatory is asked for; for every other input the package's rule is the rule.
 - **Stored values:** dates are picked as `YYYY-MM-DD` and stored `dd/MM/yyyy` (Gregorian, even in Nepal), times `HH:mm`.
   The AMTSL and anomaly lists keep click order.
-- **Leaving:** the system Back and the header's ✕ ask "Are you sure you want to go back?"; Yes discards and
+- **Leaving:** the system Back and the app bar's ✕ (the navigator's back, stopped by the screen's `beforeRemove` guard) ask "Are you sure you want to go back?"; Yes discards and
   returns to the Timeline (Android). A saved form leaves without asking. A visit that already has a delivery shows
   "Delivery already recorded" and leaves.
 - **The visit's cards:** `openDeliveryFormSession` when the form appears, `close()` when it goes away (mount / unmount).
@@ -66,14 +72,20 @@ Stage 4.
 | Last tab's button | Save | Save (frame 1:11198) | **Save**; the first tab's Next and the second's Continue as drawn |
 | Placenta date | a date and a time | time only | **both** (Android; decided 2026-12-09), side by side |
 | "Placenta & membrane status" | Complete / Retained | Yes / Retained | label "Yes", stored value stays "Complete" |
-| Type of birth | Live Birth / Stillbirth | Live Birth / Still Birth | label "Still Birth", stored "Stillbirth" |
+| Type of birth | Live Birth / Stillbirth | Live Birth / Still Birth | Android's "Stillbirth" (2026-12-15), stored "Stillbirth" |
+| Captions | "Type of Stillbirth", "Sex", "Degree of Perineal Tear", "Skin-to-skin contact" | "Type of still birth", "Select sex", "Select degree", "Skin to skin contact" | Android's wording (2026-12-15); the form shows captions in capitals |
 | Gestation | Full-term, Pre-term, IUGR, Post-term; label "(weeks)" | Full - Term, Pre term, IUGR, Post Term | Figma's labels, Android's values and "(weeks)" |
 | "Delayed cord clamping done" | **not in Android** | a Yes / No input on the Newborn tab | **not built**: it has no Android concept; needs a decision (new field, clinical sign-off, concept id, backend) |
-| Breastfeeding label | "Breastfed within 1 hour of delivery" | "Early initiation of breastfeeding (withing 1 hour)" | Figma's wording, typo corrected ("within") |
+| Breastfeeding label | "Breastfed within 1 hour of delivery" | "Early initiation of breastfeeding (withing 1 hour)" | Android's wording (2026-12-15) |
 | Mode "Ventouse" | Ventouse | "Venduse" (typo in the frame) | Ventouse |
 | Header shortcuts | none | "View LCG", "Postpartum Report" | **shown** (2026-12-10) with the Timeline's shared chips (`core/ui/HeaderShortcutChips`); like the Timeline's they only log until those screens exist |
 | Success | toast, back to the Timeline | not drawn | toast "Delivery outcome details saved successfully" (Android text), back to the Timeline |
 | Phone layout | phone UI | tablet only (800 wide) | phone derived from the same tokens; tablet from Figma units |
+
+<!-- 2026-12-15: Stage 3 captions and the Stillbirth chip follow Android (UI_CONVENTIONS §12). Original rows kept for reference:
+| Type of birth | Live Birth / Stillbirth | Live Birth / Still Birth | label "Still Birth", stored "Stillbirth" |
+| Breastfeeding label | "Breastfed within 1 hour of delivery" | "Early initiation of breastfeeding (withing 1 hour)" | Figma's wording, typo corrected ("within") |
+-->
 
 ### Figma check (live Figma reads, 2026-12-11)
 

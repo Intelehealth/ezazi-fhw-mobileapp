@@ -51,7 +51,7 @@ describe('DeliveryTabPage', () => {
   it('draws the newborn tab\'s inputs in Android\'s order', () => {
     const shown = [F.BIRTH_TYPE, F.SEX, F.BIRTH_WEIGHT, F.GESTATION, F.CONGENITAL_ANOMALY];
     render(<DeliveryTabPage tab={S.NEWBORN_DETAILS} form={formShowing(S.NEWBORN_DETAILS, shown)} />);
-    const order = ['TYPE OF BIRTH', 'SELECT SEX', 'BIRTH WEIGHT (IN GRAMS)', 'GESTATION (WEEKS)', 'CONGENITAL ANOMALIES'];
+    const order = ['TYPE OF BIRTH', 'SEX', 'BIRTH WEIGHT (IN GRAMS)', 'GESTATION (WEEKS)', 'CONGENITAL ANOMALIES'];
     const labels = screen.getAllByText(/^[A-Z][A-Z ()]+$/).map((node) => node.props.children as string).filter((text) => order.includes(text));
     expect(labels).toEqual(order);
   });

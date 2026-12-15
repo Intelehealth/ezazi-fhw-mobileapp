@@ -334,6 +334,7 @@ Android whitelabel-master `4a010a3`. Stage 4 is the RN app's postpartum monitori
 - Numbers live in `src/ranges/`: Stage 1/2 bounds in `ALERT_THRESHOLDS`, Stage 4 bounds in `POSTPARTUM_ALERT_THRESHOLDS`, Stage 4 min/max in `POSTPARTUM_VALIDATION_RANGES`. Stage 1/2 red options stay with their field (`alert: true` in `STAGE1_AND_2_FIELDS`); Stage 4 red answers are in its map (Stage 4 has no field data yet).
 - **Weights are data:** each row names a `RISK_SCORE` key (`weight: 'redObs'`, 1 today); the BP pair is `group: RISK_GROUP.BLOOD_PRESSURE` (the group adds its highest weight once). The cervix adds `RISK_SCORE.cervixStalled` (2). A weight change is a data change.
 - `getPostpartumAlertCode(fieldId, value)` codes a Stage 4 value as `getStage3AlertName`; `getAlertCode` stays the Stage 1/2 coder.
+- **Stage 4 numbers are Android's, for every client (decided 2026-12-15, matches Android):** the Stage 4 (postpartum) risk numbers have no client-profile or server-config layer; they stay fixed to Android (`POSTPARTUM_ALERT_THRESHOLDS`, `POSTPARTUM_VALIDATION_RANGES`). The postpartum mother's pulse, BP and temperature use Android's own postpartum numbers, whatever a client's Stage 1/2 profile changes for the same concepts.
 
 ### Stage 1 and Stage 2 (one table)
 

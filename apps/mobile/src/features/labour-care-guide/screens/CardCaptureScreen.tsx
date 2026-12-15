@@ -44,7 +44,7 @@ export const CardCaptureScreen: React.FC<Props> = ({ route, navigation }) => {
     <ControlSkinProvider value="labour">
       {/* Shrinks above the keyboard, so a field low on a tab (Supervisor, infusion rate) stays visible. */}
       <KeyboardSafeView style={styles.screen}>
-        {/* An SOS card is never scheduled, so it has no title (Kaveri, 2026-10-27). */}
+        {/* An SOS card is never scheduled, so it has no title (product owner, 2026-10-27). */}
         {!header.isSos && (
           <View
             style={[
@@ -52,7 +52,7 @@ export const CardCaptureScreen: React.FC<Props> = ({ route, navigation }) => {
               isTablet && { paddingHorizontal: fromFigma(40), paddingTop: fromFigma(24), gap: fromFigma(8) },
             ]}
           >
-            {/* Figma sets 18 and 32; both a little smaller on the device (Kaveri, 2026-11-01). */}
+            {/* Figma sets 18 and 32; both a little smaller on the device (product owner, 2026-11-01). */}
             <Text style={[styles.kicker, { fontSize: isTablet ? fromFigma(16) : fs('captureKicker') }]}>
               {t('capture.kicker', { stage })}
             </Text>
@@ -159,7 +159,7 @@ const CaptureForm: React.FC<CaptureFormProps> = ({ visitUuid, encounterUuid, lay
         />
       )}
 
-      {/* A failed save (Kaveri, 2026-11-18): say so and keep the card open; Android has no message here. */}
+      {/* A failed save (product owner, 2026-11-18): say so and keep the card open; Android has no message here. */}
       <ConfirmDialog
         variant="figmaModal"
         visible={viewModel.saveState === 'failed'}

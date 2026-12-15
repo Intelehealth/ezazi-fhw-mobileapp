@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
 import { Keyboard, Pressable, StyleSheet } from 'react-native';
-import dayjs from 'dayjs';
 
 import { spacing } from '@/core/config/theme';
 import { formatDate, isBsDefault, type CalendarSystem } from '@/core/utils/calendar';
-import { nowMs } from '@/core/utils/datetime';
+import { isoDayOf, nowMs } from '@/core/utils/datetime';
 
 import { controlLook } from './controlLook';
 import { useControlSizes } from './hooks/useControlSizes';
@@ -87,7 +86,7 @@ export const DateField: React.FC<DateFieldProps> = ({
           testID={testID ? `${testID}-picker` : undefined}
           title={label}
           value={isIsoDate(value) ? value : null}
-          todayIso={dayjs(nowMs()).format('YYYY-MM-DD')}
+          todayIso={isoDayOf(nowMs())}
           system={system}
           minDate={minDate}
           maxDate={maxDate}

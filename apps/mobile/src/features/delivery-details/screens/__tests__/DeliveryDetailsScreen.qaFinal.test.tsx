@@ -15,7 +15,7 @@ import type { RootStackParamList } from '@/navigation/types';
 
 import { DELIVERY_TEST_IDS as ID } from '../../testIds';
 import { useDeliveryHeaderViewModel } from '../../stores/useDeliveryHeaderViewModel';
-import { DeliveryDetailsScreen } from '../DeliveryDetailsScreen';
+import { DeliveryRoute } from './helpers/DeliveryRoute';
 
 jest.mock('@/core/db', () => ({ getDb: jest.fn(() => 'db-handle') }));
 jest.mock('@/core/session/writerIdentity', () => ({ readWriterIdentity: jest.fn() }));
@@ -61,12 +61,13 @@ const WRITER = { providerUuid: 'provider-1', creatorUuid: 'creator-1' };
 const MANDATORY = 'This field is mandatory';
 
 const setup = () => {
-  const navigation = { addListener: jest.fn(() => jest.fn()), goBack: jest.fn(), dispatch: jest.fn() };
+  const navigation = { addListener: jest.fn(() => jest.fn()), goBack: jest.fn(), dispatch: jest.fn(), setOptions: jest.fn() };
   const props = {
     navigation,
     route: { key: 'DeliveryDetails-1', name: 'DeliveryDetails', params: { visitUuid: 'visit-1' } },
   } as unknown as NativeStackScreenProps<RootStackParamList, 'DeliveryDetails'>;
-  return { navigation, ...render(<DeliveryDetailsScreen {...props} />) };
+  // As the navigator mounts it: the `deliveryAppBar` header (with the ✕) above the screen.
+  return { navigation, ...render(<DeliveryRoute {...props} />) };
 };
 
 const field = (id: string) => ID.field(id);

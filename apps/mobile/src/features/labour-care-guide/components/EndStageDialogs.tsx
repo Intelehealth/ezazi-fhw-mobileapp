@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Modal, ScrollView, StyleSheet, TextInput, TouchableOpacity, useWindowDimensions, View } from 'react-native';
+import type { HostInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -15,7 +16,7 @@ import {
 } from '@ezazi/clinical-rules';
 import type { OutcomeDetails, Stage1OutcomeId, Stage2OutcomeId } from '@ezazi/clinical-rules';
 
-import { colors, deliveryUi, dialogCardShadow, dialogUi, dimens, radii, skeuomorphicShadow, spacing } from '@/core/config/theme';
+import { colors, deliveryUi, dialogCardShadow, dialogUi, dimens, fontSizes, radii, skeuomorphicShadow, spacing } from '@/core/config/theme';
 import { AppButton } from '@/core/ui/AppButton';
 import { ChoiceButton } from '@/core/ui/ChoiceButton';
 import { ControlTextInput } from '@/core/ui/ControlTextInput';
@@ -67,7 +68,8 @@ const DialogShell: React.FC<{
   const contentRef = useRef<View>(null);
   useEffect(() => {
     if (keyboard === 0) return;
-    const focused = TextInput.State.currentlyFocusedInput?.() as unknown as View | null;
+    // RN types say the focused input is always there; it is null when nothing has focus.
+    const focused: HostInstance | null = TextInput.State.currentlyFocusedInput?.() ?? null;
     const content = contentRef.current;
     if (!focused?.measureLayout || !content) return;
     focused.measureLayout(
@@ -366,6 +368,21 @@ const EndVisitBanner: React.FC<{ patient: string; outcome: string; danger: boole
 /** The six choices of End Stage 1 other than moving on, in Android's order (Figma 1:13161). */
 const STAGE1_ENDINGS = STAGE1_OUTCOMES.filter((outcome) => outcome.id !== STAGE1_OUTCOME.MOVE_TO_STAGE2);
 
+/** What End Stage 1 holds: the one choice, or nothing yet (`null`). */
+interface Stage1Form {
+  choice: Stage1OutcomeId | null;
+}
+
+// Android: Yes with nothing picked says "Please select item" (SingleChoiceDialogFragment 43-48); the sheet stays open
+// (ADR-0008), and the refused tap does not use up the one hand-on.
+const stage1Schema = (nothing: string) =>
+  z
+    .object({ choice: z.enum(Object.values(STAGE1_OUTCOME) as [Stage1OutcomeId, ...Stage1OutcomeId[]]).nullable() })
+    .refine((f) => f.choice !== null, { message: nothing, path: ['choice'] });
+
+// 2026-12-14 (Android parity): nothing is picked when the sheet opens (SingleChoiceDialogFragment starts empty).
+const EMPTY_STAGE1: Stage1Form = { choice: null };
+
 /**
  * End Stage 1, in the Figma flow (1:13161 / 1:13619 / 1:13856). It opens with nothing picked and the neutral "Confirm",
  * as Android's SingleChoiceDialogFragment (2026-12-14); Confirm with nothing picked keeps the sheet open with Android's
@@ -382,41 +399,38 @@ export const EndStage1ChoiceDialog: React.FC<{
   onChoose: (outcome: Stage1OutcomeId) => void;
 }> = ({ visible, patientName, onCancel, onChoose }) => {
   const { t } = useTranslation();
-  // 2026-12-14 (Android parity): nothing is picked when the sheet opens (SingleChoiceDialogFragment starts empty).
-  const [choice, setChoice] = useState<Stage1OutcomeId | null>(null);
-  const [nothingChosen, setNothingChosen] = useState(false);
+  const nothingSelected = t('timeline.endStageFlow.stage1NothingSelected');
+  const schema = useMemo(() => stage1Schema(nothingSelected), [nothingSelected]);
+  const form = useForm<Stage1Form>({ defaultValues: EMPTY_STAGE1, resolver: zodResolver(schema) });
+  const choice = form.watch('choice');
   const layout = useOptionLayout();
   const moving = choice === STAGE1_OUTCOME.MOVE_TO_STAGE2;
   const mortality = choice === STAGE1_OUTCOME.MOTHER_DEATH;
   const handOnce = useHandOnce(visible);
-  const reset = () => {
-    setChoice(null);
-    setNothingChosen(false);
-  };
+  // Picking clears "Please select item" (a reset drops the error with the old value).
+  const pick = (outcome: Stage1OutcomeId) => form.reset({ choice: outcome });
   // Every opening starts empty, however the last one ended.
+  const { reset } = form;
   useEffect(() => {
-    if (!visible) return;
-    setChoice(null);
-    setNothingChosen(false);
-  }, [visible]);
-  const pick = (outcome: Stage1OutcomeId) => {
-    setChoice(outcome);
-    setNothingChosen(false);
-  };
+    if (visible) reset(EMPTY_STAGE1);
+  }, [visible, reset]);
   const close = () => {
-    reset();
+    form.reset(EMPTY_STAGE1);
     onCancel();
   };
+  // Validated against the same zod schema, but synchronously (2026-12-15 tablet run): with the async handleSubmit a
+  // quick double tap reached the sheet while it was closing and the next dialog (Move to Stage 2 confirm, Refer,
+  // Maternal Mortality) was opening, and Android's Modal stayed stuck on screen. A synchronous hand-on closes the
+  // sheet in the same tap, as the Stage 1 sheet did before.
   const confirm = () => {
-    // Android: Yes with nothing picked says "Please select item" (SingleChoiceDialogFragment 43-48); the sheet stays open
-    // (ADR-0008), and the refused tap does not use up the one hand-on.
-    if (choice === null) {
-      setNothingChosen(true);
+    const parsed = schema.safeParse(form.getValues());
+    const picked = parsed.success ? parsed.data.choice : null;
+    if (picked === null) {
+      form.setError('choice', { message: nothingSelected });
       return;
     }
     handOnce(() => {
-      const picked = choice;
-      reset();
+      form.reset(EMPTY_STAGE1);
       onChoose(picked);
     });
   };
@@ -426,7 +440,7 @@ export const EndStage1ChoiceDialog: React.FC<{
       title={t('timeline.endStageFlow.figma.stage1Title')}
       supporting={t('timeline.endStageFlow.figma.stage1Supporting')}
       testID={LABOUR_TEST_IDS.endStage.stage1Dialog}
-      message={nothingChosen ? t('timeline.endStageFlow.stage1NothingSelected') : undefined}
+      message={form.formState.errors.choice?.message}
       cancelLabel={t('timeline.endStageFlow.cancel')}
       confirmLabel={t(
         choice === null
@@ -852,7 +866,7 @@ const styles = StyleSheet.create({
   },
   supporting: {
     color: colors.secondaryTextFigma,
-    fontSize: 14,
+    fontSize: fontSizes.dialogSupporting.phone,
   },
   moveCard: {
     flexDirection: 'row',
@@ -865,16 +879,16 @@ const styles = StyleSheet.create({
   },
   moveTitle: {
     color: colors.primary,
-    fontSize: 16,
+    fontSize: fontSizes.dialogMoveTitle.phone,
     fontWeight: '700',
   },
   moveDescription: {
     color: colors.secondaryTextFigma,
-    fontSize: 14,
+    fontSize: fontSizes.dialogMoveDescription.phone,
   },
   caption: {
     color: colors.secondaryTextFigma,
-    fontSize: 12,
+    fontSize: fontSizes.dialogCaption.phone,
     fontWeight: '700',
   },
   banner: {
@@ -890,12 +904,12 @@ const styles = StyleSheet.create({
   },
   bannerTitle: {
     color: colors.primaryTextFigma,
-    fontSize: 14,
+    fontSize: fontSizes.dialogBannerTitle.phone,
     fontWeight: '600',
   },
   bannerSub: {
     color: colors.secondaryTextFigma,
-    fontSize: 12,
+    fontSize: fontSizes.dialogBannerSub.phone,
   },
   counter: {
     alignSelf: 'flex-end',

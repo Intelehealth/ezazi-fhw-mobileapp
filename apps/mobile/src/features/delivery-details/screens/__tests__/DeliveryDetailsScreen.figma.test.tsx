@@ -14,7 +14,8 @@ import type { ReactTestRendererJSON } from 'react-test-renderer';
 import { DELIVERY_FIELD_ID as F } from '@ezazi/clinical-rules';
 
 import { DELIVERY_TEST_IDS as ID } from '../../testIds';
-import { DeliveryDetailsScreen } from '../DeliveryDetailsScreen';
+import { DeliveryRoute } from './helpers/DeliveryRoute';
+import type { ReactTestInstance } from 'react-test-renderer';
 
 jest.mock('@/core/db', () => ({ getDb: jest.fn(() => 'x') }));
 jest.mock('@/core/session/writerIdentity', () => ({ readWriterIdentity: jest.fn() }));
@@ -32,12 +33,15 @@ jest.setTimeout(30000);
 
 const WIDTHS = [800, 600] as const;
 const fieldId = (id: string) => ID.field(id);
+/** A rendered child that is an element (tab label or underline), not a text node. */
+const child = (node: ReactTestInstance, index: number) => node.children[index] as ReactTestInstance;
 
-type Style = Record<string, any>;
+// Flattened RN style: values read in expectations only (numbers, colours, strings).
+type Style = Record<string, unknown>;
 const flat = (style: unknown): Style => (StyleSheet.flatten(style as never) ?? {}) as Style;
 const styleOfTestId = (testID: string): Style => flat(screen.getByTestId(testID).props.style);
 const textStyle = (text: string): Style => flat(screen.getByText(text).props.style);
-const up = (start: any, pred: (s: Style) => boolean): Style => {
+const up = (start: ReactTestInstance | null, pred: (s: Style) => boolean): Style => {
   for (let node = start; node; node = node.parent) {
     const s = flat(node.props?.style);
     if (pred(s)) return s;
@@ -45,7 +49,7 @@ const up = (start: any, pred: (s: Style) => boolean): Style => {
   throw new Error('no ancestor matches');
 };
 const textOf = (testID: string, text: string): Style =>
-  flat((screen.getByTestId(testID) as any).findAll((n: any) => n.props?.children === text && n.props?.style)[0].props.style);
+  flat(screen.getByTestId(testID).findAll((n: ReactTestInstance) => n.props?.children === text && n.props?.style)[0].props.style);
 
 /** The four strip bars, read from the rendered tree (a row of four segments, each a bar above a label). */
 const stripBars = (): Style[] => {
@@ -66,8 +70,9 @@ const stripBars = (): Style[] => {
 
 const mount = (width: number) => {
   (useWindowDimensions as jest.Mock).mockReturnValue({ width, height: 1300, scale: 2, fontScale: 1 });
-  const props = { navigation: { addListener: () => () => undefined, goBack: jest.fn() }, route: { params: { visitUuid: 'v' } } } as unknown as React.ComponentProps<typeof DeliveryDetailsScreen>;
-  return render(<DeliveryDetailsScreen {...props} />);
+  const props = { navigation: { addListener: () => () => undefined, goBack: jest.fn(), setOptions: jest.fn() }, route: { params: { visitUuid: 'v' } } } as unknown as React.ComponentProps<typeof DeliveryRoute>;
+  // As the navigator mounts it: the `deliveryAppBar` header (Figma 1:10966) above the screen.
+  return render(<DeliveryRoute {...props} />);
 };
 /** Figma units -> dp for this width, as `fromFigma` (whole dp, so +-0.5) or `fromFigmaExact`. */
 const dp = (width: number, units: number) => (units * width) / 800;
@@ -146,15 +151,15 @@ describe.each(WIDTHS)('Stage 3 vs Figma at %i dp', (width) => {
     });
 
     it('tab labels Bold 16: selected #17133B, others #9B97AA; each tab is label + 32 each side; label to underline 12; underline 5 high', () => {
-      const [first, second] = screen.getAllByRole('tab') as any[];
-      expect(flat(first.children[0].props.style)).toMatchObject({ color: '#17133B' });
-      expect(flat(second.children[0].props.style)).toMatchObject({ color: '#9B97AA' });
-      near(flat(first.children[0].props.style).fontSize, width, 16, true);
-      near(flat(first.children[0].props.style).paddingBottom, width, 12);
+      const [first, second] = screen.getAllByRole('tab');
+      expect(flat(child(first, 0).props.style)).toMatchObject({ color: '#17133B' });
+      expect(flat(child(second, 0).props.style)).toMatchObject({ color: '#9B97AA' });
+      near(flat(child(first, 0).props.style).fontSize, width, 16, true);
+      near(flat(child(first, 0).props.style).paddingBottom, width, 12);
       near(flat(first.props.style).paddingHorizontal, width, 32);
-      near(flat(first.children[1].props.style).height, width, 5);
-      expect(flat(first.children[1].props.style).backgroundColor).toBe('#2E1E91');
-      expect(flat(second.children[1].props.style).backgroundColor).toBeUndefined();
+      near(flat(child(first, 1).props.style).height, width, 5);
+      expect(flat(child(first, 1).props.style).backgroundColor).toBe('#2E1E91');
+      expect(flat(child(second, 1).props.style).backgroundColor).toBeUndefined();
     });
 
     it('the tab strip lines up with the 40 page margin', () => {
@@ -260,7 +265,7 @@ describe.each(WIDTHS)('Stage 3 vs Figma at %i dp', (width) => {
       near(next.borderRadius, width, 16);
       near(textStyle('Next').fontSize, width, 24, true);
       expect(textStyle('Next').color).toBe('#FFFFFF');
-      const stops = screen.getByTestId('app-button-gradient').findAll((n: any) => n.props?.stopColor).map((n: any) => n.props.stopColor);
+      const stops = screen.getByTestId('app-button-gradient').findAll((n: ReactTestInstance) => n.props?.stopColor).map((n: ReactTestInstance) => n.props.stopColor);
       expect(stops).toEqual(['#2E1E91', '#3922CF']);
     });
 
@@ -304,7 +309,7 @@ describe.each(WIDTHS)('Stage 3 vs Figma at %i dp', (width) => {
       if (width === 800) expect(row.minHeight).toBe(55);
       else expect(row.minHeight).toBe(48);
       near(row.gap, width, 12);
-      const icon = (screen.getByTestId(`${fieldId(F.AMTSL)}-option-Other`) as any).findAll((n: any) => n.props?.name === 'squareOutline')[0];
+      const icon = screen.getByTestId(`${fieldId(F.AMTSL)}-option-Other`).findAll((n: ReactTestInstance) => n.props?.name === 'squareOutline')[0];
       expect(icon.props.color).toBe('#323B47');
       near(icon.props.size, width, 23);
       const card = styleOfTestId(`${fieldId(F.AMTSL)}-card`);

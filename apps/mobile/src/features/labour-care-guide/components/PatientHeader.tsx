@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Text } from '@/core/ui/Text';
 import { AppIcon } from '@/core/ui/icons';
 import { HeaderShortcutChips } from '@/core/ui/HeaderShortcutChips';
-import { colors, dimens, fontSizes, spacing } from '@/core/config/theme';
+import { colors, dimens, fontSizes, letterSpacing, spacing } from '@/core/config/theme';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
 import type { PatientSummary } from '../domain/timeline.types';
 
@@ -128,7 +128,7 @@ const styles = StyleSheet.create({
   name: {
     fontSize: fontSizes.patientName.phone,
     fontWeight: '700',
-    letterSpacing: -0.5,
+    letterSpacing: letterSpacing.patientName,
     color: colors.primaryTextDarkFigma,
   },
   subline: {

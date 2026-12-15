@@ -41,8 +41,15 @@ Figma sections: Style guide & Components `1:441` · Sign Up `1:478` · Forgot pa
 `spacing`, `radii`, `fontSizes` (through `fs()`), `typography`. A hex value or a bare number in a style is a value that
 drifts from every other screen. A missing value is added to `theme.ts` with the Figma name it comes from, then used.
 
+<!-- 2026-12-15: Lato Black is loaded and used, so it is listed as a third weight. Original text kept for reference:
 **Draw text with `core/ui/Text`**, which sets Lato (React Native's own `Text` shows the system font). Lato has two weights: 400 and 700; any weight from 500 up
 renders as 700.
+-->
+**Draw text with `core/ui/Text`**, which sets Lato (React Native's own `Text` shows the system font). `Text` maps weights
+to two faces: 400 and 700; any weight from 500 up renders as 700. A third face, **Lato Black** (`Lato_900Black`, loaded in
+`App.tsx`, token `deliveryUi.blackFont`), is set by `fontFamily` only, on tablets only, where Figma draws Lato Black: the
+Stage 3 title and patient name, and the titles of the End Stage sheets and the `figmaModal` dialog. Set
+`fontWeight: 'normal'` beside it: with a weight next to a custom family Android falls back to Roboto.
 
 **The main call to action is the gradient button** (`ctaGradientStart` → `ctaGradientEnd`, left to right): Next / Save,
 Record Now, End Stage, a dialog's primary button. Its colours come **from the client** (`theme.ctaGradient` in
@@ -181,6 +188,7 @@ smaller.
 - Choices carry their role (`radio`, `checkbox`) and state (`selected`, `checked`, `disabled`).
 - An error or an SOS result is announced to the screen reader; a dialog's title is read first when it opens.
 - Every screen sits in `ScreenLayout` or `FormScreenLayout`, so content stays clear of the system bars and the keyboard.
+  Exception (decided 2026-12-15): the tabbed capture forms, the labour `CardCaptureScreen` and Stage 3 Delivery Details, sit in `KeyboardSafeView` (`core/ui`) instead, because their tab pager owns the scrolling and the keyboard handling.
 - Elements QA automates carry a `testID`, kept in one registry per feature (sign-in: `src/features/auth/testIds.ts`; labour: `src/features/labour-care-guide/testIds.ts`). The shared button, choice, text box and dialog accept a `testID`; a dialog names its parts `<id>-close`, `<id>-cancel`, `<id>-confirm`; a password
   field's eye toggle is `<id>-toggle`.
 
@@ -189,13 +197,20 @@ smaller.
 | Difference | Where |
 |---|---|
 | `PickerField` opens a bottom sheet; Figma draws a dropdown card. **Closed 2026-12-09 for new screens:** `SearchableDropdown` draws the card; `PickerField` stays for the Stage 1/2 capture screens until they move | `core/ui/PickerField.tsx` |
-| The Stage 3 pickers have no exported Figma values yet (the Figma tool limit was hit on 2026-12-09): the dropdown card's border and shadow, row height and radius, the calendar and time sheets, and the Material placeholder icons (search, calendar, clock, check square) are provisional. Check them against the frames at the pixel check | `SearchableDropdown`, `DateField`, `TimeField`, `iconPaths.ts` |
-| The Stage 3 screen was built from screenshots and notes (the Figma tool limit was still hit on 2026-12-09). Its provisional look values and the frames it could not read are listed in `features/delivery-details/README.md` ("Figma TODO"): confirm them at the pixel check | `features/delivery-details` |
-| Choice and form dialogs are drawn as centred dialogs; Figma draws bottom sheets with a ✕ | `EndStageDialogs.tsx` |
+| The Stage 3 calendar and time sheets have no Figma frame: device-checked only. (The dropdown card's radius, border, padding and rows, and the search, calendar, clock and check-square icons, were matched to the Figma reads of 2026-12-10/11.) | `DateField`, `TimeField` |
+| Stage 3 values still open after the 2026-12-11/12 pixel passes, listed in `features/delivery-details/README.md` ("Figma check", "Still open"): the chip side padding and border (rounded at 600 dp), the tab strip's bottom line colour, and the look Figma does not draw (field error, leave / save-failed / already-recorded dialogs, insets, the phone layout) | `features/delivery-details` |
 | Placeholder and unselected-tab text, the Completed and Missed chips and the field-error red are below 4.5:1 | `theme.ts` |
 | Controls 44, header buttons 40, compact buttons 40 and the timeline dot 28 are below 48 dp | `theme.ts` `dimens` |
 | Lato has no Devanagari letters | `core/ui/Text` |
 | Patient registration and its pickers were built before this guidance and draw their own `Modal`s (2026-12-01) | `AppDatePicker`, `AppDropdown`, `PhotoSourceDialog`, `DiscardRegistrationDialog` |
+
+<!-- 2026-12-15: rows closed or narrowed. Original rows kept for reference:
+| The Stage 3 pickers have no exported Figma values yet (the Figma tool limit was hit on 2026-12-09): the dropdown card's border and shadow, row height and radius, the calendar and time sheets, and the Material placeholder icons (search, calendar, clock, check square) are provisional. Check them against the frames at the pixel check | `SearchableDropdown`, `DateField`, `TimeField`, `iconPaths.ts` |
+| The Stage 3 screen was built from screenshots and notes (the Figma tool limit was still hit on 2026-12-09). Its provisional look values and the frames it could not read are listed in `features/delivery-details/README.md` ("Figma TODO"): confirm them at the pixel check | `features/delivery-details` |
+| Choice and form dialogs are drawn as centred dialogs; Figma draws bottom sheets with a ✕ | `EndStageDialogs.tsx` |
+Closed: the End Stage dialogs are the Figma bottom sheets with a ✕ (since 2026-12-14). Narrowed: the Stage 3 pickers and
+screen were checked against live Figma reads on 2026-12-10/11/12; only the items in the rows above stay open.
+-->
 
 ## 15. Before a screen is done
 

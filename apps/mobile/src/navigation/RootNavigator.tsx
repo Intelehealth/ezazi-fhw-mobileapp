@@ -5,7 +5,7 @@ import { RootStackParamList } from './types';
 import { useAuthStore } from '@/core/session/auth.store';
 import { ApiProgressOverlay } from '@/core/ui/ApiProgressOverlay';
 import { LowBatteryDialog } from '@/core/ui/LowBatteryDialog';
-import { brandAppBar, noHeader, noHeaderDarkStatus, patientAppBar, patientCaptureAppBar } from './screenOptions';
+import { brandAppBar, deliveryAppBar, noHeader, patientAppBar, patientCaptureAppBar } from './screenOptions';
 
 import { SplashScreen } from '@/features/auth/screens/SplashScreen';
 import { SetupScreen } from '@/features/auth/screens/SetupScreen';
@@ -114,8 +114,7 @@ export const RootNavigator: React.FC = () => {
             <Stack.Screen name="PregnancyDetails" component={PregnancyDetailsScreen} />
             <Stack.Screen name="Timeline" component={TimelineScreen} options={patientAppBar} />
             <Stack.Screen name="CardCapture" component={CardCaptureScreen} options={patientCaptureAppBar} />
-            {/* Draws its own header (Figma "Delivery Details"), so no navigator app bar. */}
-            <Stack.Screen name="DeliveryDetails" component={DeliveryDetailsScreen} options={noHeaderDarkStatus} />
+            <Stack.Screen name="DeliveryDetails" component={DeliveryDetailsScreen} options={deliveryAppBar} />
           </Stack.Group>
         )}
       </Stack.Navigator>

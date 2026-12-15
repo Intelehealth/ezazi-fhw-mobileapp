@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import type { NavigationAction } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
@@ -10,20 +10,16 @@ import { colors, deliveryUi, spacing } from '@/core/config/theme';
 import { ConfirmDialog } from '@/core/ui/ConfirmDialog';
 import { ControlSkinProvider } from '@/core/ui/controlSkin';
 import { KeyboardSafeView } from '@/core/ui/KeyboardSafeView';
-import { StageStepper, type StageStep } from '@/core/ui/StageStepper';
 import { TabPager } from '@/core/ui/TabPager';
 import { Text } from '@/core/ui/Text';
-import { useKeyboardVisible } from '@/core/ui/hooks/useKeyboardVisible';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
-import { logger } from '@/core/utils/logger';
 import { showToast } from '@/core/utils/toast';
 import type { RootStackParamList } from '@/navigation/types';
 
 import { DeliveryActionBar } from '../components/DeliveryActionBar';
-import { DeliveryHeader } from '../components/DeliveryHeader';
 import { DeliveryTabPage } from '../components/DeliveryTabPage';
+import { useDeliveryChrome } from '../components/useDeliveryChrome';
 import { useDeliveryFormViewModel } from '../stores/useDeliveryFormViewModel';
-import { useDeliveryHeaderViewModel } from '../stores/useDeliveryHeaderViewModel';
 import { DELIVERY_TEST_IDS } from '../testIds';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'DeliveryDetails'>;
@@ -38,26 +34,16 @@ export const DeliveryDetailsScreen: React.FC<Props> = (props) => (
   </PinnedConfig>
 );
 
-// The strip: Stage 1 and Stage 2 are behind the nurse, Delivery Outcome is the form, Very Early PP waits for the save.
-const STEP_STATES: readonly StageStep['state'][] = ['done', 'done', 'active', 'pending'];
-const STEP_KEYS = ['stage1', 'stage2', 'delivery', 'earlyPostpartum'] as const;
-
 const DeliveryDetailsForm: React.FC<Props> = ({ route, navigation }) => {
   const { t } = useTranslation();
   const { isTablet, fs, fromFigma, fromFigmaExact } = useResponsive();
   const { visitUuid } = route.params;
-  // With the soft keyboard open, or turned sideways, the form needs the room: the bottom bar and the strip + title give
-  // way (they come back with the keyboard closed / upright) so the scrolling form keeps the viewport.
-  const keyboardVisible = useKeyboardVisible();
-  const { width, height } = useWindowDimensions();
-  const sideways = width > height;
-  const compactChrome = keyboardVisible || sideways;
-  const headerHidden = keyboardVisible && sideways;
+  // With the soft keyboard open, or turned sideways, the bottom bar and the strip + title give way; sideways with the
+  // keyboard up the patient app bar too (useDeliveryChrome). The app bar is the navigator's (preset `deliveryAppBar`).
+  const { keyboardVisible, sideways, compactChrome, headerHidden } = useDeliveryChrome();
   const statusBarH = useSafeAreaInsets().top;
-  // Sideways with the keyboard up the viewport is about 400 px: the patient header gives way too, so the focused field and its error stay in view.
   // Figma pins the buttons to the card's bottom (they scroll with it); sideways the viewport is short, so a fixed bar stays.
   const buttonsInCard = isTablet && !sideways;
-  const patient = useDeliveryHeaderViewModel(visitUuid);
   const [askToLeave, setAskToLeave] = useState(false);
   // True once the form is being left on purpose (saved, or the nurse said yes): the leave guard lets it go.
   const leaving = useRef(false);
@@ -90,11 +76,10 @@ const DeliveryDetailsForm: React.FC<Props> = ({ route, navigation }) => {
     [navigation],
   );
 
-  const steps: StageStep[] = STEP_KEYS.map((key, index) => ({
-    key,
-    label: t('timeline.stageStep', { index: index + 1, label: t(`timeline.stages.${key}`) }),
-    state: STEP_STATES[index]!,
-  }));
+  // The navigator's app bar toggles at runtime (MOBILE_STACK §3.1); a layout effect, so it goes before the frame is drawn.
+  useLayoutEffect(() => {
+    navigation.setOptions({ headerShown: !headerHidden });
+  }, [navigation, headerHidden]);
 
   const pad = isTablet ? fromFigma(deliveryUi.pageMargin) : spacing.lg;
 
@@ -116,19 +101,6 @@ const DeliveryDetailsForm: React.FC<Props> = ({ route, navigation }) => {
           style={[styles.screen, headerHidden && { paddingTop: statusBarH }]}
           testID={DELIVERY_TEST_IDS.screen}
         >
-          {!headerHidden && (
-            <DeliveryHeader
-              patient={patient}
-              onClose={() => navigation.goBack()}
-              // The Timeline's shortcuts only log today: the Labour Care Guide and Postpartum Report screens are not built.
-              onViewLcg={() => logger.debug('[deliveryHeader] View LCG tapped')}
-              onViewPostpartumReport={() =>
-                logger.debug('[deliveryHeader] Postpartum Report tapped')
-              }
-            >
-              {!compactChrome && <StageStepper steps={steps} look="delivery" />}
-            </DeliveryHeader>
-          )}
           {!compactChrome && (
             <View
               style={{

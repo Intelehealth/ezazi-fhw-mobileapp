@@ -1,12 +1,10 @@
 /**
- * Month grids for the date picker, in AD or BS. Pure: no React, no clock.
+ * Month grids for the date picker, in AD or BS. Pure: no React, no clock (the month title reads the translations).
  * Every date is a Gregorian ISO string `YYYY-MM-DD` (the domain value); a BS month is only how its days are laid out.
  * The library's BS range ends near 2100; a month it cannot draw gives an empty grid, never a throw.
  */
-import dayjs from 'dayjs';
-import NepaliDate from 'nepali-date-converter';
-
-import type { CalendarSystem } from '@/core/utils/calendar';
+import { bsMonthOf, bsToAd, daysInMonth, formatMonthTitle, type CalendarSystem } from '@/core/utils/calendar';
+import { isoDayOf } from '@/core/utils/datetime';
 
 export interface CalendarMonth {
   system: CalendarSystem;
@@ -32,9 +30,7 @@ export interface DateLimits {
   maxDate?: string | null;
 }
 
-const MAX_BS_MONTH_DAYS = 32;
-
-export const toIso = (date: Date): string => dayjs(date).format('YYYY-MM-DD');
+export const toIso = (date: Date): string => isoDayOf(date.getTime());
 // Local midnight: parts, never `new Date('YYYY-MM-DD')` (that is UTC and can fall on the day before).
 export const fromIso = (iso: string): Date => {
   const [y, m, d] = iso.split('-').map(Number);
@@ -45,10 +41,7 @@ export const isIsoDate = (value: unknown): value is string => typeof value === '
 /** The month that contains `iso`, in the given calendar. */
 export function monthOf(iso: string, system: CalendarSystem): CalendarMonth {
   const date = fromIso(iso);
-  if (system === 'BS') {
-    const bs = new NepaliDate(date);
-    return { system, year: bs.getYear(), month: bs.getMonth() };
-  }
+  if (system === 'BS') return { system, ...bsMonthOf(date) };
   return { system, year: date.getFullYear(), month: date.getMonth() };
 }
 
@@ -59,23 +52,16 @@ export function shiftMonth(from: CalendarMonth, by: number): CalendarMonth {
 }
 
 const firstDayOf = ({ system, year, month }: CalendarMonth): Date =>
-  system === 'BS' ? new NepaliDate(year, month, 1).toJsDate() : new Date(year, month, 1);
+  system === 'BS' ? bsToAd(year, month, 1) : new Date(year, month, 1);
 
-const dayCountOf = ({ system, year, month }: CalendarMonth): number => {
-  if (system === 'AD') return dayjs(new Date(year, month, 1)).daysInMonth();
-  // NepaliDate rolls an overflowing day into the next month, so count until the month changes.
-  let count = 0;
-  while (count < MAX_BS_MONTH_DAYS && new NepaliDate(year, month, count + 1).getMonth() === month) count += 1;
-  return count;
-};
+const dayCountOf = ({ system, year, month }: CalendarMonth): number => daysInMonth(system, year, month);
 
 const isDisabled = (iso: string, { minDate, maxDate }: DateLimits): boolean =>
   (!!minDate && iso < minDate) || (!!maxDate && iso > maxDate);
 
 export function titleOf(target: CalendarMonth): string {
   try {
-    if (target.system === 'BS') return new NepaliDate(target.year, target.month, 1).format('MMMM YYYY');
-    return dayjs(new Date(target.year, target.month, 1)).format('MMMM YYYY');
+    return formatMonthTitle(target.system, target.year, target.month);
   } catch {
     return '';
   }

@@ -14,7 +14,7 @@ import type { RootStackParamList } from '@/navigation/types';
 
 import { DELIVERY_TEST_IDS as ID } from '../../testIds';
 import { useDeliveryHeaderViewModel } from '../../stores/useDeliveryHeaderViewModel';
-import { DeliveryDetailsScreen } from '../DeliveryDetailsScreen';
+import { DeliveryRoute } from './helpers/DeliveryRoute';
 
 jest.mock('@/core/db', () => ({ getDb: jest.fn(() => 'db-handle') }));
 jest.mock('@/core/session/writerIdentity', () => ({ readWriterIdentity: jest.fn() }));
@@ -100,12 +100,14 @@ const setup = () => {
     }),
     goBack: jest.fn(),
     dispatch: jest.fn(),
+    setOptions: jest.fn(),
   };
   const props = {
     navigation,
     route: { key: 'DeliveryDetails-1', name: 'DeliveryDetails', params: { visitUuid: 'visit-1' } },
   } as unknown as NativeStackScreenProps<RootStackParamList, 'DeliveryDetails'>;
-  const view = render(<DeliveryDetailsScreen {...props} />);
+  // As the navigator mounts it: the `deliveryAppBar` header above the screen.
+  const view = render(<DeliveryRoute {...props} />);
   const leave = () => {
     const event = { preventDefault: jest.fn(), data: { action: { type: 'GO_BACK' } } };
     act(() => beforeRemove(event));
@@ -333,20 +335,24 @@ describe('DeliveryDetailsScreen: room for the form (keyboard, sideways)', () => 
     jest
       .spyOn(RN, 'useWindowDimensions')
       .mockReturnValue({ width: 1340, height: 800, scale: 2, fontScale: 1 });
-    setup();
+    const { navigation } = setup();
     expect(screen.getByText('View LCG')).toBeTruthy(); // sideways, keyboard closed: the header stays
     act(() => handlers.keyboardDidShow!());
+    // The app bar is the navigator's: the screen hides it through the route's options.
+    expect(navigation.setOptions).toHaveBeenLastCalledWith({ headerShown: false });
     expect(screen.queryByText('View LCG')).toBeNull();
     expect(screen.getByTestId(field(F.BIRTH_WEIGHT))).toBeTruthy();
     act(() => handlers.keyboardDidHide!());
+    expect(navigation.setOptions).toHaveBeenLastCalledWith({ headerShown: true });
     expect(screen.getByText('View LCG')).toBeTruthy();
   });
 
   it('keeps the patient header when only the keyboard is up (upright)', () => {
     const handlers = keyboard();
-    setup();
+    const { navigation } = setup();
     act(() => handlers.keyboardDidShow!());
     expect(screen.getByText('View LCG')).toBeTruthy();
+    expect(navigation.setOptions).not.toHaveBeenCalledWith({ headerShown: false });
   });
 
   it('shows the strip and title when upright and the keyboard is closed', () => {
@@ -490,6 +496,17 @@ describe('DeliveryDetailsScreen: leaving without saving (Android: "Are you sure 
     const { navigation } = setup();
     fireEvent.press(screen.getByTestId(ID.close));
     expect(navigation.goBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('the ✕ is the navigator\'s back, so the leave guard asks first; Yes then leaves (native stack: goBack runs beforeRemove)', () => {
+    const { navigation, leave } = setup();
+    navigation.goBack.mockImplementation(() => leave());
+    fireEvent.press(screen.getByTestId(ID.close));
+    expect(screen.getByText('Are you sure you want to go back?')).toBeTruthy();
+    expect(navigation.dispatch).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByTestId(`${ID.leaveDialog}-confirm`));
+    expect(navigation.dispatch).toHaveBeenCalledWith({ type: 'GO_BACK' });
+    expect(saveDelivery).not.toHaveBeenCalled();
   });
 });
 

@@ -2,7 +2,7 @@ import { DELIVERY_FIELD_ID as F, DELIVERY_VALUE as V, deliveryValidationMessageK
 import type { DeliveryFieldId } from '../constants';
 import { javaTrim } from '../internal/javaTrim';
 import type { BirthWeightBounds } from '../ranges/birthWeightBounds';
-import { DELIVERY_LIMITS } from '../ranges/deliveryLimits';
+import { DELIVERY_INPUT_LIMITS, DELIVERY_LIMITS } from '../ranges/deliveryLimits';
 import { parseWallMinutes, wallMinutesOfNow } from '../time/wallClock';
 import { assertEpochMs } from '../time/utcTimestamp';
 import { getDeliveryField } from './deliveryFields';
@@ -48,7 +48,8 @@ export interface DeliveryContext {
   /**
    * The birth weight limits an admin sent, already through `resolveBirthWeightBounds` (the app reads them from the
    * published config; the package never reads config). Absent or empty: no range, as in Android. NEW rule, not
-   * Android: applied whenever a weight is entered, for Live Birth and Stillbirth.
+   * Android: applied when a weight is entered for a Live Birth only (decided 2026-12-09: a configured minimum must never
+   * block recording a small stillbirth).
    */
   readonly birthWeightBounds?: BirthWeightBounds;
 }
@@ -191,7 +192,7 @@ export function validateDelivery(input: DeliveryInput, context: DeliveryContext,
   const weight = trimmed(text(F.BIRTH_WEIGHT));
   const birthType = text(F.BIRTH_TYPE);
   if (weight !== null && weight !== '' && (birthType === V.LIVE_BIRTH || birthType === V.STILLBIRTH)) {
-    if (!/^\d{1,5}$/.test(weight)) {
+    if (!BIRTH_WEIGHT_DIGITS.test(weight)) {
       errors.push({ ...error(F.BIRTH_WEIGHT, 'outOfRange'), ...(bounds ? { bounds } : {}) });
     } else if (bounds && birthType === V.LIVE_BIRTH) {
       const grams = Number(weight);
@@ -210,6 +211,9 @@ export function validateDelivery(input: DeliveryInput, context: DeliveryContext,
 
   return { errors, warnings };
 }
+
+// Birth weight as typed: digits only, at most the input's own length (`DELIVERY_INPUT_LIMITS`, Android maxLength 5).
+const BIRTH_WEIGHT_DIGITS = new RegExp(`^\\d{1,${DELIVERY_INPUT_LIMITS[F.BIRTH_WEIGHT].maxDigits}}$`);
 
 // Android reads the stored value as text and calls toInt(): "0".."10" only (digits, no sign, no padding).
 function apgarInRange(score: string | null): boolean {

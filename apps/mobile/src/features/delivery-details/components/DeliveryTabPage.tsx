@@ -136,7 +136,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
   },
   cardPhone: {
-    borderWidth: 1,
+    borderWidth: deliveryUi.phone.cardBorder,
     borderColor: colors.borderFigma,
     padding: spacing.md,
   },
