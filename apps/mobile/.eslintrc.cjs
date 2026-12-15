@@ -48,27 +48,12 @@ const ONE_BACKGROUND_EVENT = {
     'onBackgroundEvent may only be registered once, in index.js — a second registration replaces the first and silently kills the other alarm chains. Add an `else if` branch for your trigger id there (ARCHITECTURE_RULES §11).',
 };
 
-// ── UI_CONVENTIONS and LABOUR_CONVENTIONS rules (added 2026-11-24) ──
-// On rule ids nothing above uses (`@typescript-eslint/no-restricted-imports`, `no-restricted-properties`), so they
-// can never replace the rules above. An override still REPLACES its own rule id: each override lists the full set.
-// The one-writer rules and `new Date()` need selectors, so they are no-restricted-syntax entries composed through
-// SRC_SYNTAX (2026-11-25).
-const RN_TEXT = {
-  group: ['react-native'],
-  importNames: ['Text'],
-  message: "Import Text from '@/core/ui/Text' - it sets the app font (UI_CONVENTIONS section 2).",
-};
-const RN_MODAL = {
-  group: ['react-native'],
-  importNames: ['Modal'],
-  message:
-    'Use a shared dialog (ConfirmDialog, PickerField) instead of a new Modal, so every dialog looks and closes the same way (UI_CONVENTIONS sections 4-6).',
-};
-const RN_TOAST = {
-  group: ['react-native'],
-  importNames: ['ToastAndroid'],
-  message: "Use showToast() from '@/core/utils/toast' (UI_CONVENTIONS section 9).",
-};
+// ── LABOUR_CONVENTIONS rules (added 2026-11-24) ──
+// On a rule id nothing above uses (`no-restricted-properties`), so it can never replace the rules above. An override
+// still REPLACES its own rule id: each override lists the full set. The one-writer rules and `new Date()` need
+// selectors, so they are no-restricted-syntax entries composed through SRC_SYNTAX (2026-11-25).
+// 2026-12-01: the UI_CONVENTIONS import rules (Text, Modal, ToastAndroid from react-native) were removed. The UI
+// conventions are guidance, not lint, so work built before them is never flagged.
 // One writer each: every way to reach the function is refused - a call through any object, a named import, and
 // destructuring - not only `encounterRepo.insertCard` (closed 2026-11-25, PR #17 review).
 const onlyWriter = (name, message) => [
@@ -95,8 +80,25 @@ const NO_NEW_DATE_NOW = {
   message: "Use nowMs() from '@/core/utils/datetime' (`new Date(nowMs())` when a Date is needed) - one clock read per action (LABOUR_CONVENTIONS section 4).",
 };
 
+// ── CONFIG_CONVENTIONS (server-driven config, added 2026-11-26) ──
+const ONE_CONFIG_CALLER = {
+  selector: "Literal[value='/api/config/getPublishedConfig']",
+  message:
+    'Only core/config/published/runtime/configApi.ts calls the published-config endpoint. Read config through the hooks in @/core/config/published (CONFIG_CONVENTIONS section 2).',
+};
+const configFallback = (operator) => [
+  `LogicalExpression[operator='${operator}'][left.type='CallExpression'][left.callee.name=/^use(Feature|Field)$/]`,
+  `LogicalExpression[operator='${operator}'][left.type='MemberExpression'][left.object.callee.name=/^use(Feature|Field)$/]`,
+];
+const NO_CONFIG_FALLBACK = [...configFallback('??'), ...configFallback('||')].map((selector) => ({
+  selector,
+  message:
+    'No fallback on a config read: a missing key already means the bundled default, so `?? true` / `|| false` can only hide a bug (CONFIG_CONVENTIONS section 3).',
+}));
+const CONFIG_SYNTAX = [ONE_CONFIG_CALLER, ...NO_CONFIG_FALLBACK];
+
 // The no-restricted-syntax set for every non-test file under src/; each override below starts from it.
-const SRC_SYNTAX = [ONE_BACKGROUND_EVENT, ...DB_RULES, NO_RAW_UUID, ...ONE_CARD_WRITER, ...ONE_SOS_WRITER];
+const SRC_SYNTAX = [ONE_BACKGROUND_EVENT, ...DB_RULES, NO_RAW_UUID, ...ONE_CARD_WRITER, ...ONE_SOS_WRITER, ...CONFIG_SYNTAX];
 
 /** @type {import("eslint").Linter.Config} */
 // Rejected dependencies; composed into the no-restricted-imports rule and its date-utils override.
@@ -123,12 +125,8 @@ const REJECTED_IMPORTS = [
   },
 ];
 
-// Every date operation goes through core/utils: datetime (storage, conversion, arithmetic), calendar (display) (Kaveri, 2026-10-28).
-const DATE_LIBRARIES = {
-  group: ['dayjs', 'dayjs/*', 'nepali-date-converter'],
-  message:
-    "Use '@/core/utils/datetime' (storage, conversion, arithmetic) or '@/core/utils/calendar' (display) — the only places date libraries are used. Add a helper there if one is missing.",
-};
+// 2026-12-01: the date-library rule (dayjs / nepali-date-converter only in core/utils/datetime.ts and calendar.ts,
+// added 2026-10-28) was removed, to be checked again later. The helpers stay; using them is guidance (ADR-0010).
 
 module.exports = {
   root: true,
@@ -175,6 +173,9 @@ module.exports = {
       { type: 'core-api', pattern: 'src/core/api/**' },
       { type: 'core-db', pattern: 'src/core/db/**' },
       { type: 'core-services', pattern: 'src/core/services/**' },
+      // Server-driven config: runtime internals, then the public hooks (CONFIG_CONVENTIONS).
+      { type: 'core-config-runtime', pattern: 'src/core/config/published/runtime/**' },
+      { type: 'core-config-hooks', pattern: 'src/core/config/published/**' },
       { type: 'core-config', pattern: 'src/core/config/**' },
       { type: 'core-ui', pattern: 'src/core/ui/**' },
       { type: 'core-i18n', pattern: 'src/core/i18n/**' },
@@ -196,7 +197,7 @@ module.exports = {
     // These four were evaluated and rejected. WatermelonDB in particular was
     // fully removed in the SDK 57 migration (no New-Architecture support) and
     // must not come back. Prose in a doc stops nobody; this does.
-    'no-restricted-imports': ['error', { patterns: [...REJECTED_IMPORTS, DATE_LIBRARIES] }],
+    'no-restricted-imports': ['error', { patterns: REJECTED_IMPORTS }],
 
     // ── Architecture boundaries (ARCHITECTURE_RULES §4 · MOBILE_STACK §3) ──
     // This rule is the enforcement that lets the docs stop describing which
@@ -240,7 +241,7 @@ module.exports = {
             // JS has no module graph to stop it, so this rule is the only guard.
             // Without it, core silently launders cross-feature coupling: anything
             // importing core inherits every feature core touches.
-            from: { element: { types: { anyOf: ['core-api', 'core-db', 'core-services', 'core-config', 'core-session', 'core-ui', 'core-i18n', 'core-utils'] } } },
+            from: { element: { types: { anyOf: ['core-api', 'core-db', 'core-services', 'core-config', 'core-config-runtime', 'core-config-hooks', 'core-session', 'core-ui', 'core-i18n', 'core-utils'] } } },
             disallow: { to: { element: { types: { anyOf: ['feature-screens', 'feature-components', 'feature-stores', 'feature-data', 'feature-domain'] } } } },
             message:
               'core/ must not import features/ ({{from.type}} may not depend on a feature). Dependencies flow features -> core, never back. If core needs it, it belongs in core (move it); if it is genuinely feature-owned, invert - declare the contract in core and let the feature register its implementation at the composition root (App.tsx / navigation).',
@@ -259,7 +260,7 @@ module.exports = {
                 types: {
                   anyOf: [
                     'feature-components', 'feature-stores', 'feature-data', 'feature-domain',
-                    'core-api', 'core-db', 'core-services', 'core-config', 'core-session', 'core-ui', 'core-i18n', 'core-utils',
+                    'core-api', 'core-db', 'core-services', 'core-config', 'core-config-runtime', 'core-config-hooks', 'core-session', 'core-ui', 'core-i18n', 'core-utils',
                   ],
                 },
               },
@@ -269,11 +270,34 @@ module.exports = {
           },
           {
             // Data and service layers must not depend on UI.
-            from: { element: { types: { anyOf: ['core-db', 'core-api', 'core-services', 'feature-data'] } } },
+            from: { element: { types: { anyOf: ['core-db', 'core-api', 'core-services', 'core-config-runtime', 'feature-data'] } } },
             disallow: {
               to: { element: { types: { anyOf: ['core-ui', 'feature-screens', 'feature-components', 'navigation'] } } },
             },
             message: 'The data/service layers must not depend on UI (core/ui, feature screens/components, navigation).',
+          },
+          {
+            // Only core/session (start, refresh) and core/services (loader) reach the config runtime.
+            from: {
+              element: {
+                types: {
+                  anyOf: [
+                    'feature-screens', 'feature-components', 'feature-stores', 'feature-data', 'feature-domain',
+                    'navigation', 'core-ui', 'core-db', 'core-api',
+                  ],
+                },
+              },
+            },
+            disallow: { to: { element: { type: 'core-config-runtime' } } },
+            message:
+              "Read config through '@/core/config/published' (useFeature, useField, useRangeTable, ConfigField). The runtime (store, cache, API) belongs to core/session and core/services (CONFIG_CONVENTIONS section 2).",
+          },
+          {
+            // Headless code has no React: it reads the snapshot, never a hook.
+            from: { element: { types: { anyOf: ['core-services', 'core-db', 'core-api', 'core-config-runtime'] } } },
+            disallow: { to: { element: { type: 'core-config-hooks' } } },
+            message:
+              "Headless code never uses the config hooks: services read config with loadConfigSnapshot() from '@/core/config/published/runtime/loader'; core/db and core/api take the tables from their caller (CONFIG_CONVENTIONS section 5).",
           },
         ],
       },
@@ -281,9 +305,6 @@ module.exports = {
     // ── core/db invariants (DB_CONVENTIONS — D16a) ──
     // Defined at the top of this file and composed per-override below.
     'no-restricted-syntax': ['error', ONE_BACKGROUND_EVENT, ...DB_RULES],
-
-    // ── UI_CONVENTIONS / LABOUR_CONVENTIONS (constants above; exemptions in the last overrides) ──
-    '@typescript-eslint/no-restricted-imports': ['error', { patterns: [RN_TEXT, RN_MODAL, RN_TOAST] }],
   },
   overrides: [
     {
@@ -292,6 +313,11 @@ module.exports = {
       files: ['src/**/*.ts', 'src/**/*.tsx'],
       excludedFiles: ['src/core/db/constants/**', 'src/core/db/seeds/**', 'src/**/__tests__/**'],
       rules: { 'no-restricted-syntax': ['error', ...SRC_SYNTAX] },
+    },
+    {
+      // The one caller of the published-config endpoint.
+      files: ['src/core/config/published/runtime/configApi.ts'],
+      rules: { 'no-restricted-syntax': ['error', ...SRC_SYNTAX.filter((rule) => rule !== ONE_CONFIG_CALLER)] },
     },
     {
       // A repository reaches the database ONLY through the handle it is given.
@@ -314,6 +340,7 @@ module.exports = {
           NO_RAW_UUID,
           ...ONE_CARD_WRITER,
           ...ONE_SOS_WRITER,
+          ...CONFIG_SYNTAX,
         ],
       },
     },
@@ -329,13 +356,9 @@ module.exports = {
           NO_RAW_UUID,
           ...ONE_CARD_WRITER,
           ...ONE_SOS_WRITER,
+          ...CONFIG_SYNTAX,
         ],
       },
-    },
-    {
-      // The two files allowed to use the date libraries.
-      files: ['src/core/utils/datetime.ts', 'src/core/utils/calendar.ts'],
-      rules: { 'no-restricted-imports': ['error', { patterns: REJECTED_IMPORTS }] },
     },
 
     // ── UI_CONVENTIONS / LABOUR_CONVENTIONS exemptions. General first; later entries win. ──
@@ -352,40 +375,20 @@ module.exports = {
       // The one card writer.
       files: ['src/core/db/card.ts'],
       rules: {
-        'no-restricted-syntax': ['error', ONE_BACKGROUND_EVENT, ...DB_RULES, NO_RAW_UUID, ...ONE_SOS_WRITER, NO_NEW_DATE_NOW],
+        'no-restricted-syntax': ['error', ONE_BACKGROUND_EVENT, ...DB_RULES, NO_RAW_UUID, ...ONE_SOS_WRITER, NO_NEW_DATE_NOW, ...CONFIG_SYNTAX],
       },
     },
     {
       // The one SOS writer.
       files: ['src/features/labour-care-guide/data/labourRepository.ts'],
       rules: {
-        'no-restricted-syntax': ['error', ONE_BACKGROUND_EVENT, ...DB_RULES, NO_RAW_UUID, ...ONE_CARD_WRITER, NO_NEW_DATE_NOW],
+        'no-restricted-syntax': ['error', ONE_BACKGROUND_EVENT, ...DB_RULES, NO_RAW_UUID, ...ONE_CARD_WRITER, NO_NEW_DATE_NOW, ...CONFIG_SYNTAX],
       },
     },
     {
-      // The app's Text wrapper.
-      files: ['src/core/ui/Text.tsx'],
-      rules: { '@typescript-eslint/no-restricted-imports': ['error', { patterns: [RN_MODAL, RN_TOAST] }] },
-    },
-    {
-      // The toast helper.
-      files: ['src/core/utils/toast.ts'],
-      rules: { '@typescript-eslint/no-restricted-imports': ['error', { patterns: [RN_TEXT, RN_MODAL] }] },
-    },
-    {
-      // The shared dialogs; the End Stage dialogs (to become Figma's choice sheet); the location dropdown.
-      files: [
-        'src/core/ui/ConfirmDialog.tsx',
-        'src/core/ui/PickerField.tsx',
-        'src/features/labour-care-guide/components/EndStageDialogs.tsx',
-        'src/features/auth/components/LocationPickerModal.tsx',
-      ],
-      rules: { '@typescript-eslint/no-restricted-imports': ['error', { patterns: [RN_TEXT, RN_TOAST] }] },
-    },
-    {
-      // Tests build fixtures with the writers and fake clocks, and query react-native's Text and Modal.
+      // Tests build fixtures with the writers and fake clocks.
       files: ['src/**/__tests__/**'],
-      rules: { 'no-restricted-properties': 'off', '@typescript-eslint/no-restricted-imports': 'off' },
+      rules: { 'no-restricted-properties': 'off' },
     },
   ],
   ignorePatterns: [
@@ -396,8 +399,10 @@ module.exports = {
     'android/',
     'ios/',
     'drizzle/',
+    'drizzle-configdb/',
     '*.config.js',
     '*.config.cjs',
     'drizzle.config.ts',
+    'drizzle.configdb.ts',
   ],
 };

@@ -35,6 +35,8 @@ type PermState =
 export const SplashScreen: React.FC = () => {
   const { t } = useTranslation();
   const bootstrap = useAuthStore((s) => s.bootstrap);
+  const configUnreachable = useAuthStore((s) => s.configUnreachable);
+  const retryFirstConfig = useAuthStore((s) => s.retryFirstConfig);
 
   const [permState, setPermState] = useState<PermState>('idle');
   // Guard so bootstrap() is called exactly once even if requestPermissions is retried
@@ -129,13 +131,13 @@ export const SplashScreen: React.FC = () => {
 
   // ── Hardware back-button: exit app when dialog is showing ─────────────────
   useEffect(() => {
-    if (permState !== 'denied' && permState !== 'never_ask_again') return;
+    if (permState !== 'denied' && permState !== 'never_ask_again' && !configUnreachable) return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       BackHandler.exitApp();
       return true;
     });
     return () => sub.remove();
-  }, [permState]);
+  }, [permState, configUnreachable]);
 
   // ─────────────────────────────────────────────────────────────────────────
 
@@ -287,6 +289,17 @@ export const SplashScreen: React.FC = () => {
         confirmLabel={t('exactAlarmGate.continue')}
         onConfirm={openExactAlarmSettings}
         testID={AUTH_TEST_IDS.splash.alarmsDialog}
+      />
+
+      {/* First launch only: Setup waits for this device's config, as on Android. One button, no ✕. */}
+      <ConfirmDialog
+        visible={configUnreachable}
+        tone="warning"
+        title={t('configGate.title')}
+        message={t('configGate.message')}
+        confirmLabel={t('configGate.retry')}
+        onConfirm={() => void retryFirstConfig()}
+        testID={AUTH_TEST_IDS.splash.configDialog}
       />
 
     </View>

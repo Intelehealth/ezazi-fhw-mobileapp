@@ -1,5 +1,6 @@
 import '@/core/i18n';
-import { render, screen, fireEvent } from '@testing-library/react-native';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react-native';
+import { resetConfigForTests, setConfigForTests } from '@/core/config/published/testing';
 import { SetupScreen } from '../SetupScreen';
 import { useAuthStore } from '@/core/session/auth.store';
 import { useLocationStore } from '@/features/auth/stores/location.store';
@@ -39,6 +40,7 @@ describe('SetupScreen', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    resetConfigForTests();
     fetchLocations.mockResolvedValue({ ok: true, data: { results: [] } });
     (useAuthStore as unknown as jest.Mock).mockImplementation(
       (selector: (s: { login: typeof login }) => unknown) => selector({ login }),
@@ -104,5 +106,43 @@ describe('SetupScreen', () => {
     fireEvent.press(screen.getByText('Go to Privacy Notice screen (temp)'));
 
     expect(mockNavigate).toHaveBeenCalledWith('PrivacyNotice');
+  });
+
+  describe('server config (useScreenConfig)', () => {
+    const setupField = (field: Record<string, unknown>) =>
+      setConfigForTests({ screens: { setup: { fields: [{ key: 'location', ...field }] } } });
+
+    it('with no server config, shows LOCATION exactly as before', () => {
+      render(<SetupScreen />);
+      expect(screen.getByText('Location')).toBeTruthy();
+      expect(screen.getByPlaceholderText('Select Location')).toBeTruthy();
+    });
+
+    it('uses the server label for the current language', () => {
+      setupField({ label: { en: 'Facility' } });
+      render(<SetupScreen />);
+      expect(screen.getByText('Facility')).toBeTruthy();
+      expect(screen.queryByText('Location')).toBeNull();
+    });
+
+    it('hides LOCATION and lets Setup go through without it', async () => {
+      setupField({ isEnabled: false });
+      login.mockResolvedValue({ ok: true });
+      render(<SetupScreen />);
+
+      expect(screen.queryByPlaceholderText('Select Location')).toBeNull();
+      fireEvent.changeText(screen.getByPlaceholderText('Username'), 'nurse');
+      fireEvent.changeText(screen.getByPlaceholderText('Password'), 'test-pass-1');
+      fireEvent.press(screen.getByRole('button', { name: 'Setup' }));
+
+      await waitFor(() => expect(login).toHaveBeenCalledWith('nurse', 'test-pass-1'));
+      expect(screen.queryByText('Please select a location')).toBeNull();
+    });
+
+    it('keeps a config change from reaching a screen that is already open', () => {
+      render(<SetupScreen />);
+      setupField({ label: { en: 'Facility' } });
+      expect(screen.getByText('Location')).toBeTruthy();
+    });
   });
 });

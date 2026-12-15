@@ -35,6 +35,47 @@ export type RangeOverrides = Readonly<
 /** Range profiles, named after the clients they serve (`ClientConfig.id`). */
 export type RangeProfileId = 'default' | 'nepal';
 
+declare const RESOLVED_RANGES: unique symbol;
+
+/** A table built by `resolveRangeTable` from server config: every value already checked against its outer limit. */
+export type ResolvedRangeTable = RangeTable & { readonly [RESOLVED_RANGES]: true };
+
+/** Where checks take their ranges from: a build-time profile, or a table resolved from server config. */
+export type RangeSource = RangeProfileId | ResolvedRangeTable;
+
+/** Inclusive bounds a range's min and max must stay inside. */
+export interface RangeLimit {
+  readonly min: number;
+  readonly max: number;
+}
+
+/** A server min/max for one range, as the config sends it. Missing or null keeps the base value. */
+export interface RangeOverrideInput {
+  readonly min?: number | null;
+  readonly max?: number | null;
+  /** The unit the server meant; when it differs from the package's, the override is not used. */
+  readonly unit?: string | null;
+  /** The decimals the server meant; when they differ from the input box's, the override is not used. */
+  readonly decimals?: number | null;
+}
+
+/** Why a server value was not used as sent. */
+export type RangeIssue =
+  | { readonly kind: 'unknownRange'; readonly id: string }
+  | { readonly kind: 'invalidValue'; readonly id: RangeId; readonly bound: 'min' | 'max'; readonly value: number }
+  | {
+      readonly kind: 'clamped';
+      readonly id: RangeId;
+      readonly bound: 'min' | 'max';
+      readonly value: number;
+      readonly usedValue: number;
+    }
+  | { readonly kind: 'minNotBelowMax'; readonly id: RangeId; readonly min: number; readonly max: number }
+  | { readonly kind: 'unitMismatch'; readonly id: RangeId; readonly sent: string; readonly expected: RangeUnit }
+  | { readonly kind: 'decimalsMismatch'; readonly id: RangeId; readonly sent: number; readonly expected: number }
+  /** min/max sent without the unit and decimals they are written in: not used (no unit is assumed). */
+  | { readonly kind: 'unitOrDecimalsMissing'; readonly id: RangeId };
+
 /** Keystroke limits (Android InputFilters). The same for every client. */
 export type InputLimits =
   | { readonly kind: 'integer'; readonly maxDigits: 1 | 2 | 3 | 4 }
@@ -76,3 +117,71 @@ export type StepperId =
   | AlertThresholdId
   | typeof INFUSION_INPUT_ID.STRENGTH
   | typeof INFUSION_INPUT_ID.INFUSION_RATE;
+
+/** The comparison bounds of an alert threshold. */
+export type AlertBound = 'below' | 'atOrBelow' | 'above' | 'atOrAbove';
+
+/** What a client profile may change in an alert threshold: the numbers of the bounds it already has. */
+export type AlertOverrides = Readonly<Partial<Record<AlertThresholdId, Readonly<Partial<Record<AlertBound, number>>>>>>;
+
+/** A server alert threshold for one field, as the config sends it. Missing or null keeps the base value. */
+export type AlertOverrideInput = Readonly<Partial<Record<AlertBound, number | null>>>;
+
+declare const RESOLVED_ALERTS: unique symbol;
+
+/** A table built by `resolveAlertTable`: every bound checked. */
+export type ResolvedAlertTable = AlertThresholdTable & { readonly [RESOLVED_ALERTS]: true };
+
+/** Where the alert code takes its thresholds from: a client profile, or a resolved table. */
+export type AlertSource = RangeProfileId | ResolvedAlertTable;
+
+/** Why a server alert value was not used as sent. */
+export type AlertIssue =
+  | { readonly kind: 'unknownAlert'; readonly id: string }
+  | { readonly kind: 'unknownBound'; readonly id: AlertThresholdId; readonly bound: string }
+  | { readonly kind: 'invalidValue'; readonly id: AlertThresholdId; readonly bound: AlertBound; readonly value: number }
+  | {
+      readonly kind: 'outsideInputRange';
+      readonly id: AlertThresholdId;
+      readonly bound: AlertBound;
+      readonly value: number;
+      readonly range: RangeLimit;
+    }
+  | { readonly kind: 'boundsCrossed'; readonly id: AlertThresholdId }
+  /** A strict bound on the edge of what can be entered (`below` = min, `above` = max): it could never fire. */
+  | {
+      readonly kind: 'neverFires';
+      readonly id: AlertThresholdId;
+      readonly bound: AlertBound;
+      readonly value: number;
+      readonly range: RangeLimit;
+    };
+
+/** The risk score numbers. `cervixLimitHoursByCm` stays the package's (not configurable). */
+export interface RiskScoreValues {
+  readonly redObs: number;
+  readonly cervixStalled: number;
+  readonly cervixLimitHoursByCm: Readonly<Record<number, number>>;
+  readonly highAbove: number;
+  readonly mediumFrom: number;
+}
+
+/** The risk numbers a profile or the server may change. */
+export type RiskScoreKey = 'redObs' | 'cervixStalled' | 'highAbove' | 'mediumFrom';
+
+/** What a client profile may change in the risk score. */
+export type RiskScoreOverrides = Readonly<Partial<Record<RiskScoreKey, number>>>;
+
+/** Server risk numbers, as the config sends them. Missing or null keeps the base value. */
+export type RiskScoreOverrideInput = Readonly<Partial<Record<RiskScoreKey, number | null>>>;
+
+declare const RESOLVED_RISK: unique symbol;
+
+/** Risk numbers built by `resolveRiskScore`: every value checked. */
+export type ResolvedRiskScore = RiskScoreValues & { readonly [RESOLVED_RISK]: true };
+
+/** Why a server risk number was not used as sent. */
+export type RiskIssue =
+  | { readonly kind: 'unknownRiskKey'; readonly key: string }
+  | { readonly kind: 'invalidValue'; readonly key: RiskScoreKey; readonly value: number }
+  | { readonly kind: 'cutOffsCrossed'; readonly mediumFrom: number; readonly highAbove: number };

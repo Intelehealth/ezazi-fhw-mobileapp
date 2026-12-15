@@ -29,6 +29,8 @@
     "@ezazi/api-client": "*",
     "@ezazi/clinical-rules": "*",
     "@ezazi/config": "*",
+    "@ezazi/schemas": "*",
+    "@ezazi/services": "*",
     "@ezazi/types": "*",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-navigation/bottom-tabs": "^7.0.0",

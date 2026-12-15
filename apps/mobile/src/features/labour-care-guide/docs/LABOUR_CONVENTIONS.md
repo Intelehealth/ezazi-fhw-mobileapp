@@ -94,7 +94,8 @@ in labour or the card services: a second clock read inside one action gives a ca
 
 **Store and show dates through the shared pair.** `datetime.ts` for storage, conversion and arithmetic (encounter and obs
 in UTC, patient and visit rows in local time, as `DB_CONVENTIONS.md` says); `calendar.ts` for display. Timeline card
-dates are Gregorian for now. eslint blocks the date libraries anywhere else. ([ADR-0010](adr/0010-dates.md))
+dates are Gregorian for now. Nothing enforces this since 2026-12-01: the eslint rule that blocked the date libraries
+elsewhere was removed, to be checked again later. ([ADR-0010](adr/0010-dates.md))
 
 **Every text a person can read is in `en.json`** — screens, dialogs, toasts, notification titles, channel names, and
 the native scan service's texts (passed in with `cardAlarm.setTexts`). Hindi and Nepali show English until the team
@@ -178,7 +179,7 @@ Every decision has a date and who decided (a role, not a person's name). A decis
 |---|---|
 | Screens and components never import `core/db` or `data/` | eslint boundaries |
 | A feature imports only its own folder, `core/*` and `@ezazi/*` | eslint boundaries |
-| Date libraries only in `datetime.ts` / `calendar.ts` | eslint `no-restricted-imports` |
+| Date libraries only in `datetime.ts` / `calendar.ts` | **Not enforced since 2026-12-01** (eslint rule removed, to be checked again). Review only |
 | No raw uuid literal outside `core/db/constants` | eslint `no-restricted-syntax` |
 | `transact`, never `.transaction(` | eslint `no-restricted-syntax` |
 | No `Date.now()` and no argument-less `new Date()` in labour, the card services and `core/db/card.ts` | eslint `no-restricted-properties` (`Date.now`), `no-restricted-syntax` (`new Date()`) |

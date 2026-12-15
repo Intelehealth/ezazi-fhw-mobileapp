@@ -22,9 +22,8 @@ export const env = {
 
   APP_ENV,
 
-  // FEATURE_FLAG_STAGE3 and FEATURE_FLAG_POSTPARTUM_MONITORING were here.
-  // Replaced by remote config — use useFeatureConfigStore().isEnabled('stage3Features')
-  // and isEnabled('postpartumMonitoring') instead.
+  // FEATURE_FLAG_STAGE3 / FEATURE_FLAG_POSTPARTUM_MONITORING were here. Stage 3 is always on; for
+  // Stage 4 use useFeature('stage4') from '@/core/config/published'.
 
   SENTRY_DSN: process.env.EXPO_PUBLIC_SENTRY_DSN ?? '',
 

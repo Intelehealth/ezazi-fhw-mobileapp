@@ -7,6 +7,8 @@ export const LABOUR_TEST_IDS = {
     card: (checkpointId: string) => `timeline-card-${checkpointId}`,
     /** Record Now or Show on a card. */
     cardOpen: (checkpointId: string) => `timeline-card-${checkpointId}-open`,
+    /** A captured-value chip on a completed card: fhr, bp or temp. */
+    vital: (checkpointId: string, vital: 'fhr' | 'bp' | 'temp') => `timeline-card-${checkpointId}-${vital}`,
     editIcon: 'timeline-edit-icon',
     sos: 'timeline-sos',
     chat: 'timeline-chat',

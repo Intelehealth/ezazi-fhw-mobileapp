@@ -24,6 +24,7 @@ import { AppIcon } from '@/core/ui/icons';
 import { Text } from '@/core/ui/Text';
 import { setupIllustration } from '@/core/ui/illustrations/setupIllustration';
 import { clientConfig } from '@/core/config/clients';
+import { useScreenConfig } from '@/core/config/published';
 import { colors, dimens, spacing } from '@/core/config/theme';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
 import { useAuthStore } from '@/core/session/auth.store';
@@ -45,7 +46,11 @@ export const SetupScreen: React.FC = () => {
   // Rules mirror SetupActivity.java attemptLogin() exactly — see
   // features/auth/domain/setupForm.schema.ts. Recreated only when the
   // translator changes (locale switch), not on every render.
-  const schema = useMemo(() => createSetupFormSchema(t), [t]);
+  // Server config (CONFIG_CONVENTIONS "Wiring a screen"): it can hide LOCATION, relabel it, and add
+  // rules on top of the Android ones; it can't remove them.
+  const cfg = useScreenConfig('setup');
+  const location = cfg.props('location', 'setup.location');
+  const schema = useMemo(() => cfg.schema(createSetupFormSchema(t)), [cfg, t]);
   const {
     control,
     handleSubmit,
@@ -175,6 +180,7 @@ export const SetupScreen: React.FC = () => {
         </Text>
 
         {/* ── Location dropdown — reuses AppTextField in a read-only, tappable mode ── */}
+        {cfg.show('location') && (<>
         <Text
           style={[
             styles.fieldLabel,
@@ -182,7 +188,7 @@ export const SetupScreen: React.FC = () => {
             { fontSize: fs('label') - 1, marginTop: isTablet ? scale(36) : dimens.authFirstFieldTop },
           ]}
         >
-          {t('setup.location')}
+          {location.label}
         </Text>
         <Controller
           control={control}
@@ -213,6 +219,7 @@ export const SetupScreen: React.FC = () => {
             </TouchableOpacity>
           )}
         />
+        </>)}
 
         {/* pointerEvents="none" — this sits on top of the LOCATION field visually
             (per Figma) but must never swallow taps meant for it. */}

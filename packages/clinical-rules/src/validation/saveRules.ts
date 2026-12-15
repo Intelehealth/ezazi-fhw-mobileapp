@@ -3,7 +3,7 @@ import type { FieldId } from '../constants';
 import { parseDecimal, parseJavaInt } from '../internal/javaNumbers';
 import { javaTrim } from '../internal/javaTrim';
 import { getValidationRanges } from '../ranges/rangeProfiles';
-import type { RangeId, RangeProfileId, RangeTable } from '../ranges/types';
+import type { RangeId, RangeSource, RangeTable } from '../ranges/types';
 import type { InfusionEntry } from '../storage/infusionJson';
 import type { CardInput, InfusionAnswer, ValidationError } from './types';
 import { isFilled, isInRange, validationError } from './validationError';
@@ -11,7 +11,7 @@ import { isFilled, isInRange, validationError } from './validationError';
 /**
  * Save on a Stage 1/2 card (`PartogramDataCaptureActivity.saveObs`). Every field is optional;
  * a value is checked only when filled. Returns every error in Android's order; Android
- * shows only the first. Ranges come from the client's profile.
+ * shows only the first. Ranges come from the client's profile or a resolved table.
  */
 
 type SaveCheck = (input: CardInput, ranges: RangeTable) => ValidationError | null;
@@ -86,8 +86,8 @@ const SAVE_CHECKS: readonly SaveCheck[] = [
 ];
 
 /** Every Save error on a card, in Android's order. Empty: the card may be saved. */
-export function getCardErrors(input: CardInput, profile: RangeProfileId): readonly ValidationError[] {
-  const ranges = getValidationRanges(profile);
+export function getCardErrors(input: CardInput, source: RangeSource): readonly ValidationError[] {
+  const ranges = getValidationRanges(source);
   return SAVE_CHECKS.map((check) => check(input, ranges)).filter(
     (error): error is ValidationError => error !== null,
   );

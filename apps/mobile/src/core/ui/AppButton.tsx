@@ -145,8 +145,11 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
 
+  // borderWidth is set, not left out: a disabled button sets 0, and going back to "no value"
+  // on enable is the step to avoid (device test, 30 Nov 2026 — see gradientClip).
   primary: {
     backgroundColor: colors.primary,
+    borderWidth: 0,
   },
 
   // The gradient Rect is square-cornered; the button's own radius clips it.
@@ -170,6 +173,7 @@ const styles = StyleSheet.create({
 
   destructive: {
     backgroundColor: colors.error,
+    borderWidth: 0,
   },
 
   // Android-style disabled button: gray fill, gray label

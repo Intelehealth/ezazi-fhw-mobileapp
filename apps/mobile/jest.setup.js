@@ -19,6 +19,10 @@ let uuidSequence = 0;
 
 jest.mock('expo-crypto', () => ({
   randomUUID: () => `00000000-0000-4000-8000-${String((uuidSequence += 1)).padStart(12, '0')}`,
+  // config.db checks each stored document's sha256; Node's crypto gives the same hex digest.
+  CryptoDigestAlgorithm: { SHA256: 'SHA-256' },
+  digestStringAsync: (_algorithm, text) =>
+    Promise.resolve(require('node:crypto').createHash('sha256').update(text, 'utf8').digest('hex')),
 }));
 
 // @react-native-async-storage/async-storage isn't an Expo package, so
@@ -28,6 +32,12 @@ jest.mock('expo-crypto', () => ({
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
+
+// No test reaches the real config server: login and app start ask for a newer published config.
+// The config's own tests replace this with their own answers.
+jest.mock('@/core/config/published/runtime/configApi', () => ({
+  fetchPublishedConfig: jest.fn(() => Promise.resolve({ ok: false, error: new Error('offline in tests') })),
+}));
 
 // Screens read insets via useSafeAreaInsets() (core/ui/ScreenLayout), which
 // throws without a SafeAreaProvider — use the library's official zero-inset mock.

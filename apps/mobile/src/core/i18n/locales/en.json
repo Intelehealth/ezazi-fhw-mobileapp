@@ -54,6 +54,11 @@
     "message": "eZazi schedules an alarm for every partogram observation, so each reading is prompted at the exact minute it falls due during labour.\n\nAndroid does not grant this permission automatically. Without it the app cannot alert you on time, so it cannot be used.\n\nTap Continue, then turn on Alarms & reminders.",
     "continue": "Continue"
   },
+  "configGate": {
+    "title": "No internet connection",
+    "message": "eZazi needs the internet once, to download this device's settings before Setup.\n\nConnect to the internet, then tap Retry.",
+    "retry": "Retry"
+  },
   "setup": {
     "title": "Welcome Back!",
     "subtitle": "Sign in to continue caring for your patients.",
@@ -316,6 +321,15 @@
       "sosCompletedBody": "You have submitted an SOS observation data",
       "sosMissedBody": "You have missed the collection of SOS observations",
       "sosDueNowBody": "Tap here to capture the SOS observations"
+    },
+    "vitals": {
+      "fhr": "FHR",
+      "bp": "BP",
+      "temp": "Temp",
+      "fhrValue": "{{value}} bpm",
+      "bpValue": "{{systolic}}/{{diastolic}}",
+      "missingPart": "-",
+      "a11y": "{{label}} {{value}}"
     },
     "sosDialog": {
       "title": "SOS Data Entry!",
@@ -659,6 +673,15 @@
       "channelName": "Labour card check stopped",
       "title": "Labour cards are not being created",
       "body": "Open eZAZI to continue monitoring, and keep \"Alarms & reminders\" allowed for eZAZI."
+    }
+  },
+  "config": {
+    "validation": {
+      "required": "This field is required",
+      "minLength": "Enter at least {{min}} characters",
+      "maxLength": "Enter at most {{max}} characters",
+      "inputType": "Contains characters that are not allowed",
+      "pattern": "Not in the expected format"
     }
   }
 }

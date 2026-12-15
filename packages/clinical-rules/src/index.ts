@@ -97,6 +97,7 @@ export {
 export type { CatalogueMedicine } from './fields/medicineInputs';
 export { FIELD_CONTROLS, getFieldControl } from './fields/fieldControls';
 export type { FieldControl } from './fields/fieldControls';
+export { LOCKED_FIELD_IDS, isLockedField } from './fields/lockedFields';
 export { getStepperSpec } from './fields/stepper';
 export type { StepperSpec } from './fields/stepper';
 export { filterFreeText, filterDigits } from './fields/textInput';
@@ -113,10 +114,16 @@ export type {
 } from './fields/types';
 
 export { BASE_RANGES } from './ranges/baseRanges';
-export { ALERT_THRESHOLDS } from './ranges/alertThresholds';
+export { ALERT_THRESHOLDS, ALERT_PROFILES, getAlertThresholds } from './ranges/alertThresholds';
+export { resolveAlertTable } from './ranges/resolveAlerts';
+export type { ResolvedAlerts } from './ranges/resolveAlerts';
 export { STEPPER_STEPS } from './ranges/stepperSteps';
 export { INPUT_LIMITS, INFUSION_INPUT_LIMITS } from './ranges/inputLimits';
 export type { LimitedInputId, LimitedInfusionInputId } from './ranges/inputLimits';
+export { RANGE_OUTER_LIMITS, getRangeOuterLimit } from './ranges/rangeLimits';
+export { fractionDigitsOf } from './ranges/inputBounds';
+export { resolveRangeTable } from './ranges/resolveRanges';
+export type { ResolvedRanges } from './ranges/resolveRanges';
 export {
   RANGE_PROFILES,
   getValidationRanges,
@@ -132,6 +139,11 @@ export type {
   RangeTable,
   RangeOverrides,
   RangeProfileId,
+  RangeSource,
+  ResolvedRangeTable,
+  RangeLimit,
+  RangeOverrideInput,
+  RangeIssue,
   InputLimits,
   IntegerLimits,
   DecimalLimits,
@@ -140,12 +152,26 @@ export type {
   AlertThreshold,
   AlertThresholdTable,
   StepperId,
+  AlertBound,
+  AlertOverrides,
+  AlertOverrideInput,
+  AlertSource,
+  AlertIssue,
+  ResolvedAlertTable,
+  RiskScoreValues,
+  RiskScoreKey,
+  RiskScoreOverrides,
+  RiskScoreOverrideInput,
+  ResolvedRiskScore,
+  RiskIssue,
 } from './ranges/types';
 
 export { getAlertCode } from './alerts/alertCode';
 export { RISK_FIELD_IDS, computeVisitRisk, formatVisitRisk } from './alerts/riskScore';
 export type { RiskObs, CervixReading } from './alerts/riskScore';
-export { RISK_SCORE } from './ranges/riskScore';
+export { RISK_SCORE, RISK_PROFILES, getRiskScore } from './ranges/riskScore';
+export { resolveRiskScore } from './ranges/resolveRiskScore';
+export type { ResolvedRisk } from './ranges/resolveRiskScore';
 
 export { STAGE1_OUTCOMES, VISIT_COMPLETE_BACKDATE_MINUTES } from './outcomes/stage1Outcomes';
 export type { OutcomeDefinition } from './outcomes/stage1Outcomes';

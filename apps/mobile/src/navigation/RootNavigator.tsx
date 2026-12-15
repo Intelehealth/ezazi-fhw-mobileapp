@@ -39,10 +39,25 @@ export const RootNavigator: React.FC = () => {
       >
         {status === 'unknown' && <Stack.Screen name="Splash" component={SplashScreen} />}
 
+        {/* initialRouteName is read on the first mount only, while the status is still
+            'unknown'. When Splash goes, the stack opens its FIRST registered screen, so
+            the screen that status asks for must come first: a returning user gets Login,
+            not first-time Setup (cold start with an expired token, and logout). */}
+        {needsAuthStack &&
+          (status === 'needsLogin' ? (
+            <>
+              <Stack.Screen name="Login" component={LoginScreen} />
+              <Stack.Screen name="Setup" component={SetupScreen} />
+            </>
+          ) : (
+            <>
+              <Stack.Screen name="Setup" component={SetupScreen} />
+              <Stack.Screen name="Login" component={LoginScreen} />
+            </>
+          ))}
+
         {needsAuthStack && (
           <>
-            <Stack.Screen name="Setup" component={SetupScreen} />
-            <Stack.Screen name="Login" component={LoginScreen} />
             {/* TEMPORARY — duplicate so SetupScreen's dev/QA shortcut can reach it
                 pre-login. The real registration is in the authenticated group. */}
             <Stack.Screen name="PrivacyNotice" component={PrivacyNoticeScreen} options={brandAppBar} />

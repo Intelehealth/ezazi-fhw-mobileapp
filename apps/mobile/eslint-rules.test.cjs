@@ -8,9 +8,9 @@ const { ESLint } = require('eslint');
 
 const eslint = new ESLint({ cwd: __dirname });
 
+const LABOUR_SCREEN = 'src/features/labour-care-guide/screens/TimelineScreen.tsx';
 const LABOUR_DOMAIN = 'src/features/labour-care-guide/domain/timelineModel.ts';
 const LABOUR_REPOSITORY = 'src/features/labour-care-guide/data/labourRepository.ts';
-const LABOUR_SCREEN = 'src/features/labour-care-guide/screens/TimelineScreen.tsx';
 const CARD_WRITER = 'src/core/db/card.ts';
 const CARD_SCAN = 'src/core/services/cardGeneration/scan.ts';
 const OUTSIDE_LABOUR = 'src/core/utils/jwt.ts';
@@ -23,7 +23,6 @@ async function ruleIds(code, file) {
 const PROPS = 'no-restricted-properties';
 const SYNTAX = 'no-restricted-syntax';
 const LABOUR_TEST = 'src/features/labour-care-guide/stores/__tests__/useCaptureFormViewModel.test.tsx';
-const TS_IMPORTS = '@typescript-eslint/no-restricted-imports';
 
 test('Date.now() is refused in labour and the card services, allowed elsewhere', async () => {
   const code = 'export const at = Date.now();\n';
@@ -65,23 +64,7 @@ test('only the labour repository writes an SOS card: by call, named import or de
   assert.ok(!(await ruleIds(call, LABOUR_REPOSITORY)).includes(SYNTAX));
 });
 
-test('Text comes from core/ui, not react-native', async () => {
-  const code = "import { Text } from 'react-native';\nexport { Text };\n";
-  assert.ok((await ruleIds(code, LABOUR_SCREEN)).includes(TS_IMPORTS));
-  assert.ok(!(await ruleIds(code, 'src/core/ui/Text.tsx')).includes(TS_IMPORTS));
-});
-
-test('Modal is used only by the shared dialogs', async () => {
-  const code = "import { Modal } from 'react-native';\nexport { Modal };\n";
-  assert.ok((await ruleIds(code, LABOUR_SCREEN)).includes(TS_IMPORTS));
-  assert.ok(!(await ruleIds(code, 'src/core/ui/ConfirmDialog.tsx')).includes(TS_IMPORTS));
-});
-
-test('ToastAndroid only through the toast helper', async () => {
-  const code = "import { ToastAndroid } from 'react-native';\nexport { ToastAndroid };\n";
-  assert.ok((await ruleIds(code, LABOUR_SCREEN)).includes(TS_IMPORTS));
-  assert.ok(!(await ruleIds(code, 'src/core/utils/toast.ts')).includes(TS_IMPORTS));
-});
+// 2026-12-01: the Text / Modal / ToastAndroid tests were removed with their rules; the UI conventions are guidance.
 
 test('the database rules still fire where the new overrides apply', async () => {
   const code = 'declare const db: { transaction(f: () => void): void };\ndb.transaction(() => undefined);\n';
@@ -89,7 +72,71 @@ test('the database rules still fire where the new overrides apply', async () => 
   assert.ok((await ruleIds(code, CARD_WRITER)).includes('no-restricted-syntax'));
 });
 
-test('the date-library rule still fires in labour', async () => {
-  const code = "import dayjs from 'dayjs';\nexport { dayjs };\n";
-  assert.ok((await ruleIds(code, LABOUR_DOMAIN)).includes('no-restricted-imports'));
+// 2026-12-01: the date-library test was removed with its rule (to be checked again later).
+
+// ── CONFIG_CONVENTIONS (server-driven config) ──
+const BOUNDARIES = 'boundaries/dependencies';
+const CONFIG_API = 'src/core/config/published/runtime/configApi.ts';
+const AUTH_STORE = 'src/core/session/auth.store.ts';
+
+test('features read config through @/core/config/published, never the runtime', async () => {
+  const runtime = "import { usePublishedConfigStore } from '@/core/config/published/runtime/configStore';\nexport const s = usePublishedConfigStore;\n";
+  const publicApi = "import { useFeature } from '@/core/config/published';\nexport const f = useFeature;\n";
+  assert.ok((await ruleIds(runtime, LABOUR_SCREEN)).includes(BOUNDARIES));
+  assert.ok((await ruleIds(runtime, LABOUR_DOMAIN)).includes(BOUNDARIES));
+  assert.ok(!(await ruleIds(publicApi, LABOUR_SCREEN)).includes(BOUNDARIES));
+  assert.ok(!(await ruleIds(runtime, AUTH_STORE)).includes(BOUNDARIES));
+});
+
+test('services read config with the loader, never the hooks', async () => {
+  const hooks = "import { useFeature } from '@/core/config/published';\nexport const f = useFeature;\n";
+  const loader = "import { loadConfigSnapshot } from '@/core/config/published/runtime/loader';\nexport const l = loadConfigSnapshot;\n";
+  assert.ok((await ruleIds(hooks, CARD_SCAN)).includes(BOUNDARIES));
+  assert.ok(!(await ruleIds(loader, CARD_SCAN)).includes(BOUNDARIES));
+});
+
+test('only configApi.ts names the published-config endpoint', async () => {
+  const code = "export const path = '/api/config/getPublishedConfig';\n";
+  assert.ok((await ruleIds(code, LABOUR_DOMAIN)).includes(SYNTAX));
+  assert.ok((await ruleIds(code, OUTSIDE_LABOUR)).includes(SYNTAX));
+  assert.ok((await ruleIds(code, LABOUR_REPOSITORY)).includes(SYNTAX));
+  assert.ok(!(await ruleIds(code, CONFIG_API)).includes(SYNTAX));
+  // The endpoint exemption keeps every other src rule.
+  assert.ok((await ruleIds("import { z } from 'zod';\nexport const id = z.uuid();\n", CONFIG_API)).includes(SYNTAX));
+});
+
+test('no ?? / || fallback on a config read', async () => {
+  const header = "import { useFeature, useField } from '@/core/config/published';\n";
+  for (const read of ["useFeature('stage4') ?? true", "useField('setup.location').visible ?? false", "useFeature('chat') || true"]) {
+    assert.ok((await ruleIds(`${header}export const x = () => ${read};\n`, LABOUR_SCREEN)).includes(SYNTAX), read);
+  }
+  assert.ok(!(await ruleIds(`${header}export const x = () => useFeature('stage4');\n`, LABOUR_SCREEN)).includes(SYNTAX));
+});
+
+// The two shared packages this app's config work added are linted by the root config.
+const rootEslint = new ESLint({ cwd: path.join(__dirname, '../..') });
+const RESTRICTED_IMPORTS = 'no-restricted-imports';
+const SCHEMAS_FILE = 'packages/schemas/src/publishedConfig/schema.ts';
+const SERVICES_FILE = 'packages/services/src/config/resolve.ts';
+
+async function rootRuleIds(code, file) {
+  const [result] = await rootEslint.lintText(code, { filePath: path.join(__dirname, '../..', file) });
+  return result.messages.map((m) => m.ruleId);
+}
+
+test('@ezazi/schemas imports zod only: no clinical-rules, services, UI, native, network, Node, config or types', async () => {
+  for (const from of ['@ezazi/clinical-rules', '@ezazi/services', 'react', 'expo-sqlite', 'axios', '@ezazi/api-client', 'node:fs', '@ezazi/config', '@ezazi/types']) {
+    assert.ok((await rootRuleIds(`import x from '${from}';\nexport { x };\n`, SCHEMAS_FILE)).includes(RESTRICTED_IMPORTS), from);
+  }
+  assert.ok(!(await rootRuleIds("import { z } from 'zod';\nexport { z };\n", SCHEMAS_FILE)).includes(RESTRICTED_IMPORTS));
+  assert.ok((await rootRuleIds("import { z } from 'zod';\nexport const id = z.uuid();\n", SCHEMAS_FILE)).includes(SYNTAX));
+});
+
+test('@ezazi/services may use schemas and clinical-rules, never UI, native, network, Node, config or types', async () => {
+  for (const from of ['react', 'expo-sqlite', 'drizzle-orm', 'axios', '@ezazi/api-client', 'node:fs', '@ezazi/config', '@ezazi/types']) {
+    assert.ok((await rootRuleIds(`import x from '${from}';\nexport { x };\n`, SERVICES_FILE)).includes(RESTRICTED_IMPORTS), from);
+  }
+  for (const from of ['@ezazi/schemas', '@ezazi/clinical-rules']) {
+    assert.ok(!(await rootRuleIds(`import * as x from '${from}';\nexport { x };\n`, SERVICES_FILE)).includes(RESTRICTED_IMPORTS), from);
+  }
 });

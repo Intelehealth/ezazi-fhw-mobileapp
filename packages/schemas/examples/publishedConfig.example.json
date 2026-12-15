@@ -1,0 +1,4504 @@
+{
+  "schemaVersion": 1,
+  "configVersion": 1,
+  "profile": {
+    "id": "default",
+    "clientName": "India",
+    "countryCode": "IN",
+    "updatedAt": "2026-11-26T00:00:00Z"
+  },
+  "locale": {
+    "languages": [
+      {
+        "code": "en",
+        "name": "English",
+        "enName": "English",
+        "isDefault": true
+      },
+      {
+        "code": "hi",
+        "name": "हिंदी",
+        "enName": "Hindi",
+        "isDefault": false
+      },
+      {
+        "code": "ne",
+        "name": "नेपाली",
+        "enName": "Nepali",
+        "isDefault": false
+      }
+    ],
+    "calendar": null,
+    "dateFormat": null,
+    "timeFormat": "12h"
+  },
+  "branding": {
+    "appName": null,
+    "logos": [],
+    "theme": null,
+    "print": {
+      "paperSize": "A4",
+      "header": null,
+      "footer": null
+    }
+  },
+  "auth": {
+    "passwordPolicy": {
+      "minLength": 8,
+      "requireDigit": true,
+      "requireLowercase": true,
+      "requireUppercase": true,
+      "requireSymbol": true,
+      "symbols": "@*#$%^&+=",
+      "expiryDays": null
+    },
+    "forgotPassword": {
+      "isEnabled": true,
+      "channels": [
+        "smsOtp"
+      ]
+    }
+  },
+  "features": {
+    "stage4": {
+      "isEnabled": true
+    },
+    "chat": {
+      "isEnabled": true,
+      "roles": [
+        "nurse",
+        "doctor"
+      ],
+      "retentionDays": null
+    },
+    "videoCall": {
+      "isEnabled": true,
+      "roles": [
+        "nurse",
+        "doctor"
+      ],
+      "bandwidthProfile": "default"
+    },
+    "viewLcg": {
+      "isEnabled": true,
+      "paperSize": "A4",
+      "exportRoles": [
+        "nurse",
+        "doctor"
+      ]
+    },
+    "postpartumReport": {
+      "isEnabled": true,
+      "exportRoles": [
+        "nurse",
+        "doctor"
+      ],
+      "indicators": "all"
+    }
+  },
+  "screens": {
+    "setup": {
+      "fields": [
+        {
+          "key": "location",
+          "label": {
+            "en": "Location"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "defaultFromUserProfile": false
+        }
+      ]
+    },
+    "registration": {
+      "sections": [
+        {
+          "key": "personal",
+          "label": {
+            "en": "Personal"
+          },
+          "isEnabled": true,
+          "fields": [
+            {
+              "key": "firstName",
+              "label": {
+                "en": "First Name"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "isEditable": true,
+              "validation": {
+                "inputType": "Text",
+                "pattern": null,
+                "minLength": 1
+              }
+            },
+            {
+              "key": "middleName",
+              "label": {
+                "en": "Middle Name"
+              },
+              "isEnabled": true,
+              "isMandatory": false,
+              "isEditable": true,
+              "validation": {
+                "inputType": "Text",
+                "minLength": 1
+              }
+            },
+            {
+              "key": "lastName",
+              "label": {
+                "en": "Last Name"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "isEditable": true,
+              "validation": {
+                "inputType": "Text",
+                "pattern": null,
+                "minLength": 1
+              }
+            },
+            {
+              "key": "gender",
+              "label": {
+                "en": "Gender"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "options": [
+                {
+                  "value": "Female",
+                  "label": {
+                    "en": "Female"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Male",
+                  "label": {
+                    "en": "Male"
+                  },
+                  "isEnabled": true
+                }
+              ]
+            },
+            {
+              "key": "dateOfBirth",
+              "label": {
+                "en": "Date of birth"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "isEditable": true,
+              "validation": {
+                "maxDate": {
+                  "value": -13,
+                  "unit": "years"
+                },
+                "belowMinAge": "softWarning"
+              },
+              "captureMode": "dob"
+            },
+            {
+              "key": "age",
+              "label": {
+                "en": "Age (years)"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "isEditable": true,
+              "validation": {
+                "min": 13,
+                "max": 99,
+                "unit": "years",
+                "belowMinAge": "softWarning"
+              },
+              "derivedFrom": "dateOfBirth"
+            },
+            {
+              "key": "mobileNumber",
+              "label": {
+                "en": "Mobile No."
+              },
+              "isEnabled": true,
+              "isMandatory": false,
+              "isEditable": true,
+              "validation": {
+                "inputType": "Number",
+                "minLength": 10,
+                "maxLength": 10,
+                "pattern": null,
+                "callingCode": "+91"
+              }
+            },
+            {
+              "key": "alternateMobileNumber",
+              "label": {
+                "en": "Alternate Mobile No."
+              },
+              "isEnabled": true,
+              "isMandatory": false,
+              "isEditable": true,
+              "validation": {
+                "inputType": "Number",
+                "minLength": 10,
+                "maxLength": 10,
+                "pattern": null,
+                "callingCode": "+91"
+              }
+            }
+          ]
+        },
+        {
+          "key": "address",
+          "label": {
+            "en": "Address"
+          },
+          "isEnabled": true,
+          "addressHierarchy": {
+            "levels": [
+              {
+                "key": "country",
+                "label": {
+                  "en": "Country"
+                },
+                "isEnabled": true,
+                "isMandatory": true,
+                "source": "masterData",
+                "defaultValue": null,
+                "hideWhenSingleOption": false
+              },
+              {
+                "key": "province",
+                "label": {
+                  "en": "Province/State"
+                },
+                "isEnabled": true,
+                "isMandatory": true,
+                "source": "masterData"
+              },
+              {
+                "key": "district",
+                "label": {
+                  "en": "District"
+                },
+                "isEnabled": true,
+                "isMandatory": true,
+                "source": "masterData"
+              }
+            ]
+          },
+          "fields": [
+            {
+              "key": "villageTownCity",
+              "label": {
+                "en": "Village / Town / City"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "isEditable": true,
+              "validation": {
+                "inputType": "Text",
+                "pattern": null,
+                "minLength": 1
+              },
+              "source": "freeText"
+            },
+            {
+              "key": "addressLine1",
+              "label": {
+                "en": "Address Line 1"
+              },
+              "isEnabled": true,
+              "isMandatory": false,
+              "isEditable": true,
+              "validation": {
+                "inputType": "Text",
+                "minLength": 1
+              }
+            },
+            {
+              "key": "addressLine2",
+              "label": {
+                "en": "Address Line 2"
+              },
+              "isEnabled": true,
+              "isMandatory": false,
+              "isEditable": true,
+              "validation": {
+                "inputType": "Text",
+                "minLength": 1
+              }
+            },
+            {
+              "key": "postalCode",
+              "label": {
+                "en": "Postal code"
+              },
+              "isEnabled": true,
+              "isMandatory": false,
+              "isEditable": true,
+              "validation": {
+                "inputType": "Number",
+                "minLength": 5,
+                "maxLength": 5,
+                "pattern": null
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "visitDetails": {
+      "fields": [
+        {
+          "key": "admissionDate",
+          "label": {
+            "en": "Admission date"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "validation": {
+            "minDate": {
+              "value": -10,
+              "unit": "days"
+            },
+            "maxDate": {
+              "value": 0,
+              "unit": "days"
+            }
+          }
+        },
+        {
+          "key": "admissionTime",
+          "label": {
+            "en": "Admission time"
+          },
+          "isEnabled": true,
+          "isMandatory": true
+        },
+        {
+          "key": "totalBirth",
+          "label": {
+            "en": "Parity"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "validation": {
+            "min": 0,
+            "max": 15
+          }
+        },
+        {
+          "key": "totalAbortion",
+          "label": {
+            "en": "Total abortions"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "validation": {
+            "min": 0,
+            "max": 8
+          }
+        },
+        {
+          "key": "gravida",
+          "label": {
+            "en": "Gravida"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "validation": {
+            "min": 0,
+            "max": 20
+          },
+          "derivation": {
+            "method": "birthsPlusAbortionsPlusOne",
+            "allowManualOverride": true
+          }
+        },
+        {
+          "key": "labourOnset",
+          "label": {
+            "en": "Labour Onset"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "options": [
+            {
+              "value": "Spontaneous",
+              "label": {
+                "en": "Spontaneous"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Induced",
+              "label": {
+                "en": "Induced"
+              },
+              "isEnabled": true
+            }
+          ]
+        },
+        {
+          "key": "lmp",
+          "label": {
+            "en": "LMP"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "validation": {
+            "minDate": {
+              "value": -44,
+              "unit": "weeks"
+            },
+            "maxDate": {
+              "value": 0,
+              "unit": "days"
+            }
+          }
+        },
+        {
+          "key": "edd",
+          "label": {
+            "en": "EDD"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "derivation": {
+            "method": "naegele",
+            "allowManualOverride": false
+          }
+        },
+        {
+          "key": "activeLabourDate",
+          "label": {
+            "en": "Active labour date"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "validation": {
+            "minDate": {
+              "value": -15,
+              "unit": "hours"
+            },
+            "maxDate": {
+              "value": 0,
+              "unit": "days"
+            }
+          }
+        },
+        {
+          "key": "activeLabourTime",
+          "label": {
+            "en": "Active labour time"
+          },
+          "isEnabled": true,
+          "isMandatory": true
+        },
+        {
+          "key": "ruptureMembraneStatus",
+          "label": {
+            "en": "Rupture of Membranes"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "options": [
+            {
+              "value": "Known",
+              "label": {
+                "en": "Known"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Unknown",
+              "label": {
+                "en": "Unknown"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Intact",
+              "label": {
+                "en": "Intact"
+              },
+              "isEnabled": true
+            }
+          ]
+        },
+        {
+          "key": "rupturedMembranesDate",
+          "label": {
+            "en": "Ruptured membranes date"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "validation": {
+            "minDate": {
+              "field": "visitDetails.edd",
+              "value": -4,
+              "unit": "weeks"
+            },
+            "maxDate": {
+              "value": 0,
+              "unit": "days"
+            }
+          }
+        },
+        {
+          "key": "rupturedMembranesTime",
+          "label": {
+            "en": "Ruptured membranes time"
+          },
+          "isEnabled": true,
+          "isMandatory": true
+        },
+        {
+          "key": "riskFactors",
+          "label": {
+            "en": "Risk factors"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "multiSelect": true,
+          "options": [
+            {
+              "value": "None",
+              "label": {
+                "en": "None"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Previous LSCS (History of Cesarean Section)",
+              "label": {
+                "en": "Previous LSCS (History of Cesarean Section)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Young Primigravida (Age less than 20 Years)",
+              "label": {
+                "en": "Young Primigravida (Age less than 20 Years)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Elderly Gravida (Age more than 35 Years)",
+              "label": {
+                "en": "Elderly Gravida (Age more than 35 Years)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Grand Multipara (> 4 Livebirths)",
+              "label": {
+                "en": "Grand Multipara (> 4 Livebirths)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "History of Abortions",
+              "label": {
+                "en": "History of Abortions"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "History of Stillbirth",
+              "label": {
+                "en": "History of Stillbirth"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "History of Neonatal Deaths",
+              "label": {
+                "en": "History of Neonatal Deaths"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "History of Newborn with Congenital Defect",
+              "label": {
+                "en": "History of Newborn with Congenital Defect"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "History of Obstructed Labour",
+              "label": {
+                "en": "History of Obstructed Labour"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "History of Premature Birth",
+              "label": {
+                "en": "History of Premature Birth"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "History of Newborn with Low Birth Weight (< 2500 g)",
+              "label": {
+                "en": "History of Newborn with Low Birth Weight (< 2500 g)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "History of Newborn with Excess Birth Weight (> 4500 g)",
+              "label": {
+                "en": "History of Newborn with Excess Birth Weight (> 4500 g)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "History of Treatment for Infertility",
+              "label": {
+                "en": "History of Treatment for Infertility"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "History of Surgery on Reproductive Tract",
+              "label": {
+                "en": "History of Surgery on Reproductive Tract"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "History of Spinal Deformities (Scoliosis/Kyphosis/Polio)",
+              "label": {
+                "en": "History of Spinal Deformities (Scoliosis/Kyphosis/Polio)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "History of Admission for High BP in the previous pregnancy",
+              "label": {
+                "en": "History of Admission for High BP in the previous pregnancy"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "History of Thalassemia",
+              "label": {
+                "en": "History of Thalassemia"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Short Stature (Height < 145 cm)",
+              "label": {
+                "en": "Short Stature (Height < 145 cm)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Pregnancy Induced Hypertension (PIH)(Hihg BP in Pregnancy)",
+              "label": {
+                "en": "Pregnancy Induced Hypertension (PIH)(Hihg BP in Pregnancy)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Pre-eclampsia",
+              "label": {
+                "en": "Pre-eclampsia"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Severe Pre-eclampsia",
+              "label": {
+                "en": "Severe Pre-eclampsia"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Eclampsia (Pre-eclamsic Toxemia)",
+              "label": {
+                "en": "Eclampsia (Pre-eclamsic Toxemia)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Severe Anemia (Hb < 7 g/dl)",
+              "label": {
+                "en": "Severe Anemia (Hb < 7 g/dl)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Rh Negative Pregnancy",
+              "label": {
+                "en": "Rh Negative Pregnancy"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Gestational Diabetes Mellitus (GDM)",
+              "label": {
+                "en": "Gestational Diabetes Mellitus (GDM)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Hypothyroidism (Pregnancy/Systemic Disease)",
+              "label": {
+                "en": "Hypothyroidism (Pregnancy/Systemic Disease)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Syphilis",
+              "label": {
+                "en": "Syphilis"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Twin (Multiple) Pregnancy",
+              "label": {
+                "en": "Twin (Multiple) Pregnancy"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Placenta Previa (Low lying placenta)",
+              "label": {
+                "en": "Placenta Previa (Low lying placenta)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Intra-Uterine Growth Retardation (IUGR)",
+              "label": {
+                "en": "Intra-Uterine Growth Retardation (IUGR)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "HIV (AIDS) Infection",
+              "label": {
+                "en": "HIV (AIDS) Infection"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Hepatitis B Infection",
+              "label": {
+                "en": "Hepatitis B Infection"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Malpresentation",
+              "label": {
+                "en": "Malpresentation"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Diabetes Mellitus (Systemic Disease)",
+              "label": {
+                "en": "Diabetes Mellitus (Systemic Disease)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Asthma (Systemic Disease)",
+              "label": {
+                "en": "Asthma (Systemic Disease)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Epilepsy (Seizure Disorder/Convulsions)(Systemic Disease)",
+              "label": {
+                "en": "Epilepsy (Seizure Disorder/Convulsions)(Systemic Disease)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Tuberculosis (Systemic Disease)",
+              "label": {
+                "en": "Tuberculosis (Systemic Disease)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Hypertension (High BP) (Systemic Disease)",
+              "label": {
+                "en": "Hypertension (High BP) (Systemic Disease)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Heart Disease (Systemic Disease)",
+              "label": {
+                "en": "Heart Disease (Systemic Disease)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Other",
+              "label": {
+                "en": "Other"
+              },
+              "isEnabled": true
+            }
+          ]
+        },
+        {
+          "key": "riskFactorsOther",
+          "label": {
+            "en": "Other risk factor"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "validation": {
+            "inputType": "Text",
+            "minLength": 1
+          }
+        },
+        {
+          "key": "hospitalMaternity",
+          "label": {
+            "en": "Hospital / Maternity"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "source": "masterData",
+          "defaultValue": null
+        },
+        {
+          "key": "hospitalMaternityOther",
+          "label": {
+            "en": "Hospital/Maternity (Other)"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "validation": {
+            "inputType": "Text",
+            "minLength": 1
+          }
+        },
+        {
+          "key": "hospitalId",
+          "label": {
+            "en": "Hospital ID"
+          },
+          "isEnabled": true,
+          "isMandatory": false,
+          "validation": {
+            "inputType": "Alphanumeric",
+            "pattern": null,
+            "allowedSymbols": "",
+            "minLength": 1,
+            "maxLength": 10
+          }
+        },
+        {
+          "key": "bedNumber",
+          "label": {
+            "en": "Bed number"
+          },
+          "isEnabled": true,
+          "isMandatory": false,
+          "validation": {
+            "inputType": "Alphanumeric",
+            "pattern": null,
+            "allowedSymbols": "",
+            "minLength": 1,
+            "maxLength": 3
+          }
+        }
+      ],
+      "careTeam": {
+        "maxSlots": 6,
+        "slots": [
+          {
+            "key": "primaryDoctor",
+            "label": {
+              "en": "Primary Doctor"
+            },
+            "eligibleRole": "doctor",
+            "isMandatory": true,
+            "displayOrder": 1
+          },
+          {
+            "key": "secondaryDoctor",
+            "label": {
+              "en": "Secondary Doctor"
+            },
+            "eligibleRole": "doctor",
+            "isMandatory": false,
+            "displayOrder": 2
+          }
+        ]
+      },
+      "parityVsAge": {
+        "isEnabled": true,
+        "minAgeOfFirstPregnancyYears": 12,
+        "minIntervalBetweenPregnanciesMonths": 12
+      }
+    },
+    "stage1": {
+      "fields": [
+        {
+          "key": "companion",
+          "label": {
+            "en": "Companion"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "options": [
+            {
+              "value": "Y",
+              "label": {
+                "en": "Yes"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "N",
+              "label": {
+                "en": "No"
+              },
+              "isEnabled": true,
+              "isAlert": true
+            },
+            {
+              "value": "D",
+              "label": {
+                "en": "Woman Declines"
+              },
+              "isEnabled": true
+            }
+          ]
+        },
+        {
+          "key": "painRelief",
+          "label": {
+            "en": "Pain Relief"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "options": [
+            {
+              "value": "Y",
+              "label": {
+                "en": "Yes"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "N",
+              "label": {
+                "en": "No"
+              },
+              "isEnabled": true,
+              "isAlert": true
+            },
+            {
+              "value": "D",
+              "label": {
+                "en": "Woman Declines"
+              },
+              "isEnabled": true
+            }
+          ]
+        },
+        {
+          "key": "oralFluid",
+          "label": {
+            "en": "Oral Fluid"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "options": [
+            {
+              "value": "Y",
+              "label": {
+                "en": "Yes"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "N",
+              "label": {
+                "en": "No"
+              },
+              "isEnabled": true,
+              "isAlert": true
+            },
+            {
+              "value": "D",
+              "label": {
+                "en": "Woman Declines"
+              },
+              "isEnabled": true
+            }
+          ]
+        },
+        {
+          "key": "posture",
+          "label": {
+            "en": "Posture"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "options": [
+            {
+              "value": "SP",
+              "label": {
+                "en": "Supine"
+              },
+              "isEnabled": true,
+              "isAlert": true
+            },
+            {
+              "value": "MO",
+              "label": {
+                "en": "Mobile"
+              },
+              "isEnabled": true
+            }
+          ]
+        },
+        {
+          "key": "baselineFhr",
+          "label": {
+            "en": "Baseline FHR"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "validation": {
+            "min": 90,
+            "max": 220,
+            "unit": "bpm",
+            "decimals": 0
+          },
+          "alert": {
+            "below": 110,
+            "atOrAbove": 160
+          }
+        },
+        {
+          "key": "fhrDeceleration",
+          "label": {
+            "en": "FHR Deceleration"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "options": [
+            {
+              "value": "N",
+              "label": {
+                "en": "No"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "E",
+              "label": {
+                "en": "Early"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "L",
+              "label": {
+                "en": "Late"
+              },
+              "isEnabled": true,
+              "isAlert": true
+            },
+            {
+              "value": "V",
+              "label": {
+                "en": "Variable"
+              },
+              "isEnabled": true
+            }
+          ]
+        },
+        {
+          "key": "amnioticFluid",
+          "label": {
+            "en": "Amniotic Fluid"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "options": [
+            {
+              "value": "I",
+              "label": {
+                "en": "I (Intact)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "C",
+              "label": {
+                "en": "C (Clear fluid)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "M+",
+              "label": {
+                "en": "M+ (Meconium stained fluid-Nonsignificant)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "M++",
+              "label": {
+                "en": "M++ (Meconium stained fluid-Medium)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "M+++",
+              "label": {
+                "en": "M+++ (Meconium stained fluid-Thick)"
+              },
+              "isEnabled": true,
+              "isAlert": true
+            },
+            {
+              "value": "B",
+              "label": {
+                "en": "B (Blood stained)"
+              },
+              "isEnabled": true,
+              "isAlert": true
+            }
+          ]
+        },
+        {
+          "key": "fetalPosition",
+          "label": {
+            "en": "Fetal Position"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "options": [
+            {
+              "value": "A",
+              "label": {
+                "en": "A (Occiput anterior)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "P",
+              "label": {
+                "en": "P (Occiput posterior)"
+              },
+              "isEnabled": true,
+              "isAlert": true
+            },
+            {
+              "value": "T",
+              "label": {
+                "en": "T (Occiput transverse)"
+              },
+              "isEnabled": true,
+              "isAlert": true
+            }
+          ]
+        },
+        {
+          "key": "caput",
+          "label": {
+            "en": "Caput"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "options": [
+            {
+              "value": "0",
+              "label": {
+                "en": "0 (None)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "+",
+              "label": {
+                "en": "+"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "++",
+              "label": {
+                "en": "++"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "+++",
+              "label": {
+                "en": "+++ (Marked)"
+              },
+              "isEnabled": true,
+              "isAlert": true
+            }
+          ]
+        },
+        {
+          "key": "moulding",
+          "label": {
+            "en": "Moulding"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "options": [
+            {
+              "value": "0",
+              "label": {
+                "en": "0 (None)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "+",
+              "label": {
+                "en": "+ (Sutures apposed)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "++",
+              "label": {
+                "en": "++ (Sutures overlapped but reducible)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "+++",
+              "label": {
+                "en": "+++ (Sutures overlapped but not reducible)"
+              },
+              "isEnabled": true,
+              "isAlert": true
+            }
+          ]
+        },
+        {
+          "key": "pulse",
+          "label": {
+            "en": "Pulse"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "validation": {
+            "min": 30,
+            "max": 250,
+            "unit": "bpm",
+            "decimals": 0
+          },
+          "alert": {
+            "below": 60,
+            "atOrAbove": 120
+          }
+        },
+        {
+          "key": "systolicBp",
+          "label": {
+            "en": "Systolic BP"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "validation": {
+            "min": 30,
+            "max": 300,
+            "unit": "mmHg",
+            "decimals": 0
+          },
+          "alert": {
+            "below": 80,
+            "atOrAbove": 140
+          }
+        },
+        {
+          "key": "diastolicBp",
+          "label": {
+            "en": "Diastolic BP"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "validation": {
+            "min": 20,
+            "max": 180,
+            "unit": "mmHg",
+            "decimals": 0
+          },
+          "alert": {
+            "atOrAbove": 90
+          }
+        },
+        {
+          "key": "temperature",
+          "label": {
+            "en": "Temperature"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "validation": {
+            "min": 89.6,
+            "max": 109.0,
+            "unit": "degF",
+            "decimals": 1
+          },
+          "alert": {
+            "below": 95,
+            "atOrAbove": 99.5
+          }
+        },
+        {
+          "key": "urineProtein",
+          "label": {
+            "en": "Urine Protein"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "options": [
+            {
+              "value": "Negative",
+              "label": {
+                "en": "No Proteinuria (P-)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Trace",
+              "label": {
+                "en": "Trace of Proteinuria (P Trace)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "P1+",
+              "label": {
+                "en": "P1+"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "P2+",
+              "label": {
+                "en": "P2+"
+              },
+              "isEnabled": true,
+              "isAlert": true
+            },
+            {
+              "value": "P3+",
+              "label": {
+                "en": "P3+"
+              },
+              "isEnabled": true,
+              "isAlert": true
+            },
+            {
+              "value": "P4+",
+              "label": {
+                "en": "P4+"
+              },
+              "isEnabled": true,
+              "isAlert": true
+            }
+          ]
+        },
+        {
+          "key": "urineAcetone",
+          "label": {
+            "en": "Urine Acetone"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "options": [
+            {
+              "value": "Negative",
+              "label": {
+                "en": "No Acetonuria (A-)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Trace",
+              "label": {
+                "en": "Trace of Acetonuria (A Trace)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "A1+",
+              "label": {
+                "en": "A1+"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "A2+",
+              "label": {
+                "en": "A2+"
+              },
+              "isEnabled": true,
+              "isAlert": true
+            },
+            {
+              "value": "A3+",
+              "label": {
+                "en": "A3+"
+              },
+              "isEnabled": true,
+              "isAlert": true
+            },
+            {
+              "value": "A4+",
+              "label": {
+                "en": "A4+"
+              },
+              "isEnabled": true,
+              "isAlert": true
+            }
+          ]
+        },
+        {
+          "key": "contractionsPer10Min",
+          "label": {
+            "en": "Contractions per 10 min"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "validation": {
+            "min": 0,
+            "max": 9
+          },
+          "alert": {
+            "atOrBelow": 2,
+            "above": 5
+          }
+        },
+        {
+          "key": "contractionDuration",
+          "label": {
+            "en": "Duration of contractions"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "validation": {
+            "min": 0,
+            "max": 100,
+            "unit": "seconds",
+            "decimals": 0
+          },
+          "alert": {
+            "below": 20,
+            "above": 60
+          }
+        },
+        {
+          "key": "oxytocin",
+          "label": {
+            "en": "Oxytocin"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "inputs": [
+            {
+              "key": "oxytocinStrength",
+              "label": {
+                "en": "Strength"
+              },
+              "validation": {
+                "min": 1,
+                "max": 10,
+                "unit": "iuPerL"
+              }
+            },
+            {
+              "key": "infusionRate",
+              "label": {
+                "en": "IV Infusion Rate"
+              },
+              "validation": {
+                "min": 5,
+                "max": 60,
+                "unit": "dropsPerMin"
+              }
+            }
+          ]
+        },
+        {
+          "key": "medicine",
+          "label": {
+            "en": "Medicine"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "catalogue": "medicines",
+          "inputs": [
+            {
+              "key": "dose",
+              "label": {
+                "en": "Dose"
+              },
+              "validation": {
+                "min": 0,
+                "max": null
+              }
+            }
+          ]
+        },
+        {
+          "key": "ivFluids",
+          "label": {
+            "en": "IV Fluids"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "inputs": [
+            {
+              "key": "ivFluidType",
+              "label": {
+                "en": "Type of IV Fluid"
+              },
+              "options": [
+                {
+                  "value": "Ringer Lactate",
+                  "label": {
+                    "en": "Ringer Lactate"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Normal Saline",
+                  "label": {
+                    "en": "Normal Saline"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Dextrose 5% (D5)",
+                  "label": {
+                    "en": "Dextrose 5% (D5)"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Other",
+                  "label": {
+                    "en": "Other IV Fluid"
+                  },
+                  "isEnabled": true
+                }
+              ]
+            },
+            {
+              "key": "infusionRate",
+              "label": {
+                "en": "IV Infusion Rate"
+              },
+              "validation": {
+                "min": 5,
+                "max": 60,
+                "unit": "dropsPerMin"
+              }
+            }
+          ]
+        },
+        {
+          "key": "assessment",
+          "label": {
+            "en": "Assessment"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "validation": {
+            "inputType": "Text"
+          },
+          "entryMode": "freeText"
+        },
+        {
+          "key": "plan",
+          "label": {
+            "en": "Plan"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "validation": {
+            "inputType": "Text"
+          },
+          "entryMode": "freeText"
+        },
+        {
+          "key": "supervisorDoctor",
+          "label": {
+            "en": "Supervisor Doctor"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "validation": {
+            "inputType": "Text",
+            "minLength": 1
+          },
+          "source": "freeText"
+        }
+      ]
+    },
+    "stage1End": {
+      "fields": [
+        {
+          "key": "endFirstStage",
+          "label": {
+            "en": "End first stage"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "options": [
+            {
+              "value": "moveToStage2",
+              "label": {
+                "en": "Move to Stage 2"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "referOtherHospital",
+              "label": {
+                "en": "Refer to other hospital"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "selfDischarge",
+              "label": {
+                "en": "Self discharge"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "shiftToCSection",
+              "label": {
+                "en": "Shift to C-Section"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "referToIcu",
+              "label": {
+                "en": "Refer to ICU"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "motherDeath",
+              "label": {
+                "en": "Mother death"
+              },
+              "isEnabled": true
+            }
+          ]
+        },
+        {
+          "key": "endFirstStageMotherDeathReason",
+          "label": {
+            "en": "Mother death reason"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "validation": {
+            "inputType": "Text",
+            "minLength": 0,
+            "maxLength": 300
+          }
+        }
+      ]
+    },
+    "stage2": {
+      "fields": [
+        {
+          "key": "companion",
+          "label": {
+            "en": "Companion"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "options": [
+            {
+              "value": "Y",
+              "label": {
+                "en": "Yes"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "N",
+              "label": {
+                "en": "No"
+              },
+              "isEnabled": true,
+              "isAlert": true
+            },
+            {
+              "value": "D",
+              "label": {
+                "en": "Woman Declines"
+              },
+              "isEnabled": true
+            }
+          ]
+        },
+        {
+          "key": "painRelief",
+          "label": {
+            "en": "Pain Relief"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "options": [
+            {
+              "value": "Y",
+              "label": {
+                "en": "Yes"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "N",
+              "label": {
+                "en": "No"
+              },
+              "isEnabled": true,
+              "isAlert": true
+            },
+            {
+              "value": "D",
+              "label": {
+                "en": "Woman Declines"
+              },
+              "isEnabled": true
+            }
+          ]
+        },
+        {
+          "key": "oralFluid",
+          "label": {
+            "en": "Oral Fluid"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "options": [
+            {
+              "value": "Y",
+              "label": {
+                "en": "Yes"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "N",
+              "label": {
+                "en": "No"
+              },
+              "isEnabled": true,
+              "isAlert": true
+            },
+            {
+              "value": "D",
+              "label": {
+                "en": "Woman Declines"
+              },
+              "isEnabled": true
+            }
+          ]
+        },
+        {
+          "key": "posture",
+          "label": {
+            "en": "Posture"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "options": [
+            {
+              "value": "SP",
+              "label": {
+                "en": "Supine"
+              },
+              "isEnabled": true,
+              "isAlert": true
+            },
+            {
+              "value": "MO",
+              "label": {
+                "en": "Mobile"
+              },
+              "isEnabled": true
+            }
+          ]
+        },
+        {
+          "key": "baselineFhr",
+          "label": {
+            "en": "Baseline FHR"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "validation": {
+            "min": 90,
+            "max": 220,
+            "unit": "bpm",
+            "decimals": 0
+          },
+          "alert": {
+            "below": 110,
+            "atOrAbove": 160
+          }
+        },
+        {
+          "key": "fhrDeceleration",
+          "label": {
+            "en": "FHR Deceleration"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "options": [
+            {
+              "value": "N",
+              "label": {
+                "en": "No"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "E",
+              "label": {
+                "en": "Early"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "L",
+              "label": {
+                "en": "Late"
+              },
+              "isEnabled": true,
+              "isAlert": true
+            },
+            {
+              "value": "V",
+              "label": {
+                "en": "Variable"
+              },
+              "isEnabled": true
+            }
+          ]
+        },
+        {
+          "key": "amnioticFluid",
+          "label": {
+            "en": "Amniotic Fluid"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "options": [
+            {
+              "value": "I",
+              "label": {
+                "en": "I (Intact)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "C",
+              "label": {
+                "en": "C (Clear fluid)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "M+",
+              "label": {
+                "en": "M+ (Meconium stained fluid-Nonsignificant)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "M++",
+              "label": {
+                "en": "M++ (Meconium stained fluid-Medium)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "M+++",
+              "label": {
+                "en": "M+++ (Meconium stained fluid-Thick)"
+              },
+              "isEnabled": true,
+              "isAlert": true
+            },
+            {
+              "value": "B",
+              "label": {
+                "en": "B (Blood stained)"
+              },
+              "isEnabled": true,
+              "isAlert": true
+            }
+          ]
+        },
+        {
+          "key": "fetalPosition",
+          "label": {
+            "en": "Fetal Position"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "options": [
+            {
+              "value": "A",
+              "label": {
+                "en": "A (Occiput anterior)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "P",
+              "label": {
+                "en": "P (Occiput posterior)"
+              },
+              "isEnabled": true,
+              "isAlert": true
+            },
+            {
+              "value": "T",
+              "label": {
+                "en": "T (Occiput transverse)"
+              },
+              "isEnabled": true,
+              "isAlert": true
+            }
+          ]
+        },
+        {
+          "key": "caput",
+          "label": {
+            "en": "Caput"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "options": [
+            {
+              "value": "0",
+              "label": {
+                "en": "0 (None)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "+",
+              "label": {
+                "en": "+"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "++",
+              "label": {
+                "en": "++"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "+++",
+              "label": {
+                "en": "+++ (Marked)"
+              },
+              "isEnabled": true,
+              "isAlert": true
+            }
+          ]
+        },
+        {
+          "key": "moulding",
+          "label": {
+            "en": "Moulding"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "options": [
+            {
+              "value": "0",
+              "label": {
+                "en": "0 (None)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "+",
+              "label": {
+                "en": "+ (Sutures apposed)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "++",
+              "label": {
+                "en": "++ (Sutures overlapped but reducible)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "+++",
+              "label": {
+                "en": "+++ (Sutures overlapped but not reducible)"
+              },
+              "isEnabled": true,
+              "isAlert": true
+            }
+          ]
+        },
+        {
+          "key": "pulse",
+          "label": {
+            "en": "Pulse"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "validation": {
+            "min": 30,
+            "max": 250,
+            "unit": "bpm",
+            "decimals": 0
+          },
+          "alert": {
+            "below": 60,
+            "atOrAbove": 120
+          }
+        },
+        {
+          "key": "systolicBp",
+          "label": {
+            "en": "Systolic BP"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "validation": {
+            "min": 30,
+            "max": 300,
+            "unit": "mmHg",
+            "decimals": 0
+          },
+          "alert": {
+            "below": 80,
+            "atOrAbove": 140
+          }
+        },
+        {
+          "key": "diastolicBp",
+          "label": {
+            "en": "Diastolic BP"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "validation": {
+            "min": 20,
+            "max": 180,
+            "unit": "mmHg",
+            "decimals": 0
+          },
+          "alert": {
+            "atOrAbove": 90
+          }
+        },
+        {
+          "key": "temperature",
+          "label": {
+            "en": "Temperature"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "validation": {
+            "min": 89.6,
+            "max": 109.0,
+            "unit": "degF",
+            "decimals": 1
+          },
+          "alert": {
+            "below": 95,
+            "atOrAbove": 99.5
+          }
+        },
+        {
+          "key": "urineProtein",
+          "label": {
+            "en": "Urine Protein"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "options": [
+            {
+              "value": "Negative",
+              "label": {
+                "en": "No Proteinuria (P-)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Trace",
+              "label": {
+                "en": "Trace of Proteinuria (P Trace)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "P1+",
+              "label": {
+                "en": "P1+"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "P2+",
+              "label": {
+                "en": "P2+"
+              },
+              "isEnabled": true,
+              "isAlert": true
+            },
+            {
+              "value": "P3+",
+              "label": {
+                "en": "P3+"
+              },
+              "isEnabled": true,
+              "isAlert": true
+            },
+            {
+              "value": "P4+",
+              "label": {
+                "en": "P4+"
+              },
+              "isEnabled": true,
+              "isAlert": true
+            }
+          ]
+        },
+        {
+          "key": "urineAcetone",
+          "label": {
+            "en": "Urine Acetone"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "options": [
+            {
+              "value": "Negative",
+              "label": {
+                "en": "No Acetonuria (A-)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Trace",
+              "label": {
+                "en": "Trace of Acetonuria (A Trace)"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "A1+",
+              "label": {
+                "en": "A1+"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "A2+",
+              "label": {
+                "en": "A2+"
+              },
+              "isEnabled": true,
+              "isAlert": true
+            },
+            {
+              "value": "A3+",
+              "label": {
+                "en": "A3+"
+              },
+              "isEnabled": true,
+              "isAlert": true
+            },
+            {
+              "value": "A4+",
+              "label": {
+                "en": "A4+"
+              },
+              "isEnabled": true,
+              "isAlert": true
+            }
+          ]
+        },
+        {
+          "key": "contractionsPer10Min",
+          "label": {
+            "en": "Contractions per 10 min"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "validation": {
+            "min": 0,
+            "max": 9
+          },
+          "alert": {
+            "atOrBelow": 2,
+            "above": 5
+          }
+        },
+        {
+          "key": "contractionDuration",
+          "label": {
+            "en": "Duration of contractions"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "validation": {
+            "min": 0,
+            "max": 100,
+            "unit": "seconds",
+            "decimals": 0
+          },
+          "alert": {
+            "below": 20,
+            "above": 60
+          }
+        },
+        {
+          "key": "oxytocin",
+          "label": {
+            "en": "Oxytocin"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "inputs": [
+            {
+              "key": "oxytocinStrength",
+              "label": {
+                "en": "Strength"
+              },
+              "validation": {
+                "min": 1,
+                "max": 10,
+                "unit": "iuPerL"
+              }
+            },
+            {
+              "key": "infusionRate",
+              "label": {
+                "en": "IV Infusion Rate"
+              },
+              "validation": {
+                "min": 5,
+                "max": 60,
+                "unit": "dropsPerMin"
+              }
+            }
+          ]
+        },
+        {
+          "key": "medicine",
+          "label": {
+            "en": "Medicine"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "catalogue": "medicines",
+          "inputs": [
+            {
+              "key": "dose",
+              "label": {
+                "en": "Dose"
+              },
+              "validation": {
+                "min": 0,
+                "max": null
+              }
+            }
+          ]
+        },
+        {
+          "key": "ivFluids",
+          "label": {
+            "en": "IV Fluids"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "inputs": [
+            {
+              "key": "ivFluidType",
+              "label": {
+                "en": "Type of IV Fluid"
+              },
+              "options": [
+                {
+                  "value": "Ringer Lactate",
+                  "label": {
+                    "en": "Ringer Lactate"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Normal Saline",
+                  "label": {
+                    "en": "Normal Saline"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Dextrose 5% (D5)",
+                  "label": {
+                    "en": "Dextrose 5% (D5)"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Other",
+                  "label": {
+                    "en": "Other IV Fluid"
+                  },
+                  "isEnabled": true
+                }
+              ]
+            },
+            {
+              "key": "infusionRate",
+              "label": {
+                "en": "IV Infusion Rate"
+              },
+              "validation": {
+                "min": 5,
+                "max": 60,
+                "unit": "dropsPerMin"
+              }
+            }
+          ]
+        },
+        {
+          "key": "assessment",
+          "label": {
+            "en": "Assessment"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "validation": {
+            "inputType": "Text"
+          },
+          "entryMode": "freeText"
+        },
+        {
+          "key": "plan",
+          "label": {
+            "en": "Plan"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "validation": {
+            "inputType": "Text"
+          },
+          "entryMode": "freeText"
+        },
+        {
+          "key": "supervisorDoctor",
+          "label": {
+            "en": "Supervisor Doctor"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "validation": {
+            "inputType": "Text",
+            "minLength": 1
+          },
+          "source": "freeText"
+        }
+      ]
+    },
+    "stage2End": {
+      "fields": [
+        {
+          "key": "endSecondStage",
+          "label": {
+            "en": "End second stage"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "options": [
+            {
+              "value": "stage3EarlyPostpartum",
+              "label": {
+                "en": "Stage 3 & Early postpartum"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "referOtherHospital",
+              "label": {
+                "en": "Refer to other hospital"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "selfDischarge",
+              "label": {
+                "en": "Self discharge"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "shiftToCSection",
+              "label": {
+                "en": "Shift to C-Section"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "referToIcu",
+              "label": {
+                "en": "Refer to ICU"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "motherDeath",
+              "label": {
+                "en": "Mother death"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "other",
+              "label": {
+                "en": "Other"
+              },
+              "isEnabled": true
+            }
+          ]
+        },
+        {
+          "key": "endSecondStageMotherDeathReason",
+          "label": {
+            "en": "Mother death reason"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "validation": {
+            "inputType": "Text",
+            "minLength": 0,
+            "maxLength": 300
+          }
+        },
+        {
+          "key": "endSecondStageOtherReason",
+          "label": {
+            "en": "Other reason"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "validation": {
+            "inputType": "Text",
+            "minLength": 0,
+            "maxLength": 300
+          }
+        }
+      ]
+    },
+    "stage3": {
+      "sections": [
+        {
+          "key": "deliveryDetails",
+          "label": {
+            "en": "Woman delivery details"
+          },
+          "isEnabled": true,
+          "fields": [
+            {
+              "key": "deliveryDate",
+              "label": {
+                "en": "Date of delivery"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "validation": {
+                "minDate": {
+                  "field": "visitDetails.activeLabourDate"
+                },
+                "maxDate": {
+                  "value": 0,
+                  "unit": "days"
+                }
+              }
+            },
+            {
+              "key": "deliveryTime",
+              "label": {
+                "en": "Time of delivery"
+              },
+              "isEnabled": true,
+              "isMandatory": true
+            },
+            {
+              "key": "modeOfDelivery",
+              "label": {
+                "en": "Mode of delivery"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "options": [
+                {
+                  "value": "Normal Vaginal Delivery",
+                  "label": {
+                    "en": "Normal Vaginal Delivery"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Normal Vaginal Delivery with Episiotomy",
+                  "label": {
+                    "en": "Normal Vaginal Delivery with Episiotomy"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Ventouse Assisted Vaginal Delivery",
+                  "label": {
+                    "en": "Ventouse Assisted Vaginal Delivery"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Forceps Assisted Vaginal Delivery",
+                  "label": {
+                    "en": "Forceps Assisted Vaginal Delivery"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Other",
+                  "label": {
+                    "en": "Other"
+                  },
+                  "isEnabled": true
+                }
+              ]
+            },
+            {
+              "key": "modeOfDeliveryOther",
+              "label": {
+                "en": "Mode of delivery: Other (specify)"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "validation": {
+                "inputType": "Text",
+                "minLength": 1
+              }
+            },
+            {
+              "key": "perinealTear",
+              "label": {
+                "en": "Perineal tear"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "options": [
+                {
+                  "value": "Yes",
+                  "label": {
+                    "en": "Yes"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "No",
+                  "label": {
+                    "en": "No"
+                  },
+                  "isEnabled": true
+                }
+              ]
+            },
+            {
+              "key": "perinealTearDegree",
+              "label": {
+                "en": "Perineal tear: select degree"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "options": [
+                {
+                  "value": "First Degree",
+                  "label": {
+                    "en": "First Degree"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Second Degree",
+                  "label": {
+                    "en": "Second Degree"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Third Degree",
+                  "label": {
+                    "en": "Third Degree"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Fourth Degree",
+                  "label": {
+                    "en": "Fourth Degree"
+                  },
+                  "isEnabled": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "placentaAndMembranes",
+          "label": {
+            "en": "Placenta & membrane delivery"
+          },
+          "isEnabled": true,
+          "fields": [
+            {
+              "key": "placentaStatus",
+              "label": {
+                "en": "Placenta & membrane status"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "options": [
+                {
+                  "value": "Complete",
+                  "label": {
+                    "en": "Complete"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Retained",
+                  "label": {
+                    "en": "Retained"
+                  },
+                  "isEnabled": true
+                }
+              ],
+              "defaultValue": null
+            },
+            {
+              "key": "placentaDeliveryDate",
+              "label": {
+                "en": "Date of placenta delivery"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "validation": {
+                "minDate": {
+                  "field": "stage3.deliveryDetails.deliveryDate"
+                },
+                "maxDate": {
+                  "value": 0,
+                  "unit": "days"
+                }
+              }
+            },
+            {
+              "key": "placentaDeliveryTime",
+              "label": {
+                "en": "Time of placenta delivery"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "validation": {
+                "minTime": {
+                  "field": "stage3.deliveryDetails.deliveryTime"
+                },
+                "maxTime": {
+                  "value": 0,
+                  "unit": "minutes"
+                },
+                "interval": {
+                  "from": "stage3.deliveryDetails.deliveryTime",
+                  "maxMinutes": 60,
+                  "warnAfterMinutes": 30
+                }
+              }
+            },
+            {
+              "key": "placentaCordAbnormality",
+              "label": {
+                "en": "Placental or cord abnormality"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "options": [
+                {
+                  "value": "Yes",
+                  "label": {
+                    "en": "Yes"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "No",
+                  "label": {
+                    "en": "No"
+                  },
+                  "isEnabled": true
+                }
+              ]
+            },
+            {
+              "key": "placentaCordAbnormalityDetails",
+              "label": {
+                "en": "Placental or cord abnormality: specify"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "validation": {
+                "inputType": "Text",
+                "minLength": 1
+              }
+            },
+            {
+              "key": "amtslMedications",
+              "label": {
+                "en": "Medications for AMTSL"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "multiSelect": true,
+              "options": [
+                {
+                  "value": "None",
+                  "label": {
+                    "en": "None"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Oxytocin 10 IU intramuscular (IM)",
+                  "label": {
+                    "en": "Oxytocin 10 IU intramuscular (IM)"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Oxytocin 10 IU slow intravenous (IV)",
+                  "label": {
+                    "en": "Oxytocin 10 IU slow intravenous (IV)"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Misoprostol 200 µg Oral",
+                  "label": {
+                    "en": "Misoprostol 200 µg Oral"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Misoprostol 400 µg Oral",
+                  "label": {
+                    "en": "Misoprostol 400 µg Oral"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Misoprostol 600 µg Oral",
+                  "label": {
+                    "en": "Misoprostol 600 µg Oral"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Tranexamic acid 1 g (100 mg/1 ml) slow intravenous (IV)",
+                  "label": {
+                    "en": "Tranexamic acid 1 g (100 mg/1 ml) slow intravenous (IV)"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Methylergometrine Injection",
+                  "label": {
+                    "en": "Methylergometrine Injection"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Carbetocin 100 µg intramuscular (IM)",
+                  "label": {
+                    "en": "Carbetocin 100 µg intramuscular (IM)"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Carbetocin 100 µg intravenous (IV)",
+                  "label": {
+                    "en": "Carbetocin 100 µg intravenous (IV)"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Other",
+                  "label": {
+                    "en": "Other"
+                  },
+                  "isEnabled": true
+                }
+              ]
+            },
+            {
+              "key": "amtslMedicationsOther",
+              "label": {
+                "en": "Medications for AMTSL: Other"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "validation": {
+                "inputType": "Text",
+                "minLength": 1
+              }
+            }
+          ]
+        },
+        {
+          "key": "newbornDetails",
+          "label": {
+            "en": "Newborn details"
+          },
+          "isEnabled": true,
+          "repeat": {
+            "maxCount": 1
+          },
+          "fields": [
+            {
+              "key": "typeOfBirth",
+              "label": {
+                "en": "Type of birth"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "options": [
+                {
+                  "value": "Live Birth",
+                  "label": {
+                    "en": "Live Birth"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Stillbirth",
+                  "label": {
+                    "en": "Stillbirth"
+                  },
+                  "isEnabled": true
+                }
+              ]
+            },
+            {
+              "key": "sex",
+              "label": {
+                "en": "Sex"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "options": [
+                {
+                  "value": "Female",
+                  "label": {
+                    "en": "Female"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Male",
+                  "label": {
+                    "en": "Male"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Ambiguous",
+                  "label": {
+                    "en": "Ambiguous"
+                  },
+                  "isEnabled": true
+                }
+              ]
+            },
+            {
+              "key": "apgar1",
+              "label": {
+                "en": "APGAR score at 1 minute"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "appliesTo": [
+                "Live Birth"
+              ],
+              "options": [
+                {
+                  "value": "0",
+                  "label": {
+                    "en": "0"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "1",
+                  "label": {
+                    "en": "1"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "2",
+                  "label": {
+                    "en": "2"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "3",
+                  "label": {
+                    "en": "3"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "4",
+                  "label": {
+                    "en": "4"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "5",
+                  "label": {
+                    "en": "5"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "6",
+                  "label": {
+                    "en": "6"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "7",
+                  "label": {
+                    "en": "7"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "8",
+                  "label": {
+                    "en": "8"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "9",
+                  "label": {
+                    "en": "9"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "10",
+                  "label": {
+                    "en": "10"
+                  },
+                  "isEnabled": true
+                }
+              ]
+            },
+            {
+              "key": "apgar5",
+              "label": {
+                "en": "APGAR score at 5 minutes"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "appliesTo": [
+                "Live Birth"
+              ],
+              "options": [
+                {
+                  "value": "0",
+                  "label": {
+                    "en": "0"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "1",
+                  "label": {
+                    "en": "1"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "2",
+                  "label": {
+                    "en": "2"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "3",
+                  "label": {
+                    "en": "3"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "4",
+                  "label": {
+                    "en": "4"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "5",
+                  "label": {
+                    "en": "5"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "6",
+                  "label": {
+                    "en": "6"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "7",
+                  "label": {
+                    "en": "7"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "8",
+                  "label": {
+                    "en": "8"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "9",
+                  "label": {
+                    "en": "9"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "10",
+                  "label": {
+                    "en": "10"
+                  },
+                  "isEnabled": true
+                }
+              ]
+            },
+            {
+              "key": "resuscitation",
+              "label": {
+                "en": "Resuscitation"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "appliesTo": [
+                "Live Birth"
+              ],
+              "options": [
+                {
+                  "value": "Yes",
+                  "label": {
+                    "en": "Yes"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "No",
+                  "label": {
+                    "en": "No"
+                  },
+                  "isEnabled": true
+                }
+              ]
+            },
+            {
+              "key": "birthWeight",
+              "label": {
+                "en": "Birth weight (g)"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "validation": {
+                "min": 0,
+                "max": 90000,
+                "unit": "g"
+              }
+            },
+            {
+              "key": "skinToSkinContact",
+              "label": {
+                "en": "Skin-to-skin contact"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "appliesTo": [
+                "Live Birth"
+              ],
+              "options": [
+                {
+                  "value": "Yes",
+                  "label": {
+                    "en": "Yes"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "No",
+                  "label": {
+                    "en": "No"
+                  },
+                  "isEnabled": true
+                }
+              ]
+            },
+            {
+              "key": "breastfedWithin1Hour",
+              "label": {
+                "en": "Breastfed within 1 hour of delivery"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "appliesTo": [
+                "Live Birth"
+              ],
+              "options": [
+                {
+                  "value": "Yes",
+                  "label": {
+                    "en": "Yes"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "No",
+                  "label": {
+                    "en": "No"
+                  },
+                  "isEnabled": true
+                }
+              ]
+            },
+            {
+              "key": "gestation",
+              "label": {
+                "en": "Gestation (weeks)"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "options": [
+                {
+                  "value": "Full-term",
+                  "label": {
+                    "en": "Full-term"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Pre-term",
+                  "label": {
+                    "en": "Pre-term"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "IUGR",
+                  "label": {
+                    "en": "IUGR"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Post-term",
+                  "label": {
+                    "en": "Post-term"
+                  },
+                  "isEnabled": true
+                }
+              ],
+              "viabilityThresholdWeeks": null
+            },
+            {
+              "key": "congenitalAnomalies",
+              "label": {
+                "en": "Congenital anomalies"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "options": [
+                {
+                  "value": "Yes",
+                  "label": {
+                    "en": "Yes"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "No",
+                  "label": {
+                    "en": "No"
+                  },
+                  "isEnabled": true
+                }
+              ]
+            },
+            {
+              "key": "congenitalAnomalyType",
+              "label": {
+                "en": "Congenital anomalies: specify"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "options": [
+                {
+                  "value": "Oro-facial clefts (Cleft lip/cleft palate)",
+                  "label": {
+                    "en": "Oro-facial clefts (Cleft lip/cleft palate)"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Neural tube defects",
+                  "label": {
+                    "en": "Neural tube defects"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Congenital talipes equinovarus (CTEV/Clubfoot)",
+                  "label": {
+                    "en": "Congenital talipes equinovarus (CTEV/Clubfoot)"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Limb reduction defects",
+                  "label": {
+                    "en": "Limb reduction defects"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Hypospadias",
+                  "label": {
+                    "en": "Hypospadias"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Exomphalos",
+                  "label": {
+                    "en": "Exomphalos"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Omphalocele",
+                  "label": {
+                    "en": "Omphalocele"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Gastroschisis",
+                  "label": {
+                    "en": "Gastroschisis"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Imperforate anus",
+                  "label": {
+                    "en": "Imperforate anus"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Other",
+                  "label": {
+                    "en": "Other"
+                  },
+                  "isEnabled": true
+                }
+              ],
+              "codingStandard": null
+            },
+            {
+              "key": "congenitalAnomalyOther",
+              "label": {
+                "en": "Congenital anomalies: specify (Other)"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "validation": {
+                "inputType": "Text",
+                "minLength": 1
+              }
+            },
+            {
+              "key": "typeOfStillbirth",
+              "label": {
+                "en": "Type of still birth"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "appliesTo": [
+                "Stillbirth"
+              ],
+              "options": [
+                {
+                  "value": "Fresh",
+                  "label": {
+                    "en": "Fresh"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Macerated",
+                  "label": {
+                    "en": "Macerated"
+                  },
+                  "isEnabled": true
+                }
+              ],
+              "classificationStandard": null
+            }
+          ]
+        }
+      ]
+    },
+    "stage4": {
+      "sections": [
+        {
+          "key": "womanMonitoring",
+          "label": {
+            "en": "Early postpartum: woman"
+          },
+          "isEnabled": true,
+          "fields": [
+            {
+              "key": "pulse",
+              "label": {
+                "en": "Pulse"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "validation": {
+                "min": 30,
+                "max": 250,
+                "unit": "bpm"
+              },
+              "alert": {
+                "below": 60,
+                "atOrAbove": 120
+              }
+            },
+            {
+              "key": "systolicBp",
+              "label": {
+                "en": "Systolic BP"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "validation": {
+                "min": 30,
+                "max": 300,
+                "unit": "mmHg"
+              },
+              "alert": {
+                "below": 80,
+                "atOrAbove": 140
+              }
+            },
+            {
+              "key": "diastolicBp",
+              "label": {
+                "en": "Diastolic BP"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "validation": {
+                "min": 20,
+                "max": 180,
+                "unit": "mmHg"
+              },
+              "alert": {
+                "atOrAbove": 90
+              }
+            },
+            {
+              "key": "temperature",
+              "label": {
+                "en": "Temperature"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "validation": {
+                "min": 89.6,
+                "max": 109.0,
+                "unit": "degF",
+                "decimals": 1
+              },
+              "alert": {
+                "below": 95,
+                "atOrAbove": 99.5
+              }
+            },
+            {
+              "key": "respiratoryRate",
+              "label": {
+                "en": "Respiratory rate (per min)"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "validation": {
+                "min": 10,
+                "max": 80,
+                "unit": "perMin"
+              },
+              "alert": {
+                "above": 30
+              }
+            },
+            {
+              "key": "bloodLoss",
+              "label": {
+                "en": "Blood loss (ml)"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "validation": {
+                "min": 0,
+                "max": 3000,
+                "unit": "mL"
+              },
+              "alert": {
+                "atOrAbove": 500
+              }
+            },
+            {
+              "key": "uterusContracted",
+              "label": {
+                "en": "Uterus contracted"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "options": [
+                {
+                  "value": "Y",
+                  "label": {
+                    "en": "Yes"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "N",
+                  "label": {
+                    "en": "No"
+                  },
+                  "isEnabled": true,
+                  "isAlert": true
+                }
+              ]
+            },
+            {
+              "key": "urinePassedIn2Hours",
+              "label": {
+                "en": "Urine passed in 2 hours"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "options": [
+                {
+                  "value": "Y",
+                  "label": {
+                    "en": "Yes"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "N",
+                  "label": {
+                    "en": "No"
+                  },
+                  "isEnabled": true,
+                  "isAlert": true
+                }
+              ]
+            },
+            {
+              "key": "hematoma",
+              "label": {
+                "en": "Hematoma"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "options": [
+                {
+                  "value": "Y",
+                  "label": {
+                    "en": "Yes"
+                  },
+                  "isEnabled": true,
+                  "isAlert": true
+                },
+                {
+                  "value": "N",
+                  "label": {
+                    "en": "No"
+                  },
+                  "isEnabled": true
+                }
+              ]
+            },
+            {
+              "key": "complicationSigns",
+              "label": {
+                "en": "Any signs of complications"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "options": [
+                {
+                  "value": "Y",
+                  "label": {
+                    "en": "Yes"
+                  },
+                  "isEnabled": true,
+                  "isAlert": true
+                },
+                {
+                  "value": "N",
+                  "label": {
+                    "en": "No"
+                  },
+                  "isEnabled": true
+                }
+              ]
+            },
+            {
+              "key": "complicationSignsType",
+              "label": {
+                "en": "Any signs of complications: specify"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "multiSelect": true,
+              "options": [
+                {
+                  "value": "Vaginal bleeding (≥300 ml)",
+                  "label": {
+                    "en": "Vaginal bleeding (≥300 ml)"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Fever (Temp ≥99.5 °F)",
+                  "label": {
+                    "en": "Fever (Temp ≥99.5 °F)"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "High blood pressure",
+                  "label": {
+                    "en": "High blood pressure"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Moderate pallor",
+                  "label": {
+                    "en": "Moderate pallor"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Severe pallor",
+                  "label": {
+                    "en": "Severe pallor"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Other",
+                  "label": {
+                    "en": "Other"
+                  },
+                  "isEnabled": true
+                }
+              ]
+            },
+            {
+              "key": "complicationSignsOther",
+              "label": {
+                "en": "Any signs of complications: Other"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "validation": {
+                "inputType": "Text",
+                "minLength": 1
+              }
+            },
+            {
+              "key": "assessment",
+              "label": {
+                "en": "Assessment"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "validation": {
+                "inputType": "Text"
+              }
+            },
+            {
+              "key": "plan",
+              "label": {
+                "en": "Plan"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "validation": {
+                "inputType": "Text"
+              }
+            }
+          ]
+        },
+        {
+          "key": "newbornMonitoring",
+          "label": {
+            "en": "Early postpartum: newborn"
+          },
+          "isEnabled": true,
+          "fields": [
+            {
+              "key": "grunting",
+              "label": {
+                "en": "Grunting"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "options": [
+                {
+                  "value": "Y",
+                  "label": {
+                    "en": "Yes"
+                  },
+                  "isEnabled": true,
+                  "isAlert": true
+                },
+                {
+                  "value": "N",
+                  "label": {
+                    "en": "No"
+                  },
+                  "isEnabled": true
+                }
+              ]
+            },
+            {
+              "key": "chestIndrawing",
+              "label": {
+                "en": "Chest indrawing"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "options": [
+                {
+                  "value": "Y",
+                  "label": {
+                    "en": "Yes"
+                  },
+                  "isEnabled": true,
+                  "isAlert": true
+                },
+                {
+                  "value": "N",
+                  "label": {
+                    "en": "No"
+                  },
+                  "isEnabled": true
+                }
+              ]
+            },
+            {
+              "key": "fastBreathing",
+              "label": {
+                "en": "Fast breathing"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "options": [
+                {
+                  "value": "Y",
+                  "label": {
+                    "en": "Yes"
+                  },
+                  "isEnabled": true,
+                  "isAlert": true
+                },
+                {
+                  "value": "N",
+                  "label": {
+                    "en": "No"
+                  },
+                  "isEnabled": true
+                }
+              ]
+            },
+            {
+              "key": "respiratoryRate",
+              "label": {
+                "en": "Respiratory rate (per min)"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "validation": {
+                "min": 10,
+                "max": 98,
+                "unit": "perMin"
+              },
+              "alert": {
+                "above": 60
+              }
+            },
+            {
+              "key": "spo2",
+              "label": {
+                "en": "SpO2 (%)"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "validation": {
+                "min": 30,
+                "max": 100,
+                "unit": "percent"
+              },
+              "alert": {
+                "below": 92
+              }
+            },
+            {
+              "key": "feetWarm",
+              "label": {
+                "en": "Feet (warm)"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "options": [
+                {
+                  "value": "Y",
+                  "label": {
+                    "en": "Yes"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "N",
+                  "label": {
+                    "en": "No"
+                  },
+                  "isEnabled": true,
+                  "isAlert": true
+                }
+              ]
+            },
+            {
+              "key": "temperature",
+              "label": {
+                "en": "Temperature"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "validation": {
+                "min": 89.6,
+                "max": 109.0,
+                "unit": "degF",
+                "decimals": 1
+              },
+              "alert": {
+                "below": 97.7,
+                "above": 99.5
+              }
+            },
+            {
+              "key": "skinCyanosed",
+              "label": {
+                "en": "Colour of the skin (cyanosed)"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "options": [
+                {
+                  "value": "Y",
+                  "label": {
+                    "en": "Yes"
+                  },
+                  "isEnabled": true,
+                  "isAlert": true
+                },
+                {
+                  "value": "N",
+                  "label": {
+                    "en": "No"
+                  },
+                  "isEnabled": true
+                }
+              ]
+            },
+            {
+              "key": "umbilicalCordOozing",
+              "label": {
+                "en": "Umbilical cord oozing"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "options": [
+                {
+                  "value": "Y",
+                  "label": {
+                    "en": "Yes"
+                  },
+                  "isEnabled": true,
+                  "isAlert": true
+                },
+                {
+                  "value": "N",
+                  "label": {
+                    "en": "No"
+                  },
+                  "isEnabled": true
+                }
+              ]
+            },
+            {
+              "key": "sucklingFeeding",
+              "label": {
+                "en": "Suckling & feeding"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "options": [
+                {
+                  "value": "Y",
+                  "label": {
+                    "en": "Yes"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "N",
+                  "label": {
+                    "en": "No"
+                  },
+                  "isEnabled": true,
+                  "isAlert": true
+                }
+              ]
+            },
+            {
+              "key": "complicationSigns",
+              "label": {
+                "en": "Any signs of complications"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "options": [
+                {
+                  "value": "Y",
+                  "label": {
+                    "en": "Yes"
+                  },
+                  "isEnabled": true,
+                  "isAlert": true
+                },
+                {
+                  "value": "N",
+                  "label": {
+                    "en": "No"
+                  },
+                  "isEnabled": true
+                }
+              ]
+            },
+            {
+              "key": "complicationSignsType",
+              "label": {
+                "en": "Any signs of complications: specify"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "multiSelect": true,
+              "options": [
+                {
+                  "value": "Respiratory distress",
+                  "label": {
+                    "en": "Respiratory distress"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Hypothermia",
+                  "label": {
+                    "en": "Hypothermia"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Sepsis",
+                  "label": {
+                    "en": "Sepsis"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Poor feeding",
+                  "label": {
+                    "en": "Poor feeding"
+                  },
+                  "isEnabled": true
+                },
+                {
+                  "value": "Other",
+                  "label": {
+                    "en": "Other"
+                  },
+                  "isEnabled": true
+                }
+              ]
+            },
+            {
+              "key": "complicationSignsOther",
+              "label": {
+                "en": "Any signs of complications: Other"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "validation": {
+                "inputType": "Text",
+                "minLength": 1
+              }
+            },
+            {
+              "key": "assessment",
+              "label": {
+                "en": "Assessment"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "validation": {
+                "inputType": "Text"
+              }
+            },
+            {
+              "key": "plan",
+              "label": {
+                "en": "Plan"
+              },
+              "isEnabled": true,
+              "isMandatory": true,
+              "validation": {
+                "inputType": "Text"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "stage4End": {
+      "fields": [
+        {
+          "key": "motherStatus",
+          "label": {
+            "en": "Mother status"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "options": [
+            {
+              "value": "Transfer to PNC module",
+              "label": {
+                "en": "Transfer to PNC module"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Discharge",
+              "label": {
+                "en": "Discharge"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Discharge at request",
+              "label": {
+                "en": "Discharge at request"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Discharge against medical advice",
+              "label": {
+                "en": "Discharge against medical advice"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Transfer to ICU",
+              "label": {
+                "en": "Transfer to ICU"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Referral to higher center",
+              "label": {
+                "en": "Referral to higher center"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Maternal death",
+              "label": {
+                "en": "Maternal death"
+              },
+              "isEnabled": true
+            }
+          ]
+        },
+        {
+          "key": "newbornStatus",
+          "label": {
+            "en": "Newborn status"
+          },
+          "isEnabled": true,
+          "isMandatory": true,
+          "options": [
+            {
+              "value": "Transfer to PNC module",
+              "label": {
+                "en": "Transfer to PNC module"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Discharge",
+              "label": {
+                "en": "Discharge"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Discharge at request",
+              "label": {
+                "en": "Discharge at request"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Discharge against medical advice",
+              "label": {
+                "en": "Discharge against medical advice"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Transfer to NICU/SNCU",
+              "label": {
+                "en": "Transfer to NICU/SNCU"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Referral to higher center",
+              "label": {
+                "en": "Referral to higher center"
+              },
+              "isEnabled": true
+            },
+            {
+              "value": "Neonatal death",
+              "label": {
+                "en": "Neonatal death"
+              },
+              "isEnabled": true
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "crossFieldRules": [],
+  "masterData": {
+    "medicines": [
+      {
+        "name": "Ampicillin",
+        "form": "Capsule",
+        "strength": "500 mg",
+        "dosageUnit": "Cap",
+        "route": "Oral",
+        "isEnabled": true
+      },
+      {
+        "name": "Metronidazole",
+        "form": "Tablet",
+        "strength": "400 mg",
+        "dosageUnit": "Tab",
+        "route": "Oral",
+        "isEnabled": true
+      },
+      {
+        "name": "Paracetamol",
+        "form": "Tablet",
+        "strength": "650 mg",
+        "dosageUnit": "Tab",
+        "route": "Oral",
+        "isEnabled": true
+      },
+      {
+        "name": "Paracetamol",
+        "form": "Tablet",
+        "strength": "500 mg",
+        "dosageUnit": "Tab",
+        "route": "Oral",
+        "isEnabled": true
+      },
+      {
+        "name": "Ibuprofen",
+        "form": "Tablet",
+        "strength": "400 mg",
+        "dosageUnit": "Tab",
+        "route": "Oral",
+        "isEnabled": true
+      },
+      {
+        "name": "B Complex",
+        "form": "Tablet",
+        "strength": "-",
+        "dosageUnit": "Tab",
+        "route": "Oral",
+        "isEnabled": true
+      },
+      {
+        "name": "Misoprostol",
+        "form": "Tablet",
+        "strength": "200 ug",
+        "dosageUnit": "Tab",
+        "route": "Oral",
+        "isEnabled": true
+      },
+      {
+        "name": "Gentamycin",
+        "form": "Injection",
+        "strength": "10 mg/mL",
+        "dosageUnit": "mL",
+        "route": "Intravenous (IV)",
+        "isEnabled": true
+      },
+      {
+        "name": "Gentamycin",
+        "form": "Injection",
+        "strength": "40 mg/mL",
+        "dosageUnit": "mL",
+        "route": "Intravenous (IV)",
+        "isEnabled": true
+      },
+      {
+        "name": "Betamethasone",
+        "form": "Injection",
+        "strength": "4 mg/mL",
+        "dosageUnit": "mL",
+        "route": "Intramuscular (IM)",
+        "isEnabled": true
+      },
+      {
+        "name": "Hydralazine",
+        "form": "Injection",
+        "strength": "20 mg/mL",
+        "dosageUnit": "mL",
+        "route": "Intravenous (IV)",
+        "isEnabled": true
+      },
+      {
+        "name": "Nifedipine",
+        "form": "Capsule",
+        "strength": "10 mg",
+        "dosageUnit": "Cap",
+        "route": "Oral",
+        "isEnabled": true
+      },
+      {
+        "name": "Methyldopa",
+        "form": "Tablet",
+        "strength": "250 mg",
+        "dosageUnit": "Tab",
+        "route": "Oral",
+        "isEnabled": true
+      },
+      {
+        "name": "Methyldopa",
+        "form": "Tablet",
+        "strength": "500 mg",
+        "dosageUnit": "Tab",
+        "route": "Oral",
+        "isEnabled": true
+      },
+      {
+        "name": "Labetalol",
+        "form": "Injection",
+        "strength": "5 mg/mL",
+        "dosageUnit": "mL",
+        "route": "IV Infusion",
+        "isEnabled": true
+      },
+      {
+        "name": "Magnesium Sulfate 20%",
+        "form": "Injection",
+        "strength": "500 mg/mL",
+        "dosageUnit": "mL",
+        "route": "Intravenous (IV)",
+        "isEnabled": true
+      },
+      {
+        "name": "Magnesium Sulfate 50%",
+        "form": "Injection",
+        "strength": "500 mg/mL",
+        "dosageUnit": "mL",
+        "route": "Intravenous (IV)",
+        "isEnabled": true
+      },
+      {
+        "name": "Metronidazole",
+        "form": "Injection",
+        "strength": "500 mg/100 mL",
+        "dosageUnit": "mL",
+        "route": "IV Infusion",
+        "isEnabled": true
+      },
+      {
+        "name": "Calcium Gluconate",
+        "form": "Injection",
+        "strength": "100 mg/mL",
+        "dosageUnit": "mL",
+        "route": "IV Infusion",
+        "isEnabled": true
+      },
+      {
+        "name": "Dexamethasone",
+        "form": "Injection",
+        "strength": "4 mg/mL",
+        "dosageUnit": "mL",
+        "route": "Intravenous (IV)",
+        "isEnabled": true
+      },
+      {
+        "name": "Ampicillin",
+        "form": "Injection",
+        "strength": "500 mg",
+        "dosageUnit": "mL",
+        "route": "Intravenous (IV)",
+        "isEnabled": true
+      },
+      {
+        "name": "Ampicillin",
+        "form": "Injection",
+        "strength": "1000 mg",
+        "dosageUnit": "mL",
+        "route": "Intravenous (IV)",
+        "isEnabled": true
+      },
+      {
+        "name": "Lignocaine",
+        "form": "Injection",
+        "strength": "2%",
+        "dosageUnit": "mL",
+        "route": "Local infiltration",
+        "isEnabled": true
+      },
+      {
+        "name": "Adrenaline",
+        "form": "Injection",
+        "strength": "1 mg/mL",
+        "dosageUnit": "mL",
+        "route": "Intravenous (IV)",
+        "isEnabled": true
+      },
+      {
+        "name": "Hydrocortisone Succinate",
+        "form": "Injection",
+        "strength": "100 mg",
+        "dosageUnit": "mL",
+        "route": "Intravenous (IV)",
+        "isEnabled": true
+      },
+      {
+        "name": "Hydrocortisone Succinate",
+        "form": "Injection",
+        "strength": "200 mg",
+        "dosageUnit": "mL",
+        "route": "Intravenous (IV)",
+        "isEnabled": true
+      },
+      {
+        "name": "Diazepam",
+        "form": "Injection",
+        "strength": "5 mg/mL",
+        "dosageUnit": "mL",
+        "route": "Intravenous (IV)",
+        "isEnabled": true
+      },
+      {
+        "name": "Pheniramine Maleate",
+        "form": "Injection",
+        "strength": "22.75 mg/mL",
+        "dosageUnit": "mL",
+        "route": "Intravenous (IV)",
+        "isEnabled": true
+      },
+      {
+        "name": "Carboprost",
+        "form": "Injection",
+        "strength": "125 ug",
+        "dosageUnit": "mL",
+        "route": "Intramuscular (IM)",
+        "isEnabled": true
+      },
+      {
+        "name": "Pentazocin Chloride",
+        "form": "Injection",
+        "strength": "30 mg/mL",
+        "dosageUnit": "mL",
+        "route": "Intramuscular (IM)",
+        "isEnabled": true
+      },
+      {
+        "name": "Promethazine",
+        "form": "Injection",
+        "strength": "25 mg/mL",
+        "dosageUnit": "mL",
+        "route": "Intravenous (IV)",
+        "isEnabled": true
+      },
+      {
+        "name": "Oxytocin",
+        "form": "Injection",
+        "strength": "5 IU/mL",
+        "dosageUnit": "mL",
+        "route": "IV Infusion",
+        "isEnabled": true
+      },
+      {
+        "name": "Oxytocin",
+        "form": "Injection",
+        "strength": "10 IU/mL",
+        "dosageUnit": "mL",
+        "route": "IV Infusion",
+        "isEnabled": true
+      },
+      {
+        "name": "Ringer Lactate",
+        "form": "IV Fluid",
+        "strength": "-",
+        "dosageUnit": "mL",
+        "route": "IV Infusion",
+        "isEnabled": true
+      },
+      {
+        "name": "Normal Saline",
+        "form": "IV Fluid",
+        "strength": "0.9%",
+        "dosageUnit": "mL",
+        "route": "IV Infusion",
+        "isEnabled": true
+      },
+      {
+        "name": "Dextrose (D5)",
+        "form": "IV Fluid",
+        "strength": "5%",
+        "dosageUnit": "mL",
+        "route": "IV Infusion",
+        "isEnabled": true
+      },
+      {
+        "name": "Ceftriaxone",
+        "form": "Injection",
+        "strength": "500 mg",
+        "dosageUnit": "mL",
+        "route": "Intravenous (IV)",
+        "isEnabled": true
+      },
+      {
+        "name": "Ceftriaxone",
+        "form": "Injection",
+        "strength": "1000 mg",
+        "dosageUnit": "mL",
+        "route": "Intravenous (IV)",
+        "isEnabled": true
+      },
+      {
+        "name": "Ceftriaxone",
+        "form": "Injection",
+        "strength": "2000 mg",
+        "dosageUnit": "mL",
+        "route": "Intravenous (IV)",
+        "isEnabled": true
+      }
+    ]
+  },
+  "riskScore": {
+    "redObs": 1,
+    "cervixStalled": 2,
+    "highAbove": 3.5,
+    "mediumFrom": 0.5
+  }
+}

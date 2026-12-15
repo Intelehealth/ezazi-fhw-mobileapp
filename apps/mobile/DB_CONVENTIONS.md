@@ -242,3 +242,17 @@ sorts and pushes the same way.
 **`tbl_location` is write-only.** Pull-sync fills it and nothing in the legacy app reads it — it appears in zero JOINs. The `location` repository is insert-only plus the two reads added to make the writes testable. Do not build a read API for it on spec.
 
 **`constants/roles.ts` is exempt from the uuid sweep.** It holds role NAME strings (`'Organizational: Doctor'`), not uuids, so the eslint rule banning raw uuid literals and the test asserting every value in `constants/` is a well-formed 36-char uuid would both fail on it. The exemption is closed by its own test, which asserts `roles.ts` holds no uuid-shaped values.
+
+## 10. `config.db` — the published-config cache (decided 2026-12-01)
+
+Everything above is about the clinical store, `localrecords.db`. `config.db` is a second SQLite file with its own rules ([ADR-0003](docs/adr/0003-config-cache-in-config-db.md)); the exceptions to ARCHITECTURE_RULES §6 are listed there.
+
+- **What it holds:** one table, `config_document`, one row per scope (`''` = the deployment): the raw JSON of the last server document, its `byte_length` and `sha256`, `profile_id`, `source_url`, `schema_version`, `config_version`, `fetched_at`. No patient or staff data. **Never add a table per config section**: a change in the response must never need a migration. Later, large master-data lists get one generic catalogue table and images one asset index (ADR-0003), by a new migration.
+- **Where the code lives:** `src/core/config/published/runtime/storage/` only (`schema.ts`, `configDb.ts`, `configDocumentStore.ts`). Never in `src/core/db`, never through `getDb()`, `DbHandle` or `transact()`, which are typed to the clinical schema. Its schema is never exported from `core/db/schema`.
+- **Migrations:** `npx drizzle-kit generate --config drizzle.configdb.ts` only, into `drizzle-configdb/` (its own journal; §4's identity rule applies to it too from its first release). Applied on device by `ensureConfigDb()` with `migrate()` at app start, and by `loadConfigSnapshot()` once headless code reads config (none does yet).
+- **Opening:** one memoised opener with `PRAGMA busy_timeout`; no `enableChangeListener` (nothing live-queries it; its table names start with `config_`, so the clinical `onTablesChanged` listener never matches them).
+- **Writes:** one statement, `insert … onConflictDoUpdate` on `scope`; never `.transaction()`. A document over 1 MiB is not saved.
+- **Deletes (exception to §3 "no hard deletes"):** a row whose length or checksum doesn't match is deleted, because it is a cache the next fetch replaces. The whole file is deleted only when it is corrupt or its migration fails, at most once per run: close, then `deleteDatabaseAsync` (never a file unlink), then reset the memo. Busy, locked, I/O, disk-full, read-only or cannot-open errors never delete anything (`classifyOpenError`, tested).
+- **Lifecycle:** created before login, kept at logout (tested). Reset app must delete it with `deleteConfigDb()` (Reset app is on another branch; agreed for the merge).
+- **Tests:** `runtime/storage/__tests__/helpers/configTestDb.ts` builds it on sql.js from the shipped `drizzle-configdb/` bundle, the same way §7 does for the clinical store.
+

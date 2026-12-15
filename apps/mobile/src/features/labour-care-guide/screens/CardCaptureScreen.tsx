@@ -7,6 +7,7 @@ import type { CardAccess, CardLayout, StoredObs } from '@ezazi/clinical-rules';
 
 import { colors, letterSpacing, spacing } from '@/core/config/theme';
 import { ConfirmDialog } from '@/core/ui/ConfirmDialog';
+import { KeyboardSafeView } from '@/core/ui/KeyboardSafeView';
 import { TabPager } from '@/core/ui/TabPager';
 import { Text } from '@/core/ui/Text';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
@@ -37,7 +38,8 @@ export const CardCaptureScreen: React.FC<Props> = ({ route, navigation }) => {
   const stage = t(`timeline.stages.${header.stage}`).toUpperCase();
 
   return (
-    <View style={styles.screen}>
+    // Shrinks above the keyboard, so a field low on a tab (Supervisor, infusion rate) stays visible.
+    <KeyboardSafeView style={styles.screen}>
       {/* An SOS card is never scheduled, so it has no title (Kaveri, 2026-10-27). */}
       {!header.isSos && (
         <View
@@ -65,7 +67,7 @@ export const CardCaptureScreen: React.FC<Props> = ({ route, navigation }) => {
           navigation={navigation}
         />
       )}
-    </View>
+    </KeyboardSafeView>
   );
 };
 

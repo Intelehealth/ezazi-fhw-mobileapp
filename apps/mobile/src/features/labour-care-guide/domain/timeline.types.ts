@@ -13,6 +13,14 @@ export const LABOUR_STAGES: readonly LabourStage[] = [
 /** A checkpoint's state relative to "now" — drives the card's color/content/interactivity. */
 export type CheckpointStatus = 'completed' | 'missed' | 'dueNow' | 'upcoming';
 
+/** The values a completed card shows as chips (Figma 1:2295), each only when it was captured; stored text. */
+export interface CardVitals {
+  fhr?: string;
+  systolic?: string;
+  diastolic?: string;
+  temperature?: string;
+}
+
 export interface TimelineCheckpoint {
   id: string;
   /** When this observation was scheduled to be captured. */
@@ -22,6 +30,8 @@ export interface TimelineCheckpoint {
   isSos?: boolean;
   /** Only set when status === 'completed'. */
   recordedAt?: string;
+  /** Only set when status === 'completed'. */
+  vitals?: CardVitals;
   /** The stored card (absent on the projected upcoming card). */
   encounterUuid?: string;
   cardName?: string;

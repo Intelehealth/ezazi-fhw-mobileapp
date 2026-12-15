@@ -2,7 +2,7 @@ import { FIELD_ID, INFUSION_INPUT_ID } from '../constants';
 import { parseDecimal, parseJavaInt } from '../internal/javaNumbers';
 import { javaTrim } from '../internal/javaTrim';
 import { getValidationRange } from '../ranges/rangeProfiles';
-import type { RangeProfileId } from '../ranges/types';
+import type { RangeSource } from '../ranges/types';
 import type { TypingCheck } from './types';
 import { isFilled, isInRange, validationError } from './validationError';
 
@@ -33,30 +33,30 @@ export function systolicClearsDiastolic(systolic: string | null, diastolic: stri
 }
 
 /** Oxytocin strength typed (adapter 1236-1262): out of range is cleared. */
-export function checkStrengthTyping(text: string | null, profile: RangeProfileId): TypingCheck {
+export function checkStrengthTyping(text: string | null, ranges: RangeSource): TypingCheck {
   const value = javaTrim(text ?? '');
   if (value.length === 0) return ACCEPT;
   if (value.endsWith('.')) return PENDING;
   const strength = parseDecimal(value);
   if (strength === null) return PENDING;
-  const range = getValidationRange(profile, INFUSION_INPUT_ID.STRENGTH);
+  const range = getValidationRange(ranges, INFUSION_INPUT_ID.STRENGTH);
   if (isInRange(strength, range)) return ACCEPT;
   return { kind: 'clear', error: validationError(INFUSION_INPUT_ID.STRENGTH, 'outOfRange', range) };
 }
 
 /** Infusion rate typed (adapter 997-1016): below min warns, above max is cleared. */
-export function checkInfusionRateTyping(text: string | null, profile: RangeProfileId): TypingCheck {
+export function checkInfusionRateTyping(text: string | null, ranges: RangeSource): TypingCheck {
   if (!isFilled(text)) return ACCEPT;
   const rate = parseJavaInt(text);
   if (rate === null) return PENDING;
-  const range = getValidationRange(profile, INFUSION_INPUT_ID.INFUSION_RATE);
+  const range = getValidationRange(ranges, INFUSION_INPUT_ID.INFUSION_RATE);
   if (isInRange(rate, range)) return ACCEPT;
   const error = validationError(INFUSION_INPUT_ID.INFUSION_RATE, 'outOfRange', range);
   return rate < range.min ? { kind: 'warn', error } : { kind: 'clear', error };
 }
 
 /** Infusion rate loses focus (adapter 986-995): still below min is cleared. */
-export function checkInfusionRateOnBlur(text: string | null, profile: RangeProfileId): TypingCheck {
-  const check = checkInfusionRateTyping(text, profile);
+export function checkInfusionRateOnBlur(text: string | null, ranges: RangeSource): TypingCheck {
+  const check = checkInfusionRateTyping(text, ranges);
   return check.kind === 'warn' ? { kind: 'clear', error: check.error } : check;
 }

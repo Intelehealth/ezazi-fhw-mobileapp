@@ -2,10 +2,13 @@ import '@/core/i18n';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react-native';
 import { ForgotPasswordRequestOtpScreen } from '../ForgotPasswordRequestOtpScreen';
 import { usePasswordResetStore } from '@/features/auth/stores/passwordReset.store';
+import { resetConfigForTests, setConfigForTests } from '@/core/config/published/testing';
 
 const mockNavigate = jest.fn();
 const mockReplace = jest.fn();
 const mockGoBack = jest.fn();
+
+jest.mock('@/core/config/published/runtime/configApi', () => ({ fetchPublishedConfig: jest.fn() }));
 
 jest.mock('@/features/auth/stores/passwordReset.store', () => ({
   usePasswordResetStore: jest.fn(),
@@ -22,6 +25,7 @@ describe('ForgotPasswordRequestOtpScreen', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    resetConfigForTests();
     (usePasswordResetStore as unknown as jest.Mock).mockImplementation(
       (selector: (s: { requestOtp: typeof requestOtp }) => unknown) => selector({ requestOtp }),
     );
@@ -58,6 +62,26 @@ describe('ForgotPasswordRequestOtpScreen', () => {
       countryCode: '91',
       origin: 'Setup',
     });
+  });
+
+  it("uses the server's phone rule: its calling code, its length, and the code sent for the OTP", async () => {
+    setConfigForTests({
+      screens: {
+        registration: {
+          sections: [{ key: 'personal', fields: [{ key: 'mobileNumber', validation: { callingCode: '+880', minLength: 11, maxLength: 11, inputType: 'Number' } }] }],
+        },
+      },
+    });
+    requestOtp.mockResolvedValue({ ok: true, data: { message: 'sent', roles: ['Organizational: Nurse'] } });
+    renderScreen();
+
+    expect(screen.getByText('+880')).toBeTruthy();
+    fireEvent.changeText(screen.getByPlaceholderText('Enter Mobile Number'), '9999999999');
+    expect(screen.getByRole('button', { name: 'Send OTP' }).props.accessibilityState.disabled).toBe(true);
+    fireEvent.changeText(screen.getByPlaceholderText('Enter Mobile Number'), '01712345678');
+    fireEvent.press(screen.getByRole('button', { name: 'Send OTP' }));
+
+    await waitFor(() => expect(requestOtp).toHaveBeenCalledWith({ phoneNumber: '01712345678', countryCode: '880' }));
   });
 
   it('shows the not-a-health-worker banner and does not navigate when roles lacks Organizational: Nurse', async () => {

@@ -53,7 +53,7 @@ npm run ios
 src/
 ├── core/                # mobile-only shared spine
 │   ├── api/             #   thin adapter over @ezazi/api-client (+ client, responseHandler)
-│   ├── config/          #   env, theme, clients/, published-config store + api
+│   ├── config/          #   env, theme, clients/, published/ (server config: fetch, config.db cache, hooks)
 │   ├── db/              #   expo-sqlite + Drizzle: schema/, repositories/, constants/
 │   ├── i18n/            #   locales + i18next setup
 │   ├── services/
@@ -65,9 +65,17 @@ src/
 │   ├── auth/            #   screens/ components/ data/  (Sprint 42)
 │   └── home/            #   screens/
 ├── navigation/          # RootNavigator — the only layer that may import a screen
+└── types/               # ambient declarations only (process.d.ts)
+```
+
+<!-- Superseded 2026-12-01: `core/config/` now holds `published/` (server config: fetch, config.db cache, hooks) instead of the removed published-config store + api (CONFIG_CONVENTIONS.md). Original tree line kept for reference:
+│   ├── config/          #   env, theme, clients/, published-config store + api
+-->
+
+<!-- Superseded 2026-12-01: `src/__mocks__/` held only the old config fixture (`configResponse.json`), removed with the old pipeline, so the folder is gone. Original tree lines kept for reference:
 ├── types/               # ambient declarations only (process.d.ts)
 └── __mocks__/           # test fixtures
-```
+-->
 
 Generated migrations live in `apps/mobile/drizzle/` (committed, applied on-device) — not under `src/`.
 
