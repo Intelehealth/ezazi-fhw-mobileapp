@@ -3,7 +3,7 @@ import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
-import { colors, deliveryUi, dimens, fontSizes, spacing } from '@/core/config/theme';
+import { colors, deliveryUi, dimens, fontSizes, letterSpacing, spacing } from '@/core/config/theme';
 import { HeaderShortcutChips } from '@/core/ui/HeaderShortcutChips';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
 import { CloseXIcon } from '@/core/ui/icons';
@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
   name: {
     fontSize: fontSizes.patientName.phone,
     fontWeight: '700',
-    letterSpacing: -0.5,
+    letterSpacing: letterSpacing.patientName,
     color: colors.primaryTextDarkFigma,
   },
   subline: {

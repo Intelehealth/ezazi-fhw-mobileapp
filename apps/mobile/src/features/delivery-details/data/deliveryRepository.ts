@@ -14,7 +14,8 @@ import { utcIsoTimestamp, utcOffsetMinutesAt } from '@/core/utils/datetime';
 import type { SaveDeliveryInput, SaveDeliveryResult } from '../domain/deliverySave.types';
 import { readDeliveryContext } from './deliveryReader';
 
-const CONCEPTS = obsConcepts as unknown as Readonly<Record<DeliveryConceptKey, string>>;
+// Every package concept key is an exported uuid constant: a missing one fails the build here, not at save time.
+const CONCEPTS: Readonly<Record<DeliveryConceptKey, string>> = obsConcepts;
 
 /**
  * Saves the Stage 3 delivery form in ONE transaction, as Android's `DeliveryDetailsRepository.saveDeliveryDetails`

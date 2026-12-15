@@ -40,6 +40,35 @@
         "thu": "Th",
         "fri": "Fr",
         "sat": "Sa"
+      },
+      "monthTitle": "{{month}} {{year}}",
+      "monthsAd": {
+        "january": "January",
+        "february": "February",
+        "march": "March",
+        "april": "April",
+        "may": "May",
+        "june": "June",
+        "july": "July",
+        "august": "August",
+        "september": "September",
+        "october": "October",
+        "november": "November",
+        "december": "December"
+      },
+      "monthsBs": {
+        "baisakh": "Baisakh",
+        "jestha": "Jestha",
+        "asar": "Asar",
+        "shrawan": "Shrawan",
+        "bhadra": "Bhadra",
+        "aswin": "Aswin",
+        "kartik": "Kartik",
+        "mangsir": "Mangsir",
+        "poush": "Poush",
+        "magh": "Magh",
+        "falgun": "Falgun",
+        "chaitra": "Chaitra"
       }
     }
   },
@@ -757,7 +786,7 @@
       "modeOfDelivery": "Mode of delivery",
       "modeOfDeliveryOther": "Please specify",
       "perinealTear": "Perineal tear",
-      "perinealTearDegree": "Select degree",
+      "perinealTearDegree": "Degree of Perineal Tear",
       "placentaStatus": "Placenta & membrane status",
       "placentaDate": "Date of placenta delivery",
       "placentaTime": "Time of placenta delivery",
@@ -766,14 +795,14 @@
       "amtsl": "Medications for AMTSL",
       "amtslOther": "Please specify",
       "birthType": "Type of birth",
-      "stillbirthType": "Type of still birth",
-      "sex": "Select sex",
+      "stillbirthType": "Type of Stillbirth",
+      "sex": "Sex",
       "apgar1Min": "APGAR score at 1 minute",
       "apgar5Min": "APGAR score at 5 minutes",
       "resuscitation": "Resuscitation",
       "birthWeight": "Birth weight (in grams)",
-      "skinToSkin": "Skin to skin contact",
-      "breastfedFirstHour": "Early initiation of breastfeeding (within 1 hour)",
+      "skinToSkin": "Skin-to-skin contact",
+      "breastfedFirstHour": "Breastfed within 1 hour of delivery",
       "gestation": "Gestation (weeks)",
       "congenitalAnomaly": "Congenital anomalies",
       "congenitalAnomalyTypes": "Specify anomaly",
@@ -820,7 +849,7 @@
       },
       "birthType": {
         "liveBirth": "Live Birth",
-        "stillbirth": "Still Birth"
+        "stillbirth": "Stillbirth"
       },
       "stillbirthType": {
         "fresh": "Fresh",

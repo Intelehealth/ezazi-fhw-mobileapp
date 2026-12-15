@@ -37,7 +37,7 @@ describe('calendarGrid, BS', () => {
     expect(cells[0]).toEqual({ iso: '2026-11-17', day: 1, disabled: false });
     expect(cells[28]).toEqual({ iso: '2026-12-15', day: 29, disabled: false });
     expect(grid.weeks[0][2]?.day).toBe(1);
-    expect(grid.title).toContain('2083');
+    expect(grid.title).toBe('Mangsir 2083');
   });
 
   it('applies the Gregorian limits to BS days', () => {
@@ -49,6 +49,15 @@ describe('calendarGrid, BS', () => {
   it('gives an empty grid, never a throw, for a month the library cannot draw', () => {
     expect(() => buildMonthGrid({ system: 'BS', year: 2500, month: 0 })).not.toThrow();
     expect(buildMonthGrid({ system: 'BS', year: 2500, month: 0 }).weeks).toEqual([]);
+    expect(buildMonthGrid({ system: 'BS', year: 2500, month: 0 }).title).toBe('');
+  });
+
+  it('titles every BS month with its English name, as nepali-date-converter wrote them', () => {
+    const names = Array.from({ length: 12 }, (_, month) => buildMonthGrid({ system: 'BS', year: 2083, month }).title);
+    expect(names).toEqual([
+      'Baisakh 2083', 'Jestha 2083', 'Asar 2083', 'Shrawan 2083', 'Bhadra 2083', 'Aswin 2083',
+      'Kartik 2083', 'Mangsir 2083', 'Poush 2083', 'Magh 2083', 'Falgun 2083', 'Chaitra 2083',
+    ]);
   });
 });
 

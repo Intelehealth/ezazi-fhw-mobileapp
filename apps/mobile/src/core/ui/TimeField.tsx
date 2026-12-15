@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { Keyboard, Pressable, StyleSheet } from 'react-native';
-import dayjs from 'dayjs';
 
 import { spacing } from '@/core/config/theme';
+import { format24HourTime } from '@/core/utils/calendar';
 import { nowMs } from '@/core/utils/datetime';
 
 import { controlLook } from './controlLook';
@@ -66,7 +66,7 @@ export const TimeField: React.FC<TimeFieldProps> = ({ label, value, onChange, pl
           testID={testID ? `${testID}-picker` : undefined}
           title={label}
           value={value}
-          startAt={dayjs(nowMs()).format('HH:mm')}
+          startAt={format24HourTime(nowMs())}
           onSelect={(time) => {
             onChange(time);
             setOpen(false);

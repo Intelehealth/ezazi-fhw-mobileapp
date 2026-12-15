@@ -170,7 +170,7 @@ describe('TimelineScreen', () => {
 
     // 2026-12-14: Confirm with nothing picked says Android's "Please select item" and hands nothing on.
     fireEvent.press(screen.getByRole('button', { name: 'Confirm' }));
-    expect(screen.getByText('Please select item')).toBeTruthy();
+    expect(await screen.findByText('Please select item')).toBeTruthy();
     expect(screen.getByText('Complete Stage 1?')).toBeTruthy();
     expect(screen.queryByText('Are you sure you want to Complete Stage 1?')).toBeNull();
 

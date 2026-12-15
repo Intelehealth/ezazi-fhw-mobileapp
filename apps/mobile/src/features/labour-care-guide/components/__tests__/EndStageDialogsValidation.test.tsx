@@ -293,12 +293,14 @@ describe('End Stage dialogs: validation and cancel', () => {
       expect(onDone).toHaveBeenCalledTimes(1);
     });
 
-    it('End Stage 1: a second tap after the hand-on hands nothing more on (the reset dialog has nothing picked)', () => {
+    it('End Stage 1: a second tap after the hand-on hands nothing more on (the reset dialog has nothing picked)', async () => {
       const onChoose = jest.fn();
       render(<EndStage1ChoiceDialog visible onCancel={jest.fn()} onChoose={onChoose} />);
       fireEvent.press(screen.getByTestId(IDS.stage1Option(STAGE1_OUTCOME.SELF_DISCHARGE)));
       confirm(IDS.stage1Dialog);
       confirm(IDS.stage1Dialog);
+      await waitFor(() => expect(onChoose).toHaveBeenCalled());
+      await new Promise((r) => setTimeout(r, 50));
       expect(onChoose).toHaveBeenCalledTimes(1);
       expect(onChoose).toHaveBeenCalledWith(STAGE1_OUTCOME.SELF_DISCHARGE);
     });
@@ -322,38 +324,41 @@ describe('End Stage dialogs: validation and cancel', () => {
       expect(screen.queryByTestId(IDS.stage1Banner)).toBeNull();
     });
 
-    it('Confirm with nothing picked: "Please select item" (SingleChoiceDialogFragment 46), nothing handed on, the sheet stays', () => {
+    it('Confirm with nothing picked: "Please select item" (SingleChoiceDialogFragment 46), nothing handed on, the sheet stays', async () => {
       const onChoose = jest.fn();
       const onCancel = jest.fn();
       render(<EndStage1ChoiceDialog visible onCancel={onCancel} onChoose={onChoose} />);
       confirm(IDS.stage1Dialog);
-      expect(screen.getByText('Please select item').props.accessibilityLiveRegion).toBe('polite');
+      expect((await screen.findByText('Please select item')).props.accessibilityLiveRegion).toBe('polite');
       expect(onChoose).not.toHaveBeenCalled();
       expect(onCancel).not.toHaveBeenCalled();
       expect(screen.getByTestId(IDS.stage1Dialog)).toBeTruthy();
     });
 
-    it('a refused Confirm does not use up the once-guard; picking clears the message, then the button hands the pick on', () => {
+    it('a refused Confirm does not use up the once-guard; picking clears the message, then the button hands the pick on', async () => {
       const onChoose = jest.fn();
       render(<EndStage1ChoiceDialog visible onCancel={jest.fn()} onChoose={onChoose} />);
       confirm(IDS.stage1Dialog);
+      await screen.findByText('Please select item');
       confirm(IDS.stage1Dialog);
+      await screen.findByText('Please select item');
+      expect(onChoose).not.toHaveBeenCalled();
       fireEvent.press(screen.getByTestId(IDS.stage1Option(STAGE1_OUTCOME.MOVE_TO_STAGE2)));
       expect(screen.queryByText('Please select item')).toBeNull();
       expect(screen.getAllByText('Move to Stage 2').length).toBeGreaterThan(1); // the card and the button
       confirm(IDS.stage1Dialog);
-      expect(onChoose).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(onChoose).toHaveBeenCalledTimes(1));
       expect(onChoose).toHaveBeenCalledWith(STAGE1_OUTCOME.MOVE_TO_STAGE2);
     });
 
-    it('every ending is a single choice that the button hands on once, then the dialog is empty again', () => {
+    it('every ending is a single choice that the button hands on once, then the dialog is empty again', async () => {
       const onChoose = jest.fn();
       render(<EndStage1ChoiceDialog visible onCancel={jest.fn()} onChoose={onChoose} />);
       fireEvent.press(screen.getByTestId(IDS.stage1Option(STAGE1_OUTCOME.SELF_DISCHARGE)));
       fireEvent.press(screen.getByTestId(IDS.stage1Option(STAGE1_OUTCOME.REFER_TO_ICU)));
       expect(pickedStage1()).toEqual([STAGE1_OUTCOME.REFER_TO_ICU]);
       confirm(IDS.stage1Dialog);
-      expect(onChoose).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(onChoose).toHaveBeenCalledTimes(1));
       expect(onChoose).toHaveBeenCalledWith(STAGE1_OUTCOME.REFER_TO_ICU);
       expect(pickedStage1()).toEqual([]);
     });
@@ -370,9 +375,10 @@ describe('End Stage dialogs: validation and cancel', () => {
       expect(screen.getByText('Confirm')).toBeTruthy();
     });
 
-    it('closed with the ✕ or from outside after a pick and a refused Confirm, the next opening starts empty', () => {
+    it('closed with the ✕ or from outside after a pick and a refused Confirm, the next opening starts empty', async () => {
       const view = render(<EndStage1ChoiceDialog visible onCancel={jest.fn()} onChoose={jest.fn()} />);
       confirm(IDS.stage1Dialog);
+      await screen.findByText('Please select item');
       fireEvent.press(screen.getByTestId(IDS.stage1Option(STAGE1_OUTCOME.SHIFT_TO_C_SECTION)));
       fireEvent.press(screen.getByTestId(`${IDS.stage1Dialog}-close`));
       view.rerender(<EndStage1ChoiceDialog visible={false} onCancel={jest.fn()} onChoose={jest.fn()} />);

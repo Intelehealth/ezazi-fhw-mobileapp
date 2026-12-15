@@ -455,7 +455,7 @@ export const deliveryUi = {
   headerToTitle: 24,
   title: 32,
   titleTracking: -0.68,
-  blackFont: 'Lato_900Black', // Figma title and patient name: Lato Black. Used by the Stage 3 form only; core/ui/Text.tsx still maps every other weight to Regular/Bold
+  blackFont: 'Lato_900Black', // Figma Lato Black, tablet only: Stage 3 title and patient name, End Stage sheet and figmaModal titles (UI_CONVENTIONS §2); core/ui/Text.tsx maps every other weight to Regular/Bold
   titleToTabs: 16,
   tab: 16,
   tabPadX: 32, // content-sized tabs: the label plus this each side
@@ -503,7 +503,8 @@ export const deliveryUi = {
   chipShadowBlur: 2,
   closeBox: 45,
   closeIcon: 45,
-  phone: { fieldHeight: 48, chipHeight: 48, tabIndicator: 4, pageMargin: 16, cardPadding: 16 },
+  // cardBorder: the phone card's 1 dp "Border" outline (no phone Figma frame; the tablet card has none).
+  phone: { fieldHeight: 48, chipHeight: 48, tabIndicator: 4, pageMargin: 16, cardPadding: 16, cardBorder: 1 },
 } as const;
 
 /**
@@ -650,6 +651,13 @@ export const fontSizes = {
   confirmTitle: { phone: 18, tablet: 20 }, // ConfirmDialog title
   confirmMessage: { phone: 14, tablet: 14 }, // ConfirmDialog message
   confirmNote: { phone: 13, tablet: 13 }, // ConfirmDialog note
+  // End Stage sheets (no phone Figma frame): phone sizes, read as .phone in a StyleSheet; on tablets the sheet sets them from dialogUi (fromFigmaExact).
+  dialogSupporting: { phone: 14, tablet: 14 }, // the line under an End Stage title
+  dialogMoveTitle: { phone: 16, tablet: 16 }, // "Move to Stage 2" card title
+  dialogMoveDescription: { phone: 14, tablet: 14 }, // the move card's description
+  dialogCaption: { phone: 12, tablet: 12 }, // "OTHER OUTCOMES - THESE END THE VISIT"
+  dialogBannerTitle: { phone: 14, tablet: 14 }, // "End visit for <patient> with outcome ...?"
+  dialogBannerSub: { phone: 12, tablet: 12 }, // the banner's second line
   // Phone sizes; on tablets the screen sets these from the Figma frame (fromFigma).
   patientName: { phone: 20, tablet: 20 }, // PatientHeader name
   timelineStageHeading: { phone: 20, tablet: 20 }, // "STAGE 1" heading over the cards
@@ -674,6 +682,7 @@ export const letterSpacing = {
   timelineChip: 1.1, // COMPLETED / MISSED / DUE NOW / UPCOMING (Figma 1:2272)
   button: 0.5, // AppButton label
   splashTagline: 1.2, // SplashScreen tagline
+  patientName: -0.5, // PatientHeader / DeliveryHeader patient name (phone; the Stage 3 tablet name uses deliveryUi.titleTracking)
 } as const;
 
 export const typography = {

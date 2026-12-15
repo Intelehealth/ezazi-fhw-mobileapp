@@ -68,10 +68,15 @@
    (client profile, Android base), and birth weight has none, so there is nothing awaiting sign-off to protect against;
    it has its own resolver (`resolveBirthWeight` in `@ezazi/services`, `ResolvedConfig.birthWeight`), not the
    range-table path. The screen reads it with `useBirthWeightBounds()` and passes it to `validateDelivery` as
-   `context.birthWeightBounds`; the new reason `outOfRange` (with the bounds in the error) is enforced whenever a
-   weight is entered, Live Birth or Stillbirth, and is a new rule, not Android's. A min equal to or above the max
+   `context.birthWeightBounds`; the new reason `outOfRange` (with the bounds in the error) is enforced when a weight
+   is entered for a Live Birth only (a configured minimum must never block recording a small stillbirth), and is a new
+   rule, not Android's. A min equal to or above the max
    is a contract fault (`minNotBelowMax`); the app drops only the birth weight range, both bounds, and uses the rest of the
    document (ADR-0009).
+   <!-- Corrected 2026-12-15: the bound applies to a Live Birth only, as the code and the package README already said. Original text kept for reference:
+   the new reason `outOfRange` (with the bounds in the error) is enforced whenever a weight is entered, Live Birth or
+   Stillbirth, and is a new rule, not Android's.
+   -->
 7. **Offline:** without a server document or cache the bundled Android document answers, so the form works unconfigured.
 
 ## Consequences

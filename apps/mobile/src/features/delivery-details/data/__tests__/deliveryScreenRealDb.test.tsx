@@ -94,7 +94,7 @@ const UUID = {
 let ctx: TestDb;
 let db: DbHandle;
 let clock: number; // the form's "now": real time, fixed per test
-let navigation: { addListener: jest.Mock; goBack: jest.Mock; dispatch: jest.Mock };
+let navigation: { addListener: jest.Mock; goBack: jest.Mock; dispatch: jest.Mock; setOptions: jest.Mock };
 
 const field = (id: string) => ID.field(id);
 const press = (testID: string) => fireEvent.press(screen.getByTestId(testID));
@@ -165,7 +165,7 @@ const dump = (): string => {
 };
 
 const mount = () => {
-  navigation = { addListener: jest.fn(() => jest.fn()), goBack: jest.fn(), dispatch: jest.fn() };
+  navigation = { addListener: jest.fn(() => jest.fn()), goBack: jest.fn(), dispatch: jest.fn(), setOptions: jest.fn() };
   const props = {
     navigation,
     route: { key: 'DeliveryDetails-1', name: 'DeliveryDetails', params: { visitUuid: DEV_VISIT_UUID } },

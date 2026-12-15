@@ -137,7 +137,10 @@ package (ARCHITECTURE.md, commit 3083a9e), so web and mobile use one copy. Origi
 
 Android shares a toolbar by having activities extend `BaseActivity`. In React Navigation the standard equivalent is the **navigator's `header` option**: set once on a navigator or group, every screen in it gets the app bar, and a screen that doesn't want it opts out with one line. Screens never render the app bar themselves.
 
+<!-- 2026-12-15: the Stage 3 form's bar moved into the navigator as a fifth preset. Original line kept for reference:
 **Header presets** — `src/navigation/screenOptions.tsx` (the only four; the labour pair added 2026-10-27):
+-->
+**Header presets** — `src/navigation/screenOptions.tsx` (the only five; the labour pair added 2026-10-27, the delivery bar 2026-12-15):
 
 | Preset | Gives |
 |---|---|
@@ -145,6 +148,7 @@ Android shares a toolbar by having activities extend `BaseActivity`. In React Na
 | `noHeader` | no header — the root navigator's default |
 | `patientAppBar` | labour `PatientAppBar` for the route's `visitUuid`: patient line, View LCG / Postpartum Report, close (Timeline) |
 | `patientCaptureAppBar` | the same bar with back first instead of close (card capture) |
+| `deliveryAppBar` | the same factory (`patientHeader('close', 'delivery')`) with the Stage 3 look: `DeliveryAppBar` (Figma "Delivery Details" 1:10966: Lato Black name on tablets, the four-step strip in the white block), close; the screen hides it sideways with the keyboard up (`setOptions({ headerShown })`) |
 
 **How to apply** (`src/navigation/RootNavigator.tsx`):
 

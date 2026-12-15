@@ -1,3 +1,4 @@
+import { javaTrim } from '../internal/javaTrim';
 import { MS_PER_MINUTE } from './utcTimestamp';
 
 /**
@@ -14,8 +15,9 @@ const TIME = /^(\d{1,2}):(\d{2})(?: ?([AaPp][Mm]))?$/;
 /** Minutes on the wall clock for a stored date and time, or null when either is not a real one (non-lenient, as Android). */
 export function parseWallMinutes(date: string | null | undefined, time: string | null | undefined): number | null {
   if (!date || !time) return null; // NepaliDateUtils 85: null or empty
-  const d = DATE.exec(date.trim());
-  const t = TIME.exec(time.trim());
+  // Java's trim (CLINICAL_RULES_CONVENTIONS §6): NBSP and other Unicode spaces are not stripped, as Android.
+  const d = DATE.exec(javaTrim(date));
+  const t = TIME.exec(javaTrim(time));
   if (!d || !t) return null;
 
   const [day, month, year] = [Number(d[1]), Number(d[2]), Number(d[3])];

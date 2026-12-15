@@ -34,9 +34,10 @@ describe('deliveryOptions', () => {
       { value: 'Complete', label: 'Yes' },
       { value: 'Retained', label: 'Retained' },
     ]);
+    // 2026-12-15: the Stillbirth chip says Android's "Stillbirth" (strings.xml still_birth); the stored value is unchanged.
     expect(optionsFor(F.BIRTH_TYPE)).toEqual([
       { value: V.LIVE_BIRTH, label: 'Live Birth' },
-      { value: V.STILLBIRTH, label: 'Still Birth' },
+      { value: V.STILLBIRTH, label: 'Stillbirth' },
     ]);
     expect(optionsFor(F.GESTATION).map((option) => option.value)).toEqual(['Full-term', 'Pre-term', 'IUGR', 'Post-term']);
   });

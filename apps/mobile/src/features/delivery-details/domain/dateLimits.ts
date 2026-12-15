@@ -1,4 +1,6 @@
-import type { FieldLimits } from '@/core/config/published';
+import { javaTrim } from '@ezazi/clinical-rules';
+
+import type { FieldLimits, FieldPath } from '@/core/config/published';
 import { isoDayOf, shiftIsoDay, storedDayToIso } from '@/core/utils/datetime';
 
 type Limit = NonNullable<FieldLimits['minDate']>;
@@ -11,12 +13,14 @@ export interface DateLimitSources {
   deliveryDate: string | null;
 }
 
-const ACTIVE_LABOUR_FIELD = 'visitDetails.activeLabourDate';
-const DELIVERY_DATE_FIELD = 'stage3.deliveryDetails.deliveryDate';
+const ACTIVE_LABOUR_FIELD: FieldPath = 'visitDetails.activeLabourDate';
+const DELIVERY_DATE_FIELD: FieldPath = 'stage3.deliveryDetails.deliveryDate';
 
 function referencedDay(field: string, sources: DateLimitSources): string | null {
   if (field === ACTIVE_LABOUR_FIELD) {
-    const day = sources.activeLabourDiagnosed?.trim().split(' ')[0];
+    // The stored `dd/MM/yyyy <time>`, trimmed as Android trims it (javaTrim), then the day before the first space.
+    const stored = sources.activeLabourDiagnosed;
+    const day = stored === null ? undefined : javaTrim(stored).split(' ')[0];
     return day ? storedDayToIso(day) : null;
   }
   if (field === DELIVERY_DATE_FIELD) return sources.deliveryDate;

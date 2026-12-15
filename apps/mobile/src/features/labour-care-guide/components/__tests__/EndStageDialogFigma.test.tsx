@@ -10,6 +10,7 @@ import { AppIcon } from '@/core/ui/icons';
 
 import { EndStage1ChoiceDialog, EndStage2Dialog, MotherDeathDialog, ReferHospitalDialog } from '../EndStageDialogs';
 import { LABOUR_TEST_IDS } from '../../testIds';
+import type { ReactTestInstance } from 'react-test-renderer';
 
 /**
  * Figma audit of the End Stage 1 / End Stage 2 dialogs (file 9uQFDm12GDMlqshK1PzaJS), read 2026-12-11.
@@ -39,12 +40,16 @@ const at = (width: number, height = 1280) => {
   return { fig, exact };
 };
 
-const flat = (node: { props: { style?: unknown } }) => StyleSheet.flatten(node.props.style as never) as Record<string, any>;
+// A flattened RN style read only in expectations (colours compared as text, sizes in arithmetic); RN's own style
+// types (DimensionValue, ColorValue) are unions that would need a cast at every read.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- test-only reader of flattened styles
+type FlatStyle = Record<string, any>;
+const flat = (node: { props: { style?: unknown } }) => StyleSheet.flatten(node.props.style as never) as FlatStyle;
 /** The nearest ancestor (not the node itself) whose flattened style satisfies `pred`; host and composite parents both count. */
-const upWhere = (node: any, pred: (style: Record<string, any>) => boolean) => {
+const upWhere = (node: ReactTestInstance, pred: (style: FlatStyle) => boolean) => {
   let n = node.parent;
   while (n) {
-    const st = StyleSheet.flatten(n.props?.style as never) as Record<string, any> | undefined;
+    const st = StyleSheet.flatten(n.props?.style as never) as FlatStyle | undefined;
     if (st && pred(st)) return st;
     n = n.parent;
   }
@@ -229,7 +234,7 @@ describe.each(WIDTHS)('End Stage 1 at %i dp', (width) => {
     const { fig } = setup();
     const title = screen.getByText(COPY.s1Title);
     // The column that holds title and supporting text carries the 14 gap.
-    let node: any = title.parent;
+    let node: ReactTestInstance | null = title.parent;
     let gap: number | undefined;
     while (node && gap === undefined) {
       gap = flat(node).gap;

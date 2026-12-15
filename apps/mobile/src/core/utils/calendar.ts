@@ -7,6 +7,7 @@ import dayjs from 'dayjs';
 import NepaliDate from 'nepali-date-converter';
 
 import { clientConfig } from '@/core/config/clients';
+import { i18n } from '@/core/i18n';
 
 export type CalendarSystem = 'AD' | 'BS';
 
@@ -28,11 +29,45 @@ export const formatDate = (date: Date | string, system?: CalendarSystem): string
 export const formatClockTime = (date: Date | string): string =>
   new Date(date).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }).toUpperCase();
 
-/** "21:05": the 24-hour clock time for display. */
-export const format24HourTime = (date: Date | string): string => dayjs(date).format('HH:mm');
+/** "21:05": the 24-hour clock time for display (a Date, a date text, or epoch ms). */
+export const format24HourTime = (date: Date | string | number): string => dayjs(date).format('HH:mm');
+
+/** A BS day (month 0-based, as `NepaliDate`) as the Gregorian JS Date at local midnight. Throws outside the library's range. */
+export const bsToAd = (year: number, month: number, day: number): Date => new NepaliDate(year, month, day).toJsDate();
 
 /** Convert a BS date string ("YYYY-MM-DD") to a JS Date in Gregorian. */
 export const bsStringToAd = (bsString: string): Date => {
   const [y, m, d] = bsString.split('-').map(Number);
-  return new NepaliDate(y, m - 1, d).toJsDate();
+  return bsToAd(y, m - 1, d);
+};
+
+/** The BS year and 0-based month that hold a Gregorian date. */
+export const bsMonthOf = (date: Date): { year: number; month: number } => {
+  const bs = new NepaliDate(date);
+  return { year: bs.getYear(), month: bs.getMonth() };
+};
+
+const MAX_BS_MONTH_DAYS = 32;
+
+/** Days in a month of either calendar (month 0-based). A BS month outside the library's range throws. */
+export const daysInMonth = (system: CalendarSystem, year: number, month: number): number => {
+  if (system === 'AD') return dayjs(new Date(year, month, 1)).daysInMonth();
+  // NepaliDate rolls an overflowing day into the next month, so count until the month changes.
+  let count = 0;
+  while (count < MAX_BS_MONTH_DAYS && new NepaliDate(year, month, count + 1).getMonth() === month) count += 1;
+  return count;
+};
+
+// Translation keys of the month names, in calendar order (index = 0-based month).
+const AD_MONTH_KEYS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'] as const;
+const BS_MONTH_KEYS = ['baisakh', 'jestha', 'asar', 'shrawan', 'bhadra', 'aswin', 'kartik', 'mangsir', 'poush', 'magh', 'falgun', 'chaitra'] as const;
+
+/**
+ * A date picker's month title, "December 2026" / "Mangsir 2083", with the month name from the translations (en.json
+ * `common.calendar.monthsAd` / `monthsBs`). A BS month outside the library's range throws, as `NepaliDate` does.
+ */
+export const formatMonthTitle = (system: CalendarSystem, year: number, month: number): string => {
+  if (system === 'BS') bsToAd(year, month, 1);
+  const key = system === 'BS' ? `common.calendar.monthsBs.${BS_MONTH_KEYS[month]}` : `common.calendar.monthsAd.${AD_MONTH_KEYS[month]}`;
+  return i18n.t('common.calendar.monthTitle', { month: i18n.t(key), year: String(year).padStart(4, '0') });
 };

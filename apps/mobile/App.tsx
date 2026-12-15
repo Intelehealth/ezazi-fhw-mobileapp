@@ -12,7 +12,7 @@ import { useAuthStore } from '@/core/session/auth.store';
 import '@/core/i18n';
 
 // Keep the native splash up until Lato is loaded — core/ui/Text.tsx assumes
-// Lato_400Regular/Lato_700Bold are already registered (Lato_900Black too, used only by the Stage 3 form's title and patient name), so nothing should
+// Lato_400Regular/Lato_700Bold are already registered (Lato_900Black too, the tablet's Figma titles: UI_CONVENTIONS §2), so nothing should
 // render (and fall back to the system font for a frame) before that.
 void SplashScreen.preventAutoHideAsync();
 
