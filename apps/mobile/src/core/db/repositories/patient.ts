@@ -248,9 +248,9 @@ export function getPatientHeader(
 }
 
 /**
- * Rows the server has not seen. The legacy predicate had to match four string
- * spellings and still missed NULL; `sync` is a non-null boolean since D2, so
- * this is now exact.
+ * Rows the server has not seen. The legacy matched two values, '0' and 'false'
+ * (`PatientsDAO.java:590`), and missed NULL; `sync` is a non-null boolean
+ * since D2, so this is now exact.
  */
 export function listDirtyPatients(on: DbHandle): Patient[] {
   return on.select().from(patient).where(eq(patient.sync, SYNC_DIRTY)).all();

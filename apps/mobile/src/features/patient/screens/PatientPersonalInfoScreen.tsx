@@ -21,6 +21,7 @@ import { AppIcon } from '@/core/ui/icons';
 import { PhotoSourceDialog } from '@/core/ui/PhotoSourceDialog';
 import { Text } from '@/core/ui/Text';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
+import { utcDateYearsAgo } from '@/core/utils/datetime';
 import { showToast } from '@/core/utils/toast';
 import {
   createPersonalInfoFormSchema,
@@ -266,8 +267,8 @@ export const PatientPersonalInfoScreen: React.FC = () => {
   };
 
   /**
-   * Direction 2 — typing an age back-dates the birth date to today's
-   * anniversary N years ago. That overwrites a real birth date with an
+   * Direction 2 — typing an age back-dates the birth date N years, to that
+   * day in UTC. That overwrites a real birth date with an
    * anniversary, which is exactly what the legacy does.
    *
    * No >= 13 check: typing "1" on the way to "13" must not flash an error.
@@ -284,10 +285,8 @@ export const PatientPersonalInfoScreen: React.FC = () => {
       return;
     }
 
-    setValue(
-      'dateOfBirth',
-      dayjs().subtract(Number(digits), 'year').format(DOB_STORAGE_FORMAT),
-    );
+    // The legacy writes this day in UTC (PatientPersonalInfoFragment.java:561).
+    setValue('dateOfBirth', utcDateYearsAgo(Number(digits)));
     clearErrors(['age', 'dateOfBirth']);
   };
 

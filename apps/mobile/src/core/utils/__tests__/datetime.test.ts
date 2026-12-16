@@ -8,6 +8,7 @@ import {
   parseStoredDate,
   parseStoredDateTime,
   startOfDayDaysAgo,
+  utcDateYearsAgo,
   utcIsoTimestamp,
   weeksAgo,
 } from '../datetime';
@@ -214,5 +215,19 @@ describe('weeksAgo', () => {
     jest.setSystemTime(new Date(2026, 11, 13, 10, 0));
 
     expect(weeksAgo(44)).toEqual(new Date(2026, 1, 8, 10, 0));
+  });
+});
+
+describe('utcDateYearsAgo', () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('gives the UTC day, as the legacy age field writes it', () => {
+    // 01:30 on 17 December in India is still the 16th in UTC.
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date('2026-12-16T20:00:00.000Z'));
+
+    expect(utcDateYearsAgo(25)).toBe('2001-12-16');
   });
 });

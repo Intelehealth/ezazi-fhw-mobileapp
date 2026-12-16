@@ -13,10 +13,9 @@ dayjs.extend(utc);
  */
 
 /**
- * What the legacy app writes to every `modified_date` and sends on push:
- * Java's `yyyy-MM-dd'T'HH:mm:ss.SSSZ`, in LOCAL time rather than UTC. dayjs's
- * `ZZ` is the no-colon offset that matches Java's `Z`.
- * Changing this changes what the server receives.
+ * The legacy's local clock, `DateAndTimeUtils.currentDateTime()`: Java's
+ * `yyyy-MM-dd'T'HH:mm:ss.SSSZ` in LOCAL time. dayjs's `ZZ` is the no-colon
+ * offset that matches Java's `Z`. Changing this changes what the server receives.
  */
 export function localIsoTimestamp(): string {
   return dayjs().format('YYYY-MM-DDTHH:mm:ss.SSSZZ');
@@ -100,4 +99,12 @@ export function hoursAgo(hours: number): Date {
 /** This instant minus `weeks` calendar weeks, time of day kept: the LMP floor. */
 export function weeksAgo(weeks: number): Date {
   return dayjs().subtract(weeks, 'week').toDate();
+}
+
+/**
+ * The UTC day `years` years before now, as `yyyy-MM-dd`. The legacy's birth
+ * date from a typed age (`PatientPersonalInfoFragment.java:450-464`, `:559-562`).
+ */
+export function utcDateYearsAgo(years: number): string {
+  return dayjs().subtract(years, 'year').utc().format('YYYY-MM-DD');
 }

@@ -47,8 +47,8 @@ const ONGOING_TABLES = new Set<string>([
  * copy of the data.
  */
 export function useSearchPatientLists(): SearchPatientLists {
-  // getDb() here, never at module scope (tripwire 11). Local and pulled
-  // dateCreated differ in shape, so same-day rows may not sort exactly.
+  // getDb() here, never at module scope (tripwire 11). A local dateCreated is
+  // UTC yyyy-MM-dd HH:mm:ss, the shape the legacy reads every one as.
   const db = getDb();
   const patients = useLiveQuery(
     db

@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import dayjs from 'dayjs';
 import { capturePhoto } from '@/core/services/photo';
 import { AppDatePicker } from '@/core/ui/AppDatePicker';
+import { utcDateYearsAgo } from '@/core/utils/datetime';
 import { showToast } from '@/core/utils/toast';
 import { useRegistrationDraftStore } from '../../stores/registrationDraft.store';
 import type { PersonalInfoFormValues } from '../../domain/personalInfoForm.schema';
@@ -182,12 +183,16 @@ describe('PatientPersonalInfoScreen', () => {
 
   // Direction 2 of the age/date rule. Tests 5, 6 and 7 are the proof that the
   // legacy's isSyncing re-entrancy flag is not needed here.
-  it('back-dates DATE OF BIRTH when an age is typed', () => {
+  it('back-dates DATE OF BIRTH when an age is typed, on the UTC day as the legacy', () => {
     render(<PatientPersonalInfoScreen />);
 
+    // 01:30 on 17 December in India is still the 16th in UTC.
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date('2026-12-16T20:00:00.000Z'));
     fireEvent.changeText(screen.getByLabelText('Age'), '25');
+    jest.useRealTimers();
 
-    expect(valueOf('Date of Birth')).toBe(dayjs().subtract(25, 'year').format(DISPLAY));
+    expect(valueOf('Date of Birth')).toBe('16-12-01');
   });
 
   it('clears DATE OF BIRTH when AGE is cleared', () => {
@@ -230,7 +235,7 @@ describe('PatientPersonalInfoScreen', () => {
     fireEvent.changeText(screen.getByLabelText('Last Name'), 'Patil');
     fireEvent.changeText(screen.getByLabelText('Age'), '99');
 
-    const backDated = dayjs().subtract(99, 'year');
+    const backDated = dayjs(utcDateYearsAgo(99));
     expect(dayjs(backDated).isBefore(dayjs('1970-01-01'))).toBe(true);
     expect(valueOf('Date of Birth')).toBe(backDated.format(DISPLAY));
 
@@ -255,7 +260,7 @@ describe('PatientPersonalInfoScreen', () => {
       firstName: 'Asha',
       middleName: '',
       lastName: 'Patil',
-      dateOfBirth: dayjs().subtract(28, 'year').format(STORAGE),
+      dateOfBirth: utcDateYearsAgo(28),
       age: '28',
       mobileNumber: '9876543210',
       alternateMobileNumber: '',
