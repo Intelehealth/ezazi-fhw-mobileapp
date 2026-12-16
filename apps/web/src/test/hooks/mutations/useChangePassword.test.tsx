@@ -71,6 +71,28 @@ describe('useChangePassword', () => {
     );
   });
 
+  /* Tester report: a wrong old password showed "Request failed with status 400". */
+  it('says to check the old password when OpenMRS refuses the change without a message', async () => {
+    vi.mocked(profileService.changePassword).mockResolvedValue({
+      ok: false,
+      error: new ApiError('api', 'Request failed with status 400', {
+        status: 400,
+      }),
+    });
+
+    const { result } = renderHook(() => useChangePassword(), { wrapper });
+    act(() => {
+      result.current.mutate(VARS);
+    });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(showToast).toHaveBeenCalledWith(
+      'Password Change Failed',
+      'Could not change your password. Please check that your old password is correct and try again.',
+      'error'
+    );
+  });
+
   it('shows a friendly message instead of OpenMRS\'s literal "[null]"', async () => {
     vi.mocked(profileService.changePassword).mockResolvedValue({
       ok: false,
