@@ -174,5 +174,16 @@ describe('PregnancyDetailsAdmissionStep', () => {
 
       expect(secondary().blocked).toBe(false);
     });
+
+    it('makes room under the doctors only while a list is open', () => {
+      renderStep();
+      expect(screen.queryByTestId('pregnancy-details-doctor-list-room')).toBeNull();
+
+      act(() => primary().onOpenChange?.(true));
+      expect(screen.getByTestId('pregnancy-details-doctor-list-room')).toBeTruthy();
+
+      act(() => primary().onOpenChange?.(false));
+      expect(screen.queryByTestId('pregnancy-details-doctor-list-room')).toBeNull();
+    });
   });
 });

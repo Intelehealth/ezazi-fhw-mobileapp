@@ -1,37 +1,12 @@
 import '@/core/i18n';
-import type { ComponentProps, ReactElement } from 'react';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import type { ComponentProps } from 'react';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { colors } from '@/core/config/theme';
 import type { ProviderSummary } from '../../stores/useFacilityDoctors';
 import { AltArrowDownIcon } from '../icons/AltArrowDownIcon';
 import { MagnifierIcon } from '../icons/MagnifierIcon';
 import { PregnancyDetailsDoctorField } from '../PregnancyDetailsDoctorField';
 import { pregnancyDetailsColors } from '../pregnancyDetailsColors';
-
-/** The Step 88 props this field fills in. */
-interface TriggerProps {
-  label: string;
-  optional?: boolean;
-  value: string;
-  placeholder: string;
-  leftIcon: ReactElement<{ color: string }>;
-  iconGap?: number;
-  rightSlot?: ReactElement<{ color: string }>;
-  error?: string;
-  onPress: () => void;
-}
-
-const mockTrigger = jest.fn((_props: TriggerProps) => null);
-
-jest.mock('../PregnancyDetailsPickerTrigger', () => ({
-  PregnancyDetailsPickerTrigger: (props: TriggerProps) => mockTrigger(props),
-}));
-
-function lastTrigger(): TriggerProps {
-  const call = mockTrigger.mock.calls.at(-1);
-  if (call === undefined) throw new Error('the trigger never rendered');
-  return call[0];
-}
 
 const DOCTORS: ProviderSummary[] = [
   {
@@ -52,89 +27,144 @@ const DOCTORS: ProviderSummary[] = [
   },
 ];
 
-const LIST_TITLE = 'Select Primary Doctor';
+const LABEL = 'Primary doctor';
+const PLACEHOLDER = 'Search and select doctor';
+const TOGGLE = 'Show doctors';
 const onSelect = jest.fn();
 const onBlockedPress = jest.fn();
+const onOpenChange = jest.fn();
 
 function renderField(props: Partial<ComponentProps<typeof PregnancyDetailsDoctorField>> = {}) {
   return render(
     <PregnancyDetailsDoctorField
-      label="Primary doctor"
-      listTitle={LIST_TITLE}
+      label={LABEL}
       doctors={DOCTORS}
       selectedUuid=""
       selectedName=""
       onSelect={onSelect}
+      onOpenChange={onOpenChange}
       {...props}
     />,
   );
 }
+
+const searchBox = () => screen.getByPlaceholderText(PLACEHOLDER);
 
 describe('PregnancyDetailsDoctorField', () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
 
-  it('hands the trigger its label, the placeholder, the picked name and the error', () => {
-    renderField({ optional: true, selectedName: 'Asha Rao', error: 'Pick a doctor' });
+  it('shows the placeholder with no pick, and the picked name with one', () => {
+    renderField();
+    expect(searchBox().props.value).toBe('');
 
-    expect(lastTrigger()).toMatchObject({
-      label: 'Primary doctor',
-      optional: true,
-      value: 'Asha Rao',
-      placeholder: 'Search and select doctor',
-      error: 'Pick a doctor',
-    });
+    screen.unmount();
+    renderField({ selectedName: 'Asha Rao' });
+    expect(searchBox().props.value).toBe('Asha Rao');
   });
 
   it('draws a dark magnifier on the left and a grey chevron on the right', () => {
     renderField();
 
-    const { leftIcon, rightSlot } = lastTrigger();
-    expect(leftIcon.type).toBe(MagnifierIcon);
-    expect(leftIcon.props.color).toBe(colors.primaryTextFigma);
-    expect(rightSlot?.type).toBe(AltArrowDownIcon);
-    expect(rightSlot?.props.color).toBe(pregnancyDetailsColors.doctorChevron);
+    expect(screen.UNSAFE_getByType(MagnifierIcon).props.color).toBe(colors.primaryTextFigma);
+    expect(screen.UNSAFE_getByType(AltArrowDownIcon).props.color).toBe(
+      pregnancyDetailsColors.doctorChevron,
+    );
   });
 
-  it('asks the trigger for the search icon gap, Figma 12', () => {
+  it('keeps the list shut until the box is used', () => {
     renderField();
 
-    expect(lastTrigger().iconGap).toBe(9);
+    expect(screen.queryByRole('button', { name: 'Asha Rao' })).toBeNull();
   });
 
-  it('opens the list on a tap', () => {
+  it('opens every doctor when the box is focused, and says so', () => {
     renderField();
-    expect(screen.queryByText(LIST_TITLE)).toBeNull();
 
-    act(() => lastTrigger().onPress());
+    fireEvent(searchBox(), 'focus');
 
-    expect(screen.getByText(LIST_TITLE)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Asha Rao' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Vikram Shah' })).toBeTruthy();
+    expect(onOpenChange).toHaveBeenLastCalledWith(true);
   });
 
-  it('hands up the pick and closes the list', () => {
+  it('narrows the list as she types, ignoring case and outer spaces', () => {
     renderField();
-    act(() => lastTrigger().onPress());
+    fireEvent(searchBox(), 'focus');
+
+    fireEvent.changeText(searchBox(), '  VIK ');
+
+    expect(screen.getByRole('button', { name: 'Vikram Shah' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Asha Rao' })).toBeNull();
+  });
+
+  it('stores nothing while she types', () => {
+    renderField();
+    fireEvent(searchBox(), 'focus');
+
+    fireEvent.changeText(searchBox(), 'Asha Rao');
+
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('hands up the tapped doctor and shuts the list', () => {
+    renderField();
+    fireEvent(searchBox(), 'focus');
 
     fireEvent.press(screen.getByRole('button', { name: 'Vikram Shah' }));
 
     expect(onSelect).toHaveBeenCalledWith('user-2', 'Vikram Shah');
-    expect(screen.queryByText(LIST_TITLE)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Asha Rao' })).toBeNull();
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it('shows the picked name again when she leaves without a pick', () => {
+    renderField({ selectedName: 'Asha Rao' });
+    fireEvent(searchBox(), 'focus');
+    fireEvent.changeText(searchBox(), 'vik');
+    expect(searchBox().props.value).toBe('vik');
+
+    fireEvent(searchBox(), 'blur');
+
+    expect(searchBox().props.value).toBe('Asha Rao');
+    expect(screen.queryByRole('button', { name: 'Vikram Shah' })).toBeNull();
+  });
+
+  it('opens and shuts from the chevron', () => {
+    renderField();
+
+    fireEvent.press(screen.getByRole('button', { name: TOGGLE }));
+    expect(screen.getByRole('button', { name: 'Asha Rao' })).toBeTruthy();
+
+    fireEvent.press(screen.getByRole('button', { name: TOGGLE }));
+    expect(screen.queryByRole('button', { name: 'Asha Rao' })).toBeNull();
+  });
+
+  it('opens again when she types after shutting it from the chevron', () => {
+    renderField();
+    fireEvent(searchBox(), 'focus');
+    fireEvent.press(screen.getByRole('button', { name: TOGGLE }));
+
+    fireEvent.changeText(searchBox(), 'asha');
+
+    expect(screen.getByRole('button', { name: 'Asha Rao' })).toBeTruthy();
   });
 
   it('stays shut and calls onBlockedPress while blocked', () => {
     renderField({ blocked: true, onBlockedPress });
 
-    act(() => lastTrigger().onPress());
+    fireEvent.press(screen.getByRole('button', { name: LABEL }));
 
     expect(onBlockedPress).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText(LIST_TITLE)).toBeNull();
+    expect(searchBox().props.editable).toBe(false);
+    expect(screen.queryByRole('button', { name: 'Asha Rao' })).toBeNull();
   });
 
   it('offers Not Applicable when asked', () => {
     renderField({ showNotApplicable: true });
 
-    act(() => lastTrigger().onPress());
+    fireEvent(searchBox(), 'focus');
 
     expect(screen.getByRole('button', { name: 'Not Applicable' })).toBeTruthy();
   });

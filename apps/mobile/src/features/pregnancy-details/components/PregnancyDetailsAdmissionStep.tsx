@@ -1,14 +1,16 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Controller, useFormContext, useFormState, useWatch } from 'react-hook-form';
 import { spacing } from '@/core/config/theme';
 import { showToast } from '@/core/utils/toast';
+import { useResponsive } from '@/core/ui/hooks/useResponsive';
 import { keepAlphanumeric } from '../domain/inputFilters';
 import type { PregnancyDetailsFormValues } from '../domain/pregnancyDetailsForm.schema';
 import type { ProviderSummary } from '../stores/useFacilityDoctors';
 import { PregnancyDetailsDateField } from './PregnancyDetailsDateField';
 import { PregnancyDetailsDoctorField } from './PregnancyDetailsDoctorField';
+import { DOCTOR_LIST_MAX_HEIGHT } from './PregnancyDetailsDoctorList';
 import { PregnancyDetailsTextField } from './PregnancyDetailsTextField';
 import { PregnancyDetailsTimeField } from './PregnancyDetailsTimeField';
 
@@ -36,6 +38,11 @@ export const PregnancyDetailsAdmissionStep: React.FC<PregnancyDetailsAdmissionSt
       'admission.secondaryDoctorName',
     ],
   });
+
+  const { isTablet, scale } = useResponsive();
+  // Which doctor list is open: the doctors are the last rows, so it needs room.
+  const [primaryListOpen, setPrimaryListOpen] = useState(false);
+  const [secondaryListOpen, setSecondaryListOpen] = useState(false);
 
   return (
     <View>
@@ -110,7 +117,6 @@ export const PregnancyDetailsAdmissionStep: React.FC<PregnancyDetailsAdmissionSt
       {/* Each list hides the doctor picked in the other (AdmissionDataActivity.kt:684, :722). */}
       <PregnancyDetailsDoctorField
         label={t('pregnancyDetails.admission.primaryDoctor')}
-        listTitle={t('pregnancyDetails.admission.primaryDoctorListTitle')}
         doctors={doctors.filter((doctor) => doctor.useruuid !== secondaryUuid)}
         selectedUuid={primaryUuid}
         selectedName={primaryName}
@@ -120,11 +126,11 @@ export const PregnancyDetailsAdmissionStep: React.FC<PregnancyDetailsAdmissionSt
           clearErrors('admission.primaryDoctorName');
         }}
         error={errors.admission?.primaryDoctorName?.message}
+        onOpenChange={setPrimaryListOpen}
       />
       <PregnancyDetailsDoctorField
         label={t('pregnancyDetails.admission.secondaryDoctor')}
         optional
-        listTitle={t('pregnancyDetails.admission.secondaryDoctorListTitle')}
         doctors={doctors.filter((doctor) => doctor.useruuid !== primaryUuid)}
         selectedUuid={secondaryUuid}
         selectedName={secondaryName}
@@ -135,7 +141,15 @@ export const PregnancyDetailsAdmissionStep: React.FC<PregnancyDetailsAdmissionSt
         showNotApplicable
         blocked={primaryUuid === ''}
         onBlockedPress={() => showToast(t('pregnancyDetails.errors.primaryDoctorFirst'))}
+        onOpenChange={setSecondaryListOpen}
       />
+
+      {(primaryListOpen || secondaryListOpen) && (
+        <View
+          testID="pregnancy-details-doctor-list-room"
+          style={{ height: isTablet ? scale(DOCTOR_LIST_MAX_HEIGHT) : DOCTOR_LIST_MAX_HEIGHT }}
+        />
+      )}
     </View>
   );
 };

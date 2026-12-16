@@ -1,41 +1,31 @@
-import React, { useState } from 'react';
-import {
-  FlatList,
-  Modal,
-  Platform,
-  StyleSheet,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import React from 'react';
+import { Platform, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { colors, dimens, spacing } from '@/core/config/theme';
-import { AppIcon } from '@/core/ui/icons';
+import { colors } from '@/core/config/theme';
 import { Text } from '@/core/ui/Text';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
 import type { ProviderSummary } from '../stores/useFacilityDoctors';
 import { NOT_APPLICABLE, NOT_APPLICABLE_FULL_TEXT } from '../domain/admissionValues';
-import { MagnifierIcon } from './icons/MagnifierIcon';
 
 /**
- * The doctor picker: a centred card with a search box over the list. Not
- * AppDropdown, which needs `measureInWindow` (jest cannot open it) and has no
- * search. It closes itself only from the X; the caller closes it after a pick.
+ * The doctor drop-down: the rows that match what is typed in the doctor box, in
+ * a panel the field places under its box. No title, X or search box of its own:
+ * the box above is the search. It filters the list it is given, in memory.
  */
 interface PregnancyDetailsDoctorListProps {
-  visible: boolean;
-  /** "Select Primary Doctor" or "Select Secondary Doctor". */
-  title: string;
   doctors: ProviderSummary[];
+  /** What is typed in the doctor box; '' shows every row. */
+  query: string;
   /** The picked doctor's stored id, or ''. Marks that row. */
   selectedUuid: string;
   /** The stored id and name of the tapped row. */
   onSelect: (uuid: string, name: string) => void;
-  /** The X and hardware back. */
-  onClose: () => void;
   /** Secondary only: "Not Applicable" as the first row. */
   showNotApplicable?: boolean;
 }
+
+/** About five rows; more scroll inside. Step 1 makes this much room. */
+export const DOCTOR_LIST_MAX_HEIGHT = 260;
 
 /** `label` is what the row shows; `uuid` and `name` are what is stored. */
 interface DoctorRow {
@@ -52,21 +42,14 @@ function toRow(doctor: ProviderSummary): DoctorRow {
 }
 
 export const PregnancyDetailsDoctorList: React.FC<PregnancyDetailsDoctorListProps> = ({
-  visible,
-  title,
   doctors,
+  query,
   selectedUuid,
   onSelect,
-  onClose,
   showNotApplicable = false,
 }) => {
   const { t } = useTranslation();
   const { fs, isTablet, scale, cornerRadius } = useResponsive();
-  const [query, setQuery] = useState('');
-
-  const iconSize = isTablet
-    ? scale(dimens.registrationFieldIcon.tablet)
-    : dimens.registrationFieldIcon.phone; // Figma 24
 
   // The legacy search: trimmed, lower-cased `contains` (SearchableAdapter.java:44-53).
   const needle = query.trim().toLowerCase();
@@ -78,154 +61,63 @@ export const PregnancyDetailsDoctorList: React.FC<PregnancyDetailsDoctorListProp
   };
   const allRows = showNotApplicable ? [notApplicable, ...doctors.map(toRow)] : doctors.map(toRow);
   const rows = allRows.filter((row) => row.label.toLowerCase().includes(needle));
-
-  const close = () => {
-    setQuery('');
-    onClose();
-  };
-
-  const pick = (row: DoctorRow) => {
-    setQuery('');
-    onSelect(row.uuid, row.name);
-  };
+  const maxHeight = isTablet ? scale(DOCTOR_LIST_MAX_HEIGHT) : DOCTOR_LIST_MAX_HEIGHT;
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="fade"
-      statusBarTranslucent
-      onRequestClose={close}
-    >
-      <View style={styles.backdrop}>
-        <View style={[styles.card, { borderRadius: cornerRadius }]}>
-          <View style={styles.titleRow}>
-            <Text style={[styles.title, { fontSize: fs('heading') }]}>{title}</Text>
-            <TouchableOpacity
-              onPress={close}
-              accessibilityRole="button"
-              accessibilityLabel={t('pregnancyDetails.admission.a11y.closeDoctorList')}
-              hitSlop={spacing.sm}
-            >
-              <AppIcon name="close" size={20} color={colors.textSecondary} />
-            </TouchableOpacity>
-          </View>
-
-          <View style={[styles.searchRow, { borderRadius: cornerRadius }]}>
-            <MagnifierIcon size={iconSize} color={colors.primaryTextFigma} />
-            <TextInput
-              style={[styles.searchInput, { fontSize: fs('input') }]}
-              value={query}
-              onChangeText={setQuery}
-              placeholder={t('pregnancyDetails.admission.doctorPlaceholder')}
-              placeholderTextColor={colors.placeholder}
-              accessibilityLabel={t('pregnancyDetails.admission.doctorPlaceholder')}
-              autoCorrect={false}
-              returnKeyType="search"
-            />
-          </View>
-
-          {rows.length === 0 ? (
-            <Text style={[styles.empty, { fontSize: fs('option') }]}>
-              {t('pregnancyDetails.admission.doctorListEmpty')}
-            </Text>
-          ) : (
-            <FlatList
-              data={rows}
-              keyExtractor={(row) => row.key}
-              style={styles.list}
-              keyboardShouldPersistTaps="handled"
-              ItemSeparatorComponent={() => <View style={styles.separator} />}
-              renderItem={({ item }) => {
-                const isSelected = selectedUuid !== '' && item.uuid === selectedUuid;
-                return (
-                  <TouchableOpacity
-                    style={[styles.row, isSelected && styles.rowSelected]}
-                    onPress={() => pick(item)}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: isSelected }}
-                    accessibilityLabel={item.label}
+    <View style={[styles.panel, { borderRadius: cornerRadius, maxHeight }]}>
+      {rows.length === 0 ? (
+        <Text style={[styles.empty, { fontSize: fs('option') }]}>
+          {t('pregnancyDetails.admission.doctorListEmpty')}
+        </Text>
+      ) : (
+        <ScrollView style={styles.list} nestedScrollEnabled keyboardShouldPersistTaps="handled">
+          {rows.map((item, index) => {
+            const isSelected = selectedUuid !== '' && item.uuid === selectedUuid;
+            return (
+              <View key={item.key}>
+                {index > 0 && <View style={styles.separator} />}
+                <TouchableOpacity
+                  style={[styles.row, isSelected && styles.rowSelected]}
+                  onPress={() => onSelect(item.uuid, item.name)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isSelected }}
+                  accessibilityLabel={item.label}
+                >
+                  <Text
+                    style={[
+                      styles.rowText,
+                      { fontSize: fs('option') },
+                      isSelected && styles.rowTextSelected,
+                    ]}
                   >
-                    <Text
-                      style={[
-                        styles.rowText,
-                        { fontSize: fs('option') },
-                        isSelected && styles.rowTextSelected,
-                      ]}
-                    >
-                      {item.label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              }}
-            />
-          )}
-        </View>
-      </View>
-    </Modal>
+                    {item.label}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            );
+          })}
+        </ScrollView>
+      )}
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  // DiscardRegistrationDialog's backdrop and card; there is no Figma for this list.
-  backdrop: {
-    flex: 1,
-    backgroundColor: colors.dialogOverlay,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: spacing.lg,
-  },
-
-  card: {
-    width: '100%',
-    maxWidth: 480,
-    maxHeight: '80%',
+  // The field's border, with a shadow so it reads as lying over the screen.
+  panel: {
     backgroundColor: colors.white,
-    padding: spacing.lg,
-    gap: spacing.md,
-    elevation: 8,
+    borderWidth: 1,
+    borderColor: colors.registrationFieldBorder,
+    overflow: 'hidden',
+    elevation: 4,
     ...Platform.select({
       ios: {
         shadowColor: colors.black,
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.25,
-        shadowRadius: 8,
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.15,
+        shadowRadius: 6,
       },
     }),
-  },
-
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-  },
-
-  title: {
-    flex: 1,
-    color: colors.primaryTextFigma,
-    fontWeight: '700',
-  },
-
-  // The search tab's box (SearchField.tsx:47-56).
-  searchRow: {
-    height: dimens.inputHeight,
-    backgroundColor: colors.white,
-    borderWidth: 1,
-    borderColor: colors.borderFigma,
-    paddingHorizontal: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-
-  searchInput: {
-    flex: 1,
-    alignSelf: 'stretch',
-    textAlignVertical: 'center',
-    color: colors.primaryTextFigma,
-    padding: 0,
-    fontFamily: 'Lato_400Regular',
   },
 
   empty: {
@@ -234,10 +126,9 @@ const styles = StyleSheet.create({
     paddingVertical: 20,
   },
 
-  // Shrinks inside the card's maxHeight; scrolls when the list is long.
+  // Shrinks inside the panel's maxHeight; scrolls when the list is long.
   list: {
     flexGrow: 0,
-    flexShrink: 1,
   },
 
   // AppDropdown's rows (AppDropdown.tsx:217-237). Rows wrap: no numberOfLines.

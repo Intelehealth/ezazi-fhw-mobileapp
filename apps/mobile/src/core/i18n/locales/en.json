@@ -522,11 +522,9 @@
       "primaryDoctor": "Primary doctor",
       "secondaryDoctor": "Secondary doctor",
       "doctorPlaceholder": "Search and select doctor",
-      "primaryDoctorListTitle": "Select Primary Doctor",
-      "secondaryDoctorListTitle": "Select Secondary Doctor",
       "doctorListEmpty": "No doctors found",
       "a11y": {
-        "closeDoctorList": "Close doctor list"
+        "toggleDoctorList": "Show doctors"
       }
     },
     "obstetric": {

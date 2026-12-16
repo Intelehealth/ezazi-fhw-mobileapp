@@ -23,19 +23,15 @@ const DOCTORS: ProviderSummary[] = [
   },
 ];
 
-const SEARCH = 'Search and select doctor';
 const onSelect = jest.fn();
-const onClose = jest.fn();
 
 function renderList(props: Partial<ComponentProps<typeof PregnancyDetailsDoctorList>> = {}) {
   return render(
     <PregnancyDetailsDoctorList
-      visible
-      title="Select Primary Doctor"
       doctors={DOCTORS}
+      query=""
       selectedUuid=""
       onSelect={onSelect}
-      onClose={onClose}
       {...props}
     />,
   );
@@ -46,27 +42,22 @@ describe('PregnancyDetailsDoctorList', () => {
     jest.clearAllMocks();
   });
 
-  it('shows the title and every doctor as "given family"', () => {
+  it('shows every doctor as "given family" while nothing is typed', () => {
     renderList();
 
-    expect(screen.getByText('Select Primary Doctor')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Asha Rao' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Vikram Shah' })).toBeTruthy();
   });
 
-  it('narrows the rows as the user types, ignoring case and outer spaces', () => {
-    renderList();
-
-    fireEvent.changeText(screen.getByPlaceholderText(SEARCH), '  ASHA ');
+  it('narrows the rows to what is typed, ignoring case and outer spaces', () => {
+    renderList({ query: '  ASHA ' });
 
     expect(screen.getByRole('button', { name: 'Asha Rao' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Vikram Shah' })).toBeNull();
   });
 
   it('says so when nothing matches', () => {
-    renderList();
-
-    fireEvent.changeText(screen.getByPlaceholderText(SEARCH), 'zzz');
+    renderList({ query: 'zzz' });
 
     expect(screen.getByText('No doctors found')).toBeTruthy();
   });
@@ -77,7 +68,6 @@ describe('PregnancyDetailsDoctorList', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Vikram Shah' }));
 
     expect(onSelect).toHaveBeenCalledWith('user-2', 'Vikram Shah');
-    expect(onClose).not.toHaveBeenCalled();
   });
 
   it('marks the picked row only', () => {
@@ -89,22 +79,6 @@ describe('PregnancyDetailsDoctorList', () => {
     expect(screen.getByRole('button', { name: 'Asha Rao' }).props.accessibilityState.selected).toBe(
       false,
     );
-  });
-
-  it('closes from the X and forgets the search', () => {
-    renderList();
-    fireEvent.changeText(screen.getByPlaceholderText(SEARCH), 'asha');
-
-    fireEvent.press(screen.getByRole('button', { name: 'Close doctor list' }));
-
-    expect(onClose).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('button', { name: 'Vikram Shah' })).toBeTruthy();
-  });
-
-  it('renders nothing while it is not visible', () => {
-    renderList({ visible: false });
-
-    expect(screen.queryByText('Select Primary Doctor')).toBeNull();
   });
 
   describe('the Not Applicable row', () => {
@@ -122,8 +96,8 @@ describe('PregnancyDetailsDoctorList', () => {
       const names = screen
         .getAllByRole('button')
         .map((button) => button.props.accessibilityLabel as string);
-      expect(names.indexOf(NA)).toBeGreaterThanOrEqual(0);
-      expect(names.indexOf(NA)).toBeLessThan(names.indexOf('Asha Rao'));
+      expect(names.indexOf(NA)).toBe(0);
+      expect(names.indexOf('Asha Rao')).toBeGreaterThan(0);
     });
 
     it('hands up NA and Not Applicable', () => {
@@ -141,9 +115,7 @@ describe('PregnancyDetailsDoctorList', () => {
     });
 
     it('is searched like any other row', () => {
-      renderList({ showNotApplicable: true });
-
-      fireEvent.changeText(screen.getByPlaceholderText(SEARCH), 'asha');
+      renderList({ showNotApplicable: true, query: 'asha' });
 
       expect(screen.queryByRole('button', { name: NA })).toBeNull();
     });
