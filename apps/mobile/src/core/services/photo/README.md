@@ -39,11 +39,13 @@ silently leave the file behind. It is also why `capturePhoto` takes the patient
 uuid rather than returning a path the caller must remember — the uuid is enough
 to find the file later, which is what the discard path has.
 
-**One flat directory, one file per patient.** The legacy made a *directory* per
-patient (`IMAGE_PATH/<uuid>/`) and wrote one file into it. Not carried: a
-patient structurally cannot have two profile photos, which is the same reason
-`tbl_image_records` keys on the patient uuid. Captures wait in one subfolder,
-`temp/`, until the save moves them up.
+**One flat directory, one file per patient**, as the legacy saves it:
+`IMAGE_PATH/<uuid>.jpg` (`CameraActivity.java:183-187`). The legacy also makes an
+empty `IMAGE_PATH/<uuid>/` folder at registration
+(`PatientPersonalInfoFragment.java:962-963`) and never writes into it; that is
+not carried. Captures wait in one subfolder, `temp/`, until the save moves them
+up. *(Corrected 2026-12-16: this said the legacy wrote one file into a
+per-patient directory.)*
 
 **`Paths.document`, not `Paths.cache`.** App-private and survives eviction. A
 photo the system deleted would leave `patient_photo` pointing at nothing.
@@ -87,11 +89,13 @@ calls `commitPhoto` before the repository writes `patient_photo` and the
 
 ## Known gap
 
-A local note recorded a deliberate **two-quality split** in the legacy capture
-that "would be lost by default". That note was deleted on 2026-12-02 and nothing
-else specifies what the split is, so `PHOTO_QUALITY` stays a single value (1, the
-legacy's 100). Revisit if the split is ever specified against the legacy source;
-it belongs here rather than at a call site.
+`PHOTO_QUALITY` is one value (1). The legacy capture writes JPEG 100, then
+scales the photo to fit 612x816 and rewrites it at JPEG 95
+(`CameraActivity.java:194`, `:208-209`, `:286`). Its upload re-encodes the saved
+file at JPEG 70 (`Base64Utils.java:34`, `AppConstants.IMAGE_JPG_QUALITY`).
+Making the photo smaller is parked (`.notes/SYNC_BUILD_PLAN.md` Q23).
+*(Corrected 2026-12-16: this said a deleted note's "two-quality split" was never
+specified, and called 1 "the legacy's 100".)*
 
 ## Tests
 
