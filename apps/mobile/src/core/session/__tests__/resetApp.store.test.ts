@@ -61,7 +61,7 @@ describe('useResetAppStore', () => {
 
     await useResetAppStore.getState().confirmReset();
 
-    expect(toast).toHaveBeenCalledWith('resetApp.done');
+    expect(toast).toHaveBeenCalledWith('resetApp.done', 'long');
     expect(toast.mock.invocationCallOrder[0]).toBeLessThan(wipe.mock.invocationCallOrder[0]);
     expect(wipe).toHaveBeenCalledTimes(1);
     expect(useResetAppStore.getState().status).toBe('idle');

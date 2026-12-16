@@ -36,9 +36,9 @@ export const useResetAppStore = create<ResetAppState>((set) => ({
 
   confirmReset: async () => {
     set({ status: 'resetting' });
-    showToast(i18n.t('resetApp.done')); // the legacy toasts, then wipes
+    showToast(i18n.t('resetApp.done'), 'long'); // the legacy toasts long, then wipes
     await resetApp();
-    set({ status: 'idle' }); // reached only where exitApp does not quit
+    set({ status: 'idle' }); // reached only on iOS: Android's process ends first
   },
 
   dismiss: () => set({ status: 'idle' }),

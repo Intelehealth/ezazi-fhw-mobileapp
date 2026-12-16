@@ -1,13 +1,17 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { BackHandler, Platform } from 'react-native';
+import { Platform } from 'react-native';
 
 import { deleteArchive } from '@/core/api/syncArchive.api';
 import { teardownDb } from '@/core/db/teardown';
+import { stopBatteryGuard } from '@/core/services/batteryGuard/batteryGuard';
+import { stopBackboneAlerts, stopMonitorService } from '@/core/services/monitor';
 import { deleteAllPhotos } from '@/core/services/photo';
 import { secureStorage } from '@/core/services/storage/secure-storage';
 import { useAuthStore } from '@/core/session/auth.store';
 import { useDbBootstrapStore } from '@/core/session/dbBootstrap.store';
 import { logger } from '@/core/utils/logger';
+
+import { endProcess } from '../../../modules/ezazi-native';
 
 /**
  * Reset app — the destructive counterpart to logout.
@@ -32,6 +36,17 @@ import { logger } from '@/core/utils/logger';
  * when a step throws, and on iOS, where there is no way to quit.
  */
 export async function resetApp(): Promise<void> {
+  // The alarms and the background service stop first, as the legacy's wipe
+  // cancels them (HomeActivity.java:2116). One that fails stops nothing else.
+  const stops = await Promise.allSettled([
+    stopBackboneAlerts(),
+    stopMonitorService(),
+    stopBatteryGuard(),
+  ]);
+  for (const stop of stops) {
+    if (stop.status === 'rejected') logger.warn('[reset] a task did not stop', stop.reason);
+  }
+
   // Settled, not all: AsyncStorage.clear() rejecting must not leave the
   // keystore holding a working server credential.
   const results = await Promise.allSettled([
@@ -49,10 +64,10 @@ export async function resetApp(): Promise<void> {
 
   useDbBootstrapStore.getState().reset();
   // needsSetup, not needsLogin: the setup keys are gone, so this device is no
-  // longer set up. Only reachable if exitApp does not fire.
+  // longer set up. Seen only on iOS, where the process does not end.
   useAuthStore.setState({ status: 'needsSetup', userUuid: null, role: null });
 
   // Android only — iOS has no API for this, and Apple rejects apps that fake
   // it. There the wipe stands and the user closes the app themselves.
-  if (Platform.OS === 'android') BackHandler.exitApp();
+  if (Platform.OS === 'android') await endProcess(); // as the legacy's clearApplicationUserData
 }

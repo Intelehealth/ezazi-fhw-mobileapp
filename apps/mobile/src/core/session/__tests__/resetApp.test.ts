@@ -1,16 +1,24 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { BackHandler, Platform } from 'react-native';
+import { Platform } from 'react-native';
 
 import { deleteArchive } from '@/core/api/syncArchive.api';
 import { teardownDb } from '@/core/db/teardown';
+import { stopBatteryGuard } from '@/core/services/batteryGuard/batteryGuard';
+import { stopBackboneAlerts, stopMonitorService } from '@/core/services/monitor';
 import { deleteAllPhotos } from '@/core/services/photo';
 import { secureStorage } from '@/core/services/storage/secure-storage';
 import { useAuthStore } from '@/core/session/auth.store';
 import { logger } from '@/core/utils/logger';
+import { endProcess } from '../../../../modules/ezazi-native';
 
 jest.mock('@react-native-async-storage/async-storage', () => ({ clear: jest.fn() }));
 jest.mock('@/core/api/syncArchive.api', () => ({ deleteArchive: jest.fn() }));
 jest.mock('@/core/db/teardown', () => ({ teardownDb: jest.fn() }));
+jest.mock('@/core/services/batteryGuard/batteryGuard', () => ({ stopBatteryGuard: jest.fn() }));
+jest.mock('@/core/services/monitor', () => ({
+  stopBackboneAlerts: jest.fn(),
+  stopMonitorService: jest.fn(),
+}));
 jest.mock('@/core/services/photo', () => ({ deleteAllPhotos: jest.fn() }));
 jest.mock('@/core/services/storage/secure-storage', () => ({
   secureStorage: { get: jest.fn(), set: jest.fn(), remove: jest.fn(), clearSession: jest.fn(), clearAll: jest.fn() },
@@ -36,7 +44,6 @@ describe('resetApp', () => {
     (secureStorage.clearAll as jest.Mock).mockResolvedValue(undefined);
     (teardownDb as jest.Mock).mockResolvedValue(undefined);
     (AsyncStorage.clear as jest.Mock).mockResolvedValue(undefined);
-    jest.spyOn(BackHandler, 'exitApp').mockImplementation(() => undefined);
     // The preset does not default to android, and this is an Android app.
     Platform.OS = 'android';
     useAuthStore.setState({ status: 'authenticated', userUuid: 'user-1', role: 'fhw' });
@@ -76,7 +83,7 @@ describe('resetApp', () => {
 
   it('leaves the app needing setup, not login', async () => {
     // The setup keys are gone, so the device is no longer set up. Only
-    // observable if exitApp does not fire.
+    // observable where the process does not end.
     await resetApp();
 
     expect(useAuthStore.getState()).toMatchObject({
@@ -86,10 +93,27 @@ describe('resetApp', () => {
     });
   });
 
-  it('quits on Android', async () => {
+  it('ends the process on Android', async () => {
     await resetApp();
 
-    expect(BackHandler.exitApp).toHaveBeenCalledTimes(1);
+    expect(endProcess).toHaveBeenCalledTimes(1);
+  });
+
+  it('ends the process only after the wipe has finished', async () => {
+    let finishTeardown: () => void = () => undefined;
+    (teardownDb as jest.Mock).mockReturnValue(
+      new Promise<void>((resolve) => {
+        finishTeardown = resolve;
+      }),
+    );
+
+    const reset = resetApp();
+    await Promise.resolve();
+    expect(endProcess).not.toHaveBeenCalled();
+
+    finishTeardown();
+    await reset;
+    expect(endProcess).toHaveBeenCalledTimes(1);
   });
 
   it('wipes without quitting on iOS, which has no API for it', async () => {
@@ -98,7 +122,7 @@ describe('resetApp', () => {
     await resetApp();
 
     expect(secureStorage.clearAll).toHaveBeenCalledTimes(1);
-    expect(BackHandler.exitApp).not.toHaveBeenCalled();
+    expect(endProcess).not.toHaveBeenCalled();
 
     Platform.OS = 'android';
   });
@@ -115,6 +139,27 @@ describe('resetApp', () => {
     expect(deleteAllPhotos).toHaveBeenCalledTimes(1);
   });
 
+  it('stops the background work before the wipe', async () => {
+    await resetApp();
+
+    const cleared = (AsyncStorage.clear as jest.Mock).mock.invocationCallOrder[0];
+    for (const stop of [stopBackboneAlerts, stopMonitorService, stopBatteryGuard]) {
+      expect(stop).toHaveBeenCalledTimes(1);
+      expect((stop as jest.Mock).mock.invocationCallOrder[0]).toBeLessThan(cleared);
+    }
+  });
+
+  it('still wipes when a background task will not stop', async () => {
+    (stopMonitorService as jest.Mock).mockRejectedValueOnce(new Error('busy'));
+
+    await resetApp();
+
+    expect(stopBatteryGuard).toHaveBeenCalledTimes(1);
+    expect(AsyncStorage.clear).toHaveBeenCalledTimes(1);
+    expect(logger.warn).toHaveBeenCalledWith('[reset] a task did not stop', expect.any(Error));
+    expect(useAuthStore.getState().status).toBe('needsSetup');
+  });
+
   it('still wipes and quits when the photos will not delete', async () => {
     (deleteAllPhotos as jest.Mock).mockImplementationOnce(() => {
       throw new Error('file busy');
@@ -127,7 +172,7 @@ describe('resetApp', () => {
     expect(AsyncStorage.clear).toHaveBeenCalledTimes(1);
     expect(deleteArchive).toHaveBeenCalledTimes(1);
     expect(logger.warn).toHaveBeenCalledTimes(1);
-    expect(BackHandler.exitApp).toHaveBeenCalledTimes(1);
+    expect(endProcess).toHaveBeenCalledTimes(1);
     expect(useAuthStore.getState().status).toBe('needsSetup');
   });
 
@@ -142,7 +187,7 @@ describe('resetApp', () => {
     expect(teardownDb).toHaveBeenCalledTimes(1);
     expect(AsyncStorage.clear).toHaveBeenCalledTimes(1);
     expect(logger.warn).toHaveBeenCalledTimes(1);
-    expect(BackHandler.exitApp).toHaveBeenCalledTimes(1);
+    expect(endProcess).toHaveBeenCalledTimes(1);
     expect(useAuthStore.getState().status).toBe('needsSetup');
   });
 });
