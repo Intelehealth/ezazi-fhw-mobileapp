@@ -183,6 +183,10 @@ writes them. Visit `startdate` is UTC even though the visit's `modified_date` is
 | `tbl_encounter` | `encounter_time`, `modified_date` | `AdmissionWriter.kt:106`, `EncounterDAO.java:165` |
 | `tbl_obs` | `created_date`, `modified_date` (ours) | `AdmissionWriter.kt:116`; ours `obs.ts:93-99` |
 
+One date-only exception: a date of birth from a typed age is the UTC day that many years back, as
+`yyyy-MM-dd` (`utcDateYearsAgo()`; `PatientPersonalInfoFragment.java:450-464`, `:559-562`). A picked
+date of birth is stored as picked. *(Added 2026-12-16, `681d26a`.)*
+
 ---
 
 ## 6. Compiles, lints, typechecks — and still does not work
