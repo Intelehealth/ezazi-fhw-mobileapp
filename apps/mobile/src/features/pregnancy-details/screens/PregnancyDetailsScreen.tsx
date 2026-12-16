@@ -11,6 +11,7 @@ import { AppButton } from '@/core/ui/AppButton';
 import { PregnancyDetailsAdmissionStep } from '../components/PregnancyDetailsAdmissionStep';
 import { PregnancyDetailsDialog } from '../components/PregnancyDetailsDialog';
 import { PregnancyDetailsGradientButton } from '../components/PregnancyDetailsGradientButton';
+import { PregnancyDetailsLabourStep } from '../components/PregnancyDetailsLabourStep';
 import { PregnancyDetailsObstetricStep } from '../components/PregnancyDetailsObstetricStep';
 import type { PregnancyDetailsStepNumber } from '../components/PregnancyDetailsStepIndicator';
 import { PregnancyDetailsStepLayout } from '../components/PregnancyDetailsStepLayout';
@@ -89,6 +90,7 @@ export const PregnancyDetailsScreen: React.FC = () => {
       checkGravidaThenNext();
       return;
     }
+    if (step === 3 && !(await form.trigger('labour'))) return;
     goToNextStep();
   };
 
@@ -140,6 +142,7 @@ export const PregnancyDetailsScreen: React.FC = () => {
       >
         {step === 1 && <PregnancyDetailsAdmissionStep doctors={doctors} />}
         {step === 2 && <PregnancyDetailsObstetricStep />}
+        {step === 3 && <PregnancyDetailsLabourStep />}
       </PregnancyDetailsStepLayout>
 
       <PregnancyDetailsDialog

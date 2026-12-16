@@ -2,8 +2,9 @@ import '@/core/i18n';
 import { Pressable, Text, View } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Controller, useFormContext, useFormState } from 'react-hook-form';
-import { formatStoredDate, weeksAgo } from '@/core/utils/datetime';
+import { formatStoredDate, formatStoredTime, hoursAgo, weeksAgo } from '@/core/utils/datetime';
 import { PregnancyDetailsAdmissionStep } from '../../components/PregnancyDetailsAdmissionStep';
+import { MEMBRANE_OPTION_INTACT, ONSET_SPONTANEOUS } from '../../domain/admissionValues';
 import {
   EMPTY_PREGNANCY_DETAILS_FORM,
   type PregnancyDetailsFormValues,
@@ -34,6 +35,10 @@ jest.mock('../../components/PregnancyDetailsObstetricStep', () => ({
   PregnancyDetailsObstetricStep: jest.fn(mockSectionStep('obstetric')),
 }));
 
+jest.mock('../../components/PregnancyDetailsLabourStep', () => ({
+  PregnancyDetailsLabourStep: jest.fn(mockSectionStep('labour')),
+}));
+
 // The list read has its own test (Step 67).
 jest.mock('../../stores/useFacilityDoctors', () => ({ useFacilityDoctors: jest.fn() }));
 
@@ -55,7 +60,10 @@ const DOCTOR: ProviderSummary = {
   useruuid: 'u-1',
 };
 
-/** Valid today under every admission and obstetric rule. Labour stays empty here. */
+// A minute-precise time an hour back: inside the 15-hour window, never in the future.
+const AN_HOUR_AGO = hoursAgo(1);
+
+/** Valid today under every admission, obstetric and labour rule. */
 const VALID: PregnancyDetailsFormValues = {
   ...EMPTY_PREGNANCY_DETAILS_FORM,
   admission: {
@@ -70,6 +78,13 @@ const VALID: PregnancyDetailsFormValues = {
     lmp: formatStoredDate(weeksAgo(4)),
     births: '1',
     abortions: '0',
+  },
+  labour: {
+    ...EMPTY_PREGNANCY_DETAILS_FORM.labour,
+    labourOnset: ONSET_SPONTANEOUS,
+    activeLabourDate: formatStoredDate(AN_HOUR_AGO),
+    activeLabourTime: formatStoredTime(AN_HOUR_AGO),
+    membraneChoice: MEMBRANE_OPTION_INTACT,
   },
 };
 
@@ -349,6 +364,33 @@ describe('PregnancyDetailsScreen', () => {
 
       expect(screen.getByText('obstetric step')).toBeTruthy();
       expect(screen.queryByText('Gravida max limit is 20')).toBeNull();
+    });
+  });
+
+  describe('step 3, Labour details', () => {
+    it('shows the Labour step on step 3 only, and moves on when it is valid', async () => {
+      render(<PregnancyDetailsScreen />);
+      await reachStep(3);
+      expect(screen.getByText('labour step')).toBeTruthy();
+
+      completeStep();
+
+      expect(await screen.findByText('Step 4 of 4')).toBeTruthy();
+      expect(screen.queryByText('labour step')).toBeNull();
+    });
+
+    it('stays on step 3 and shows the labour errors when Continue finds it empty', async () => {
+      render(<PregnancyDetailsScreen />);
+      await reachStep(3);
+
+      // No Fill: the labour section is still the empty one.
+      fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+
+      expect(await screen.findByText('Please select labor onset')).toBeTruthy();
+      expect(screen.getByText('Select the active labor diagnosed date')).toBeTruthy();
+      expect(screen.getByText('Select the active labor diagnosed time')).toBeTruthy();
+      expect(screen.getByText('Select amniotic sac ruptured membrane')).toBeTruthy();
+      expect(screen.getByText('Step 3 of 4')).toBeTruthy();
     });
   });
 });
