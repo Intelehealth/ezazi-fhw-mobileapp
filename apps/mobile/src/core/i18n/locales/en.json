@@ -422,6 +422,7 @@
     "editUnavailable": "Could not open this patient for editing.",
     "backToDashboard": "Back to Dashboard",
     "startVisit": "Start Visit",
+    "currentVisitTimeline": "Current Visit Timeline",
     "a11y": {
       "expandSection": "Expand {{section}}",
       "collapseSection": "Collapse {{section}}",

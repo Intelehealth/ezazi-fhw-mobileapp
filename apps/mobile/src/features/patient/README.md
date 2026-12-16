@@ -29,7 +29,7 @@ domain/        personalInfoForm.schema.ts   addressInfoForm.schema.ts
                addressMaster.ts  +  state_district_tehsil.json
 stores/        registrationDraft.store.ts   { mode, patientUuid, editOrigin, startedAt, personal, address, isSaving }
                useRegisteredPatient.ts      the detail screens' live read
-               openVisit.ts                 Start Visit's open-visit read, at the tap
+               openVisit.ts                 Start Visit's open-visit read: at the tap, and on focus for its label
 data/          registration.repository.ts   the mapper — the ONE place a field becomes a column
 components/    the chrome, shared by both screens
 screens/       one file per step, plus addressLayoutSeam.ts
@@ -69,7 +69,9 @@ a second patient.
   (`features/pregnancy-details`), an open one opens the Timeline. Neither screen
   lives in this feature. On the profile, a patient another nurse registered (her
   `creatoruuid` empty or not the logged-in user's) gets Start Visit disabled and no
-  Edit, as the legacy (`PatientDetailActivity.java:368-388`).
+  Edit, as the legacy (`PatientDetailActivity.java:368-388`). The button reads
+  "Current Visit Timeline" when she has an open visit (`useOpenVisitUuid`, re-read
+  each time the screen comes into view, as the legacy's onResume).
 - **Any push.** A saved patient sits `SYNC_DIRTY` until a sync sends it. The
   push lives in `core/sync`. `submitRegistration` starts a sync after a save and
   does not wait for it; Refresh on Home starts one too. Logout starts one in

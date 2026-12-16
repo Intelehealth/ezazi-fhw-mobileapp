@@ -8,7 +8,7 @@ import {
   useRegisteredPatient,
   type RegisteredPatientSummary,
 } from '../../stores/useRegisteredPatient';
-import { findOpenVisitUuid } from '../../stores/openVisit';
+import { findOpenVisitUuid, useOpenVisitUuid } from '../../stores/openVisit';
 
 // The screen calls useNavigation for its two ways out. Same shape as
 // PatientAddressInfoScreen.test.tsx.
@@ -28,7 +28,10 @@ jest.mock('../../stores/useRegisteredPatient', () => ({
 }));
 
 // Start Visit's tap-time read. Its own test covers the database side.
-jest.mock('../../stores/openVisit', () => ({ findOpenVisitUuid: jest.fn() }));
+jest.mock('../../stores/openVisit', () => ({
+  findOpenVisitUuid: jest.fn(),
+  useOpenVisitUuid: jest.fn(),
+}));
 
 // Without this the real toast does nothing under jest, and "toast shown"
 // cannot be asserted.
@@ -36,6 +39,7 @@ jest.mock('@/core/utils/toast', () => ({ showToast: jest.fn() }));
 
 const mockHook = useRegisteredPatient as jest.MockedFunction<typeof useRegisteredPatient>;
 const mockOpenVisit = findOpenVisitUuid as jest.MockedFunction<typeof findOpenVisitUuid>;
+const mockUseOpenVisit = useOpenVisitUuid as jest.MockedFunction<typeof useOpenVisitUuid>;
 
 // Raw uuid literals are banned under src/ by eslint's NO_RAW_UUID rule, which
 // excludes src/**/__tests__/**.
@@ -100,6 +104,7 @@ describe('PatientPopupScreen', () => {
     // the default is a filled row. The cases that care say so themselves.
     ready(SUMMARY);
     mockOpenVisit.mockReturnValue(null);
+    mockUseOpenVisit.mockReturnValue(null);
   });
 
   // 1 -------------------------------------------------------------------------
@@ -231,6 +236,20 @@ describe('PatientPopupScreen', () => {
 
       expect(mockNavigate).toHaveBeenCalledTimes(1);
       expect(mockNavigate).toHaveBeenCalledWith('Timeline');
+    });
+
+    it('reads Current Visit Timeline when she has an open visit', () => {
+      mockUseOpenVisit.mockReturnValue('visit-1');
+      render(<PatientPopupScreen />);
+
+      expect(screen.getByRole('button', { name: 'Current Visit Timeline' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Start Visit' })).toBeNull();
+    });
+
+    it('asks for the open visit of the patient on the route', () => {
+      render(<PatientPopupScreen />);
+
+      expect(mockUseOpenVisit).toHaveBeenCalledWith(PATIENT_UUID);
     });
   });
 

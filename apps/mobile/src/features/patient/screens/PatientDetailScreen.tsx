@@ -15,7 +15,7 @@ import { PatientDetailHeader } from '../components/PatientDetailHeader';
 import { PatientIdentityCard } from '../components/PatientIdentityCard';
 import { PatientRegistrationButton } from '../components/PatientRegistrationButton';
 import { PersonalDetailsSection } from '../components/PersonalDetailsSection';
-import { findOpenVisitUuid } from '../stores/openVisit';
+import { findOpenVisitUuid, useOpenVisitUuid } from '../stores/openVisit';
 import { useRegistrationDraftStore } from '../stores/registrationDraft.store';
 import { useRegisteredPatient } from '../stores/useRegisteredPatient';
 
@@ -64,6 +64,9 @@ export const PatientDetailScreen: React.FC = () => {
 
   const { patientUuid } = useRoute<Route>().params;
   const state = useRegisteredPatient(patientUuid);
+
+  // The label only; the tap reads again (onStartVisit).
+  const openVisitUuid = useOpenVisitUuid(patientUuid);
 
   /**
    * The row, or null while it is still being read AND when the read came back
@@ -225,7 +228,11 @@ export const PatientDetailScreen: React.FC = () => {
         ]}
       >
         <PatientRegistrationButton
-          label={t('patientDetail.startVisit')}
+          label={t(
+            openVisitUuid === null
+              ? 'patientDetail.startVisit'
+              : 'patientDetail.currentVisitTimeline',
+          )}
           onPress={onStartVisit}
           disabled={!registeredByMe}
           style={styles.flex1}
