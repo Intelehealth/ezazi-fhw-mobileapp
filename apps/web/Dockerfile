@@ -44,6 +44,8 @@ COPY packages/api-client/package.json packages/api-client/package.json
 COPY packages/config/package.json packages/config/package.json
 COPY packages/types/package.json packages/types/package.json
 COPY packages/clinical-rules/package.json packages/clinical-rules/package.json
+COPY packages/schemas/package.json packages/schemas/package.json
+COPY packages/services/package.json packages/services/package.json
 
 # `npm install`, not `npm ci` — package-lock.json is gitignored in this repo
 # (see .gitignore), so it won't exist in a fresh checkout for `npm ci` to
