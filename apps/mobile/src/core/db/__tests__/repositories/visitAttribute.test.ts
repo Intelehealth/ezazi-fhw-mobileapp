@@ -125,6 +125,13 @@ describe('visit attribute repository', () => {
       expect(result.skipped).toEqual(['rejected']);
     });
 
+    it('matches a whitelisted type in any case, as the legacy did', () => {
+      const result = upsertManyFromPull([pulled('s1', VISIT_HOLDER.toUpperCase(), 'nurse-1')], db);
+
+      expect(result).toEqual({ skipped: [] });
+      expect(rows()).toHaveLength(1);
+    });
+
     it('updates the existing row for a pair instead of adding a second', () => {
       upsertManyFromPull([pulled('s1', VISIT_HOLDER, 'nurse-1')], db);
       upsertManyFromPull([pulled('s2', VISIT_HOLDER, 'nurse-2')], db);

@@ -103,7 +103,7 @@ as it is, and do not add a conflict guard — read the settled note at the top o
 write: it stores the `comment` the server sends, as the legacy does. *(Scoped 2026-12-09. Arpan on
 the pull, 2026-12-08: "let's just handle this in the same way legacy does.")*
 
-**No hard deletes of clinical data. Anywhere.** Deletion is the `voided` flag. The one exception is `tbl_user_credentials`, which has neither a `voided` nor a `sync` column and syncs with nothing: `replaceCurrentUser` clears the single row before inserting the new one.
+**No hard deletes of clinical data. Anywhere.** Deletion is the `voided` flag. The one exception is `tbl_user_credentials`, which has neither a `voided` nor a `sync` column and syncs with nothing: `replaceCurrentUser` clears the single row before inserting the new one. A second, non-clinical exception is `tbl_dr_speciality`, a list of names: a pulled speciality deletes any other row with the same name, as the legacy's `value TEXT UNIQUE` with REPLACE did (`providerAttribute.upsertSpeciality`). *(Added 2026-12-16, Arpan: "go with A".)*
 
 **The 15 admission values are obs, not patient attributes** — bed number, admission date/time,
 gravida, parity, LMP, EDD, labour onset, membrane rupture, risk factors, hospital, doctors.
@@ -250,7 +250,7 @@ Four behaviours that are not guessable from the schema.
 
 **`obs.getAdmissionValues` is latest-wins, so admission values are never UPDATED.** It orders by `created_date DESC` and takes the first row per concept. Correcting a value means **writing a new obs**; the previous one survives as history. There is no update path and no write-once restriction — do not add either. This is also why `writeOne` always sets `created_date`: four legacy writers left it NULL, and a NULL sorts arbitrarily under that `ORDER BY`, which breaks latest-wins outright.
 
-**The visit-attribute pull is whitelisted.** `visitAttribute.upsertManyFromPull` writes only the types in `PULLED_VISIT_ATTRIBUTE_TYPES`; the server offers far more than we store. An unrecognised type is returned in `skipped`, not dropped silently — so a new server attribute shows up as a reported skip rather than as missing data nobody noticed.
+**The visit-attribute pull is whitelisted.** `visitAttribute.upsertManyFromPull` inserts only the types in `PULLED_VISIT_ATTRIBUTE_TYPES`, compared ignoring case as the legacy's `equalsIgnoreCase` did (a pair already held is always updated); *(until 2026-12-16 this said "writes only", and the match was case-sensitive; legacy fix L6)* the server offers far more than we store. An unrecognised type is returned in `skipped`, not dropped silently — so a new server attribute shows up as a reported skip rather than as missing data nobody noticed.
 
 **`tbl_location` is write-only.** Pull-sync fills it and nothing in the legacy app reads it — it appears in zero JOINs. The `location` repository is insert-only plus the two reads added to make the writes testable. Do not build a read API for it on spec.
 

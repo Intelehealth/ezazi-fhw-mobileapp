@@ -103,7 +103,8 @@ function writePair(
  * the insert branch alone and this matches it. Skipped inserts are reported.
  */
 export function upsertManyFromPull(rows: VisitAttributeRow[], on: DbHandle): PullResult {
-  const allowed = new Set<string>(PULLED_VISIT_ATTRIBUTE_TYPES);
+  // Case is ignored, as the legacy's equalsIgnoreCase did (VisitAttributeListDAO.java:115-119).
+  const allowed = new Set<string>(PULLED_VISIT_ATTRIBUTE_TYPES.map((type) => type.toLowerCase()));
   const result: PullResult = { skipped: [] };
 
   for (const row of rows) {
@@ -117,7 +118,7 @@ export function upsertManyFromPull(rows: VisitAttributeRow[], on: DbHandle): Pul
     } else {
       // Only a pair we do not hold is gated. A type we never read is not
       // worth a new row; an existing one is already costing us the row.
-      if (!allowed.has(row.visit_attribute_type_uuid)) {
+      if (!allowed.has(row.visit_attribute_type_uuid.toLowerCase())) {
         result.skipped.push(row.visit_attribute_type_uuid);
         continue;
       }
@@ -164,9 +165,9 @@ export function insertLocal(
 
 /**
  * The shape every local write should take: update the pair, or create it.
- * Skips the write entirely when the value already matches, so a no-op cannot
- * flip the dirty flag and schedule a pointless push — the legacy made callers
- * guard that themselves and two of the three call sites got it right.
+ * Skips the write when the value already matches, so a no-op cannot flip the
+ * dirty flag. The legacy upsert always writes, and its VISIT_RISK callers do not
+ * check first; only its DECISION_PENDING update callers check.
  */
 export function upsertLocal(
   visitUuid: string,

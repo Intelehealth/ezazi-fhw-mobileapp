@@ -1,4 +1,5 @@
 import { createTestDb, type TestDb } from '@/core/db/__tests__/helpers/testDb';
+import { PROVIDER_WARD } from '@/core/db/constants/provider';
 import { VISIT_HOLDER } from '@/core/db/constants/visit';
 import { APP_STATE_ID } from '@/core/db/init';
 import { getPullCursor, PULL_EPOCH, setPullCursor } from '@/core/db/repositories/appState';
@@ -32,7 +33,6 @@ import { savePullData } from '../savePullData';
 const LOCATION_UUID = '708192a3-0000-4000-8000-000000000001';
 const PROVIDER_UUID = '6f708192-0000-4000-8000-000000000001';
 const PROVIDER_ATTRIBUTE_UUID = '6f708192-0000-4000-8000-0000000000b1';
-const PROVIDER_ATTRIBUTE_TYPE_UUID = '6f708192-0000-4000-8000-0000000000c1';
 const PATIENT_UUID = '2b3c4d5e-0000-4000-8000-000000000001';
 const PATIENT_ATTRIBUTE_UUID = '2b3c4d5e-0000-4000-8000-0000000000b1';
 const OTHER_PATIENT_ATTRIBUTE_UUID = '2b3c4d5e-0000-4000-8000-0000000000b2';
@@ -58,7 +58,7 @@ function fullPage(): PullData {
       {
         uuid: PROVIDER_ATTRIBUTE_UUID,
         provideruuid: PROVIDER_UUID,
-        attributetypeuuid: PROVIDER_ATTRIBUTE_TYPE_UUID,
+        attributetypeuuid: PROVIDER_WARD,
         value: 'Labour ward',
         voided: 0,
       },

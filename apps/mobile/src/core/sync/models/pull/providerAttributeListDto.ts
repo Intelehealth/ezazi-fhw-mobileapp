@@ -4,9 +4,9 @@ import type { KeyMap } from '../../mappers/renameKeys';
 /**
  * `providerAttributeList` — one row of the pull's provider attribute list.
  *
- * One wire shape, two destination tables. `upsertManyFromPull` sends a row to
- * `tbl_dr_speciality` when its `attributeTypeUuid` is `PROVIDER_SPECIALITY`,
- * and to `tbl_provider_attribute` otherwise. Both tables have these same five
+ * One wire shape, two destination tables. `upsertManyFromPull` sends a live
+ * speciality to `tbl_dr_speciality` and a live ward or facility to
+ * `tbl_provider_attribute`, and drops the rest. Both tables have these same five
  * columns. That routing is the writer's; this interface describes the row as
  * it arrives.
  *

@@ -1,6 +1,6 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, ne, sql } from 'drizzle-orm';
 
-import { PROVIDER_SPECIALITY } from '../constants/provider';
+import { FACILITY, PROVIDER_SPECIALITY, PROVIDER_WARD } from '../constants/provider';
 import { drSpeciality, providerAttribute } from '../schema';
 import type { DrSpeciality, ProviderAttribute } from '../schema';
 import { VOIDED_NO } from '../syncFlags';
@@ -35,6 +35,10 @@ const latestFirst = sql`rowid desc`;
 const isSpeciality = (typeUuid: string) =>
   typeUuid.toLowerCase() === PROVIDER_SPECIALITY.toLowerCase();
 
+/** Ward and facility, the two types `tbl_provider_attribute` keeps; matched the same way. */
+const isWardOrFacility = (typeUuid: string) =>
+  [PROVIDER_WARD, FACILITY].some((type) => typeUuid.toLowerCase() === type.toLowerCase());
+
 // ── writes ────────────────────────────────────────────────────────────────
 
 export function upsertProviderAttribute(row: ProviderAttributeRow, on: DbHandle): void {
@@ -45,13 +49,16 @@ export function upsertProviderAttribute(row: ProviderAttributeRow, on: DbHandle)
 }
 
 /**
- * Separate from `upsertProviderAttribute` on purpose. The legacy declared
- * `tbl_dr_speciality.value TEXT UNIQUE` and wrote with REPLACE, so storing a
- * second provider whose speciality string matched an existing one DELETED the
- * first provider's row — the table was a deduplicated list of names wearing a
- * `provideruuid` column. Our schema has no such UNIQUE, so rows coexist.
+ * The legacy's `tbl_dr_speciality.value` was `TEXT UNIQUE`, written with REPLACE, so a
+ * row with the same name, from any provider, went first. Done here with a delete, since
+ * our schema has no UNIQUE. The table is a list of names, not one row per provider.
  */
 export function upsertSpeciality(row: DrSpecialityRow, on: DbHandle): void {
+  if (row.value != null) {
+    on.delete(drSpeciality)
+      .where(and(eq(drSpeciality.value, row.value), ne(drSpeciality.uuid, row.uuid)))
+      .run();
+  }
   on.insert(drSpeciality)
     .values(row)
     .onConflictDoUpdate({ target: drSpeciality.uuid, set: row })
@@ -59,23 +66,17 @@ export function upsertSpeciality(row: DrSpecialityRow, on: DbHandle): void {
 }
 
 /**
- * Pull-path bulk write. Routes each row by attribute type: speciality to
- * `tbl_dr_speciality`, everything else to `tbl_provider_attribute`.
- *
- * TWO DEPARTURES FROM LEGACY, both fixing silent data loss.
- * It wrote a row ONLY when `voided == 0`, so a ward or facility the server had
- * revoked was never updated and the stale local row survived every later pull,
- * forever. We write the row with its `voided` flag instead; the reads in
- * `provider.ts` filter on it, so a revocation now takes effect. No hard delete.
- * And it accepted only three attribute types, discarding any other with no
- * `else` and no log. We route by speciality and keep the rest — an unread row
- * is harmless, a silently dropped one is not.
+ * As the legacy (`ProviderAttributeLIstDAO.java:60-75`): only a row whose `voided` is 0;
+ * a speciality to `tbl_dr_speciality`, a ward or facility to `tbl_provider_attribute`,
+ * and the rest dropped with no log. So a ward the server voids stays live here.
  */
 export function upsertManyFromPull(rows: ProviderAttributeRow[], on: DbHandle): void {
   for (const row of rows) {
+    // A missing voided counts as 0, as it does for any new row.
+    if ((row.voided ?? VOIDED_NO) !== VOIDED_NO) continue;
     if (isSpeciality(row.attributetypeuuid)) {
       upsertSpeciality(row, on);
-    } else {
+    } else if (isWardOrFacility(row.attributetypeuuid)) {
       upsertProviderAttribute(row, on);
     }
   }
