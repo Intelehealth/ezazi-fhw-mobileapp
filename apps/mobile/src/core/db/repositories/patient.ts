@@ -142,18 +142,18 @@ export function setPatientAttribute(
   );
 }
 
-/** Applies the server-assigned openmrs_id after a push, and clears the flag. */
+/**
+ * Writes the push reply's openmrs_id and the flag. A null id is written too:
+ * the legacy blanks the ID until the next pull brings it (`PatientsDAO.java:565`).
+ */
 export function markPatientSynced(
   uuid: string,
   openmrsId: string | null,
   synced: boolean,
   on: DbHandle,
 ): void {
-  // A reply that carries no id must not wipe the one we already hold.
-  const idPatch = openmrsId === null ? {} : { openmrs_id: openmrsId };
-
   on.update(patient)
-    .set({ ...idPatch, sync: synced })
+    .set({ openmrs_id: openmrsId, sync: synced })
     .where(eq(patient.uuid, uuid))
     .run();
 }

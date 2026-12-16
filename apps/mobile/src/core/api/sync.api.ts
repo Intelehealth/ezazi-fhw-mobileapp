@@ -16,7 +16,11 @@ export async function pushData(request: Push.PushRequest): Promise<ApiResult<Pus
   const auth = await readSyncAuth();
   if (!auth.ok) return auth;
   return http.post<Push.PushResponse>(pushDataUrl(), request, {
-    headers: { Authorization: auth.data.authorization, Accept: 'application/json' },
+    headers: {
+      Authorization: auth.data.authorization,
+      Accept: 'application/json',
+      'Content-Type': 'application/json; charset=UTF-8', // the legacy's Gson body type
+    },
   });
 }
 

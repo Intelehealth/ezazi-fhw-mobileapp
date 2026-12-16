@@ -170,6 +170,7 @@ export function findActiveVisitUuid(patientUuid: string, on: DbHandle): string |
   return row?.uuid ?? null;
 }
 
+/** The legacy `patientUuidByViistUuid`: '' when there is no visit row, null for a NULL column. */
 export function findPatientUuidByVisit(visitUuid: string, on: DbHandle): string | null {
   const row = on
     .select({ patientuuid: visit.patientuuid })
@@ -177,7 +178,7 @@ export function findPatientUuidByVisit(visitUuid: string, on: DbHandle): string 
     .where(eq(visit.uuid, visitUuid))
     .get();
 
-  return row?.patientuuid ?? null;
+  return row === undefined ? '' : row.patientuuid;
 }
 
 /** Drives the Ongoing Visits tab of Search Patient. */

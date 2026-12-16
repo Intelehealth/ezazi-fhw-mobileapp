@@ -1,5 +1,6 @@
 import {
   failure,
+  mapAxiosError,
   NetworkError,
   ServerError,
   success,
@@ -304,6 +305,19 @@ describe('syncUtils', () => {
 
       expect(result).toBe(false);
       expect(walkPages).not.toHaveBeenCalled();
+    });
+
+    it('still sends the photos and pulls when the push call came back 408', async () => {
+      insertDirtyPatient(PATIENT_UUID);
+      const reply408 = { isAxiosError: true, response: { status: 408, data: {} } };
+      sendPush.mockResolvedValue(failure(mapAxiosError(reply408)));
+
+      const result = await periodicSync();
+
+      expect(result).toBe(false);
+      expect(pushPhotos).toHaveBeenCalledTimes(1);
+      expect(walkPages).toHaveBeenCalledTimes(1);
+      expect(patientSync(PATIENT_UUID)).toBe(SYNC_DIRTY);
     });
 
     it('still pulls when the push call came back unauthorized', async () => {

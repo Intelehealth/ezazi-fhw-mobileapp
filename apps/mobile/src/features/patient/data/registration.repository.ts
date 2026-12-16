@@ -9,7 +9,7 @@ import type {
   CreatePatientInput,
   UpdatePatientInput,
 } from '@/core/useCases/patientWrites';
-import { localIsoTimestamp } from '@/core/utils/datetime';
+import { utcIsoTimestamp } from '@/core/utils/datetime';
 
 import { encodeCityVillage } from '../domain/addressMaster';
 import type {
@@ -189,10 +189,8 @@ export async function saveRegistration(
     education_status: null,
     caste: null,
     dead: '0',
-    // Local, matching modified_date, which createPatient stamps itself. The
-    // legacy used UTC here; two timestamps in one row disagreeing is worse
-    // than matching the legacy on a column nothing reads back as a clock.
-    dateCreated: localIsoTimestamp(),
+    // UTC, as the legacy create writes it (AddNewPatientActivity.java:139).
+    dateCreated: utcIsoTimestamp(),
   };
 
   const attributes = attributesFor(snapshot, country, cityVillage);

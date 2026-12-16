@@ -42,6 +42,7 @@ describe('uploadPersonImage', () => {
     expect(config.data).toEqual({ person: 'person-1', base64EncodedImage: 'aGVsbG8=' });
     expect(config.data).not.toBeInstanceOf(FormData);
     expect(config.headers.Authorization).toBe(CREDENTIAL);
+    expect(config.headers['Content-Type']).toBe('application/json; charset=UTF-8');
     expect(result.ok).toBe(true);
   });
 

@@ -47,6 +47,12 @@ const OBS_NULL = '5e6f7081-0000-4000-8000-000000000002';
 const OBS_FILLED = '5e6f7081-0000-4000-8000-000000000003';
 const EMERGENCY_OBS = '5e6f7081-0000-4000-8000-000000000004';
 const CONCEPT_UUID = '5e6f7081-0000-4000-8000-0000000000a1';
+const OBS_NO_COMMENT = '5e6f7081-0000-4000-8000-000000000005';
+
+/** The body as axios sends it: JSON leaves out a key whose value is undefined. */
+function wire<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
+}
 
 describe('buildPushData', () => {
   let ctx: TestDb;
@@ -332,6 +338,87 @@ describe('buildPushData', () => {
         { encounterRole: PROVIDER_ENCOUNTER_ROLE, provider: PROVIDER_UUID },
       ]);
       expect(request.encounters[0].patient).toBe(PATIENT_UUID);
+    });
+  });
+
+  describe('a NULL column', () => {
+    it('leaves the obs comment and obsDatetime keys out, and still sends a blank comment', () => {
+      insertVisit();
+      insertEncounter(ENCOUNTER_UUID, ENCOUNTER_VITALS);
+      insertObs(OBS_FILLED, ENCOUNTER_UUID, '120/80');
+      db.insert(obs)
+        .values({
+          uuid: OBS_NO_COMMENT,
+          encounteruuid: ENCOUNTER_UUID,
+          conceptuuid: CONCEPT_UUID,
+          value: '36.8',
+          sync: SYNC_DIRTY,
+        })
+        .run();
+
+      const sent = wire(buildPushData(LOCATION_UUID, db)).encounters[0].obs;
+      const nullRow = sent.find((ob) => ob.uuid === OBS_NO_COMMENT);
+
+      expect(nullRow).not.toHaveProperty('comment');
+      expect(nullRow).not.toHaveProperty('obsDatetime');
+      expect(sent.find((ob) => ob.uuid === OBS_FILLED)).toHaveProperty('comment', '');
+    });
+
+    it('leaves the encounter keys out', () => {
+      // The visit row's patient column is NULL, so the legacy lookup gives null.
+      db.insert(visit).values({ uuid: VISIT_UUID, sync: SYNC_CLEAN }).run();
+      db.insert(encounter)
+        .values({
+          uuid: ENCOUNTER_UUID,
+          visituuid: VISIT_UUID,
+          encounter_type_uuid: ENCOUNTER_VITALS,
+          sync: SYNC_DIRTY,
+        })
+        .run();
+
+      const sent = wire(buildPushData(LOCATION_UUID, db)).encounters[0];
+
+      expect(sent).not.toHaveProperty('encounterDatetime');
+      expect(sent).not.toHaveProperty('patient');
+      expect(sent.encounterProviders).toStrictEqual([{ encounterRole: PROVIDER_ENCOUNTER_ROLE }]);
+    });
+
+    it("leaves the visit key out, and sends patient as '' when no visit row is found", () => {
+      db.insert(encounter)
+        .values({ uuid: ENCOUNTER_UUID, encounter_type_uuid: ENCOUNTER_VITALS, sync: SYNC_DIRTY })
+        .run();
+
+      const sent = wire(buildPushData(LOCATION_UUID, db)).encounters[0];
+
+      expect(sent).not.toHaveProperty('visit');
+      expect(sent).toHaveProperty('patient', '');
+    });
+
+    it('leaves the visit and visit attribute keys out', () => {
+      db.insert(visit).values({ uuid: VISIT_UUID, sync: SYNC_DIRTY }).run();
+      db.insert(visitAttribute)
+        .values({ uuid: VISIT_ATTRIBUTE_UUID, visit_uuid: VISIT_UUID, sync: SYNC_DIRTY })
+        .run();
+
+      expect(wire(buildPushData(LOCATION_UUID, db)).visits).toStrictEqual([
+        { uuid: VISIT_UUID, attributes: [{ uuid: VISIT_ATTRIBUTE_UUID }] },
+      ]);
+    });
+
+    it('leaves the person keys out, and still sends a blank one', () => {
+      db.insert(patient).values({ uuid: PATIENT_UUID, middle_name: '', sync: SYNC_DIRTY }).run();
+      db.insert(patientAttribute)
+        .values({ uuid: ATTRIBUTE_ONE, patientuuid: PATIENT_UUID, sync: SYNC_DIRTY })
+        .run();
+
+      expect(wire(buildPushData(LOCATION_UUID, db)).persons).toStrictEqual([
+        {
+          uuid: PATIENT_UUID,
+          names: [{ middleName: '' }],
+          addresses: [{}],
+          attributes: [{ uuid: ATTRIBUTE_ONE }],
+        },
+      ]);
     });
   });
 

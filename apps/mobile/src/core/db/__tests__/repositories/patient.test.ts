@@ -174,6 +174,15 @@ describe('patient repository', () => {
 
       expect(row('p1')).toMatchObject({ openmrs_id: 'EZ-10517', sync: SYNC_CLEAN });
     });
+
+    it('writes a null id over the one held, as the legacy does', () => {
+      createPatient('p1', { first_name: 'Asha' }, db);
+      markPatientSynced('p1', 'EZ-10517', SYNC_CLEAN, db);
+
+      markPatientSynced('p1', null, SYNC_CLEAN, db);
+
+      expect(row('p1')?.openmrs_id).toBeNull();
+    });
   });
 
   describe('markVoidedFromServer', () => {

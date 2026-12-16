@@ -7,9 +7,9 @@
  * `patient`, `location` and `visitType` are bare uuid strings, the same way
  * `Patient.person` is. Nothing nests inside a visit except its attributes.
  *
- * `stopDatetime` is OMITTED ENTIRELY while a visit is open. It is optional for
- * that reason and no other: an open visit does not carry a null end date, it
- * carries no key at all. What the server would do with an explicit null has
+ * `stopDatetime` is OMITTED ENTIRELY while a visit is open: no null, no key.
+ * The other optional fields are left out when their column is NULL, as the
+ * legacy's Gson does. What the server would do with an explicit null has
  * never been tested here, so do not find out by sending one. Leave the key off
  * until the visit really ends.
  *
@@ -21,10 +21,10 @@
 
 export interface Visit {
   uuid: string;
-  patient: string;
-  location: string;
-  visitType: string;
-  startDatetime: string;
+  patient?: string;
+  location?: string;
+  visitType?: string;
+  startDatetime?: string;
   stopDatetime?: string;
   attributes: VisitAttribute[];
 }
@@ -36,6 +36,6 @@ export interface Visit {
  */
 export interface VisitAttribute {
   uuid: string;
-  attributeType: string;
-  value: string;
+  attributeType?: string;
+  value?: string;
 }

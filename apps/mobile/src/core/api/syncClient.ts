@@ -14,3 +14,7 @@ export const syncClient = createAppApiClient(
   { baseURL: env.SERVER_URL, timeout: SYNC_TIMEOUT_MS },
   { showProgress: false },
 );
+
+// No cookies sent or kept, as the legacy OkHttp client (ApiClient.java:15).
+// RN's XMLHttpRequest uses its shared cookie jar unless this is false.
+syncClient.defaults.withCredentials = false;

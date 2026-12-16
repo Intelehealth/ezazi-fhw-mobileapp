@@ -11,8 +11,8 @@
  * person object itself travels in `PushRequest.persons`.
  *
  * No identifier VALUE is sent. The server mints the identifier and hands it
- * back as `openmrs_id` on the reply's `patientlist`, which is the only place
- * this app ever learns it. An `Identifier` with a value field would look
+ * back as `openmrs_id` on the reply's `patientlist` and on the pull, so the
+ * app learns it from both. An `Identifier` with a value field would look
  * harmless and would be ignored by the server, so it is left out.
  *
  * The sync flag is in no push type. It is stripped by construction.

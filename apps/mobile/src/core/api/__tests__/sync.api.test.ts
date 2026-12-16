@@ -44,6 +44,8 @@ describe('pushData', () => {
     expect(config.url).toBe(PUSH_URL);
     expect(config.data).toBe(body);
     expect(config.headers.Authorization).toBe(CREDENTIAL);
+    expect(config.headers.Accept).toBe('application/json');
+    expect(config.headers['Content-Type']).toBe('application/json; charset=UTF-8');
     expect(result).toEqual({ ok: true, data: reply });
   });
 

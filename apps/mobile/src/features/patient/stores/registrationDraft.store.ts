@@ -9,7 +9,7 @@ import {
 } from '@/core/services/photo';
 import { useAuthStore } from '@/core/session/auth.store';
 import { syncForeground } from '@/core/sync/syncUtils';
-import { localIsoTimestamp } from '@/core/utils/datetime';
+import { localIsoTimestamp, utcIsoTimestamp } from '@/core/utils/datetime';
 import { logger } from '@/core/utils/logger';
 import { loadRegistrationDraft } from '../data/patientSummary.repository';
 import { saveRegistration } from '../data/registration.repository';
@@ -115,7 +115,7 @@ interface RegistrationDraftState {
    * (Arpan, 2026-11-25). The meaning shifts slightly — flow entered rather
    * than consent accepted — and is arguably the more accurate of the two.
    *
-   * Local time, like every other timestamp on `tbl_patient`.
+   * UTC `yyyy-MM-dd HH:mm:ss`, as the legacy stamps it (Arpan, 2026-12-15).
    */
   startedAt: string | null;
   personal: PersonalDraft | null;
@@ -193,7 +193,7 @@ export const useRegistrationDraftStore = create<RegistrationDraftState>((set, ge
       // moment that owns "the registration started". Edit gets one too — the
       // attribute is only WRITTEN on create, and that is the repository's
       // call to make, not something to encode by leaving a field null here.
-      startedAt: localIsoTimestamp(),
+      startedAt: utcIsoTimestamp(),
     });
   },
 

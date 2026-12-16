@@ -22,26 +22,26 @@
 
 export interface Person {
   uuid: string;
-  birthdate: string;
-  gender: string;
+  birthdate?: string;
+  gender?: string;
   names: Name[];
   addresses: Address[];
   attributes: Attribute[];
 }
 
 export interface Name {
-  givenName: string;
-  middleName: string;
-  familyName: string;
+  givenName?: string;
+  middleName?: string;
+  familyName?: string;
 }
 
 export interface Address {
-  address1: string;
-  address2: string;
-  cityVillage: string;
-  stateProvince: string;
-  postalCode: string;
-  country: string;
+  address1?: string;
+  address2?: string;
+  cityVillage?: string;
+  stateProvince?: string;
+  postalCode?: string;
+  country?: string;
 }
 
 /**
@@ -51,6 +51,6 @@ export interface Address {
  */
 export interface Attribute {
   uuid: string;
-  attributeType: string;
-  value: string;
+  attributeType?: string;
+  value?: string;
 }

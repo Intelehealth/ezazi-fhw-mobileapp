@@ -94,7 +94,10 @@ describe('saveRegistration', () => {
     useAuthStore.setState({ userUuid: PROVIDER_UUID });
   });
 
-  afterEach(() => ctx.close());
+  afterEach(() => {
+    jest.useRealTimers();
+    ctx.close();
+  });
 
   describe('the patient row', () => {
     it('writes one row under the uuid the draft already minted', async () => {
@@ -170,6 +173,16 @@ describe('saveRegistration', () => {
       // SYNC_DIRTY is false, inverted from intuition. The push walks unsent
       // parents, so a clean row here would never be collected.
       expect(row()?.sync).toBe(SYNC_DIRTY);
+    });
+
+    it('stamps dateCreated in UTC as yyyy-MM-dd HH:mm:ss, as the legacy', async () => {
+      jest.useFakeTimers();
+      jest.setSystemTime(new Date('2026-12-15T04:30:00.000Z'));
+
+      await saveRegistration(snapshot(), db);
+
+      // AddNewPatientActivity.java:139 (Arpan, 2026-12-15).
+      expect(row()?.dateCreated).toBe('2026-12-15 04:30:00');
     });
 
     it('keeps openmrs_id, creatoruuid and dateCreated on an edit', async () => {

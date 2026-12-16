@@ -5,7 +5,7 @@ import {
   visitAttributeRepo,
   visitRepo,
 } from '@/core/db/repositories';
-import { SYNC_CLEAN } from '@/core/db/syncFlags';
+import { SYNC_CLEAN, SYNC_DIRTY } from '@/core/db/syncFlags';
 import { transact, type DbHandle } from '@/core/db/tx';
 import type * as Push from '@/core/sync/models/push';
 
@@ -45,13 +45,16 @@ export function savePushResponse(
     eachRow(data.patientlist, outer, (row, tx) => {
       if (isVoided(row)) patientRepo.markVoidedFromServer(row.uuid, tx);
 
-      // `openmrs_id` is the identifier the server mints, and this reply is the
-      // only place the app ever learns it. A reply that carries none must not
-      // wipe the one already held — that is what the `?? null` tells
-      // `markPatientSynced`.
-      if (isAccepted(row)) {
-        patientRepo.markPatientSynced(row.uuid, row.openmrs_id ?? null, SYNC_CLEAN, tx);
+      // Every row the reply names is written, accepted or not, as the legacy
+      // does (`SyncDAO.java:584`). Only an accepted row goes clean.
+      patientRepo.markPatientSynced(
+        row.uuid,
+        row.openmrs_id ?? null,
+        isAccepted(row) ? SYNC_CLEAN : SYNC_DIRTY,
+        tx,
+      );
 
+      if (isAccepted(row)) {
         // The attributes ride on the person, whose uuid is the patient's.
         const carried = sent.persons.find((item) => item.uuid === row.uuid)?.attributes ?? [];
         patientRepo.markAttributesSynced(
@@ -102,9 +105,9 @@ export function savePushResponse(
  * omit the flag on accepted rows, this is the line to revisit — nothing would
  * ever be marked clean.
  *
- * The flag written is the app's own `SYNC_CLEAN`, never the echoed value. The
- * legacy wrote `getSyncd().toString()` straight into the column, which is where
- * its seven spellings came from.
+ * The flag written is the app's own `SYNC_CLEAN` (or `SYNC_DIRTY` on a rejected
+ * patient), never the echoed value. The legacy reply wrote only 'true' or 'false';
+ * the other spellings on its disk came from other writers (`ObsDAO.java:105`).
  */
 function isAccepted(row: Push.UuidSyncStatus): boolean {
   return row.sync === true;

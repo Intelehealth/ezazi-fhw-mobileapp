@@ -30,10 +30,10 @@
 
 export interface Encounter {
   uuid: string;
-  encounterDatetime: string;
+  encounterDatetime?: string;
   encounterType: string;
-  patient: string;
-  visit: string;
+  patient?: string;
+  visit?: string;
   voided: number;
   location: string;
   encounterProviders: EncounterProvider[];
@@ -42,14 +42,14 @@ export interface Encounter {
 
 export interface EncounterProvider {
   encounterRole: string;
-  provider: string;
+  provider?: string;
 }
 
 export interface Ob {
   uuid: string;
   concept: string;
   value: string;
-  comment: string;
+  comment?: string;
   voided: number;
-  obsDatetime: string;
+  obsDatetime?: string;
 }

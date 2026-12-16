@@ -281,11 +281,14 @@ describe('visit repository', () => {
       expect(findAll(db).map((v) => v.uuid)).toEqual(['newer', 'older']);
     });
 
-    it('maps a visit back to its patient', () => {
+    it('maps a visit back to its patient, as the legacy lookup does', () => {
       create({ uuid: 'v1', patientuuid: 'p1' }, db);
+      create({ uuid: 'v2', patientuuid: null }, db);
 
       expect(findPatientUuidByVisit('v1', db)).toBe('p1');
-      expect(findPatientUuidByVisit('ghost', db)).toBeNull();
+      // No row gives '', the legacy's start value; a NULL column gives null.
+      expect(findPatientUuidByVisit('ghost', db)).toBe('');
+      expect(findPatientUuidByVisit('v2', db)).toBeNull();
     });
   });
 

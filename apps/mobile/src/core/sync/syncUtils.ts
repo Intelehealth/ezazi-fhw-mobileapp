@@ -129,8 +129,9 @@ async function push(db: DbHandle): Promise<PushOutcome> {
   const result = await withRetry(() => pushData(request));
   if (!result.ok) {
     logApiError('sync: push', result.error);
-    const { kind } = result.error;
-    return kind === 'network' || kind === 'timeout' ? 'unreached' : 'failed';
+    const { kind, status } = result.error;
+    const noReply = status === undefined && (kind === 'network' || kind === 'timeout');
+    return noReply ? 'unreached' : 'failed'; // a 408 is a reply: the pull still runs
   }
   savePushResponse(result.data, request, db);
   return 'sent';

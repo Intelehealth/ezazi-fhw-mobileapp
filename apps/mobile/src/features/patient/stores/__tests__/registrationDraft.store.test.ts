@@ -444,6 +444,16 @@ describe('submitRegistration', () => {
     expect(store().startedAt).toEqual(expect.any(String));
   });
 
+  it('stamps startedAt in UTC as yyyy-MM-dd HH:mm:ss, as the legacy', () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date('2026-12-15T04:30:00.000Z'));
+    store().startRegistration({ mode: 'create' });
+    jest.useRealTimers();
+
+    // PrivacyNoticeActivity.java:113 stamps UTC_FORMAT (Arpan, 2026-12-15).
+    expect(store().startedAt).toBe('2026-12-15 04:30:00');
+  });
+
   it('clears startedAt on discard, with the rest of the draft', async () => {
     store().startRegistration({ mode: 'create' });
 

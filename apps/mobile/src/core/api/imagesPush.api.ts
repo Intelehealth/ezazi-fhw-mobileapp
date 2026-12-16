@@ -18,6 +18,9 @@ export async function uploadPersonImage(body: PersonImageRequest): Promise<ApiRe
   const auth = await readSyncAuth();
   if (!auth.ok) return auth;
   return http.post<unknown>(PERSON_IMAGE_URL, body, {
-    headers: { Authorization: auth.data.authorization },
+    headers: {
+      Authorization: auth.data.authorization,
+      'Content-Type': 'application/json; charset=UTF-8', // the legacy's Gson body type
+    },
   });
 }

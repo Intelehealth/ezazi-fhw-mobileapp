@@ -16,9 +16,9 @@
  * `personList` is read and ignored. Persons have no sync flag of their own in
  * this app; a person is marked clean when its patient is.
  *
- * `openmrs_id` on `patientlist` is the identifier the server mints. It is the
- * only place this app ever learns it, because the push deliberately sends no
- * identifier value — see `patientDto.ts`.
+ * `openmrs_id` on `patientlist` is the identifier the server mints. The push
+ * sends no identifier value (see `patientDto.ts`); this reply and the pull both
+ * bring it back.
  *
  * **The flag key is `sync`.** One spelling. No fallback to `syncd`, no branch
  * for the string `"true"`. Both of those were in the old module and both read

@@ -167,9 +167,8 @@ describe('savePushResponse', () => {
       expect(patientRow()).toMatchObject({ sync: SYNC_CLEAN, openmrs_id: 'EZ-10517' });
     });
 
-    it('keeps the id it already holds when the reply carries none', () => {
-      // The reply is the only place this app learns the identifier, so an
-      // accepted row with no id must not blank the one already stored.
+    it('blanks the id it holds when the reply carries none, as the legacy does', () => {
+      // `PatientsDAO.java:565` writes the reply's id, null included; the pull brings it back.
       insertPatient(PATIENT_UUID, 'EZ-10517');
 
       savePushResponse(
@@ -178,7 +177,7 @@ describe('savePushResponse', () => {
         db,
       );
 
-      expect(patientRow()).toMatchObject({ sync: SYNC_CLEAN, openmrs_id: 'EZ-10517' });
+      expect(patientRow()).toMatchObject({ sync: SYNC_CLEAN, openmrs_id: null });
     });
 
     it('stays dirty when the reply names it with the flag false', () => {
@@ -193,6 +192,19 @@ describe('savePushResponse', () => {
       );
 
       expect(patientRow()?.sync).toBe(SYNC_DIRTY);
+    });
+
+    it('takes the server id even when the reply does not accept it', () => {
+      // The legacy writes the id on every row the reply names (`SyncDAO.java:584`).
+      insertPatient();
+
+      savePushResponse(
+        reply({ patientlist: [{ uuid: PATIENT_UUID, sync: false, openmrs_id: 'EZ-10517' }] }),
+        NOTHING_SENT,
+        db,
+      );
+
+      expect(patientRow()).toMatchObject({ sync: SYNC_DIRTY, openmrs_id: 'EZ-10517' });
     });
 
     it('stays dirty when the reply never names it', () => {

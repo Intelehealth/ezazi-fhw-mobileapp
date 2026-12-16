@@ -3,9 +3,11 @@ import { createAppApiClient } from '../createAppApiClient';
 jest.mock('@/core/config/env', () => ({
   env: { SERVER_URL: 'https://erevamp.intelehealth.org' },
 }));
-jest.mock('../createAppApiClient', () => ({ createAppApiClient: jest.fn(() => ({})) }));
+jest.mock('../createAppApiClient', () => ({
+  createAppApiClient: jest.fn(() => ({ defaults: {} })),
+}));
 
-import '../syncClient';
+import { syncClient } from '../syncClient';
 
 /**
  * A 401 handler on this client could end the user's session on a background
@@ -31,5 +33,9 @@ describe('syncClient', () => {
 
     expect(options.getAuthToken).toBeUndefined();
     expect(options.onUnauthorized).toBeUndefined();
+  });
+
+  it('sends no cookies and keeps none, as the legacy client', () => {
+    expect(syncClient.defaults.withCredentials).toBe(false);
   });
 });

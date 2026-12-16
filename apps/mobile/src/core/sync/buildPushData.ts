@@ -21,11 +21,11 @@ import type * as Push from '@/core/sync/models/push';
  */
 
 /**
- * Reads every unsent row and shapes it into one push request.
- *
- * `locationUuid` is a parameter because it is the one value that cannot come
- * from the database — Setup writes it to secure storage at login and the
- * caller passes it down. This file knows nothing about storage.
+ * Reads every unsent row and shapes it into one push request. A NULL column
+ * becomes `undefined`, so JSON leaves its key out, as the legacy's Gson does;
+ * a column holding '' still sends ''. `locationUuid` is a parameter because it
+ * cannot come from the database: Setup writes it to secure storage at login and
+ * the caller passes it down. This file knows nothing about storage.
  */
 export function buildPushData(locationUuid: string, on: DbHandle): Push.PushRequest {
   const patients: Push.Patient[] = [];
@@ -46,31 +46,31 @@ export function buildPushData(locationUuid: string, on: DbHandle): Push.PushRequ
 
     persons.push({
       uuid: row.uuid,
-      birthdate: row.date_of_birth ?? '',
-      gender: row.gender ?? '',
+      birthdate: row.date_of_birth ?? undefined,
+      gender: row.gender ?? undefined,
       names: [
         {
-          givenName: row.first_name ?? '',
-          middleName: row.middle_name ?? '',
-          familyName: row.last_name ?? '',
+          givenName: row.first_name ?? undefined,
+          middleName: row.middle_name ?? undefined,
+          familyName: row.last_name ?? undefined,
         },
       ],
       addresses: [
         {
-          address1: row.address1 ?? '',
-          address2: row.address2 ?? '',
-          cityVillage: row.city_village ?? '',
-          stateProvince: row.state_province ?? '',
-          postalCode: row.postal_code ?? '',
-          country: row.country ?? '',
+          address1: row.address1 ?? undefined,
+          address2: row.address2 ?? undefined,
+          cityVillage: row.city_village ?? undefined,
+          stateProvince: row.state_province ?? undefined,
+          postalCode: row.postal_code ?? undefined,
+          country: row.country ?? undefined,
         },
       ],
       // Each attribute goes with our own row uuid, so the pull lands the server's
       // copy on our row instead of beside it (Arpan, 2026-12-09).
       attributes: attributeRows.map((attribute) => ({
         uuid: attribute.uuid,
-        attributeType: attribute.person_attribute_type_uuid ?? '',
-        value: attribute.value ?? '',
+        attributeType: attribute.person_attribute_type_uuid ?? undefined,
+        value: attribute.value ?? undefined,
       })),
     });
 
@@ -81,8 +81,7 @@ export function buildPushData(locationUuid: string, on: DbHandle): Push.PushRequ
       identifiers: [
         {
           // No identifier VALUE is sent. The server mints it and hands it back
-          // as `openmrs_id` on the reply, which is the only place this app
-          // ever learns it.
+          // as `openmrs_id` on the reply and on the pull.
           identifierType: OPENMRS_IDENTIFIER_TYPE,
           location: locationUuid,
           preferred: true,
@@ -98,16 +97,16 @@ export function buildPushData(locationUuid: string, on: DbHandle): Push.PushRequ
   for (const row of visitRepo.findDirty(on)) {
     const body: Push.Visit = {
       uuid: row.uuid,
-      patient: row.patientuuid ?? '',
+      patient: row.patientuuid ?? undefined,
       // The visit's OWN location, not the parameter. See the note on the
       // encounter below — the asymmetry is deliberate.
-      location: row.locationuuid ?? '',
-      visitType: row.visit_type_uuid ?? '',
-      startDatetime: row.startdate ?? '',
+      location: row.locationuuid ?? undefined,
+      visitType: row.visit_type_uuid ?? undefined,
+      startDatetime: row.startdate ?? undefined,
       attributes: row.attributes.map((attribute) => ({
         uuid: attribute.uuid,
-        attributeType: attribute.visit_attribute_type_uuid ?? '',
-        value: attribute.value ?? '',
+        attributeType: attribute.visit_attribute_type_uuid ?? undefined,
+        value: attribute.value ?? undefined,
       })),
     };
 
@@ -142,10 +141,11 @@ export function buildPushData(locationUuid: string, on: DbHandle): Push.PushRequ
 
     encounters.push({
       uuid: row.uuid,
-      encounterDatetime: row.encounter_time ?? '',
+      encounterDatetime: row.encounter_time ?? undefined,
       encounterType: row.encounter_type_uuid ?? '',
-      patient: visitRepo.findPatientUuidByVisit(visitUuid, on) ?? '',
-      visit: visitUuid,
+      // No visit row gives '', the legacy lookup's start value (`VisitsDAO.java:458`).
+      patient: visitRepo.findPatientUuidByVisit(visitUuid, on) ?? undefined,
+      visit: row.visituuid ?? undefined,
       // Straight through from the column, which is an INTEGER 0/1, because the
       // wire carries a number here.
       voided: row.voided,
@@ -158,18 +158,18 @@ export function buildPushData(locationUuid: string, on: DbHandle): Push.PushRequ
       encounterProviders: [
         {
           encounterRole: PROVIDER_ENCOUNTER_ROLE,
-          provider: row.provider_uuid ?? '',
+          provider: row.provider_uuid ?? undefined,
         },
       ],
       obs: sent.map((obsRow) => ({
         uuid: obsRow.uuid,
         concept: obsRow.conceptuuid ?? '',
         value: obsRow.value ?? '',
-        comment: obsRow.comment ?? '',
+        comment: obsRow.comment ?? undefined,
         voided: obsRow.voided,
         // `obsDatetime` on the wire, `created_date` in the column. One
         // spelling, lowercase `t` — settled with the server on 2026-10-12.
-        obsDatetime: obsRow.created_date ?? '',
+        obsDatetime: obsRow.created_date ?? undefined,
       })),
     });
   }

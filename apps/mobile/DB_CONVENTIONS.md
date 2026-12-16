@@ -160,16 +160,21 @@ database. There is no `tbl_uuid_dictionary`: it held exactly this mapping and wa
 2026-10-12 (migration `0001`). The legacy looked names up in that table, which an upgraded device
 never re-seeded, so a miss returned `''` and the caller silently wrote nothing.
 
-**Two timestamp helpers, deliberately.** Patient rows carry local time, encounter and obs rows carry
-UTC. That split is the legacy's and both reach the server, so it is preserved. Visit `modified_date`
-is local too; that one is ours, as the legacy leaves it NULL on the visits it creates. Match the
-entity you are writing.
+**Two timestamp helpers, deliberately.** Each column takes the clock the legacy uses for it. Arpan,
+2026-12-15: "Every place where legacy fills the data in UTC, we should fill it in UTC too." Patient
+`modified_date` carries local time, encounter and obs rows carry UTC. Both reach the server. Visit
+`modified_date` is local too; that one is ours, as the legacy leaves it NULL on the visits it
+creates. Match the column you are writing. *(Changed 2026-12-16: until then this said "Patient rows
+carry local time" and "That split is the legacy's", but the legacy writes a new patient's
+`dateCreated` and the registration start time in UTC.)*
 
 **UTC exceptions.** These columns hold UTC `yyyy-MM-dd HH:mm:ss` (`utcIsoTimestamp()`), as the legacy
 writes them. Visit `startdate` is UTC even though the visit's `modified_date` is local.
 
 | Table | UTC columns | Legacy |
 |---|---|---|
+| `tbl_patient` | `dateCreated` | `AddNewPatientActivity.java:139` |
+| `tbl_patient_attribute` | `value` of the registration start time attribute | `PrivacyNoticeActivity.java:113` |
 | `tbl_visit` | `startdate` | `AdmissionWriter.kt:37` |
 | `tbl_encounter` | `encounter_time`, `modified_date` | `AdmissionWriter.kt:106`, `EncounterDAO.java:165` |
 | `tbl_obs` | `created_date`, `modified_date` (ours) | `AdmissionWriter.kt:116`; ours `obs.ts:93-99` |
