@@ -1,10 +1,4 @@
-import {
-  encounterRepo,
-  obsRepo,
-  patientRepo,
-  visitAttributeRepo,
-  visitRepo,
-} from '@/core/db/repositories';
+import { encounterRepo, patientRepo, visitAttributeRepo, visitRepo } from '@/core/db/repositories';
 import { SYNC_CLEAN, SYNC_DIRTY } from '@/core/db/syncFlags';
 import { transact, type DbHandle } from '@/core/db/tx';
 import type * as Push from '@/core/sync/models/push';
@@ -18,9 +12,9 @@ import type * as Push from '@/core/sync/models/push';
  *
  * CHILDREN ONLY IF SENT. The reply names parents only, so `sent` (the request
  * this reply answers, never a rebuilt one) says which children went inside
- * each. An accepted patient, visit or encounter also clears the attribute rows
- * or obs it carried. A child saved after the request was built is not in it and
- * keeps its dirty flag.
+ * each. An accepted patient or visit also clears the attribute rows it carried;
+ * one saved after the request was built keeps its dirty flag. Obs are left to
+ * the pull, as in the legacy.
  *
  * There is no rejection list. The server does not report what it refused, so a
  * row it never names is never touched and stays dirty by itself — that needs no
@@ -33,9 +27,8 @@ export function savePushResponse(
   sent: Push.PushRequest,
   on: DbHandle,
 ): void {
-  // `data` is declared required, but this is parsed JSON — the type is a
-  // promise about the server, not a check on it. The legacy's periodic push
-  // checks it too (`SyncDAO.java:564-572`).
+  // Parsed JSON, so `data` can be missing. The legacy's periodic push counts that
+  // as failed (`SyncDAO.java:564-572`); this reply never comes (Arpan, 2026-12-15).
   const data = response.data ?? {};
 
   transact((outer) => {
@@ -81,17 +74,9 @@ export function savePushResponse(
     eachRow(data.encounterlist, outer, (row, tx) => {
       if (isVoided(row)) encounterRepo.markVoidedFromServer(row.uuid, tx);
 
-      if (isAccepted(row)) {
-        encounterRepo.markSynced(row.uuid, tx);
-
-        // Only the obs this request carried, so one saved during the wait stays dirty
-        // (Arpan, 2026-12-09).
-        const carried = sent.encounters.find((item) => item.uuid === row.uuid)?.obs ?? [];
-        obsRepo.markSynced(
-          carried.map((ob) => ob.uuid),
-          tx,
-        );
-      }
+      // The obs are not touched, as in the legacy: the pull marks them clean
+      // (`ObsDAO.java:105`), so an obs edited during the wait stays dirty.
+      if (isAccepted(row)) encounterRepo.markSynced(row.uuid, tx);
     });
   }, on);
 }

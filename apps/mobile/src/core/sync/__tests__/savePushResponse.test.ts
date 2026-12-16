@@ -307,7 +307,7 @@ describe('savePushResponse', () => {
   });
 
   describe('an encounter', () => {
-    it('goes clean with the obs it carried', () => {
+    it('goes clean and leaves the obs it carried dirty, as the legacy does', () => {
       insertVisit();
       insertEncounterWithObs();
       const sent = buildPushData(LOCATION_UUID, db);
@@ -315,7 +315,8 @@ describe('savePushResponse', () => {
       savePushResponse(reply({ encounterlist: [{ uuid: ENCOUNTER_UUID, sync: true }] }), sent, db);
 
       expect(encounterRow()?.sync).toBe(SYNC_CLEAN);
-      expect(obsRow()?.sync).toBe(SYNC_CLEAN);
+      // The pull marks them clean (`ObsDAO.java:105`).
+      expect(obsRow()?.sync).toBe(SYNC_DIRTY);
     });
 
     it('leaves an obs saved after the request was built dirty', () => {
@@ -339,8 +340,19 @@ describe('savePushResponse', () => {
 
       const rows = db.select().from(obs).all();
 
-      expect(rows.find((row) => row.uuid === OBS_UUID)?.sync).toBe(SYNC_CLEAN);
+      expect(rows.find((row) => row.uuid === OBS_UUID)?.sync).toBe(SYNC_DIRTY);
       expect(rows.find((row) => row.uuid === LATE_OBS_UUID)?.sync).toBe(SYNC_DIRTY);
+    });
+
+    it('leaves an obs edited during the wait dirty, with its new value', () => {
+      insertVisit();
+      insertEncounterWithObs();
+      const sent = buildPushData(LOCATION_UUID, db);
+      db.update(obs).set({ value: '130/85' }).where(eq(obs.uuid, OBS_UUID)).run();
+
+      savePushResponse(reply({ encounterlist: [{ uuid: ENCOUNTER_UUID, sync: true }] }), sent, db);
+
+      expect(obsRow()).toMatchObject({ value: '130/85', sync: SYNC_DIRTY });
     });
 
     it('keeps its obs dirty when the reply does not accept it', () => {
@@ -437,7 +449,7 @@ describe('savePushResponse', () => {
   describe('a reply with no data', () => {
     it('writes nothing and does not throw', () => {
       // The type says `data` is always there. It is parsed JSON, so it is not.
-      // The legacy's periodic push checks for it too (`SyncDAO.java:564-572`).
+      // The legacy's periodic push counts that as failed (`SyncDAO.java:564-572`).
       insertPatient();
 
       expect(() =>

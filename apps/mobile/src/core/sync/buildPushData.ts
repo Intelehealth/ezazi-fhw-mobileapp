@@ -10,7 +10,7 @@ import type * as Push from '@/core/sync/models/push';
  *
  * It READS. It writes nothing, marks nothing clean and opens no transaction.
  * `savePushResponse` clears the flags from the server's reply: each parent the
- * reply accepts, and the children this request carried inside it. A builder
+ * reply accepts and the attribute rows it carried; obs wait for the pull. A builder
  * that flips a flag has already lost the rows the server rejected.
  *
  * Two name sets collide here. `Patient`, `Visit`, `Encounter` and

@@ -239,16 +239,6 @@ export function updateOutOfTimeReason(
     .run();
 }
 
-/**
- * Clears the dirty flag on the observations named, by uuid. An obs that is not
- * named keeps its flag, even under the same encounter.
- */
-export function markSynced(uuids: string[], on: DbHandle): void {
-  if (uuids.length === 0) return;
-
-  on.update(obs).set({ sync: SYNC_CLEAN }).where(inArray(obs.uuid, uuids)).run();
-}
-
 // ── reads ─────────────────────────────────────────────────────────────────
 
 /** The base by-encounter read. Everything else on this axis specialises it. */
