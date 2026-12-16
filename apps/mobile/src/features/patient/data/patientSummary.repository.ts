@@ -3,7 +3,6 @@ import dayjs from 'dayjs';
 import { patientAttributeTypes } from '@/core/db/constants';
 import { imageRepo, patientRepo } from '@/core/db/repositories';
 import type { ImageRecord, Patient, PatientAttribute } from '@/core/db/schema';
-import { VOIDED_NO } from '@/core/db/syncFlags';
 import { transact, type DbHandle } from '@/core/db/tx';
 import { i18n } from '@/core/i18n';
 import { ageFrom } from '@/core/utils/age';
@@ -72,17 +71,16 @@ function genderWord(stored: string): string {
 }
 
 /**
- * The value of the patient's live attribute of this type, or null. The FIRST
- * live row — the same one the screens have always shown. Voided rows are skipped
- * here rather than in the repository, which hands back every row because the
- * push needs the voided ones too.
+ * The value of the patient's LAST attribute row of this type, voided rows
+ * included, or null. The legacy edit form and detail screen loop every row
+ * this way, and each match overwrites the one before.
  */
-function liveAttributeValue(attributes: PatientAttribute[], typeUuid: string): string | null {
-  const live = attributes.find(
-    (attribute) =>
-      attribute.person_attribute_type_uuid === typeUuid && attribute.voided === VOIDED_NO,
-  );
-  return live?.value ?? null;
+function lastAttributeValue(attributes: PatientAttribute[], typeUuid: string): string | null {
+  let value: string | null = null;
+  for (const attribute of attributes) {
+    if (attribute.person_attribute_type_uuid === typeUuid) value = attribute.value;
+  }
+  return value;
 }
 
 /**
@@ -119,8 +117,8 @@ export function toRegisteredPatientSummary(
   const { district, village } = decodeCityVillage(row.city_village ?? '');
 
   // Attribute rows, not columns, and only written when filled in.
-  const phone = liveAttributeValue(attributes, patientAttributeTypes.ATTR_PHONE_NUMBER);
-  const alternate = liveAttributeValue(attributes, patientAttributeTypes.ATTR_ALTERNATE_NUMBER);
+  const phone = lastAttributeValue(attributes, patientAttributeTypes.ATTR_PHONE_NUMBER);
+  const alternate = lastAttributeValue(attributes, patientAttributeTypes.ATTR_ALTERNATE_NUMBER);
 
   // The path is written to both places and only one of them is guaranteed by
   // a test, so the column leads and the image record backs it up.
@@ -204,9 +202,9 @@ export function loadRegistrationDraft(
         lastName: row.last_name ?? '',
         dateOfBirth,
         age: ageFrom(dateOfBirth), // '' when the date did not parse
-        mobileNumber: liveAttributeValue(attributes, patientAttributeTypes.ATTR_PHONE_NUMBER) ?? '',
+        mobileNumber: lastAttributeValue(attributes, patientAttributeTypes.ATTR_PHONE_NUMBER) ?? '',
         alternateMobileNumber:
-          liveAttributeValue(attributes, patientAttributeTypes.ATTR_ALTERNATE_NUMBER) ?? '',
+          lastAttributeValue(attributes, patientAttributeTypes.ATTR_ALTERNATE_NUMBER) ?? '',
         photoPath: storedPhotoPath(row, image),
       },
       address: {

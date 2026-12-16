@@ -134,8 +134,21 @@ describe('obs repository', () => {
       expect(row(uuid)).toBeDefined();
     });
 
-    it('honours a caller-supplied uuid', () => {
-      expect(insert({ uuid: 'mine', encounteruuid: ENC, conceptuuid: CONCEPT_A }, db)).toBe('mine');
+    it('never touches an existing row, even when handed its uuid', () => {
+      upsertManyFromServer(
+        [{ uuid: 's1', encounteruuid: ENC, conceptuuid: CONCEPT_A, comment: 'R', value: '1' }],
+        db,
+      );
+
+      const uuid = insert(
+        // @ts-expect-error ObsInput has no uuid: the legacy minted one on every insert.
+        { uuid: 's1', encounteruuid: ENC, conceptuuid: CONCEPT_A, value: '2' },
+        db,
+      );
+
+      expect(uuid).not.toBe('s1');
+      expect(row('s1')).toMatchObject({ value: '1', comment: 'R' });
+      expect(rows()).toHaveLength(2);
     });
 
     it('always writes created_date', () => {
@@ -153,6 +166,16 @@ describe('obs repository', () => {
       );
 
       expect(row(uuid)?.created_date).toBe('2020-01-01');
+    });
+
+    it('always writes voided 0, as the legacy insert did', () => {
+      const uuid = insert(
+        // @ts-expect-error ObsInput has no voided: only the server voids a row.
+        { encounteruuid: ENC, conceptuuid: CONCEPT_A, voided: VOIDED_YES },
+        db,
+      );
+
+      expect(row(uuid)?.voided).toBe(VOIDED_NO);
     });
 
     it('writes local rows dirty and pulled rows clean', () => {

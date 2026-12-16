@@ -188,7 +188,7 @@ export async function saveRegistration(
     economic_status: null,
     education_status: null,
     caste: null,
-    dead: '0',
+    dead: null, // the legacy create leaves it NULL; an edit writes '0'
     // UTC, as the legacy create writes it (AddNewPatientActivity.java:139).
     dateCreated: utcIsoTimestamp(),
   };

@@ -110,6 +110,16 @@ describe('encounter repository', () => {
       expect(rows()).toHaveLength(2);
     });
 
+    it('writes nothing for an encounter with no type, as the legacy did', () => {
+      expect(upsert({ uuid: 'typeless', visituuid: VISIT }, db)).toBe(false);
+      expect(upsert({ uuid: 'blank', visituuid: VISIT, encounter_type_uuid: '' }, db)).toBe(false);
+      expect(
+        upsert({ uuid: 'typed', visituuid: VISIT, encounter_type_uuid: ENCOUNTER_VITALS }, db),
+      ).toBe(true);
+
+      expect(rows().map((e) => e.uuid)).toEqual(['typed']);
+    });
+
     it('keeps encounters of different types apart', () => {
       upsert({ uuid: 'e1', visituuid: VISIT, encounter_type_uuid: ENCOUNTER_VITALS }, db);
       upsert({ uuid: 'e2', visituuid: VISIT, encounter_type_uuid: ENCOUNTER_ADMISSION }, db);

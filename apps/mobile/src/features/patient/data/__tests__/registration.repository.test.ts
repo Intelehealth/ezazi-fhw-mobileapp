@@ -175,6 +175,14 @@ describe('saveRegistration', () => {
       expect(row()?.sync).toBe(SYNC_DIRTY);
     });
 
+    it("leaves dead NULL on a create and writes '0' on an edit, as the legacy does", async () => {
+      await saveRegistration(snapshot(), db);
+      expect(row()?.dead).toBeNull();
+
+      await saveRegistration(snapshot({ mode: 'edit' }), db);
+      expect(row()?.dead).toBe('0');
+    });
+
     it('stamps dateCreated in UTC as yyyy-MM-dd HH:mm:ss, as the legacy', async () => {
       jest.useFakeTimers();
       jest.setSystemTime(new Date('2026-12-15T04:30:00.000Z'));

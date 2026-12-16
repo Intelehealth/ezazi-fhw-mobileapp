@@ -79,7 +79,7 @@ export function useSearchPatientLists(): SearchPatientLists {
     if (loadError !== undefined) logger.error('[SearchPatient] Load failed', loadError);
   }, [loadError]);
 
-  // Patient uuid → phone, the first live row of each, as the profile reads it.
+  // Patient uuid → phone, the first live row of each (search's own rule).
   const phones = useMemo(() => {
     const byPatient = new Map<string, string>();
     for (const row of phoneRows.data) {

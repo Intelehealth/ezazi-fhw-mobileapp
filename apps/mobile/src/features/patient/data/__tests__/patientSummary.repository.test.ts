@@ -1,10 +1,13 @@
 import '@/core/i18n';
 import dayjs from 'dayjs';
+import { eq } from 'drizzle-orm';
 
 import { clientConfig } from '@/core/config/clients';
 import { createTestDb, type TestDb } from '@/core/db/__tests__/helpers/testDb';
 import { patientAttributeTypes } from '@/core/db/constants';
 import { imageRepo, patientRepo } from '@/core/db/repositories';
+import { patientAttribute } from '@/core/db/schema';
+import { VOIDED_YES } from '@/core/db/syncFlags';
 import type { DbHandle } from '@/core/db/tx';
 import { useAuthStore } from '@/core/session/auth.store';
 
@@ -30,6 +33,7 @@ import { loadRegisteredPatient, loadRegistrationDraft } from '../patientSummary.
 const PATIENT_UUID = '6f3c1b2a-0d5e-4a87-9c11-2b7f8e4d6a30';
 const PROVIDER_UUID = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
 const PHONE_ATTRIBUTE_UUID = 'cccccccc-dddd-4eee-8fff-aaaaaaaaaaaa';
+const SECOND_PHONE_ATTRIBUTE_UUID = 'dddddddd-eeee-4fff-8aaa-bbbbbbbbbbbb';
 const PHOTO_PATH = `file:///document/patient-photos/${PATIENT_UUID}.jpg`;
 
 const BASE_PERSONAL: PersonalDraft = {
@@ -67,6 +71,25 @@ function snapshot(
 
 /** Age is derived on every read, so the expectation has to be too. */
 const ageOf = (dateOfBirth: string) => String(dayjs().diff(dayjs(dateOfBirth), 'year'));
+
+/** Two phone rows, the second voided: only the server voids, so the test stands in. */
+function seedTwoPhoneRows(on: DbHandle): void {
+  patientRepo.createPatient(PATIENT_UUID, { first_name: 'Asha' }, on);
+  const phone = (uuid: string, value: string) => ({
+    uuid,
+    patientuuid: PATIENT_UUID,
+    person_attribute_type_uuid: patientAttributeTypes.ATTR_PHONE_NUMBER,
+    value,
+  });
+  patientRepo.upsertPatientAttributesFromServer(
+    [phone(PHONE_ATTRIBUTE_UUID, '9876543210'), phone(SECOND_PHONE_ATTRIBUTE_UUID, '9000000001')],
+    on,
+  );
+  on.update(patientAttribute)
+    .set({ voided: VOIDED_YES })
+    .where(eq(patientAttribute.uuid, SECOND_PHONE_ATTRIBUTE_UUID))
+    .run();
+}
 
 describe('loadRegisteredPatient', () => {
   let ctx: TestDb;
@@ -196,6 +219,12 @@ describe('loadRegisteredPatient', () => {
 
       expect(loadRegisteredPatient(PATIENT_UUID, db)?.mobileNumber).toBe('9876543210');
     });
+
+    it('takes the last row of the type, voided included, as the legacy does', () => {
+      seedTwoPhoneRows(db);
+
+      expect(loadRegisteredPatient(PATIENT_UUID, db)?.mobileNumber).toBe('9000000001');
+    });
   });
 
   // 5 -------------------------------------------------------------------------
@@ -319,5 +348,11 @@ describe('loadRegistrationDraft', () => {
 
   it('returns null for a patient that does not exist', () => {
     expect(loadRegistrationDraft('ghost', db)).toBeNull();
+  });
+
+  it('loads the last phone row, voided included, as the legacy edit form does', () => {
+    seedTwoPhoneRows(db);
+
+    expect(loadRegistrationDraft(PATIENT_UUID, db)?.personal.mobileNumber).toBe('9000000001');
   });
 });

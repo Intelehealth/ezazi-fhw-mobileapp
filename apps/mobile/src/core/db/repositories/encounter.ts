@@ -82,9 +82,12 @@ export function upsertMany(rows: EncounterRow[], on: DbHandle): void {
 /**
  * Upserts by uuid, never another row. Except for SOS, look up with
  * `findUuidByVisitAndType` first and mint a uuid only on a miss.
+ * No type (null or ''): writes nothing and returns false, as the legacy did.
  */
-export function upsert(row: EncounterRow, on: DbHandle): void {
+export function upsert(row: EncounterRow, on: DbHandle): boolean {
+  if (row.encounter_type_uuid == null || row.encounter_type_uuid === '') return false;
   writeLocal(row, on);
+  return true;
 }
 
 export function markDirty(uuid: string, on: DbHandle): void {
