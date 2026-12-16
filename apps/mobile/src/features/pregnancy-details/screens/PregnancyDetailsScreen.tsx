@@ -13,6 +13,7 @@ import { PregnancyDetailsDialog } from '../components/PregnancyDetailsDialog';
 import { PregnancyDetailsGradientButton } from '../components/PregnancyDetailsGradientButton';
 import { PregnancyDetailsLabourStep } from '../components/PregnancyDetailsLabourStep';
 import { PregnancyDetailsObstetricStep } from '../components/PregnancyDetailsObstetricStep';
+import { PregnancyDetailsReviewStep } from '../components/PregnancyDetailsReviewStep';
 import type { PregnancyDetailsStepNumber } from '../components/PregnancyDetailsStepIndicator';
 import { PregnancyDetailsStepLayout } from '../components/PregnancyDetailsStepLayout';
 import { checkGravida, parityExceedsAge } from '../domain/admissionChecks';
@@ -21,6 +22,7 @@ import {
   createPregnancyDetailsFormSchema,
   EMPTY_PREGNANCY_DETAILS_FORM,
   type PregnancyDetailsFormValues,
+  type PregnancyDetailsSection,
 } from '../domain/pregnancyDetailsForm.schema';
 import { useFacilityDoctors } from '../stores/useFacilityDoctors';
 import { usePatientDateOfBirth } from '../stores/usePatientDateOfBirth';
@@ -46,6 +48,13 @@ const PREVIOUS_STEP: Record<PregnancyDetailsStepNumber, PregnancyDetailsStepNumb
   2: 1,
   3: 2,
   4: 3,
+};
+
+/** Where Review's Edit goes for each card. */
+const SECTION_STEP: Record<PregnancyDetailsSection, PregnancyDetailsStepNumber> = {
+  admission: 1,
+  obstetric: 2,
+  labour: 3,
 };
 
 export const PregnancyDetailsScreen: React.FC = () => {
@@ -143,6 +152,12 @@ export const PregnancyDetailsScreen: React.FC = () => {
         {step === 1 && <PregnancyDetailsAdmissionStep doctors={doctors} />}
         {step === 2 && <PregnancyDetailsObstetricStep />}
         {step === 3 && <PregnancyDetailsLabourStep />}
+        {step === 4 && (
+          <PregnancyDetailsReviewStep
+            values={form.getValues()}
+            onEdit={(section) => setStep(SECTION_STEP[section])}
+          />
+        )}
       </PregnancyDetailsStepLayout>
 
       <PregnancyDetailsDialog

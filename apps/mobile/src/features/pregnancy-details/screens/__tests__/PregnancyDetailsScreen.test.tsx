@@ -393,4 +393,36 @@ describe('PregnancyDetailsScreen', () => {
       expect(screen.getByText('Step 3 of 4')).toBeTruthy();
     });
   });
+
+  describe('step 4, Review', () => {
+    it('shows the three cards with what was entered', async () => {
+      render(<PregnancyDetailsScreen />);
+
+      await reachStep(4);
+
+      ['Admission', 'Obstetric history', 'Labour details'].forEach((title) =>
+        expect(screen.getByText(title)).toBeTruthy(),
+      );
+      expect(screen.getByText('Asha Rao')).toBeTruthy();
+    });
+
+    it.each<[string, number]>([
+      ['Admission', 1],
+      ['Obstetric history', 2],
+      ['Labour details', 3],
+    ])('Edit on %s opens step %i, and Continue comes back', async (title, stepNumber) => {
+      render(<PregnancyDetailsScreen />);
+      await reachStep(4);
+
+      fireEvent.press(screen.getByRole('button', { name: `Edit ${title}` }));
+
+      expect(screen.getByText(`Step ${stepNumber} of 4`)).toBeTruthy();
+      expect(screen.getByText('Pregnancy Details')).toBeTruthy();
+      for (let next = stepNumber + 1; next <= 4; next += 1) {
+        completeStep();
+        await screen.findByText(`Step ${next} of 4`);
+      }
+      expect(screen.getByText('Review pregnancy information')).toBeTruthy();
+    });
+  });
 });
