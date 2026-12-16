@@ -2,6 +2,7 @@ import '@/core/i18n';
 import { render, screen, fireEvent } from '@testing-library/react-native';
 import { HomeScreen } from '../HomeScreen';
 import { useAuthStore } from '@/core/session/auth.store';
+import { useDbBootstrapStore } from '@/core/session/dbBootstrap.store';
 import { useHomeStore } from '../../stores/home.store';
 
 // HomeScreen pulls in the labour-monitor service, which imports AsyncStorage
@@ -32,6 +33,7 @@ describe('HomeScreen', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    useDbBootstrapStore.setState({ phase: 'ready' });
     (useAuthStore as unknown as jest.Mock).mockImplementation(
       (selector: (s: { logout: () => Promise<void> }) => unknown) => selector({ logout }),
     );
@@ -47,12 +49,53 @@ describe('HomeScreen', () => {
     expect(screen.getByText('Logged in. Active cases will appear here.')).toBeTruthy();
   });
 
-  it('calls logout() when the logout button is pressed', () => {
+  it('asks before logging out, and does not log out on the first tap', () => {
     renderScreen();
 
-    fireEvent.press(screen.getByRole('button', { name: 'Log out (EZ-943)' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Log-out' }));
+
+    expect(screen.getByText('Are you sure you want to Logout?')).toBeTruthy();
+    expect(logout).not.toHaveBeenCalled();
+  });
+
+  it('logs out on Yes and closes the question', () => {
+    renderScreen();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Log-out' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Yes' }));
 
     expect(logout).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Are you sure you want to Logout?')).toBeNull();
+  });
+
+  it('stays logged in on Cancel and closes the question', () => {
+    renderScreen();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Log-out' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(logout).not.toHaveBeenCalled();
+    expect(screen.queryByText('Are you sure you want to Logout?')).toBeNull();
+  });
+
+  it.each(['preparing', 'hydrating'] as const)(
+    'keeps Log-out off while the bootstrap is %s',
+    (phase) => {
+      useDbBootstrapStore.setState({ phase });
+      renderScreen();
+
+      const button = screen.getByRole('button', { name: 'Log-out' });
+      expect(button.props.accessibilityState.disabled).toBe(true);
+      fireEvent.press(button);
+      expect(screen.queryByText('Are you sure you want to Logout?')).toBeNull();
+    },
+  );
+
+  it('offers Log-out once the bootstrap is ready', () => {
+    renderScreen();
+
+    const button = screen.getByRole('button', { name: 'Log-out' });
+    expect(button.props.accessibilityState.disabled).toBe(false);
   });
 
   // Was PrivacyNotice. The consent step is skipped for now (settled

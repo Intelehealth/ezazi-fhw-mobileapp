@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -10,6 +10,7 @@ import { AppButton } from '@/core/ui/AppButton';
 import { Text } from '@/core/ui/Text';
 import { colors, radii, spacing, typography } from '@/core/config/theme';
 import { useHomeStore } from '../stores/home.store';
+import { LogoutDialog } from '../components/LogoutDialog';
 
 /**
  * Placeholder Home until the Home sprint. Its mount effect is the database
@@ -25,7 +26,11 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
   const backbone = useBackboneStatus();
 
   const initialiseDb = useDbBootstrapStore((s) => s.initialise);
+  const phase = useDbBootstrapStore((s) => s.phase);
+  // The legacy's first-sync dialog keeps logout out of reach (HomeActivity.java:605-613).
+  const firstSyncRunning = phase === 'preparing' || phase === 'hydrating';
   const syncNow = useHomeStore((s) => s.syncNow);
+  const [askingLogout, setAskingLogout] = useState(false);
 
   useEffect(() => {
     void initialiseDb();
@@ -44,7 +49,12 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
         </Text>
       </View>
       <View style={styles.btn}>
-        <AppButton label={t('home.logout')} onPress={() => void logout()} variant="destructive" />
+        <AppButton
+          label={t('home.logout')}
+          onPress={() => setAskingLogout(true)}
+          variant="destructive"
+          disabled={firstSyncRunning}
+        />
       </View>
 
       <View style={styles.btn}>
@@ -69,6 +79,15 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
         label={t('home.addPatient')}
         onPress={() => navigation.navigate('AddPatientPersonal')}
         style={styles.btn}
+      />
+
+      <LogoutDialog
+        visible={askingLogout}
+        onConfirm={() => {
+          setAskingLogout(false); // closed first, so Yes cannot run twice
+          void logout();
+        }}
+        onDismiss={() => setAskingLogout(false)}
       />
     </View>
   );

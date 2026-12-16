@@ -397,7 +397,18 @@ describe('readPhotoBase64', () => {
   it('reads a saved photo as base64', async () => {
     mockExistingUris.add(TARGET_URI);
 
-    await expect(readPhotoBase64(TARGET_URI)).resolves.toBe('BASE64');
+    await expect(readPhotoBase64(TARGET_URI)).resolves.toBe('BASE64\n');
+  });
+
+  it('ends every 76 characters and the last line with a line break', async () => {
+    mockExistingUris.add(TARGET_URI);
+    const a = 'A'.repeat(76);
+    const b = 'B'.repeat(76);
+    mockBase64.mockResolvedValueOnce(`${a}${b}CCCC`);
+    await expect(readPhotoBase64(TARGET_URI)).resolves.toBe(`${a}\n${b}\nCCCC\n`);
+
+    mockBase64.mockResolvedValueOnce(`${a}${b}`); // a whole number of lines: no extra break
+    await expect(readPhotoBase64(TARGET_URI)).resolves.toBe(`${a}\n${b}\n`);
   });
 
   it('returns null when the file is not there, and reads nothing', async () => {

@@ -165,11 +165,15 @@ export async function discardCapturedPhoto(patientUuid: string): Promise<void> {
   }
 }
 
-/** The saved photo at `uri` as base64, for the sync upload. Null when the file is not there. */
+/**
+ * The saved photo at `uri` as base64, for the sync upload. Null when the file is not there.
+ * Broken into lines as the legacy's Base64.DEFAULT does: a "\n" after every 76 characters
+ * and one at the end (Base64Utils.java:36). expo's base64() gives one line.
+ */
 export async function readPhotoBase64(uri: string): Promise<string | null> {
   const file = new File(uri);
   if (!file.exists) return null;
-  return file.base64();
+  return (await file.base64()).replace(/.{1,76}/g, '$&\n');
 }
 
 /**

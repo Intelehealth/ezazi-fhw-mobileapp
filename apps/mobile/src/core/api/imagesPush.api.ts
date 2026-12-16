@@ -21,6 +21,7 @@ export async function uploadPersonImage(body: PersonImageRequest): Promise<ApiRe
     headers: {
       Authorization: auth.data.authorization,
       'Content-Type': 'application/json; charset=UTF-8', // the legacy's Gson body type
+      Accept: false, // stops axios's default Accept; the legacy sends none
     },
   });
 }

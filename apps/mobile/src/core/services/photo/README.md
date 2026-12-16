@@ -4,8 +4,9 @@ Seven functions. Opens the camera or the gallery and copies what comes back to a
 capture named after the patient, in a temp folder. The save moves the capture
 into place. Abandoning the registration deletes the capture — and on a new
 patient, the saved file a failed save may have left. The sync's photo upload
-reads a saved photo as base64. Reset app deletes every photo and capture, and
-empties the cache, where the picker leaves its own copies.
+reads a saved photo as base64, broken into lines as the legacy's Base64.DEFAULT
+does. Reset app deletes every photo and capture, and empties the cache, where
+the picker leaves its own copies.
 
 ## Public surface
 

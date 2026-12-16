@@ -29,7 +29,8 @@ export async function pullData(cursor: string, pageNo: number): Promise<ApiResul
   const auth = await readSyncAuth();
   if (!auth.ok) return auth;
   const result = await http.get<PullResponse>(pullDataUrl(auth.data.locationUuid, cursor, pageNo), {
-    headers: { Authorization: auth.data.authorization },
+    // false stops axios adding its default Accept; the legacy pull sends none.
+    headers: { Authorization: auth.data.authorization, Accept: false },
   });
   return result.ok ? success(result.data.data) : result;
 }

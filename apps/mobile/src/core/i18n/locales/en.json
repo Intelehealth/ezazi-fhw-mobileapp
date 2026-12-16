@@ -248,10 +248,12 @@
   "home": {
     "title": "Home",
     "note": "Logged in. Active cases will appear here.",
-    "logout": "Log out (EZ-943)",
+    "logout": "Log-out",
     "addPatient": "Add Patient",
     "searchPatients": "Search Patients",
-    "sync": "Refresh"
+    "sync": "Refresh",
+    "logoutConfirm": "Are you sure you want to Logout?",
+    "yes": "Yes"
   },
   "resetApp": {
     "menuItem": "Reset app",

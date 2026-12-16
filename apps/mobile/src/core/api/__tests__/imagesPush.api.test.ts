@@ -43,6 +43,7 @@ describe('uploadPersonImage', () => {
     expect(config.data).not.toBeInstanceOf(FormData);
     expect(config.headers.Authorization).toBe(CREDENTIAL);
     expect(config.headers['Content-Type']).toBe('application/json; charset=UTF-8');
+    expect(config.headers.Accept).toBe(false);
     expect(result.ok).toBe(true);
   });
 

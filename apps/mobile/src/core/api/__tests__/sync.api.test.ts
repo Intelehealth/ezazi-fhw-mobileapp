@@ -101,6 +101,7 @@ describe('pullData', () => {
       'https://erevamp.intelehealth.org/EMR-Middleware/webapi/pull/pulldata/loc-1/2026-12-02%2016:44:49/2/1000',
     );
     expect(config.headers.Authorization).toBe(CREDENTIAL);
+    expect(config.headers.Accept).toBe(false);
   });
 
   it('hands back the inner page, never the envelope', async () => {
