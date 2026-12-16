@@ -53,3 +53,11 @@ jest.mock('react-native-safe-area-context', () =>
 jest.mock('expo-network', () => ({
   getNetworkStateAsync: jest.fn(async () => ({ isConnected: true, isInternetReachable: true })),
 }));
+
+// The local Expo module has no native side under Node. Suites that use it
+// set each result themselves, as with expo-network above.
+jest.mock('./modules/ezazi-native', () => ({
+  hasEzaziNative: jest.fn(() => true),
+  downloadFile: jest.fn(async () => undefined),
+  endProcess: jest.fn(async () => undefined),
+}));

@@ -2,6 +2,8 @@ import { ApiError, failure, success } from '@ezazi/api-client';
 import type { ApiResult } from '@ezazi/api-client';
 import { File, Paths } from 'expo-file-system';
 
+import { downloadFile, hasEzaziNative } from '../../../modules/ezazi-native';
+
 import { readSyncAuth } from './syncAuth';
 import { FIRST_PULL_PAGE, pullDataUrl } from './syncUrls';
 
@@ -26,11 +28,15 @@ export async function downloadPullArchive(cursor: string): Promise<ApiResult<str
   const auth = await readSyncAuth();
   if (!auth.ok) return auth;
   try {
-    const file = await File.downloadFileAsync(
-      pullDataUrl(auth.data.locationUuid, cursor, FIRST_PULL_PAGE),
-      archiveFile(),
-      { headers: { Authorization: auth.data.authorization } },
-    );
+    const url = pullDataUrl(auth.data.locationUuid, cursor, FIRST_PULL_PAGE);
+    const headers = { Authorization: auth.data.authorization };
+    if (!hasEzaziNative()) {
+      // No native module (iOS): expo's own download, as before.
+      const saved = await File.downloadFileAsync(url, archiveFile(), { headers });
+      return success(saved.uri);
+    }
+    const file = archiveFile();
+    await downloadFile(url, file.uri, headers); // the legacy's 600 s waits
     return success(file.uri);
   } catch (error: unknown) {
     // The native error has no kind. Its text goes in the message, which logApiError prints.

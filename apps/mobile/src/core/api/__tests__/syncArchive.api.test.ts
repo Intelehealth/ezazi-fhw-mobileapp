@@ -3,6 +3,7 @@ import { File } from 'expo-file-system';
 
 import { PULL_EPOCH } from '@/core/db/schema';
 
+import { downloadFile, hasEzaziNative } from '../../../../modules/ezazi-native';
 import { readSyncAuth } from '../syncAuth';
 
 const mockFile = { exists: false, uri: 'file:///docs/pulldata.zip', delete: jest.fn() };
@@ -27,7 +28,11 @@ import { deleteArchive, downloadPullArchive } from '../syncArchive.api';
  */
 
 const CREDENTIAL = 'Basic dXNlcjpwdw==';
-const download = File.downloadFileAsync as jest.Mock;
+// expo's download, used only where the native module is missing.
+const expoDownload = File.downloadFileAsync as jest.Mock;
+// The global mocks in jest.setup.js; each test sets its result.
+const download = downloadFile as jest.MockedFunction<typeof downloadFile>;
+const hasModule = hasEzaziNative as jest.MockedFunction<typeof hasEzaziNative>;
 
 describe('deleteArchive', () => {
   beforeEach(() => {
@@ -63,7 +68,9 @@ describe('downloadPullArchive', () => {
     (readSyncAuth as jest.Mock).mockResolvedValue(
       success({ locationUuid: 'loc-1', authorization: CREDENTIAL }),
     );
-    download.mockResolvedValue(mockFile);
+    hasModule.mockReturnValue(true);
+    download.mockResolvedValue(undefined);
+    expoDownload.mockResolvedValue(mockFile);
   });
 
   it('asks page 0 for the epoch, character for character', async () => {
@@ -72,8 +79,8 @@ describe('downloadPullArchive', () => {
 
     expect(download).toHaveBeenCalledWith(
       'https://erevamp.intelehealth.org/EMR-Middleware/webapi/pull/pulldata/loc-1/2006-08-22%2022:21:48/0/1000',
-      mockFile,
-      { headers: { Authorization: CREDENTIAL } },
+      'file:///docs/pulldata.zip',
+      { Authorization: CREDENTIAL },
     );
     expect(File).toHaveBeenCalledWith('file:///docs', 'pulldata.zip');
   });
@@ -107,5 +114,19 @@ describe('downloadPullArchive', () => {
     expect(result.error.kind).toBe('network');
     expect(result.error.code).toBe('ARCHIVE_DOWNLOAD_FAILED');
     expect(result.error.message).toContain('HTTP 500');
+  });
+
+  it('uses expo download where the native module is missing', async () => {
+    hasModule.mockReturnValue(false);
+
+    const result = await downloadPullArchive(PULL_EPOCH);
+
+    expect(result).toEqual(success('file:///docs/pulldata.zip'));
+    expect(download).not.toHaveBeenCalled();
+    expect(expoDownload).toHaveBeenCalledWith(
+      'https://erevamp.intelehealth.org/EMR-Middleware/webapi/pull/pulldata/loc-1/2006-08-22%2022:21:48/0/1000',
+      mockFile,
+      { headers: { Authorization: CREDENTIAL } },
+    );
   });
 });

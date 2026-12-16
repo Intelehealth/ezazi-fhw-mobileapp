@@ -156,6 +156,9 @@ ios/
 android/
 !ios/.gitkeep
 !android/.gitkeep
+# A local Expo module's android/ is our source; its Gradle output is not.
+!/modules/*/android/
+/modules/*/android/build/
 
 # Metro / Babel cache
 .metro-health-check*

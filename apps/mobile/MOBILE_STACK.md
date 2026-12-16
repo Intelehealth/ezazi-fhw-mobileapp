@@ -26,6 +26,7 @@ ezazi-monorepo/
 │   ├── web/                          # doctor webapp (React/Vite) — separate rules TBD
 │   └── mobile/   (@ezazi/mobile)      # THIS app
 │       ├── app.config.js · eas.json · babel/metro/jest.config.js · App.tsx
+│       ├── modules/ezazi-native/     # local Expo module (Kotlin): the first-sync zip download, Reset app's process end
 │       └── src/
 │           ├── core/                 # mobile-only shared spine
 │           │   ├── db/               #   expo-sqlite + Drizzle: schema, repositories, live queries
