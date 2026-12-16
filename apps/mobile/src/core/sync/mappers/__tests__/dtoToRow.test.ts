@@ -156,8 +156,8 @@ describe('DTO to row mappers', () => {
         state_province: 'State',
         postal_code: '110001',
         country: 'India',
-        education_status: 'Primary',
-        economic_status: 'APL',
+        education_status: null,
+        economic_status: null,
         gender: 'F',
         dateCreated: '2026-12-01 10:00:00',
         creatoruuid: USER_UUID,
@@ -271,7 +271,7 @@ describe('DTO to row mappers', () => {
       ['Sep 9, 1999 12:00:00 AM', '1999-09-09'],
       ['July 13, 2001 12:00:00 AM', '2001-07-13'],
     ])('%s becomes %s', (input, expected) => {
-      expect(toPatientRow({ ...patientDto, dateOfBirth: input }).date_of_birth).toBe(expected);
+      expect(toPatientRow({ ...patientDto, dateOfBirth: input })?.date_of_birth).toBe(expected);
     });
 
     it.each([
@@ -280,25 +280,25 @@ describe('DTO to row mappers', () => {
       ['', ''],
       [null, ''],
     ])('%s becomes an empty string', (input, expected) => {
-      expect(toPatientRow({ ...patientDto, dateOfBirth: input }).date_of_birth).toBe(expected);
+      expect(toPatientRow({ ...patientDto, dateOfBirth: input })?.date_of_birth).toBe(expected);
     });
 
     it('a key the server did not send becomes an empty string', () => {
-      expect(toPatientRow(without(patientDto, 'dateOfBirth')).date_of_birth).toBe('');
+      expect(toPatientRow(without(patientDto, 'dateOfBirth'))?.date_of_birth).toBe('');
     });
   });
 
   describe('numbers that become text', () => {
     it('obs creator 2404 becomes "2404"', () => {
-      expect(toObsRow({ ...obsDto, creator: 2404 }).creator).toBe('2404');
+      expect(toObsRow({ ...obsDto, creator: 2404 })?.creator).toBe('2404');
     });
 
     it('obs creator null stays null, not "null"', () => {
-      expect(toObsRow({ ...obsDto, creator: null }).creator).toBeNull();
+      expect(toObsRow({ ...obsDto, creator: null })?.creator).toBeNull();
     });
 
     it('patient dead 1 becomes "1"', () => {
-      expect(toPatientRow({ ...patientDto, dead: 1 }).dead).toBe('1');
+      expect(toPatientRow({ ...patientDto, dead: 1 })?.dead).toBe('1');
     });
   });
 
@@ -326,6 +326,22 @@ describe('DTO to row mappers', () => {
         expect(toVisitAttributeRow({ ...visitAttributeDto, [field]: null })).toBeNull();
       },
     );
+
+    it.each(['', '   '])('patient attribute with the blank value %j', (value) => {
+      expect(toPatientAttributeRow({ ...patientAttributeDto, value })).toBeNull();
+    });
+
+    it('each attribute mapper returns null when the uuid is missing', () => {
+      expect(
+        toPatientAttributeRow(without(patientAttributeDto, 'uuid') as PatientAttributesDTO),
+      ).toBeNull();
+      expect(
+        toProviderAttributeRow(without(providerAttributeDto, 'uuid') as ProviderAttributeListDTO),
+      ).toBeNull();
+      expect(
+        toVisitAttributeRow(without(visitAttributeDto, 'uuid') as VisitAttributeDTO),
+      ).toBeNull();
+    });
   });
 
   describe('a key the server left out', () => {
@@ -422,24 +438,46 @@ describe('DTO to row mappers', () => {
     });
 
     it('voided left out stays undefined, never null', () => {
-      expect(toPatientRow(without(patientDto, 'voided') as PatientDTO).voided).toBeUndefined();
-      expect(toProviderRow(without(providerDto, 'voided') as ProviderDTO).voided).toBeUndefined();
+      expect(toPatientRow(without(patientDto, 'voided') as PatientDTO)?.voided).toBeUndefined();
+      expect(toProviderRow(without(providerDto, 'voided') as ProviderDTO)?.voided).toBeUndefined();
       expect(
         toProviderAttributeRow(
           without(providerAttributeDto, 'voided') as ProviderAttributeListDTO,
         )?.voided,
       ).toBeUndefined();
-      expect(toVisitRow(without(visitDto, 'voided') as VisitDTO).voided).toBeUndefined();
+      expect(toVisitRow(without(visitDto, 'voided') as VisitDTO)?.voided).toBeUndefined();
       expect(
         toVisitAttributeRow(without(visitAttributeDto, 'voided') as VisitAttributeDTO)?.voided,
       ).toBeUndefined();
-      expect(toEncounterRow(without(encounterDto, 'voided') as EncounterDTO).voided).toBeUndefined();
-      expect(toObsRow(without(obsDto, 'voided') as ObsDTO).voided).toBeUndefined();
+      expect(toEncounterRow(without(encounterDto, 'voided') as EncounterDTO)?.voided).toBeUndefined();
+      expect(toObsRow(without(obsDto, 'voided') as ObsDTO)?.voided).toBeUndefined();
+    });
+
+    it('voided sent as null stays undefined, the same as left out', () => {
+      const nullVoided = { voided: null } as unknown as { voided: number };
+      expect(toPatientRow({ ...patientDto, ...nullVoided })?.voided).toBeUndefined();
+      expect(toProviderRow({ ...providerDto, ...nullVoided })?.voided).toBeUndefined();
+      expect(
+        toProviderAttributeRow({ ...providerAttributeDto, ...nullVoided })?.voided,
+      ).toBeUndefined();
+      expect(toVisitRow({ ...visitDto, ...nullVoided })?.voided).toBeUndefined();
+      expect(toVisitAttributeRow({ ...visitAttributeDto, ...nullVoided })?.voided).toBeUndefined();
+      expect(toEncounterRow({ ...encounterDto, ...nullVoided })?.voided).toBeUndefined();
+      expect(toObsRow({ ...obsDto, ...nullVoided })?.voided).toBeUndefined();
     });
   });
 
   it('a field the server did not send becomes null, so the column is cleared', () => {
-    expect(toPatientRow(without(patientDto, 'firstName')).first_name).toBeNull();
+    expect(toPatientRow(without(patientDto, 'firstName'))?.first_name).toBeNull();
+  });
+
+  it('every whole-row mapper returns null when its key is missing', () => {
+    expect(toPatientRow(without(patientDto, 'uuid') as PatientDTO)).toBeNull();
+    expect(toLocationRow(without(locationDto, 'locationUuid') as LocationDTO)).toBeNull();
+    expect(toProviderRow(without(providerDto, 'uuid') as ProviderDTO)).toBeNull();
+    expect(toVisitRow(without(visitDto, 'uuid') as VisitDTO)).toBeNull();
+    expect(toEncounterRow(without(encounterDto, 'uuid') as EncounterDTO)).toBeNull();
+    expect(toObsRow(without(obsDto, 'uuid') as ObsDTO)).toBeNull();
   });
 
   it('no row carries sync or modified_date', () => {

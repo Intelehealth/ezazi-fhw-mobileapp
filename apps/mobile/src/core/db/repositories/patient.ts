@@ -1,6 +1,6 @@
 import { and, eq, inArray } from 'drizzle-orm';
 
-import { localIsoTimestamp } from '@/core/utils/datetime';
+import { localIsoTimestamp, utcIsoTimestamp } from '@/core/utils/datetime';
 
 import { patient, patientAttribute } from '../schema';
 import type { Patient, PatientAttribute } from '../schema';
@@ -68,14 +68,12 @@ export function updatePatient(uuid: string, input: PatientUpdate, on: DbHandle):
  * Pull-path bulk write. Explicit column set on conflict, never a whole-row
  * replace: SQLite REPLACE is DELETE+INSERT, so any column the server omits
  * would silently revert to its DDL default.
- * `modified_date` is stamped when WE write the row, matching the other two
- * pull writers below and 25 of the legacy's 30 writes — with a patchy
- * connection the server's timestamp says nothing about when this device
- * learned of the change. (Arpan, 2026-10-12.)
+ * `modified_date` is OUR write time, not the server's (Arpan, 2026-10-12),
+ * in UTC as the legacy pull stamps it (`PatientsDAO.java:82`).
  */
 export function upsertPatients(rows: PatientRow[], on: DbHandle): void {
   for (const row of rows) {
-    const values = { ...row, modified_date: localIsoTimestamp(), sync: SYNC_CLEAN };
+    const values = { ...row, modified_date: utcIsoTimestamp(), sync: SYNC_CLEAN };
     on.insert(patient)
       .values(values)
       .onConflictDoUpdate({ target: patient.uuid, set: values })

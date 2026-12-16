@@ -175,13 +175,29 @@ describe('savePullData', () => {
 
   it('rolls back the first eight lists and keeps the cursor when the ninth fails', () => {
     const page = fullPage();
-    // `tbl_obs.voided` is NOT NULL, so the obs insert throws inside the transaction.
-    page.obslist = [{ ...page.obslist![0], voided: null }];
+    // sql.js, the test engine, cannot bind a plain object, so the obs insert throws.
+    page.obslist = [{ ...page.obslist![0], value: {} }];
 
     expect(() => savePullData(page, CURSOR, db)).toThrow();
 
     expect(counts()).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0]);
     expect(getPullCursor(db)).toBe(PULL_EPOCH);
+  });
+
+  it('a null voided counts as missing: new rows get 0, held rows keep theirs', () => {
+    db.insert(encounter)
+      .values({ uuid: ENCOUNTER_UUID, voided: VOIDED_YES, sync: SYNC_CLEAN })
+      .run();
+
+    const page = fullPage();
+    page.patientlist = [{ ...page.patientlist![0], voided: null }];
+    page.encounterlist = [{ ...page.encounterlist![0], voided: null }];
+
+    savePullData(page, CURSOR, db);
+
+    expect(db.select().from(patient).get()?.voided).toBe(VOIDED_NO);
+    expect(db.select().from(encounter).get()?.voided).toBe(VOIDED_YES);
+    expect(getPullCursor(db)).toBe(CURSOR);
   });
 
   it('treats an absent list as a no-op', () => {
@@ -233,6 +249,54 @@ describe('savePullData', () => {
     const rows = db.select().from(patientAttribute).all();
     expect(rows.map((r) => r.uuid)).toEqual([PATIENT_ATTRIBUTE_UUID]);
     expect(info).toHaveBeenCalledWith(expect.stringContaining('patientAttributesList'), 1);
+  });
+
+  it.each([
+    ['locationlist', 'locationuuid'],
+    ['providerlist', 'uuid'],
+    ['providerAttributeList', 'uuid'],
+    ['patientlist', 'uuid'],
+    ['patientAttributesList', 'uuid'],
+    ['visitlist', 'uuid'],
+    ['visitAttributeList', 'uuid'],
+    ['encounterlist', 'uuid'],
+    ['obslist', 'uuid'],
+  ] as const)('drops a %s row with no %s, logs it, and saves the rest', (list, key) => {
+    const page = fullPage();
+    const keyless = Object.fromEntries(Object.entries(page[list]![0]).filter(([k]) => k !== key));
+    page[list] = [keyless, ...page[list]!];
+
+    savePullData(page, CURSOR, db);
+
+    expect(counts()).toEqual([1, 1, 1, 1, 1, 1, 1, 1, 1]);
+    expect(getPullCursor(db)).toBe(CURSOR);
+    expect(info).toHaveBeenCalledWith(expect.stringContaining(list), 1);
+  });
+
+  it('skips a blank patient attribute value and keeps the one held, as the legacy does', () => {
+    savePullData(fullPage(), null, db);
+    const page = fullPage();
+    page.patientAttributesList = [{ ...page.patientAttributesList![0], value: '  ' }];
+
+    savePullData(page, null, db);
+
+    expect(db.select().from(patientAttribute).get()?.value).toBe('25');
+    expect(info).toHaveBeenCalledWith(expect.stringContaining('patientAttributesList'), 1);
+  });
+
+  it('clears education and economic status on a pull, whatever the server sends', () => {
+    db.insert(patient)
+      .values({ uuid: PATIENT_UUID, education_status: 'Local', economic_status: 'Local' })
+      .run();
+    const page = fullPage();
+    page.patientlist = [{ ...page.patientlist![0], education: 'Primary', economic: 'APL' }];
+
+    savePullData(page, null, db);
+
+    expect(db.select().from(patient).get()).toMatchObject({
+      education_status: null,
+      economic_status: null,
+    });
   });
 
   it('a key the server leaves out clears its column, and never this device\'s own', () => {

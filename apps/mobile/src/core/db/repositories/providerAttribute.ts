@@ -25,7 +25,7 @@ export type ProviderAttributeRow = {
   provideruuid: string;
   attributetypeuuid: string;
   value: string | null;
-  voided: number;
+  voided?: number;
 };
 
 /** Insertion order. `tbl_provider_attribute` has no timestamp — see `provider.ts`. */

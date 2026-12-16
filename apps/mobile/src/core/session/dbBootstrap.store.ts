@@ -22,6 +22,9 @@ interface DbBootstrapState {
   reset: () => void;
 }
 
+// reset() bumps it, so a run it outlived sets no phase and starts nothing.
+let latestRun = 0;
+
 /**
  * Drives the post-auth database bootstrap (ARCHITECTURE_RULES §6 "DB lifecycle").
  *
@@ -32,9 +35,8 @@ interface DbBootstrapState {
  * (`HomeActivity.java:2242-2248`).
  *
  * A failure is logged and leaves `phase` at 'failed', which the guard below
- * does NOT treat as terminal — the next mount retries. That is also the only
- * retry there is, and the legacy is no better: its failure dialog's OK button
- * calls `finish()`.
+ * does NOT treat as terminal: the next mount, or Refresh (Arpan, 2026-12-15),
+ * runs it again. The legacy's Refresh also pulls from the start cursor.
  */
 export const useDbBootstrapStore = create<DbBootstrapState>((set, get) => ({
   phase: 'idle',
@@ -45,30 +47,38 @@ export const useDbBootstrapStore = create<DbBootstrapState>((set, get) => ({
     const { phase } = get();
     if (phase === 'preparing' || phase === 'hydrating' || phase === 'ready') return;
 
+    latestRun += 1;
+    const run = latestRun;
+    const outlived = (): boolean => run !== latestRun; // the session ended during this run
     set({ phase: 'preparing' });
 
     try {
       await ensureSchema();
+      if (outlived()) return;
       await writePendingCredentials();
+      if (outlived()) return;
 
       if (transact((tx) => appStateRepo.hasNeverPulled(tx))) {
         set({ phase: 'hydrating' });
-        if (!(await initialSync())) {
+        const landed = await initialSync();
+        if (outlived()) return;
+        if (!landed) {
           set({ phase: 'failed' }); // initialSync has logged it
           return;
         }
       }
       set({ phase: 'ready' });
     } catch (error: unknown) {
-      // Logged here; 'failed' lets the next mount retry.
+      // Logged here; 'failed' lets a remount or Refresh retry.
       logger.error('[db] bootstrap failed', error);
-      set({ phase: 'failed' });
+      if (!outlived()) set({ phase: 'failed' });
     }
   },
 
   reset: () => {
     // `phase` is the half nothing else can clear — without it the next login
     // sees 'ready' and skips both schema init and the first-sync check.
+    latestRun += 1; // a run still going now writes nothing
     resetSchemaInit();
     set({ phase: 'idle' });
   },

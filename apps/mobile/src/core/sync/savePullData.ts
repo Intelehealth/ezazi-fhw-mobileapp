@@ -56,11 +56,17 @@ export function savePullData(data: PullData, cursor: string | null, on: DbHandle
     const firstSync = appStateRepo.hasNeverPulled(tx);
 
     if (data.locationlist) {
-      locationRepo.replaceAllFromPull(data.locationlist.map(toLocationDTO).map(toLocationRow), tx);
+      locationRepo.replaceAllFromPull(
+        mapDroppingNulls('locationlist', data.locationlist, toLocationDTO, toLocationRow),
+        tx,
+      );
     }
 
     if (data.providerlist) {
-      providerRepo.upsertMany(data.providerlist.map(toProviderDTO).map(toProviderRow), tx);
+      providerRepo.upsertMany(
+        mapDroppingNulls('providerlist', data.providerlist, toProviderDTO, toProviderRow),
+        tx,
+      );
     }
 
     if (data.providerAttributeList) {
@@ -76,7 +82,10 @@ export function savePullData(data: PullData, cursor: string | null, on: DbHandle
     }
 
     if (data.patientlist) {
-      patientRepo.upsertPatients(data.patientlist.map(toPatientDTO).map(toPatientRow), tx);
+      patientRepo.upsertPatients(
+        mapDroppingNulls('patientlist', data.patientlist, toPatientDTO, toPatientRow),
+        tx,
+      );
     }
 
     if (data.patientAttributesList) {
@@ -92,7 +101,10 @@ export function savePullData(data: PullData, cursor: string | null, on: DbHandle
     }
 
     if (data.visitlist) {
-      visitRepo.upsertManyFromServer(data.visitlist.map(toVisitDTO).map(toVisitRow), tx);
+      visitRepo.upsertManyFromServer(
+        mapDroppingNulls('visitlist', data.visitlist, toVisitDTO, toVisitRow),
+        tx,
+      );
     }
 
     if (data.visitAttributeList) {
@@ -111,11 +123,14 @@ export function savePullData(data: PullData, cursor: string | null, on: DbHandle
     }
 
     if (data.encounterlist) {
-      encounterRepo.upsertMany(data.encounterlist.map(toEncounterDTO).map(toEncounterRow), tx);
+      encounterRepo.upsertMany(
+        mapDroppingNulls('encounterlist', data.encounterlist, toEncounterDTO, toEncounterRow),
+        tx,
+      );
     }
 
     if (data.obslist) {
-      const rows = data.obslist.map(toObsDTO).map(toObsRow);
+      const rows = mapDroppingNulls('obslist', data.obslist, toObsDTO, toObsRow);
       // The first sync does not store voided obs; later pulls do. The legacy's rule
       // (ObsDAO.java:71-72), kept by Arpan on 2026-12-08.
       obsRepo.upsertManyFromServer(
@@ -128,7 +143,7 @@ export function savePullData(data: PullData, cursor: string | null, on: DbHandle
   }, on);
 }
 
-/** Reads and maps one attribute list, dropping the rows its mapper returned `null` for. */
+/** Reads and maps one list, dropping the rows its mapper returned `null` for. */
 function mapDroppingNulls<D, R>(
   list: string,
   raw: RawRow[],
@@ -143,7 +158,10 @@ function mapDroppingNulls<D, R>(
 
   const dropped = raw.length - rows.length;
   if (dropped > 0) {
-    logger.info(`[sync] pull: ${list} rows dropped, a required uuid or value was missing`, dropped);
+    logger.info(
+      `[sync] pull: ${list} rows dropped, a required uuid or value was missing or blank`,
+      dropped,
+    );
   }
   return rows;
 }

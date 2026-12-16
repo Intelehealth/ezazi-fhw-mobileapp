@@ -152,4 +152,55 @@ describe('useDbBootstrapStore.initialise', () => {
 
     expect(initialSync).toHaveBeenCalledTimes(1);
   });
+
+  it('drops the late result of a run that a logout outlived', async () => {
+    (appStateRepo.hasNeverPulled as jest.Mock).mockReturnValue(true);
+    (initialSync as jest.Mock).mockImplementationOnce(() => {
+      useDbBootstrapStore.getState().reset();
+      return Promise.resolve(true);
+    });
+
+    await useDbBootstrapStore.getState().initialise();
+
+    expect(useDbBootstrapStore.getState().phase).toBe('idle');
+  });
+
+  it("moves the next login's credentials row after such a logout", async () => {
+    (appStateRepo.hasNeverPulled as jest.Mock).mockReturnValue(true);
+    (initialSync as jest.Mock).mockImplementationOnce(() => {
+      useDbBootstrapStore.getState().reset();
+      return Promise.resolve(true);
+    });
+    await useDbBootstrapStore.getState().initialise();
+
+    (appStateRepo.hasNeverPulled as jest.Mock).mockReturnValue(false);
+    (secureStorage.get as jest.Mock).mockResolvedValue(JSON.stringify(ROW));
+    await useDbBootstrapStore.getState().initialise();
+
+    expect(userCredentialsRepo.replaceCurrentUser).toHaveBeenCalledWith(ROW, expect.anything());
+    expect(useDbBootstrapStore.getState().phase).toBe('ready');
+  });
+
+  it('starts no first download when a logout lands during schema init', async () => {
+    (appStateRepo.hasNeverPulled as jest.Mock).mockReturnValue(true);
+    (ensureSchema as jest.Mock).mockImplementationOnce(async () => {
+      useDbBootstrapStore.getState().reset();
+    });
+
+    await useDbBootstrapStore.getState().initialise();
+
+    expect(initialSync).not.toHaveBeenCalled();
+    expect(useDbBootstrapStore.getState().phase).toBe('idle');
+  });
+
+  it('sets no failed phase when a run a logout outlived throws', async () => {
+    (ensureSchema as jest.Mock).mockImplementationOnce(async () => {
+      useDbBootstrapStore.getState().reset();
+      throw new Error('migration failed');
+    });
+
+    await useDbBootstrapStore.getState().initialise();
+
+    expect(useDbBootstrapStore.getState().phase).toBe('idle');
+  });
 });

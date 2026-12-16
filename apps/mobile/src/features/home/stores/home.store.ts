@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import { useDbBootstrapStore } from '@/core/session/dbBootstrap.store';
 import { syncForeground } from '@/core/sync/syncUtils';
 
 interface HomeState {
@@ -11,5 +12,7 @@ interface HomeState {
 export const useHomeStore = create<HomeState>(() => ({
   syncNow: () => {
     void syncForeground();
+    // A failed first sync runs again; a running or done one is left alone.
+    void useDbBootstrapStore.getState().initialise();
   },
 }));

@@ -26,7 +26,7 @@ export type VisitAttributeRow = {
   visit_uuid: string;
   visit_attribute_type_uuid: string;
   value: string | null;
-  voided: number;
+  voided?: number;
 };
 
 /** What a pull batch did. `skipped` names the types the whitelist rejected. */

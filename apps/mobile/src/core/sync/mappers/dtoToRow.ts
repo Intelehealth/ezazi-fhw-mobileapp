@@ -35,7 +35,7 @@ dayjs.extend(customParseFormat);
  *
  * A key the server left out clears the column, as in the legacy (Arpan,
  * 2026-12-08): the field is written as `null`, and date of birth as `''`.
- * Not `voided`: its column is NOT NULL.
+ * Not `voided`: NOT NULL, so a missing or `null` one stays `undefined`.
  *
  * Pure: no database, no clock, no logging.
  */
@@ -47,6 +47,11 @@ dayjs.extend(customParseFormat);
 function numberToText(n: number | null | undefined): string | null | undefined {
   if (n === null || n === undefined) return n;
   return String(n);
+}
+
+/** A `null` voided counts as a missing one: a new row gets 0, a held row keeps its value. */
+function voidedOrMissing(voided: number | null | undefined): number | undefined {
+  return voided ?? undefined;
 }
 
 /**
@@ -66,32 +71,46 @@ function wireDateOfBirthToColumn(value: string | null | undefined): string {
   return parsed.isValid() ? parsed.format('YYYY-MM-DD') : '';
 }
 
-export const toPatientRow = (dto: PatientDTO): PatientRow => ({
-  uuid: dto.uuid,
-  openmrs_id: dto.openmrsId ?? null,
-  first_name: dto.firstName ?? null,
-  middle_name: dto.middleName ?? null,
-  last_name: dto.lastName ?? null,
-  date_of_birth: wireDateOfBirthToColumn(dto.dateOfBirth),
-  phone_number: dto.phoneNumber ?? null,
-  address1: dto.address1 ?? null,
-  address2: dto.address2 ?? null,
-  city_village: dto.cityVillage ?? null,
-  state_province: dto.stateProvince ?? null,
-  postal_code: dto.postalCode ?? null,
-  country: dto.country ?? null,
-  education_status: dto.educationStatus ?? null,
-  economic_status: dto.economicStatus ?? null,
-  gender: dto.gender ?? null,
-  dateCreated: dto.dateCreated ?? null,
-  creatoruuid: dto.creatorUuid ?? null,
-  dead: numberToText(dto.dead) ?? null,
-  voided: dto.voided,
-});
+/** `null` when the uuid is missing. */
+export const toPatientRow = (dto: PatientDTO): PatientRow | null => {
+  if (dto.uuid == null) return null;
+  return {
+    uuid: dto.uuid,
+    openmrs_id: dto.openmrsId ?? null,
+    first_name: dto.firstName ?? null,
+    middle_name: dto.middleName ?? null,
+    last_name: dto.lastName ?? null,
+    date_of_birth: wireDateOfBirthToColumn(dto.dateOfBirth),
+    phone_number: dto.phoneNumber ?? null,
+    address1: dto.address1 ?? null,
+    address2: dto.address2 ?? null,
+    city_village: dto.cityVillage ?? null,
+    state_province: dto.stateProvince ?? null,
+    postal_code: dto.postalCode ?? null,
+    country: dto.country ?? null,
+    // The legacy pull reads these but never stores them (PatientsDAO.java:62-85).
+    education_status: null,
+    economic_status: null,
+    gender: dto.gender ?? null,
+    dateCreated: dto.dateCreated ?? null,
+    creatoruuid: dto.creatorUuid ?? null,
+    dead: numberToText(dto.dead) ?? null,
+    voided: voidedOrMissing(dto.voided),
+  };
+};
 
-/** `null` when the patient, the type or the value is missing — the row could never be read back. */
+/**
+ * `null` when the uuid, patient, type or value is missing, or the value is blank.
+ * The legacy pull skips a blank value too (`PatientsDAO.java:247-251`, `:265`).
+ */
 export const toPatientAttributeRow = (dto: PatientAttributesDTO): PatientAttributeRow | null => {
-  if (dto.patientUuid == null || dto.personAttributeTypeUuid == null || dto.value == null) {
+  if (
+    dto.uuid == null ||
+    dto.patientUuid == null ||
+    dto.personAttributeTypeUuid == null ||
+    dto.value == null ||
+    dto.value.trim() === ''
+  ) {
     return null;
   }
   return {
@@ -102,85 +121,105 @@ export const toPatientAttributeRow = (dto: PatientAttributesDTO): PatientAttribu
   };
 };
 
-export const toLocationRow = (dto: LocationDTO): LocationRow => ({
-  locationuuid: dto.locationUuid,
-  name: dto.name ?? null,
-  retired: dto.retired ?? null,
-});
+/** `null` when the location uuid is missing. */
+export const toLocationRow = (dto: LocationDTO): LocationRow | null => {
+  if (dto.locationUuid == null) return null;
+  return {
+    locationuuid: dto.locationUuid,
+    name: dto.name ?? null,
+    retired: dto.retired ?? null,
+  };
+};
 
-export const toProviderRow = (dto: ProviderDTO): ProviderRow => ({
-  uuid: dto.uuid,
-  identifier: dto.identifier ?? null,
-  given_name: dto.givenName ?? null,
-  middle_name: dto.middleName ?? null,
-  family_name: dto.familyName ?? null,
-  gender: dto.gender ?? null,
-  dateofbirth: dto.dateOfBirth ?? null,
-  emailId: dto.emailId ?? null,
-  telephoneNumber: dto.telephoneNumber ?? null,
-  countryCode: dto.countryCode ?? null,
-  role: dto.role ?? null,
-  useruuid: dto.userUuid ?? null,
-  providerId: dto.providerId ?? null,
-  voided: dto.voided,
-});
+/** `null` when the uuid is missing. */
+export const toProviderRow = (dto: ProviderDTO): ProviderRow | null => {
+  if (dto.uuid == null) return null;
+  return {
+    uuid: dto.uuid,
+    identifier: dto.identifier ?? null,
+    given_name: dto.givenName ?? null,
+    middle_name: dto.middleName ?? null,
+    family_name: dto.familyName ?? null,
+    gender: dto.gender ?? null,
+    dateofbirth: dto.dateOfBirth ?? null,
+    emailId: dto.emailId ?? null,
+    telephoneNumber: dto.telephoneNumber ?? null,
+    countryCode: dto.countryCode ?? null,
+    role: dto.role ?? null,
+    useruuid: dto.userUuid ?? null,
+    providerId: dto.providerId ?? null,
+    voided: voidedOrMissing(dto.voided),
+  };
+};
 
-/** `null` when the provider or the attribute type is missing. */
+/** `null` when the uuid, the provider or the attribute type is missing. */
 export const toProviderAttributeRow = (
   dto: ProviderAttributeListDTO,
 ): ProviderAttributeRow | null => {
-  if (dto.providerUuid == null || dto.attributeTypeUuid == null) return null;
+  if (dto.uuid == null || dto.providerUuid == null || dto.attributeTypeUuid == null) return null;
   return {
     uuid: dto.uuid,
     provideruuid: dto.providerUuid,
     attributetypeuuid: dto.attributeTypeUuid,
     value: dto.value ?? null,
-    voided: dto.voided,
+    voided: voidedOrMissing(dto.voided),
   };
 };
 
-export const toVisitRow = (dto: VisitDTO): VisitRow => ({
-  uuid: dto.uuid,
-  patientuuid: dto.patientUuid ?? null,
-  visit_type_uuid: dto.visitTypeUuid ?? null,
-  startdate: dto.startDate ?? null,
-  enddate: dto.endDate ?? null,
-  locationuuid: dto.locationUuid ?? null,
-  creator: dto.creatorUuid ?? null,
-  voided: dto.voided,
-});
+/** `null` when the uuid is missing. */
+export const toVisitRow = (dto: VisitDTO): VisitRow | null => {
+  if (dto.uuid == null) return null;
+  return {
+    uuid: dto.uuid,
+    patientuuid: dto.patientUuid ?? null,
+    visit_type_uuid: dto.visitTypeUuid ?? null,
+    startdate: dto.startDate ?? null,
+    enddate: dto.endDate ?? null,
+    locationuuid: dto.locationUuid ?? null,
+    creator: dto.creatorUuid ?? null,
+    voided: voidedOrMissing(dto.voided),
+  };
+};
 
-/** `null` when the visit or the attribute type is missing. */
+/** `null` when the uuid, the visit or the attribute type is missing. */
 export const toVisitAttributeRow = (dto: VisitAttributeDTO): VisitAttributeRow | null => {
-  if (dto.visitUuid == null || dto.visitAttributeTypeUuid == null) return null;
+  if (dto.uuid == null || dto.visitUuid == null || dto.visitAttributeTypeUuid == null) return null;
   return {
     uuid: dto.uuid,
     visit_uuid: dto.visitUuid,
     visit_attribute_type_uuid: dto.visitAttributeTypeUuid,
     value: dto.value ?? null,
-    voided: dto.voided,
+    voided: voidedOrMissing(dto.voided),
   };
 };
 
-export const toEncounterRow = (dto: EncounterDTO): EncounterRow => ({
-  uuid: dto.uuid,
-  visituuid: dto.visitUuid ?? null,
-  encounter_type_uuid: dto.encounterTypeUuid ?? null,
-  encounter_time: dto.encounterTime ?? null,
-  provider_uuid: dto.providerUuid ?? null,
-  privacynotice_value: dto.privacyNoticeValue ?? null,
-  voided: dto.voided,
-});
+/** `null` when the uuid is missing. */
+export const toEncounterRow = (dto: EncounterDTO): EncounterRow | null => {
+  if (dto.uuid == null) return null;
+  return {
+    uuid: dto.uuid,
+    visituuid: dto.visitUuid ?? null,
+    encounter_type_uuid: dto.encounterTypeUuid ?? null,
+    encounter_time: dto.encounterTime ?? null,
+    provider_uuid: dto.providerUuid ?? null,
+    privacynotice_value: dto.privacyNoticeValue ?? null,
+    voided: voidedOrMissing(dto.voided),
+  };
+};
 
-export const toObsRow = (dto: ObsDTO): ObsRow => ({
-  uuid: dto.uuid,
-  encounteruuid: dto.encounterUuid ?? null,
-  conceptuuid: dto.conceptUuid ?? null,
-  value: dto.value ?? null,
-  comment: dto.comment ?? null,
-  creator: numberToText(dto.creator) ?? null,
-  creatoruuid: dto.creatorUuid ?? null,
-  obsservermodifieddate: dto.obsServerModifiedDate ?? null,
-  created_date: dto.obsDatetime ?? null,
-  voided: dto.voided,
-});
+/** `null` when the uuid is missing. */
+export const toObsRow = (dto: ObsDTO): ObsRow | null => {
+  if (dto.uuid == null) return null;
+  return {
+    uuid: dto.uuid,
+    encounteruuid: dto.encounterUuid ?? null,
+    conceptuuid: dto.conceptUuid ?? null,
+    value: dto.value ?? null,
+    comment: dto.comment ?? null,
+    creator: numberToText(dto.creator) ?? null,
+    creatoruuid: dto.creatorUuid ?? null,
+    obsservermodifieddate: dto.obsServerModifiedDate ?? null,
+    created_date: dto.obsDatetime ?? null,
+    voided: voidedOrMissing(dto.voided),
+  };
+};
