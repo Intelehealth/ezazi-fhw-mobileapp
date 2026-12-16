@@ -1,11 +1,23 @@
 import '@/core/i18n';
 import { createRef, type RefObject } from 'react';
-import { ScrollView, Text } from 'react-native';
+import { ScrollView, StyleSheet, Text, type ViewStyle } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import type { ReactTestInstance } from 'react-test-renderer';
 import { PregnancyDetailsStepLayout } from '../PregnancyDetailsStepLayout';
 import type { PregnancyDetailsStepNumber } from '../PregnancyDetailsStepIndicator';
 
 const onClose = jest.fn();
+
+/** The style of the nearest ancestor of `node` whose style sets `key`. */
+function ancestorStyle(node: ReactTestInstance, key: keyof ViewStyle): ViewStyle | undefined {
+  let current = node.parent;
+  while (current) {
+    const style = StyleSheet.flatten(current.props.style) as ViewStyle | undefined;
+    if (style?.[key] !== undefined) return style;
+    current = current.parent;
+  }
+  return undefined;
+}
 
 function renderLayout(
   currentStep: PregnancyDetailsStepNumber = 1,
@@ -43,6 +55,16 @@ describe('PregnancyDetailsStepLayout', () => {
     renderLayout(3);
 
     expect(screen.getByText('Step 3 of 4')).toBeTruthy();
+  });
+
+  it('keeps the Figma gap between the title and the step counter', () => {
+    renderLayout();
+
+    const titleRow = ancestorStyle(screen.getByText('Pregnancy Details'), 'justifyContent');
+    const counterRow = ancestorStyle(screen.getByText('Step 1 of 4'), 'gap');
+
+    expect(counterRow?.gap).toBeGreaterThan(0);
+    expect(titleRow?.gap).toBe(counterRow?.gap);
   });
 
   it('reports the X to the screen and does nothing else', () => {

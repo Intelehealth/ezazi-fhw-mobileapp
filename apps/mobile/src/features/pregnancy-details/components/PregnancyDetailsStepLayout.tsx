@@ -67,7 +67,7 @@ export const PregnancyDetailsStepLayout: React.FC<PregnancyDetailsStepLayoutProp
   return (
     <View style={styles.root}>
       <View style={{ paddingHorizontal: gutter, paddingTop: sectionGap }}>
-        <View style={styles.titleRow}>
+        <View style={[styles.titleRow, { gap: counterGap }]}>
           <View style={styles.titleColumn}>
             <Text style={[styles.title, { fontSize: fs('registrationTitle') }]}>{title}</Text>
             <Text

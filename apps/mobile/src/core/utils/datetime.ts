@@ -27,8 +27,8 @@ export function localIsoTimestamp(): string {
  * The legacy uses a separate pattern for its UTC clock (`AppConstants.UTC_FORMAT`)
  * from its local one, and the pull sends this shape too — so a column holding
  * both would sort ' ' (0x20) below 'T' (0x54) and put every local row above
- * every pulled one whatever the real time. Patient rows local; visit `startdate`,
- * encounter and obs UTC. Visit `modified_date` is local too (ours; legacy NULL).
+ * every pulled one whatever the real time. Each column takes the legacy's clock:
+ * DB_CONVENTIONS.md "UTC exceptions" lists the UTC ones; the rest are local.
  */
 export function utcIsoTimestamp(): string {
   return dayjs().utc().format('YYYY-MM-DD HH:mm:ss');
