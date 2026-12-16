@@ -133,7 +133,12 @@ describe('useRegisteredPatient', () => {
     renderHook();
 
     expect(mockMapper).toHaveBeenCalledWith(ROW, ATTRIBUTES, IMAGE);
-    expect(latest()).toEqual({ status: 'ready', patient: SUMMARY, patientId: null });
+    expect(latest()).toEqual({
+      status: 'ready',
+      patient: SUMMARY,
+      patientId: null,
+      creatorUuid: null,
+    });
   });
 
   it('passes no image when there is no image record', () => {
@@ -150,7 +155,12 @@ describe('useRegisteredPatient', () => {
     renderHook();
 
     // Ready, not an error state. The screen keeps its dashes.
-    expect(latest()).toEqual({ status: 'ready', patient: null, patientId: null });
+    expect(latest()).toEqual({
+      status: 'ready',
+      patient: null,
+      patientId: null,
+      creatorUuid: null,
+    });
     expect(mockMapper).not.toHaveBeenCalled();
   });
 
@@ -186,13 +196,34 @@ describe('useRegisteredPatient', () => {
     });
   });
 
+  describe('who registered her', () => {
+    it('reports the creatoruuid from the patient row', () => {
+      live({ rows: answered([{ ...ROW, creatoruuid: 'nurse-1' }]) });
+
+      renderHook();
+
+      expect(latest()).toMatchObject({ status: 'ready', creatorUuid: 'nurse-1' });
+    });
+
+    it('is null when the row has none', () => {
+      renderHook();
+
+      expect(latest()).toMatchObject({ status: 'ready', creatorUuid: null });
+    });
+  });
+
   it('lands on ready with no patient when a read fails, and logs the error only', () => {
     const failure = new Error('database is locked');
     live({ attributes: { data: [], error: failure, updatedAt: undefined } });
 
     renderHook();
 
-    expect(latest()).toEqual({ status: 'ready', patient: null, patientId: null });
+    expect(latest()).toEqual({
+      status: 'ready',
+      patient: null,
+      patientId: null,
+      creatorUuid: null,
+    });
     // Exactly two arguments. Everything on the row is patient data, so a third
     // one is how it would leak into a log.
     expect(logger.error).toHaveBeenCalledTimes(1);

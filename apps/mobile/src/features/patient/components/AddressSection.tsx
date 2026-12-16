@@ -27,7 +27,7 @@ interface AddressSectionProps {
   patient: RegisteredPatientSummary | null;
   expanded: boolean;
   onToggle: () => void;
-  onEdit: () => void;
+  onEdit?: () => void;
   /** Placement only (margins) — never colors or sizing. */
   containerStyle?: StyleProp<ViewStyle>;
 }

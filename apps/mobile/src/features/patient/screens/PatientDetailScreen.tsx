@@ -7,6 +7,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, dimens } from '@/core/config/theme';
+import { useAuthStore } from '@/core/session/auth.store';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
 import { showToast } from '@/core/utils/toast';
 import { AddressSection } from '../components/AddressSection';
@@ -71,6 +72,19 @@ export const PatientDetailScreen: React.FC = () => {
    * draws its own em dash and so does the identity card's name line.
    */
   const row = state.status === 'ready' ? state.patient : null;
+
+  /**
+   * Only the nurse who registered her may start her visit or edit her, as the
+   * legacy (PatientDetailActivity.java:368-388): an empty or different creator
+   * locks both. False while loading, so nothing is tappable before it is known.
+   */
+  const userUuid = useAuthStore((s) => s.userUuid);
+  const creatorUuid = state.status === 'ready' ? state.creatorUuid : null;
+  const registeredByMe =
+    creatorUuid !== null &&
+    creatorUuid !== '' &&
+    userUuid !== null &&
+    creatorUuid.toLowerCase() === userUuid.toLowerCase();
 
   /**
    * The screen owns this fallback, not the hook: the hook returns data and the
@@ -185,7 +199,7 @@ export const PatientDetailScreen: React.FC = () => {
               patient={row}
               expanded={personalOpen}
               onToggle={() => setPersonalOpen((open) => !open)}
-              onEdit={() => onEdit('AddPatientPersonal')}
+              onEdit={registeredByMe ? () => onEdit('AddPatientPersonal') : undefined}
               containerStyle={cardSpacing}
             />
 
@@ -193,7 +207,7 @@ export const PatientDetailScreen: React.FC = () => {
               patient={row}
               expanded={addressOpen}
               onToggle={() => setAddressOpen((open) => !open)}
-              onEdit={() => onEdit('AddPatientAddress')}
+              onEdit={registeredByMe ? () => onEdit('AddPatientAddress') : undefined}
               containerStyle={cardSpacing}
             />
           </>
@@ -213,6 +227,7 @@ export const PatientDetailScreen: React.FC = () => {
         <PatientRegistrationButton
           label={t('patientDetail.startVisit')}
           onPress={onStartVisit}
+          disabled={!registeredByMe}
           style={styles.flex1}
         />
       </View>

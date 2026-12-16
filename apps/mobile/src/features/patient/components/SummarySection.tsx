@@ -30,7 +30,8 @@ interface SummarySectionProps {
   children: React.ReactNode;
   expanded: boolean;
   onToggle: () => void;
-  onEdit: () => void;
+  /** Left out: no Edit is drawn (a patient another nurse registered). */
+  onEdit?: () => void;
   editLabel: string;
   /** Already interpolated by the caller — "Collapse Personal Details". */
   a11yToggleLabel: string;
@@ -74,16 +75,18 @@ export const SummarySection: React.FC<SummarySectionProps> = ({
           <Text style={[styles.title, { fontSize: fs('successSectionTitle') }]}>{title}</Text>
         </Pressable>
 
-        <Pressable
-          style={styles.edit}
-          onPress={onEdit}
-          accessibilityRole="button"
-          accessibilityLabel={a11yEditLabel}
-        >
-          <Text style={[styles.editLabel, { fontSize: fs('successSectionTitle') }]}>
-            {editLabel}
-          </Text>
-        </Pressable>
+        {onEdit !== undefined && (
+          <Pressable
+            style={styles.edit}
+            onPress={onEdit}
+            accessibilityRole="button"
+            accessibilityLabel={a11yEditLabel}
+          >
+            <Text style={[styles.editLabel, { fontSize: fs('successSectionTitle') }]}>
+              {editLabel}
+            </Text>
+          </Pressable>
+        )}
 
         {/* Tappable, and deliberately silent to a screen reader: it does the
             same thing as the title beside it, and announcing both would read

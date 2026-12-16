@@ -67,7 +67,9 @@ a second patient.
 - **The visit screens.** Start Visit on both detail screens reads her open visit at
   the tap (`stores/openVisit.ts`): none opens `PregnancyDetails`
   (`features/pregnancy-details`), an open one opens the Timeline. Neither screen
-  lives in this feature.
+  lives in this feature. On the profile, a patient another nurse registered (her
+  `creatoruuid` empty or not the logged-in user's) gets Start Visit disabled and no
+  Edit, as the legacy (`PatientDetailActivity.java:368-388`).
 - **Any push.** A saved patient sits `SYNC_DIRTY` until a sync sends it. The
   push lives in `core/sync`. `submitRegistration` starts a sync after a save and
   does not wait for it; Refresh on Home starts one too. Logout starts one in

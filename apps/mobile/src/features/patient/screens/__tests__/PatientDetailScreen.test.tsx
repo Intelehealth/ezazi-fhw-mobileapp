@@ -2,6 +2,7 @@ import '@/core/i18n';
 import { Image } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { showToast } from '@/core/utils/toast';
+import { useAuthStore } from '@/core/session/auth.store';
 import { useRegistrationDraftStore } from '../../stores/registrationDraft.store';
 import { PatientDetailScreen } from '../PatientDetailScreen';
 import {
@@ -42,6 +43,10 @@ const mockOpenVisit = findOpenVisitUuid as jest.MockedFunction<typeof findOpenVi
 // excludes src/**/__tests__/**.
 const PATIENT_UUID = '6f3c1b2a-0d5e-4a87-9c11-2b7f8e4d6a30';
 
+/** The logged-in nurse, and another one. */
+const NURSE_UUID = '0b7d2c4e-5a19-4f63-8e2d-7c1a9b3f6e05';
+const OTHER_NURSE_UUID = '9e4a6f1d-2c83-4b57-a0e9-3d5b8c7f1a24';
+
 /** A row with every line filled, so an empty one on screen is a bug. */
 const SUMMARY: RegisteredPatientSummary = {
   name: 'Asha Patil',
@@ -60,8 +65,11 @@ const SUMMARY: RegisteredPatientSummary = {
   fullAddress: '12 Market Road, Sinnar, Pune, Maharashtra, 411038',
 };
 
-const ready = (patient: RegisteredPatientSummary | null, patientId: string | null = null) =>
-  mockHook.mockReturnValue({ status: 'ready', patient, patientId });
+const ready = (
+  patient: RegisteredPatientSummary | null,
+  patientId: string | null = null,
+  creatorUuid: string | null = NURSE_UUID,
+) => mockHook.mockReturnValue({ status: 'ready', patient, patientId, creatorUuid });
 
 /**
  * The patient profile.
@@ -102,6 +110,7 @@ describe('PatientDetailScreen', () => {
     jest.clearAllMocks();
     ready(SUMMARY);
     mockOpenVisit.mockReturnValue(null);
+    useAuthStore.setState({ userUuid: NURSE_UUID });
   });
 
   // 1 -------------------------------------------------------------------------
@@ -202,6 +211,44 @@ describe('PatientDetailScreen', () => {
 
       expect(mockNavigate).toHaveBeenCalledTimes(1);
       expect(mockNavigate).toHaveBeenCalledWith('Timeline');
+    });
+  });
+
+  describe('a patient another nurse registered', () => {
+    it.each([
+      ['another nurse', OTHER_NURSE_UUID],
+      ['nobody on record', null],
+      ['an empty creator', ''],
+    ])('locks Start Visit and hides Edit when she was registered by %s', (_, creator) => {
+      ready(SUMMARY, null, creator);
+      render(<PatientDetailScreen />);
+
+      const startVisit = screen.getByRole('button', { name: 'Start Visit' });
+      expect(startVisit.props.accessibilityState?.disabled).toBe(true);
+
+      fireEvent.press(startVisit);
+      expect(mockOpenVisit).not.toHaveBeenCalled();
+      expect(mockNavigate).not.toHaveBeenCalled();
+
+      expect(screen.queryByRole('button', { name: 'Edit Personal Details' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Edit Address' })).toBeNull();
+    });
+
+    it('matches the creator without minding case, as the legacy', () => {
+      ready(SUMMARY, null, NURSE_UUID.toUpperCase());
+      render(<PatientDetailScreen />);
+
+      const startVisit = screen.getByRole('button', { name: 'Start Visit' });
+      expect(startVisit.props.accessibilityState?.disabled).toBe(false);
+      expect(screen.getByRole('button', { name: 'Edit Personal Details' })).toBeTruthy();
+    });
+
+    it('keeps Start Visit off while she is still loading', () => {
+      mockHook.mockReturnValue({ status: 'loading' });
+      render(<PatientDetailScreen />);
+
+      const startVisit = screen.getByRole('button', { name: 'Start Visit' });
+      expect(startVisit.props.accessibilityState?.disabled).toBe(true);
     });
   });
 

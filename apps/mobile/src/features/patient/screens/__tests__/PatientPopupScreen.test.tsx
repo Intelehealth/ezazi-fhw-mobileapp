@@ -60,7 +60,7 @@ const SUMMARY: RegisteredPatientSummary = {
 };
 
 const ready = (patient: RegisteredPatientSummary | null, patientId: string | null = null) =>
-  mockHook.mockReturnValue({ status: 'ready', patient, patientId });
+  mockHook.mockReturnValue({ status: 'ready', patient, patientId, creatorUuid: null });
 
 /**
  * What the popup draws, plus the two ways off the screen.

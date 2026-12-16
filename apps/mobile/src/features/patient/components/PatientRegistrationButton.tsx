@@ -9,7 +9,8 @@ import { useResponsive } from '@/core/ui/hooks/useResponsive';
  * THE registration footer button — Continue on step 1, Register Patient on
  * step 2. Same job as AppButton, but the frame fills it with a left-to-right
  * gradient, so it is its own component and auth's button stays untouched.
- * Never disabled-until-valid: only while a save is in flight.
+ * Never disabled-until-valid: only while a save is in flight, or (Start Visit)
+ * on a patient another nurse registered.
  */
 interface PatientRegistrationButtonProps {
   label: string;

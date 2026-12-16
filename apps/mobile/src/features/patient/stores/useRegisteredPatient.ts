@@ -60,6 +60,8 @@ export type RegisteredPatientState =
       status: 'ready';
       patient: RegisteredPatientSummary | null;
       patientId: string | null;
+      /** Who registered her (`creatoruuid`), for the profile's lock; null when unset. */
+      creatorUuid: string | null;
     };
 
 export function useRegisteredPatient(patientUuid: string): RegisteredPatientState {
@@ -102,7 +104,9 @@ export function useRegisteredPatient(patientUuid: string): RegisteredPatientStat
       : toRegisteredPatientSummary(row, attributes.data, images.data[0] ?? null);
   }, [rows.data, attributes.data, images.data]);
 
-  if (error !== undefined) return { status: 'ready', patient: null, patientId: null };
+  if (error !== undefined) {
+    return { status: 'ready', patient: null, patientId: null, creatorUuid: null };
+  }
 
   // useLiveQuery leaves updatedAt unset until its first result, so this is the
   // real first frame, not a theoretical one.
@@ -115,5 +119,10 @@ export function useRegisteredPatient(patientUuid: string): RegisteredPatientStat
   }
 
   // Data, not copy. The screen owns the fallback, because the screen owns `t`.
-  return { status: 'ready', patient: summary, patientId: rows.data[0]?.openmrs_id ?? null };
+  return {
+    status: 'ready',
+    patient: summary,
+    patientId: rows.data[0]?.openmrs_id ?? null,
+    creatorUuid: rows.data[0]?.creatoruuid ?? null,
+  };
 }

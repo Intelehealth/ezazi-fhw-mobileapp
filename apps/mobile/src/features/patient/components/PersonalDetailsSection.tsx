@@ -27,7 +27,7 @@ interface PersonalDetailsSectionProps {
   patient: RegisteredPatientSummary | null;
   expanded: boolean;
   onToggle: () => void;
-  onEdit: () => void;
+  onEdit?: () => void;
   /** Placement only (margins) — never colors or sizing. */
   containerStyle?: StyleProp<ViewStyle>;
 }
@@ -71,10 +71,7 @@ export const PersonalDetailsSection: React.FC<PersonalDetailsSectionProps> = ({
 
         <View style={styles.row}>
           <View style={styles.column}>
-            <SummaryField
-              label={t('patient.personal.dateOfBirth')}
-              value={patient?.dateOfBirth}
-            />
+            <SummaryField label={t('patient.personal.dateOfBirth')} value={patient?.dateOfBirth} />
           </View>
           <View style={styles.column}>
             <SummaryField label={t('patient.personal.age')} value={patient?.age} />

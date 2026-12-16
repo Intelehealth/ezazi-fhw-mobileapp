@@ -75,6 +75,24 @@ describe('SummarySection', () => {
     expect(onToggle).not.toHaveBeenCalled();
   });
 
+  it('draws no Edit when it is given no onEdit', () => {
+    render(
+      <SummarySection
+        title="Personal Details"
+        expanded
+        onToggle={onToggle}
+        editLabel="Edit"
+        a11yToggleLabel={COLLAPSE}
+        a11yEditLabel={EDIT}
+      >
+        <Text>{BODY}</Text>
+      </SummarySection>,
+    );
+
+    expect(screen.queryByLabelText(EDIT)).toBeNull();
+    expect(screen.queryByText('Edit')).toBeNull();
+  });
+
   it('reports its open state to assistive tech', () => {
     renderSection(true);
     expect(screen.getByLabelText(COLLAPSE).props.accessibilityState.expanded).toBe(true);
