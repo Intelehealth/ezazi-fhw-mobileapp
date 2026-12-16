@@ -1,5 +1,6 @@
 import '@/core/i18n';
 import type { ComponentProps } from 'react';
+import { Modal } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { PregnancyDetailsDialog } from '../PregnancyDetailsDialog';
 
@@ -72,6 +73,15 @@ describe('PregnancyDetailsDialog', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Close' }));
 
     expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  it('ignores hardware back, as the legacy dialog does', () => {
+    renderDialog();
+
+    fireEvent(screen.UNSAFE_getByType(Modal), 'requestClose');
+
+    expect(onDismiss).not.toHaveBeenCalled();
     expect(onConfirm).not.toHaveBeenCalled();
   });
 

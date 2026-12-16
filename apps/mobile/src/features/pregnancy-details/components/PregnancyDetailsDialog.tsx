@@ -20,7 +20,7 @@ interface PregnancyDetailsDialogProps {
   confirmLabel: string;
   dismissLabel: string;
   onConfirm: () => void;
-  /** The dismiss button, the X and hardware back. */
+  /** The dismiss button and the X. Hardware back does nothing (the legacy's). */
   onDismiss: () => void;
 }
 
@@ -41,13 +41,17 @@ export const PregnancyDetailsDialog: React.FC<PregnancyDetailsDialogProps> = ({
   const { t } = useTranslation();
   const { fs, cornerRadius } = useResponsive();
 
+  // Back is ignored, as in the legacy (BaseDialogFragment.java:76-77):
+  // only the two answers and the X close this dialog.
+  const ignoreBack = () => undefined;
+
   return (
     <Modal
       visible={visible}
       transparent
       animationType="fade"
       statusBarTranslucent
-      onRequestClose={onDismiss}
+      onRequestClose={ignoreBack}
     >
       <View style={styles.backdrop}>
         <View style={[styles.card, { borderRadius: cornerRadius }]}>
