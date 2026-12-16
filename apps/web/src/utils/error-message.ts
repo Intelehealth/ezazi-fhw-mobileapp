@@ -5,13 +5,23 @@
  */
 const BLANK_MESSAGE = /^\[?\s*(null|undefined)?\s*\]?$/i;
 
+/*
+ * The text put in place of a missing server message — @ezazi/api-client's
+ * "Request failed with status 400", or axios's own "… status code 400".
+ * It tells a person nothing they can act on.
+ */
+const STATUS_ONLY_MESSAGE = /^Request failed with status( code)? \d{3}$/i;
+
 /**
  * The error's message when it says something, otherwise `fallback` — keeps
- * toasts from showing "[null]", "null" or an empty description.
+ * toasts from showing "[null]", "null", an empty description or a bare
+ * "Request failed with status 400".
  */
 export function getErrorMessage(error: unknown, fallback: string): string {
   const message = error instanceof Error ? error.message.trim() : '';
-  return BLANK_MESSAGE.test(message) ? fallback : message;
+  return BLANK_MESSAGE.test(message) || STATUS_ONLY_MESSAGE.test(message)
+    ? fallback
+    : message;
 }
 
 /*

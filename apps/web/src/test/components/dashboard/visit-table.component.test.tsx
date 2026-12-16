@@ -23,11 +23,13 @@ describe('VisitTableComponent', () => {
       <VisitTableComponent
         rows={[]}
         variant="active"
-        emptyMessage="No any priority cases."
+        emptyMessage="There are no priority cases."
       />
     );
 
-    expect(screen.getByText('No any priority cases.')).toBeInTheDocument();
+    expect(
+      screen.getByText('There are no priority cases.')
+    ).toBeInTheDocument();
   });
 
   it('renders in-labour duration for the "active" variant, not date of birth', () => {
