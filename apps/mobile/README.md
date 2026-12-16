@@ -65,7 +65,11 @@ src/
 │   └── utils/           #   logger, calendar, base64, permissions, toast
 ├── features/            # one folder per feature; may import core/*, @ezazi/*, itself
 │   ├── auth/            #   screens/ components/ data/  (Sprint 42)
-│   └── home/            #   screens/
+│   ├── home/            #   screens/
+│   ├── patient/         #   registration, profile, Start Visit
+│   ├── search/          #   patient search
+│   ├── labour-care-guide/ # labour care guide
+│   └── pregnancy-details/ # admission form (being built)
 ├── navigation/          # RootNavigator — the only layer that may import a screen
 ├── types/               # ambient declarations only (process.d.ts)
 └── __mocks__/           # test fixtures

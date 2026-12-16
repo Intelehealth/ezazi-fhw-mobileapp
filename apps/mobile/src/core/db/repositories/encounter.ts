@@ -20,8 +20,8 @@ import type { DbHandle } from '../tx';
  * `tbl_encounter`. Type uuids come from `constants/encounter`, never from a
  * name lookup. Synchronous, `on` last — see `tx.ts`. Returns rows, never
  * push-payload shapes.
- * Timestamps are UTC here and local on patient/visit; that split is the
- * legacy's, preserved because both reach the server.
+ * Timestamps are UTC here, as on visit `startdate`; patient rows are local.
+ * That split is the legacy's, preserved because both reach the server.
  */
 
 export type EncounterRow = typeof encounter.$inferInsert;

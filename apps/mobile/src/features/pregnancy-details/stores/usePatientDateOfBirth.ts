@@ -7,7 +7,7 @@ import { readDateOfBirth } from '../data/pregnancyDetails.repository';
 /**
  * Her stored date of birth, for the parity-vs-age warning. Read once per
  * patient. Null when there is none or the read fails (logged); the warning
- * then counts her age as 0, as the legacy does (`DateAndTimeUtils.java:649-651`).
+ * then counts her age as 0, as the legacy does (`DateAndTimeUtils.java:630`).
  */
 export function usePatientDateOfBirth(patientUuid: string): string | null {
   return useMemo(() => {

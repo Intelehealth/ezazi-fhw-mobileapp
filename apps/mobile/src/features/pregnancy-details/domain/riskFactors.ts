@@ -45,7 +45,10 @@ export const RISK_FACTORS: readonly string[] = [
   'Heart Disease (Systemic Disease)',
 ];
 
-/** What the legacy stores when nothing is picked (RiskFactorMultiChoiceAdapter.java:27). */
+/**
+ * Stored when nothing is picked (A3). The literal is the legacy None row's
+ * value (RiskFactorMultiChoiceAdapter.java:27).
+ */
 export const RISK_FACTOR_NONE = 'None';
 
 /** The labels the search box leaves: trimmed, case-insensitive, in list order. */
@@ -68,8 +71,8 @@ export function addOtherRiskFactor(others: readonly string[], text: string): str
 }
 
 /**
- * The one OBS_RISK_FACTORS value: picks in tap order, then the typed others (the
- * legacy put its other text last), joined ", ". Nothing at all stores "None".
+ * The one OBS_RISK_FACTORS value: picks in tap order, then the typed others (C10;
+ * the legacy put its text where Other was tapped), joined ", ". Nothing stores "None".
  */
 export function joinRiskFactors(selected: readonly string[], others: readonly string[]): string {
   const all = [...selected, ...others];

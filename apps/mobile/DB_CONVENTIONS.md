@@ -160,8 +160,9 @@ database. There is no `tbl_uuid_dictionary`: it held exactly this mapping and wa
 2026-10-12 (migration `0001`). The legacy looked names up in that table, which an upgraded device
 never re-seeded, so a miss returned `''` and the caller silently wrote nothing.
 
-**Two timestamp helpers, deliberately.** Patient and visit rows carry local time, encounter and obs
-rows carry UTC. That split is the legacy's and both reach the server, so it is preserved. Match the
+**Two timestamp helpers, deliberately.** Patient rows carry local time, encounter and obs rows carry
+UTC. That split is the legacy's and both reach the server, so it is preserved. Visit `modified_date`
+is local too; that one is ours, as the legacy leaves it NULL on the visits it creates. Match the
 entity you are writing.
 
 **UTC exceptions.** These columns hold UTC `yyyy-MM-dd HH:mm:ss` (`utcIsoTimestamp()`), as the legacy

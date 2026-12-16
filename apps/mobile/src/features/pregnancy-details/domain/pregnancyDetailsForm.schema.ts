@@ -69,7 +69,7 @@ function obstetricSection(t: Translate) {
       otherRiskFactors: z.array(z.string()), // typed, added with + Add
     })
     .superRefine((form, ctx) => {
-      // AdmissionValidator.kt:125-139. Risk factors have no rule (not required).
+      // AdmissionValidator.kt:68-78 and :125-139. Risk factors have no rule (not required).
       const lmp = parseStoredDate(form.lmp);
       if (form.lmp === '') {
         addError(ctx, t, 'lmp', 'lmpRequired');

@@ -30,7 +30,7 @@ import { newUuid } from '../uuid';
 /**
  * `tbl_obs`. Concept uuids come from `constants/obs`, never from a name lookup.
  * Synchronous, `on` last — see `tx.ts`. Returns rows, never payload shapes.
- * Timestamps are UTC here, matching `encounter`; patient and visit are local.
+ * Timestamps are UTC here, matching `encounter` and visit `startdate`.
  * The legacy's `voided IN ('0','false','FALSE')` filters collapse to `= 0`
  * throughout: D2 made the column INTEGER, so mixed encodings cannot exist.
  */
