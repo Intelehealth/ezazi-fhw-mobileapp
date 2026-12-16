@@ -4,19 +4,20 @@ import { env } from '@/core/config/env';
 import { logger } from '@/core/utils/logger';
 
 /**
- * Request/response logging for an axios instance — the equivalent of OkHttp's
- * `HttpLoggingInterceptor` at BASIC level.
+ * Request/response logging for an axios instance, like OkHttp's
+ * `HttpLoggingInterceptor` at BODY level: the route, the status, the time, and
+ * the request, reply and error bodies (Arpan, 2026-12-16).
  *
  * Separate from `core/api/trackApiActivity`, which is the same shape of
  * interceptor pair but exists to drive the progress spinner and logs nothing.
  *
- * **Deliberately no headers and no bodies.** This app carries clinical data
- * and a credential that decodes back to a password, and Metro's console is
- * shared, scrollable and easy to paste into an issue. What a header would
- * genuinely tell you while debugging is whether auth was attached and of what
- * kind, so that is reported as a word — never the value. A pull response is
- * also the whole location's data; printing one would bury every other line.
+ * The credential is never printed: auth is reported as a kind, as Retrofit's
+ * `redactHeader` would hide it. A body longer than `BODY_LIMIT` is cut, so a
+ * pull page or a base64 photo does not bury every other line.
  */
+
+/** Characters of a body printed before it is cut. */
+export const BODY_LIMIT = 4000;
 
 /** Start times, keyed on the config object axios carries through to the response. */
 const started = new WeakMap<InternalAxiosRequestConfig, number>();
@@ -38,6 +39,19 @@ function elapsedMs(config: InternalAxiosRequestConfig): number | undefined {
   if (start === undefined) return undefined;
   started.delete(config);
   return Date.now() - start;
+}
+
+/** The body as text, cut at `BODY_LIMIT`; `undefined` when there is none. */
+function body(data: unknown): string | undefined {
+  if (data === undefined || data === null || data === '') return undefined;
+  let text: string;
+  try {
+    text = typeof data === 'string' ? data : JSON.stringify(data);
+  } catch {
+    text = String(data);
+  }
+  if (text.length <= BODY_LIMIT) return text;
+  return `${text.slice(0, BODY_LIMIT)}… (+${String(text.length - BODY_LIMIT)} more chars)`;
 }
 
 /** Only when the server sent one — axios does not compute it. */
@@ -70,6 +84,8 @@ export function logApiTraffic(instance: AxiosInstance, label: string): void {
     (config) => {
       started.set(config, Date.now());
       logger.debug(`[${label}] → ${route(config)}`, { auth: authKind(config) });
+      const sent = body(config.data);
+      if (sent !== undefined) logger.debug(`[${label}] → body`, sent);
       return config;
     },
     (error: unknown) => {
@@ -85,6 +101,8 @@ export function logApiTraffic(instance: AxiosInstance, label: string): void {
         ms: elapsedMs(response.config),
         size: size(response),
       });
+      const received = body(response.data);
+      if (received !== undefined) logger.debug(`[${label}] ← body`, received);
       return response;
     },
     (error: unknown) => {
@@ -95,6 +113,9 @@ export function logApiTraffic(instance: AxiosInstance, label: string): void {
         route: config ? route(config) : undefined,
         ms: config ? elapsedMs(config) : undefined,
       });
+      // The server's own reason for a 4xx or 5xx is in this body.
+      const reason = body(failure.response?.data);
+      if (reason !== undefined) logger.debug(`[${label}] ✕ body`, reason);
       return Promise.reject(error);
     },
   );
