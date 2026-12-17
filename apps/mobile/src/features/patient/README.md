@@ -68,10 +68,12 @@ a second patient.
   the tap (`stores/openVisit.ts`): none opens `PregnancyDetails`
   (`features/pregnancy-details`), an open one opens the Timeline. Neither screen
   lives in this feature. On the profile, a patient another nurse registered (her
-  `creatoruuid` empty or not the logged-in user's) gets Start Visit disabled and no
+  `creatoruuid` empty, or neither the logged-in nurse's OpenMRS user uuid, read by
+  `stores/loggedInUser.ts`, nor her provider uuid) gets Start Visit disabled and no
   Edit, as the legacy (`PatientDetailActivity.java:368-388`). The button reads
-  "Current Visit Timeline" when she has an open visit (`useOpenVisitUuid`, re-read
-  each time the screen comes into view, as the legacy's onResume).
+  "Current Visit Timeline" when she has an open visit (`useOpenVisitUuid`, read before
+  the first draw and again each time the screen comes into view, as the legacy's
+  onCreate and onResume).
 - **Any push.** A saved patient sits `SYNC_DIRTY` until a sync sends it. The
   push lives in `core/sync`. `submitRegistration` starts a sync after a save and
   does not wait for it; Refresh on Home starts one too. Logout starts one in

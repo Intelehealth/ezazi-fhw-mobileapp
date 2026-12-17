@@ -32,10 +32,12 @@ import { useRegisteredPatient } from '../stores/useRegisteredPatient';
  * alike on purpose. A change that belongs to both goes in the component, not
  * in one of these two files.
  *
- * The three differences, and there are only three:
- *   title     `profileTitle`, not `popupTitle`
- *   subtitle  NONE. The profile frame has no subtitle line at all
- *   footer    one full-width Start Visit, no Back to Dashboard beside it
+ * The five differences, and there are only five:
+ *   title        `profileTitle`, not `popupTitle`
+ *   subtitle     NONE. The profile frame has no subtitle line at all
+ *   footer       one full-width Start Visit, no Back to Dashboard beside it
+ *   edit origin  `'PatientProfile'`, so an edit returns here
+ *   lock         another nurse's patient: Start Visit disabled, no Edit
  *
  * TWO STATES, AND ONLY TWO, exactly as the popup has. `useRegisteredPatient`
  * reports loading or ready, and a read that finds nothing or throws is ready
