@@ -15,6 +15,7 @@ import {
   MISSED_ENCOUNTER,
   OBS_BED_NUMBER,
   OBS_GRAVIDA,
+  OBS_LMP,
   OUT_OF_TIME,
   SOS_STAGE_HOUR,
 } from '../../constants/obs';
@@ -247,18 +248,37 @@ describe('obs repository', () => {
       });
     });
 
-    it('writes rows in ADMISSION_CONCEPTS capture order, skipping absent keys', () => {
+    /** Concept uuids in the order the rows went in. */
+    const insertOrder = () =>
+      (ctx.client.exec('SELECT conceptuuid FROM tbl_obs ORDER BY rowid')[0]?.values ?? []).map(
+        ([concept]) => concept,
+      );
+
+    it('writes rows in the order of the keys given, as the legacy pack, skipping absent keys', () => {
+      // The legacy pack puts bed number before gravida (AdmissionValues.kt:21-37).
       const written = writeAdmission({ [OBS_BED_NUMBER]: 'bed-7', [OBS_GRAVIDA]: '2' });
 
       expect(written).toHaveLength(2);
-      // Gravida is captured before bed number, whatever order the caller used.
-      const order = rows()
-        .sort((a, b) => (a.created_date ?? '').localeCompare(b.created_date ?? ''))
-        .map((entry) => entry.conceptuuid);
-      expect(order).toEqual([OBS_GRAVIDA, OBS_BED_NUMBER]);
+      expect(insertOrder()).toEqual([OBS_BED_NUMBER, OBS_GRAVIDA]);
       expect(ADMISSION_CONCEPTS.indexOf(OBS_GRAVIDA)).toBeLessThan(
         ADMISSION_CONCEPTS.indexOf(OBS_BED_NUMBER),
       );
+    });
+
+    it('skips a key that is not an admission concept', () => {
+      const written = writeAdmission({ 'not-an-admission-concept': 'x', [OBS_GRAVIDA]: '2' });
+
+      expect(written).toHaveLength(1);
+      expect(insertOrder()).toEqual([OBS_GRAVIDA]);
+    });
+
+    it('gives every row of one save the same created_date, as AdmissionWriter.kt:116', () => {
+      // The mocked clock moves on every read, so one stamp means one read per save.
+      writeAdmission({ [OBS_BED_NUMBER]: 'bed-7', [OBS_GRAVIDA]: '2', [OBS_LMP]: '01/06/2026' });
+
+      const stamps = new Set(rows().map((entry) => entry.created_date));
+      expect(stamps.size).toBe(1);
+      expect(rows()).toHaveLength(3);
     });
 
     it('edits by writing a new obs — latest wins, history survives', () => {
@@ -281,7 +301,7 @@ describe('obs repository', () => {
 
     it('skips a voided obs and a voided admission encounter', () => {
       const written = writeAdmission({ [OBS_BED_NUMBER]: 'bed-7', [OBS_GRAVIDA]: '2' });
-      voidRow(written[0]);
+      voidRow(written[1]); // gravida: written second, in the order the keys were given
       expect(Object.keys(getAdmissionValues(VISIT, db))).toEqual([OBS_BED_NUMBER]);
 
       ctx.db.update(encounter).set({ voided: VOIDED_YES }).where(eq(encounter.uuid, 'adm')).run();

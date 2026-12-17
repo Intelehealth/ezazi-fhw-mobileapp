@@ -170,10 +170,13 @@ export function insertMissedEncounterMarker(
 }
 
 /**
- * The 15 admission values, as obs under the visit's Admission encounter.
- * Iterates `ADMISSION_CONCEPTS` so rows land in capture order; absent keys are
- * skipped. Correcting a value means calling this again — `getAdmissionValues`
- * takes the newest row per concept, so the previous value survives as history.
+ * The 15 admission values, as obs under the visit's Admission encounter, as the
+ * legacy AdmissionWriter.kt:116-129: rows are written in the order of the keys
+ * given (the legacy pack order, `packAdmissionValues`), and every row of one save
+ * has the same `created_date`, read from the clock once. A key that is not an
+ * admission concept, or has no value, is skipped. Correcting a value means
+ * calling this again — `getAdmissionValues` takes the newest row per concept, so
+ * the previous value survives as history.
  */
 export function writeAdmissionValues(
   input: {
@@ -185,10 +188,11 @@ export function writeAdmissionValues(
   on: DbHandle,
 ): string[] {
   const written: string[] = [];
+  const createdDate = utcIsoTimestamp();
+  const concepts: readonly string[] = ADMISSION_CONCEPTS;
 
-  for (const concept of ADMISSION_CONCEPTS) {
-    const value = input.values[concept];
-    if (value === undefined) continue;
+  for (const [concept, value] of Object.entries(input.values)) {
+    if (value === undefined || !concepts.includes(concept)) continue;
 
     written.push(
       writeOne(
@@ -199,6 +203,7 @@ export function writeAdmissionValues(
           comment: '',
           creator: input.creator,
           creatoruuid: input.creatorUuid,
+          created_date: createdDate,
         },
         on,
       ),
