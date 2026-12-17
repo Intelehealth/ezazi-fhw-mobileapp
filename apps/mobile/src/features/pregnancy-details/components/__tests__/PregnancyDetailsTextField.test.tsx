@@ -1,6 +1,7 @@
 import '@/core/i18n';
 import { StyleSheet, View } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { colors } from '@/core/config/theme';
 import { PregnancyDetailsTextField } from '../PregnancyDetailsTextField';
 import { pregnancyDetailsColors } from '../pregnancyDetailsColors';
 
@@ -63,6 +64,34 @@ describe('PregnancyDetailsTextField', () => {
     );
 
     expect(screen.getByText('Please enter the total birth count')).toBeTruthy();
+  });
+
+  describe('error outline', () => {
+    const boxesWithBorder = (borderColor: string) =>
+      screen
+        .UNSAFE_getAllByType(View)
+        .filter((view) => StyleSheet.flatten(view.props.style)?.borderColor === borderColor);
+
+    it('outlines the box in the error colour when there is an error', () => {
+      render(
+        <PregnancyDetailsTextField
+          label="Parity"
+          value=""
+          onChangeText={onChangeText}
+          error="Please enter the total birth count"
+        />,
+      );
+
+      expect(boxesWithBorder(colors.error)).toHaveLength(1);
+      expect(boxesWithBorder(colors.registrationFieldBorder)).toHaveLength(0);
+    });
+
+    it('keeps the field border when there is no error', () => {
+      render(<PregnancyDetailsTextField label="Parity" value="" onChangeText={onChangeText} />);
+
+      expect(boxesWithBorder(colors.error)).toHaveLength(0);
+      expect(boxesWithBorder(colors.registrationFieldBorder)).toHaveLength(1);
+    });
   });
 
   describe('read-only', () => {

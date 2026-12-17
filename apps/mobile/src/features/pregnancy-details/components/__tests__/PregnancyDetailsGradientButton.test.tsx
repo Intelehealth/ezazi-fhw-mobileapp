@@ -2,6 +2,7 @@ import '@/core/i18n';
 import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { colors } from '@/core/config/theme';
 import { AppButton } from '@/core/ui/AppButton';
 import { PregnancyDetailsGradientButton } from '../PregnancyDetailsGradientButton';
 
@@ -47,5 +48,23 @@ describe('PregnancyDetailsGradientButton', () => {
 
     expect(back).toBeGreaterThan(0);
     expect(next).toBe(back);
+  });
+
+  it('draws the primary gradient while enabled', () => {
+    render(<PregnancyDetailsGradientButton label="Continue" onPress={onPress} />);
+
+    expect(screen.UNSAFE_getByType(LinearGradient).props.colors).toEqual([
+      colors.primary,
+      colors.registrationGradientEnd,
+    ]);
+  });
+
+  it('draws the flat grey fill while disabled', () => {
+    render(<PregnancyDetailsGradientButton label="Continue" onPress={onPress} disabled />);
+
+    expect(screen.UNSAFE_getByType(LinearGradient).props.colors).toEqual([
+      colors.buttonDisabledFigma,
+      colors.buttonDisabledFigma,
+    ]);
   });
 });

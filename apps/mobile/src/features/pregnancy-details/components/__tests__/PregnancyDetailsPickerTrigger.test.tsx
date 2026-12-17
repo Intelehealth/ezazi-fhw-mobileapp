@@ -1,6 +1,7 @@
 import '@/core/i18n';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { colors } from '@/core/config/theme';
 import { PregnancyDetailsPickerTrigger } from '../PregnancyDetailsPickerTrigger';
 
 const onPress = jest.fn();
@@ -71,5 +72,19 @@ describe('PregnancyDetailsPickerTrigger', () => {
     renderTrigger('', 'Please select a valid admission date');
 
     expect(screen.getByText('Please select a valid admission date')).toBeTruthy();
+  });
+
+  it('outlines the box in the error colour when there is an error', () => {
+    renderTrigger('', 'Please select a valid admission date');
+
+    const box = screen.getByRole('button', { name: 'Admission date' });
+    expect(StyleSheet.flatten(box.props.style)?.borderColor).toBe(colors.error);
+  });
+
+  it('keeps the field border when there is no error', () => {
+    renderTrigger('');
+
+    const box = screen.getByRole('button', { name: 'Admission date' });
+    expect(StyleSheet.flatten(box.props.style)?.borderColor).toBe(colors.registrationFieldBorder);
   });
 });
