@@ -2,6 +2,7 @@ import '@/core/i18n';
 import type { ComponentType, ReactNode } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { FormProvider, useForm, type UseFormReturn } from 'react-hook-form';
+import type { ReactTestInstance } from 'react-test-renderer';
 import {
   EMPTY_PREGNANCY_DETAILS_FORM,
   type PregnancyDetailsFormValues,
@@ -10,6 +11,12 @@ import { RISK_FACTORS } from '../../domain/riskFactors';
 import { PregnancyDetailsDateField } from '../PregnancyDetailsDateField';
 import { PregnancyDetailsGravidaCard } from '../PregnancyDetailsGravidaCard';
 import { PregnancyDetailsObstetricStep } from '../PregnancyDetailsObstetricStep';
+import { PregnancyDetailsTextField } from '../PregnancyDetailsTextField';
+import {
+  createFieldOffsetRecorder,
+  PregnancyDetailsFieldOffsetsProvider,
+  type PregnancyDetailsFieldOffsets,
+} from '../pregnancyDetailsFieldOffsets';
 import { PregnancyDetailsRiskChip } from '../PregnancyDetailsRiskChip';
 
 /** The form the step writes to, caught from the harness on each render. */
@@ -37,6 +44,16 @@ const renderStep = () =>
 
 const lmp = () => propsOf(PregnancyDetailsDateField, 'Last menstrual period');
 const eddBox = () => screen.getByLabelText('Expected date of delivery');
+
+const layout = (y: number) => ({ nativeEvent: { layout: { x: 0, y, width: 100, height: 40 } } });
+
+/** The nearest ancestor with an onLayout (PatientAddressInfoScreen.test.tsx:282-293). */
+function blockHolding(field: ReactTestInstance): ReactTestInstance {
+  let current = field.parent;
+  while (current && typeof current.props.onLayout !== 'function') current = current.parent;
+  if (!current) throw new Error('no ancestor with an onLayout');
+  return current;
+}
 
 describe('PregnancyDetailsObstetricStep', () => {
   describe('LMP and EDD', () => {
@@ -195,6 +212,34 @@ describe('PregnancyDetailsObstetricStep', () => {
 
       expect(otherBox().props.value).toBe('Low BP, 2-3 times');
       expect(otherBox().props.maxLength).toBe(300);
+    });
+  });
+
+  describe('field offsets', () => {
+    it('reports the LMP row and the counts row under their paths', () => {
+      const offsets: PregnancyDetailsFieldOffsets = {};
+      render(
+        <PregnancyDetailsFieldOffsetsProvider value={createFieldOffsetRecorder(offsets)}>
+          <Harness>
+            <PregnancyDetailsObstetricStep />
+          </Harness>
+        </PregnancyDetailsFieldOffsetsProvider>,
+      );
+      const births = screen
+        .UNSAFE_getAllByType(PregnancyDetailsTextField)
+        .find((field) => field.props.label === 'Parity');
+      if (births === undefined) throw new Error('no Parity field');
+
+      const lmpField = screen.UNSAFE_getAllByType(PregnancyDetailsDateField)[0];
+
+      fireEvent(blockHolding(lmpField), 'layout', layout(0));
+      fireEvent(blockHolding(births), 'layout', layout(150));
+
+      expect(offsets).toEqual({
+        'obstetric.lmp': 0,
+        'obstetric.births': 150,
+        'obstetric.abortions': 150,
+      });
     });
   });
 });

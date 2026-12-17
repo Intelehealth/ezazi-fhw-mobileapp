@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { type ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useNavigation, usePreventRemove, useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
@@ -17,6 +17,12 @@ import { PregnancyDetailsObstetricStep } from '../components/PregnancyDetailsObs
 import { PregnancyDetailsReviewStep } from '../components/PregnancyDetailsReviewStep';
 import type { PregnancyDetailsStepNumber } from '../components/PregnancyDetailsStepIndicator';
 import { PregnancyDetailsStepLayout } from '../components/PregnancyDetailsStepLayout';
+import {
+  createFieldOffsetRecorder,
+  PregnancyDetailsFieldOffsetsProvider,
+  type PregnancyDetailsFieldOffsets,
+  type PregnancyDetailsFieldPath,
+} from '../components/pregnancyDetailsFieldOffsets';
 import { checkGravida, parityExceedsAge } from '../domain/admissionChecks';
 import { computeGravida } from '../domain/admissionValues';
 import {
@@ -57,6 +63,23 @@ const SECTION_STEP: Record<PregnancyDetailsSection, PregnancyDetailsStepNumber> 
   admission: 1,
   obstetric: 2,
   labour: 3,
+};
+
+/** Keeps the field's label in view (PatientAddressInfoScreen.tsx:83). */
+const SCROLL_MARGIN = 12;
+
+/** Each section's checked fields, top to bottom as its step draws them. */
+const ERROR_ORDER: Record<PregnancyDetailsSection, readonly PregnancyDetailsFieldPath[]> = {
+  admission: ['admission.admissionDate', 'admission.admissionTime', 'admission.primaryDoctorName'],
+  obstetric: ['obstetric.lmp', 'obstetric.births', 'obstetric.abortions'],
+  labour: [
+    'labour.labourOnset',
+    'labour.activeLabourDate',
+    'labour.activeLabourTime',
+    'labour.membraneChoice',
+    'labour.membraneDate',
+    'labour.membraneTime',
+  ],
 };
 
 export const PregnancyDetailsScreen: React.FC = () => {
@@ -118,6 +141,19 @@ export const PregnancyDetailsScreen: React.FC = () => {
     reValidateMode: 'onSubmit', // typing clears an error; only Continue sets one
   });
 
+  const scrollRef = useRef<ScrollView>(null);
+  // A ref, not state: recording a layout must not cause a render.
+  const fieldOffsets = useRef<PregnancyDetailsFieldOffsets>({});
+  const recordFieldOffset = useMemo(() => createFieldOffsetRecorder(fieldOffsets.current), []);
+
+  /** The failing field highest on the step (AdmissionDataActivity.kt:381). */
+  const scrollToFirstError = (section: PregnancyDetailsSection) => {
+    const first = ERROR_ORDER[section].find((path) => form.getFieldState(path).error !== undefined);
+    const offset = first === undefined ? undefined : fieldOffsets.current[first];
+    if (offset === undefined) return;
+    scrollRef.current?.scrollTo({ y: Math.max(offset - SCROLL_MARGIN, 0), animated: true });
+  };
+
   // From this render's step, so two quick taps during a check move one step.
   const goToNextStep = () => setStep(NEXT_STEP[step]);
   const goToPreviousStep = () => {
@@ -134,10 +170,16 @@ export const PregnancyDetailsScreen: React.FC = () => {
 
   /** Continue checks only the section of the step on screen (C1, DF1). */
   const onContinue = async () => {
-    if (step === 1 && !(await form.trigger('admission'))) return;
+    if (step === 1 && !(await form.trigger('admission'))) {
+      scrollToFirstError('admission');
+      return;
+    }
     if (step === 2) {
       form.clearErrors('root.gravida'); // trigger() never touches root errors
-      if (!(await form.trigger('obstetric'))) return;
+      if (!(await form.trigger('obstetric'))) {
+        scrollToFirstError('obstetric');
+        return;
+      }
       const { births, abortions } = form.getValues('obstetric');
       if (parityExceedsAge(births, abortions, dateOfBirth)) {
         setParityWarningVisible(true); // soft: Confirm & Submit still goes on
@@ -146,7 +188,10 @@ export const PregnancyDetailsScreen: React.FC = () => {
       checkGravidaThenNext();
       return;
     }
-    if (step === 3 && !(await form.trigger('labour'))) return;
+    if (step === 3 && !(await form.trigger('labour'))) {
+      scrollToFirstError('labour');
+      return;
+    }
     if (step === 4) await startObservation();
     else goToNextStep();
   };
@@ -196,17 +241,20 @@ export const PregnancyDetailsScreen: React.FC = () => {
           isReview ? t('pregnancyDetails.review.subtitle') : t('pregnancyDetails.common.subtitle')
         }
         onClose={askToLeave}
+        scrollRef={scrollRef}
         footer={footer}
       >
-        {step === 1 && <PregnancyDetailsAdmissionStep doctors={doctors} />}
-        {step === 2 && <PregnancyDetailsObstetricStep />}
-        {step === 3 && <PregnancyDetailsLabourStep />}
-        {step === 4 && (
-          <PregnancyDetailsReviewStep
-            values={form.getValues()}
-            onEdit={(section) => setStep(SECTION_STEP[section])}
-          />
-        )}
+        <PregnancyDetailsFieldOffsetsProvider value={recordFieldOffset}>
+          {step === 1 && <PregnancyDetailsAdmissionStep doctors={doctors} />}
+          {step === 2 && <PregnancyDetailsObstetricStep />}
+          {step === 3 && <PregnancyDetailsLabourStep />}
+          {step === 4 && (
+            <PregnancyDetailsReviewStep
+              values={form.getValues()}
+              onEdit={(section) => setStep(SECTION_STEP[section])}
+            />
+          )}
+        </PregnancyDetailsFieldOffsetsProvider>
       </PregnancyDetailsStepLayout>
 
       <PregnancyDetailsDialog

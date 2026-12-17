@@ -2,6 +2,7 @@ import '@/core/i18n';
 import type { ComponentType, ReactNode } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { FormProvider, useForm, type UseFormReturn } from 'react-hook-form';
+import type { ReactTestInstance } from 'react-test-renderer';
 import { showToast } from '@/core/utils/toast';
 import {
   EMPTY_PREGNANCY_DETAILS_FORM,
@@ -12,6 +13,11 @@ import { PregnancyDetailsAdmissionStep } from '../PregnancyDetailsAdmissionStep'
 import { PregnancyDetailsDateField } from '../PregnancyDetailsDateField';
 import { PregnancyDetailsDoctorField } from '../PregnancyDetailsDoctorField';
 import { PregnancyDetailsTimeField } from '../PregnancyDetailsTimeField';
+import {
+  createFieldOffsetRecorder,
+  PregnancyDetailsFieldOffsetsProvider,
+  type PregnancyDetailsFieldOffsets,
+} from '../pregnancyDetailsFieldOffsets';
 
 // The real toast does nothing under jest, so "toast shown" could not be asserted.
 jest.mock('@/core/utils/toast', () => ({ showToast: jest.fn() }));
@@ -31,6 +37,16 @@ const RAVI: ProviderSummary = {
   family_name: 'Kumar',
   useruuid: 'u-2',
 };
+
+const layout = (y: number) => ({ nativeEvent: { layout: { x: 0, y, width: 100, height: 40 } } });
+
+/** The nearest ancestor with an onLayout (PatientAddressInfoScreen.test.tsx:282-293). */
+function blockHolding(field: ReactTestInstance): ReactTestInstance {
+  let current = field.parent;
+  while (current && typeof current.props.onLayout !== 'function') current = current.parent;
+  if (!current) throw new Error('no ancestor with an onLayout');
+  return current;
+}
 
 /** The form the step writes to, caught from the harness on each render. */
 let form!: UseFormReturn<PregnancyDetailsFormValues>;
@@ -184,6 +200,30 @@ describe('PregnancyDetailsAdmissionStep', () => {
 
       act(() => primary().onOpenChange?.(false));
       expect(screen.queryByTestId('pregnancy-details-doctor-list-room')).toBeNull();
+    });
+  });
+
+  describe('field offsets', () => {
+    it('reports the date row and the doctor block under their paths', () => {
+      const offsets: PregnancyDetailsFieldOffsets = {};
+      render(
+        <PregnancyDetailsFieldOffsetsProvider value={createFieldOffsetRecorder(offsets)}>
+          <Harness>
+            <PregnancyDetailsAdmissionStep doctors={[ASHA, RAVI]} />
+          </Harness>
+        </PregnancyDetailsFieldOffsetsProvider>,
+      );
+      const dateField = screen.UNSAFE_getAllByType(PregnancyDetailsDateField)[0];
+      const doctorField = screen.UNSAFE_getAllByType(PregnancyDetailsDoctorField)[0];
+
+      fireEvent(blockHolding(dateField), 'layout', layout(0));
+      fireEvent(blockHolding(doctorField), 'layout', layout(300));
+
+      expect(offsets).toEqual({
+        'admission.admissionDate': 0,
+        'admission.admissionTime': 0,
+        'admission.primaryDoctorName': 300,
+      });
     });
   });
 });

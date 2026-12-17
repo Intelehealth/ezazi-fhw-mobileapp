@@ -1,11 +1,15 @@
 import '@/core/i18n';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { usePreventRemove } from '@react-navigation/native';
 import { Controller, useFormContext, useFormState } from 'react-hook-form';
 import { formatStoredDate, formatStoredTime, hoursAgo, weeksAgo } from '@/core/utils/datetime';
 import { showToast } from '@/core/utils/toast';
 import { PregnancyDetailsAdmissionStep } from '../../components/PregnancyDetailsAdmissionStep';
+import {
+  usePregnancyDetailsFieldOffset,
+  type PregnancyDetailsFieldPath,
+} from '../../components/pregnancyDetailsFieldOffsets';
 import { MEMBRANE_OPTION_INTACT, ONSET_SPONTANEOUS } from '../../domain/admissionValues';
 import {
   EMPTY_PREGNANCY_DETAILS_FORM,
@@ -128,6 +132,7 @@ function mockSectionStep(section: PregnancyDetailsSection) {
   return function SectionStep() {
     const { control, setValue } = useFormContext<PregnancyDetailsFormValues>();
     const { errors } = useFormState({ control });
+    const recordOffset = usePregnancyDetailsFieldOffset();
     const fieldErrors = (errors[section] ?? {}) as Record<string, { message?: string } | undefined>;
     const messages = Object.values(fieldErrors).map((error) => error?.message ?? '');
     const gravidaError = errors.root?.gravida?.message;
@@ -140,6 +145,10 @@ function mockSectionStep(section: PregnancyDetailsSection) {
           <Text key={index}>{message}</Text>
         ))}
         {gravidaError !== undefined && <Text>{gravidaError}</Text>}
+        {Object.keys(EMPTY_PREGNANCY_DETAILS_FORM[section]).map((field) => {
+          const path = `${section}.${field}` as PregnancyDetailsFieldPath;
+          return <View key={path} testID={path} onLayout={recordOffset(path)} />;
+        })}
         <Pressable
           accessibilityRole="button"
           onPress={() => setValue(section, fillValues[section])}
@@ -602,6 +611,58 @@ describe('PregnancyDetailsScreen', () => {
       expect(showToast).toHaveBeenCalledWith('Saving admission details. Please wait.');
       expect(screen.queryByText(DISCARD_BODY)).toBeNull();
       expect(screen.getByText('Step 4 of 4')).toBeTruthy();
+    });
+  });
+
+  describe('scrolling to the first error', () => {
+    let scrollTo: jest.SpyInstance;
+    beforeEach(() => {
+      scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo');
+    });
+    afterEach(() => scrollTo.mockRestore());
+
+    const layout = (y: number) => ({
+      nativeEvent: { layout: { x: 0, y, width: 100, height: 40 } },
+    });
+
+    it('scrolls to the highest failing labour field, not the last one measured', async () => {
+      render(<PregnancyDetailsScreen />);
+      await reachStep(3);
+      // onLayout never fires in the test renderer, so the measures are fed in by hand.
+      act(() => {
+        fireEvent(screen.getByTestId('labour.membraneChoice'), 'layout', layout(300));
+        fireEvent(screen.getByTestId('labour.labourOnset'), 'layout', layout(40));
+      });
+
+      // No Fill: the labour section is empty, so both fields fail.
+      fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+
+      await waitFor(() => expect(scrollTo).toHaveBeenCalled());
+      expect(scrollTo).toHaveBeenCalledWith({ y: 40 - 12, animated: true });
+    });
+
+    it('scrolls on a failed step 1 too, never above the top', async () => {
+      render(<PregnancyDetailsScreen />);
+      act(() => {
+        fireEvent(screen.getByTestId('admission.admissionDate'), 'layout', layout(5));
+      });
+
+      fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+
+      await waitFor(() => expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: true }));
+      expect(screen.getByText('Step 1 of 4')).toBeTruthy();
+    });
+
+    it('does not scroll when the step passes', async () => {
+      render(<PregnancyDetailsScreen />);
+      // Measured first, so only the pass itself can hold the scroll back.
+      act(() => {
+        fireEvent(screen.getByTestId('admission.admissionDate'), 'layout', layout(300));
+      });
+
+      await reachStep(2);
+
+      expect(scrollTo).not.toHaveBeenCalled();
     });
   });
 });

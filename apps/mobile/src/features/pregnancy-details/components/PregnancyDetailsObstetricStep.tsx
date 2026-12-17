@@ -19,6 +19,7 @@ import { PregnancyDetailsRiskChip } from './PregnancyDetailsRiskChip';
 import { PregnancyDetailsSearchField } from './PregnancyDetailsSearchField';
 import { PregnancyDetailsSectionHeading } from './PregnancyDetailsSectionHeading';
 import { PregnancyDetailsTextField } from './PregnancyDetailsTextField';
+import { usePregnancyDetailsFieldOffset } from './pregnancyDetailsFieldOffsets';
 
 /**
  * Step 2, Obstetric history. It reads and writes the screen's one form. An LMP
@@ -42,6 +43,7 @@ export const PregnancyDetailsObstetricStep: React.FC = () => {
   // Neither is saved: the query narrows the chips, and only Add commits the text.
   const [query, setQuery] = useState('');
   const [otherText, setOtherText] = useState('');
+  const recordOffset = usePregnancyDetailsFieldOffset();
 
   const fieldIcon = isTablet
     ? scale(dimens.registrationFieldIcon.tablet)
@@ -59,7 +61,7 @@ export const PregnancyDetailsObstetricStep: React.FC = () => {
 
   return (
     <View>
-      <View style={styles.row}>
+      <View style={styles.row} onLayout={recordOffset('obstetric.lmp')}>
         <View style={styles.column}>
           <Controller
             control={control}
@@ -90,7 +92,7 @@ export const PregnancyDetailsObstetricStep: React.FC = () => {
         </View>
       </View>
 
-      <View style={styles.row}>
+      <View style={styles.row} onLayout={recordOffset('obstetric.births', 'obstetric.abortions')}>
         <View style={styles.column}>
           <Controller
             control={control}

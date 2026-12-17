@@ -23,6 +23,7 @@ import { PregnancyDetailsDateField } from './PregnancyDetailsDateField';
 import { PregnancyDetailsFieldLabel } from './PregnancyDetailsFieldLabel';
 import { PregnancyDetailsSectionHeading } from './PregnancyDetailsSectionHeading';
 import { PregnancyDetailsTimeField } from './PregnancyDetailsTimeField';
+import { usePregnancyDetailsFieldOffset } from './pregnancyDetailsFieldOffsets';
 
 /** Heading to buttons: Figma 8, as a tablet base (8 ÷ 1.3333). */
 const HEADING_GAP = 6;
@@ -39,6 +40,7 @@ export const PregnancyDetailsLabourStep: React.FC = () => {
   const { control, setValue, clearErrors } = useFormContext<PregnancyDetailsFormValues>();
   const labour = useWatch({ control, name: 'labour' });
   const { errors } = useFormState({ control, name: 'labour' });
+  const recordOffset = usePregnancyDetailsFieldOffset();
 
   const iconSize = isTablet
     ? scale(dimens.registrationFieldIcon.tablet)
@@ -72,7 +74,7 @@ export const PregnancyDetailsLabourStep: React.FC = () => {
 
   return (
     <View>
-      <View>
+      <View onLayout={recordOffset('labour.labourOnset')}>
         <PregnancyDetailsSectionHeading
           icon={<StethoscopeIcon size={iconSize} color={colors.primary} />}
           title={onsetTitle}
@@ -101,7 +103,10 @@ export const PregnancyDetailsLabourStep: React.FC = () => {
           <Text style={[styles.error, { fontSize: fs('error') }]}>{onsetError}</Text>
         )}
       </View>
-      <View style={styles.row}>
+      <View
+        style={styles.row}
+        onLayout={recordOffset('labour.activeLabourDate', 'labour.activeLabourTime')}
+      >
         <View style={styles.column}>
           <PregnancyDetailsDateField
             label={t('pregnancyDetails.labour.activeLabourDate')}
@@ -121,7 +126,7 @@ export const PregnancyDetailsLabourStep: React.FC = () => {
           />
         </View>
       </View>
-      <View>
+      <View onLayout={recordOffset('labour.membraneChoice')}>
         <PregnancyDetailsFieldLabel label={membraneTitle} />
         <View style={styles.choiceRow}>
           <View style={styles.choice}>
@@ -157,7 +162,10 @@ export const PregnancyDetailsLabourStep: React.FC = () => {
         )}
       </View>
       {labour.membraneChoice === MEMBRANE_OPTION_KNOWN && (
-        <View style={styles.row}>
+        <View
+          style={styles.row}
+          onLayout={recordOffset('labour.membraneDate', 'labour.membraneTime')}
+        >
           <View style={styles.column}>
             <PregnancyDetailsDateField
               label={t('pregnancyDetails.labour.rupturedDate')}

@@ -13,6 +13,7 @@ import { PregnancyDetailsDoctorField } from './PregnancyDetailsDoctorField';
 import { DOCTOR_LIST_MAX_HEIGHT } from './PregnancyDetailsDoctorList';
 import { PregnancyDetailsTextField } from './PregnancyDetailsTextField';
 import { PregnancyDetailsTimeField } from './PregnancyDetailsTimeField';
+import { usePregnancyDetailsFieldOffset } from './pregnancyDetailsFieldOffsets';
 
 /**
  * Step 1, Admission. It reads and writes the screen's one form through its
@@ -38,6 +39,7 @@ export const PregnancyDetailsAdmissionStep: React.FC<PregnancyDetailsAdmissionSt
       'admission.secondaryDoctorName',
     ],
   });
+  const recordOffset = usePregnancyDetailsFieldOffset();
 
   const { isTablet, scale } = useResponsive();
   // Which doctor list is open: the doctors are the last rows, so it needs room.
@@ -46,7 +48,10 @@ export const PregnancyDetailsAdmissionStep: React.FC<PregnancyDetailsAdmissionSt
 
   return (
     <View>
-      <View style={styles.row}>
+      <View
+        style={styles.row}
+        onLayout={recordOffset('admission.admissionDate', 'admission.admissionTime')}
+      >
         <View style={styles.column}>
           <Controller
             control={control}
@@ -114,42 +119,44 @@ export const PregnancyDetailsAdmissionStep: React.FC<PregnancyDetailsAdmissionSt
         )}
       />
 
-      {/* Each list hides the doctor picked in the other (AdmissionDataActivity.kt:684, :722). */}
-      <PregnancyDetailsDoctorField
-        label={t('pregnancyDetails.admission.primaryDoctor')}
-        doctors={doctors.filter((doctor) => doctor.useruuid !== secondaryUuid)}
-        selectedUuid={primaryUuid}
-        selectedName={primaryName}
-        onSelect={(uuid, name) => {
-          setValue('admission.primaryDoctorUuid', uuid);
-          setValue('admission.primaryDoctorName', name);
-          clearErrors('admission.primaryDoctorName');
-        }}
-        error={errors.admission?.primaryDoctorName?.message}
-        onOpenChange={setPrimaryListOpen}
-      />
-      <PregnancyDetailsDoctorField
-        label={t('pregnancyDetails.admission.secondaryDoctor')}
-        optional
-        doctors={doctors.filter((doctor) => doctor.useruuid !== primaryUuid)}
-        selectedUuid={secondaryUuid}
-        selectedName={secondaryName}
-        onSelect={(uuid, name) => {
-          setValue('admission.secondaryDoctorUuid', uuid);
-          setValue('admission.secondaryDoctorName', name);
-        }}
-        showNotApplicable
-        blocked={primaryUuid === ''}
-        onBlockedPress={() => showToast(t('pregnancyDetails.errors.primaryDoctorFirst'))}
-        onOpenChange={setSecondaryListOpen}
-      />
-
-      {(primaryListOpen || secondaryListOpen) && (
-        <View
-          testID="pregnancy-details-doctor-list-room"
-          style={{ height: isTablet ? scale(DOCTOR_LIST_MAX_HEIGHT) : DOCTOR_LIST_MAX_HEIGHT }}
+      <View onLayout={recordOffset('admission.primaryDoctorName')}>
+        {/* Each list hides the doctor picked in the other (AdmissionDataActivity.kt:684, :722). */}
+        <PregnancyDetailsDoctorField
+          label={t('pregnancyDetails.admission.primaryDoctor')}
+          doctors={doctors.filter((doctor) => doctor.useruuid !== secondaryUuid)}
+          selectedUuid={primaryUuid}
+          selectedName={primaryName}
+          onSelect={(uuid, name) => {
+            setValue('admission.primaryDoctorUuid', uuid);
+            setValue('admission.primaryDoctorName', name);
+            clearErrors('admission.primaryDoctorName');
+          }}
+          error={errors.admission?.primaryDoctorName?.message}
+          onOpenChange={setPrimaryListOpen}
         />
-      )}
+        <PregnancyDetailsDoctorField
+          label={t('pregnancyDetails.admission.secondaryDoctor')}
+          optional
+          doctors={doctors.filter((doctor) => doctor.useruuid !== primaryUuid)}
+          selectedUuid={secondaryUuid}
+          selectedName={secondaryName}
+          onSelect={(uuid, name) => {
+            setValue('admission.secondaryDoctorUuid', uuid);
+            setValue('admission.secondaryDoctorName', name);
+          }}
+          showNotApplicable
+          blocked={primaryUuid === ''}
+          onBlockedPress={() => showToast(t('pregnancyDetails.errors.primaryDoctorFirst'))}
+          onOpenChange={setSecondaryListOpen}
+        />
+
+        {(primaryListOpen || secondaryListOpen) && (
+          <View
+            testID="pregnancy-details-doctor-list-room"
+            style={{ height: isTablet ? scale(DOCTOR_LIST_MAX_HEIGHT) : DOCTOR_LIST_MAX_HEIGHT }}
+          />
+        )}
+      </View>
     </View>
   );
 };

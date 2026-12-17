@@ -1,6 +1,7 @@
 import '@/core/i18n';
-import { act, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { FormProvider, useForm, type UseFormReturn } from 'react-hook-form';
+import type { ReactTestInstance } from 'react-test-renderer';
 import {
   EMPTY_PREGNANCY_DETAILS_FORM,
   type PregnancyDetailsFormValues,
@@ -9,6 +10,11 @@ import { PregnancyDetailsChoiceButton } from '../PregnancyDetailsChoiceButton';
 import { PregnancyDetailsDateField } from '../PregnancyDetailsDateField';
 import { PregnancyDetailsLabourStep } from '../PregnancyDetailsLabourStep';
 import { PregnancyDetailsTimeField } from '../PregnancyDetailsTimeField';
+import {
+  createFieldOffsetRecorder,
+  PregnancyDetailsFieldOffsetsProvider,
+  type PregnancyDetailsFieldOffsets,
+} from '../pregnancyDetailsFieldOffsets';
 
 type Labour = PregnancyDetailsFormValues['labour'];
 
@@ -39,6 +45,16 @@ function choice(label: string) {
     .find((button) => button.props.label === label);
   if (found === undefined) throw new Error(`no choice "${label}"`);
   return found;
+}
+
+const layout = (y: number) => ({ nativeEvent: { layout: { x: 0, y, width: 100, height: 40 } } });
+
+/** The nearest ancestor with an onLayout (PatientAddressInfoScreen.test.tsx:282-293). */
+function blockHolding(field: ReactTestInstance): ReactTestInstance {
+  let current = field.parent;
+  while (current && typeof current.props.onLayout !== 'function') current = current.parent;
+  if (!current) throw new Error('no ancestor with an onLayout');
+  return current;
 }
 
 describe('PregnancyDetailsLabourStep', () => {
@@ -209,6 +225,32 @@ describe('PregnancyDetailsLabourStep', () => {
       renderStep();
 
       expect(choice('Unknown').props.accessibilityLabel).toBe('Ruptured membrane, Unknown');
+    });
+  });
+
+  describe('field offsets', () => {
+    it('reports each block under the paths it holds', () => {
+      const offsets: PregnancyDetailsFieldOffsets = {};
+      render(
+        <PregnancyDetailsFieldOffsetsProvider value={createFieldOffsetRecorder(offsets)}>
+          <Harness labour={{ membraneChoice: 'Known' }} />
+        </PregnancyDetailsFieldOffsetsProvider>,
+      );
+      const [activeDate, membraneDate] = screen.UNSAFE_getAllByType(PregnancyDetailsDateField);
+
+      fireEvent(blockHolding(choice('Spontaneous')), 'layout', layout(0));
+      fireEvent(blockHolding(activeDate), 'layout', layout(120));
+      fireEvent(blockHolding(choice('Known')), 'layout', layout(240));
+      fireEvent(blockHolding(membraneDate), 'layout', layout(360));
+
+      expect(offsets).toEqual({
+        'labour.labourOnset': 0,
+        'labour.activeLabourDate': 120,
+        'labour.activeLabourTime': 120,
+        'labour.membraneChoice': 240,
+        'labour.membraneDate': 360,
+        'labour.membraneTime': 360,
+      });
     });
   });
 });
