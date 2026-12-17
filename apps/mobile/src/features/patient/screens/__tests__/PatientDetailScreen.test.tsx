@@ -10,6 +10,7 @@ import {
   type RegisteredPatientSummary,
 } from '../../stores/useRegisteredPatient';
 import { findOpenVisitUuid, useOpenVisitUuid } from '../../stores/openVisit';
+import { useLoggedInUserUuid } from '../../stores/loggedInUser';
 
 // The screen calls useNavigation for its one way out. Same shape as
 // PatientPopupScreen.test.tsx.
@@ -35,6 +36,9 @@ jest.mock('../../stores/openVisit', () => ({
   useOpenVisitUuid: jest.fn(),
 }));
 
+// The credentials read. Its own test covers the database side.
+jest.mock('../../stores/loggedInUser', () => ({ useLoggedInUserUuid: jest.fn() }));
+
 // Without this the real toast does nothing under jest, and "toast shown"
 // cannot be asserted.
 jest.mock('@/core/utils/toast', () => ({ showToast: jest.fn() }));
@@ -42,13 +46,18 @@ jest.mock('@/core/utils/toast', () => ({ showToast: jest.fn() }));
 const mockHook = useRegisteredPatient as jest.MockedFunction<typeof useRegisteredPatient>;
 const mockOpenVisit = findOpenVisitUuid as jest.MockedFunction<typeof findOpenVisitUuid>;
 const mockUseOpenVisit = useOpenVisitUuid as jest.MockedFunction<typeof useOpenVisitUuid>;
+const mockUseLoggedInUser = useLoggedInUserUuid as jest.MockedFunction<
+  typeof useLoggedInUserUuid
+>;
 
 // Raw uuid literals are banned under src/ by eslint's NO_RAW_UUID rule, which
 // excludes src/**/__tests__/**.
 const PATIENT_UUID = '6f3c1b2a-0d5e-4a87-9c11-2b7f8e4d6a30';
 
-/** The logged-in nurse, and another one. */
+/** The logged-in nurse (her provider uuid, as login stores it), and another one. */
 const NURSE_UUID = '0b7d2c4e-5a19-4f63-8e2d-7c1a9b3f6e05';
+/** The same nurse's OpenMRS user uuid, the one the server writes as creator. */
+const NURSE_USER_UUID = '5c2e8a71-4b0d-4f9a-b3e6-1d7f0a9c2e48';
 const OTHER_NURSE_UUID = '9e4a6f1d-2c83-4b57-a0e9-3d5b8c7f1a24';
 
 /** A row with every line filled, so an empty one on screen is a bug. */
@@ -116,6 +125,7 @@ describe('PatientDetailScreen', () => {
     mockOpenVisit.mockReturnValue(null);
     mockUseOpenVisit.mockReturnValue(null);
     useAuthStore.setState({ userUuid: NURSE_UUID });
+    mockUseLoggedInUser.mockReturnValue(NURSE_USER_UUID);
   });
 
   // 1 -------------------------------------------------------------------------
@@ -251,6 +261,36 @@ describe('PatientDetailScreen', () => {
 
       expect(screen.queryByRole('button', { name: 'Edit Personal Details' })).toBeNull();
       expect(screen.queryByRole('button', { name: 'Edit Address' })).toBeNull();
+    });
+
+    it.each([
+      ['her user uuid, as the server writes it', NURSE_USER_UUID],
+      ['her provider uuid, as registration here writes it', NURSE_UUID],
+    ])('unlocks a patient whose creator is %s', (_, creator) => {
+      ready(SUMMARY, null, creator);
+      render(<PatientDetailScreen />);
+
+      const startVisit = screen.getByRole('button', { name: 'Start Visit' });
+      expect(startVisit.props.accessibilityState?.disabled).toBe(false);
+      expect(screen.getByRole('button', { name: 'Edit Personal Details' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Edit Address' })).toBeTruthy();
+    });
+
+    it('still unlocks by provider uuid when her user uuid cannot be read', () => {
+      mockUseLoggedInUser.mockReturnValue(null);
+      ready(SUMMARY, null, NURSE_UUID);
+      render(<PatientDetailScreen />);
+
+      const startVisit = screen.getByRole('button', { name: 'Start Visit' });
+      expect(startVisit.props.accessibilityState?.disabled).toBe(false);
+    });
+
+    it('matches the user uuid without minding case', () => {
+      ready(SUMMARY, null, NURSE_USER_UUID.toUpperCase());
+      render(<PatientDetailScreen />);
+
+      const startVisit = screen.getByRole('button', { name: 'Start Visit' });
+      expect(startVisit.props.accessibilityState?.disabled).toBe(false);
     });
 
     it('matches the creator without minding case, as the legacy', () => {

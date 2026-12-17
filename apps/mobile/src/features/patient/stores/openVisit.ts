@@ -13,23 +13,29 @@ export function findOpenVisitUuid(patientUuid: string): string | null {
   return visitRepo.findActiveVisitUuid(patientUuid, getDb()); // getDb() here, never at module scope
 }
 
+/** The label's read: a failure counts as no open visit, the safe label. */
+function readOpenVisitUuid(patientUuid: string): string | null {
+  try {
+    return findOpenVisitUuid(patientUuid);
+  } catch (error: unknown) {
+    // The error only, never patient data.
+    logger.error('[OpenVisit] Read failed', error);
+    return null;
+  }
+}
+
 /**
- * Her open visit's uuid, for the Start Visit label. Read each time the screen
- * comes into view, like the legacy's onResume (PatientDetailActivity.java:457-463).
+ * Her open visit's uuid, for the Start Visit label. Read before the first draw,
+ * as the legacy's onCreate (PatientDetailActivity.java:291), and again each time
+ * the screen comes into view, like its onResume (:457-463).
  * Not a live query: the "open" rule joins tbl_encounter (tripwire 3).
  */
 export function useOpenVisitUuid(patientUuid: string): string | null {
-  const [openVisitUuid, setOpenVisitUuid] = useState<string | null>(null);
+  const [openVisitUuid, setOpenVisitUuid] = useState(() => readOpenVisitUuid(patientUuid));
 
   useFocusEffect(
     useCallback(() => {
-      try {
-        setOpenVisitUuid(findOpenVisitUuid(patientUuid));
-      } catch (error: unknown) {
-        // The error only, never patient data. No open visit is the safe label.
-        logger.error('[OpenVisit] Read failed', error);
-        setOpenVisitUuid(null);
-      }
+      setOpenVisitUuid(readOpenVisitUuid(patientUuid));
     }, [patientUuid]),
   );
 

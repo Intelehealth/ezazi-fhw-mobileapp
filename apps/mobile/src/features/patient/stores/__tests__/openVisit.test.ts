@@ -76,16 +76,18 @@ describe('useOpenVisitUuid', () => {
     seen = [];
   });
 
-  it('is null until the screen comes into view', () => {
+  it('reads her open visit before the first draw, so the label never starts wrong', () => {
+    mockFind.mockReturnValue('visit-1');
     render(createElement(Probe));
 
-    expect(seen[seen.length - 1]).toBeNull();
-    expect(mockFind).not.toHaveBeenCalled();
+    expect(seen[0]).toBe('visit-1');
+    expect(mockFind).toHaveBeenCalledWith(PATIENT_UUID, DB);
   });
 
   it('reads her open visit when the screen comes into view', () => {
-    mockFind.mockReturnValue('visit-1');
+    mockFind.mockReturnValueOnce(null).mockReturnValue('visit-1');
     render(createElement(Probe));
+    expect(seen[0]).toBeNull();
 
     focus();
 
@@ -94,7 +96,7 @@ describe('useOpenVisitUuid', () => {
   });
 
   it('reads again each time the screen comes back into view', () => {
-    mockFind.mockReturnValueOnce(null).mockReturnValueOnce('visit-1');
+    mockFind.mockReturnValueOnce(null).mockReturnValueOnce(null).mockReturnValueOnce('visit-1');
     render(createElement(Probe));
 
     focus();
@@ -102,7 +104,7 @@ describe('useOpenVisitUuid', () => {
 
     focus();
     expect(seen[seen.length - 1]).toBe('visit-1');
-    expect(mockFind).toHaveBeenCalledTimes(2);
+    expect(mockFind).toHaveBeenCalledTimes(3); // the first draw, then each focus
   });
 
   it('counts a failed read as no open visit, and logs the error only', () => {
@@ -111,11 +113,12 @@ describe('useOpenVisitUuid', () => {
       throw failure;
     });
     render(createElement(Probe));
+    expect(seen[0]).toBeNull();
 
     focus();
 
     expect(seen[seen.length - 1]).toBeNull();
-    expect(logger.error).toHaveBeenCalledTimes(1);
+    expect(logger.error).toHaveBeenCalledTimes(2); // the first draw, then the focus
     expect(logger.error).toHaveBeenCalledWith('[OpenVisit] Read failed', failure);
   });
 });

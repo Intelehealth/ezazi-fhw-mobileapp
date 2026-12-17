@@ -15,6 +15,7 @@ import { PatientDetailHeader } from '../components/PatientDetailHeader';
 import { PatientIdentityCard } from '../components/PatientIdentityCard';
 import { PatientRegistrationButton } from '../components/PatientRegistrationButton';
 import { PersonalDetailsSection } from '../components/PersonalDetailsSection';
+import { useLoggedInUserUuid } from '../stores/loggedInUser';
 import { findOpenVisitUuid, useOpenVisitUuid } from '../stores/openVisit';
 import { useRegistrationDraftStore } from '../stores/registrationDraft.store';
 import { useRegisteredPatient } from '../stores/useRegisteredPatient';
@@ -79,15 +80,20 @@ export const PatientDetailScreen: React.FC = () => {
   /**
    * Only the nurse who registered her may start her visit or edit her, as the
    * legacy (PatientDetailActivity.java:368-388): an empty or different creator
-   * locks both. False while loading, so nothing is tappable before it is known.
+   * locks both. The creator is hers when it is her OpenMRS user uuid, which the
+   * legacy compares and the server writes, or her provider uuid, which
+   * registration on this device writes; case is ignored. False while loading,
+   * so nothing is tappable before it is known.
    */
-  const userUuid = useAuthStore((s) => s.userUuid);
+  const providerUuid = useAuthStore((s) => s.userUuid);
+  const loggedInUserUuid = useLoggedInUserUuid();
   const creatorUuid = state.status === 'ready' ? state.creatorUuid : null;
   const registeredByMe =
     creatorUuid !== null &&
     creatorUuid !== '' &&
-    userUuid !== null &&
-    creatorUuid.toLowerCase() === userUuid.toLowerCase();
+    [loggedInUserUuid, providerUuid].some(
+      (mine) => mine !== null && mine !== '' && creatorUuid.toLowerCase() === mine.toLowerCase(),
+    );
 
   /**
    * The screen owns this fallback, not the hook: the hook returns data and the
