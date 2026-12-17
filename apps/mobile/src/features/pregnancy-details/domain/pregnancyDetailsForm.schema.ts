@@ -67,6 +67,7 @@ function obstetricSection(t: Translate) {
       abortions: z.string(), // digits only
       riskFactors: z.array(z.string()), // picked labels, in tap order
       otherRiskFactors: z.array(z.string()), // typed, added with + Add
+      otherRiskDraft: z.string(), // the Other box until + Add or Continue; never stored
     })
     .superRefine((form, ctx) => {
       // AdmissionValidator.kt:68-78 and :125-139. Risk factors have no rule (not required).
@@ -176,6 +177,7 @@ export const EMPTY_PREGNANCY_DETAILS_FORM: PregnancyDetailsFormValues = {
     abortions: '',
     riskFactors: [],
     otherRiskFactors: [],
+    otherRiskDraft: '',
   },
   labour: {
     labourOnset: '',

@@ -22,6 +22,7 @@ const VALUES: PregnancyDetailsFormValues = {
     abortions: '2',
     riskFactors: ['Anaemia', 'Hypertension'],
     otherRiskFactors: ['Previous C-section'],
+    otherRiskDraft: '',
   },
   labour: {
     labourOnset: 'Spontaneous',

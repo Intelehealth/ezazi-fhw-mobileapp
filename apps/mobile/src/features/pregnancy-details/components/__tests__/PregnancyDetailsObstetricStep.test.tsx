@@ -186,6 +186,22 @@ describe('PregnancyDetailsObstetricStep', () => {
       expect(otherBox().props.value).toBe('');
     });
 
+    it('keeps the typed text in the form, so it outlives the step', () => {
+      const { rerender } = renderStep();
+
+      fireEvent.changeText(otherBox(), 'Anaemia');
+      expect(form.getValues('obstetric.otherRiskDraft')).toBe('Anaemia');
+
+      rerender(<Harness>{null}</Harness>);
+      rerender(
+        <Harness>
+          <PregnancyDetailsObstetricStep />
+        </Harness>,
+      );
+
+      expect(otherBox().props.value).toBe('Anaemia');
+    });
+
     it('adds nothing for an empty box', () => {
       renderStep();
 

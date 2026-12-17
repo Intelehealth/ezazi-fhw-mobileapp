@@ -64,9 +64,13 @@ export function toggleRiskFactor(selected: readonly string[], label: string): st
     : [...selected, label];
 }
 
-/** The "+ Add" box. Blank text or an exact repeat adds nothing; text is kept untrimmed. */
+/**
+ * The "+ Add" box. Blank text or a repeat adds nothing; a repeat ignores spaces
+ * at the ends, so "Fever " is "Fever". The text is kept untrimmed.
+ */
 export function addOtherRiskFactor(others: readonly string[], text: string): string[] {
-  if (text.trim() === '' || others.includes(text)) return [...others];
+  const trimmed = text.trim();
+  if (trimmed === '' || others.some((other) => other.trim() === trimmed)) return [...others];
   return [...others, text];
 }
 

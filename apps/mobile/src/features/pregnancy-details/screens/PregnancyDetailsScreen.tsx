@@ -24,6 +24,7 @@ import {
   type PregnancyDetailsFieldPath,
 } from '../components/pregnancyDetailsFieldOffsets';
 import { checkGravida, parityExceedsAge } from '../domain/admissionChecks';
+import { addOtherRiskFactor } from '../domain/riskFactors';
 import { computeGravida } from '../domain/admissionValues';
 import {
   createPregnancyDetailsFormSchema,
@@ -202,6 +203,16 @@ export const PregnancyDetailsScreen: React.FC = () => {
     await startObservation();
   };
 
+  /**
+   * Text left in the Other risk factors box is added as + Add would: the legacy
+   * stored the typed text (AdmissionDataActivity.kt:249), so it is never lost.
+   */
+  const addOtherRiskDraft = () => {
+    const { otherRiskFactors, otherRiskDraft } = form.getValues('obstetric');
+    form.setValue('obstetric.otherRiskFactors', addOtherRiskFactor(otherRiskFactors, otherRiskDraft));
+    form.setValue('obstetric.otherRiskDraft', '');
+  };
+
   /** Continue checks only the section of the step on screen, with the legacy rules. */
   const onContinue = async () => {
     if (step === 1 && !(await form.trigger('admission'))) {
@@ -209,6 +220,7 @@ export const PregnancyDetailsScreen: React.FC = () => {
       return;
     }
     if (step === 2) {
+      addOtherRiskDraft();
       form.clearErrors('root.gravida'); // trigger() never touches root errors
       if (!(await form.trigger('obstetric'))) {
         scrollToFirstError('obstetric');

@@ -169,7 +169,12 @@ function completeStep() {
 
 /** From step 1, completes each step until step `target` shows. */
 async function reachStep(target: number) {
-  for (let next = 2; next <= target; next += 1) {
+  await reachStepFrom(1, target);
+}
+
+/** From step `from`, completes each step until step `target` shows. */
+async function reachStepFrom(from: number, target: number) {
+  for (let next = from + 1; next <= target; next += 1) {
     completeStep();
     await screen.findByText(`Step ${next} of 4`);
   }
@@ -347,6 +352,45 @@ describe('PregnancyDetailsScreen', () => {
       await reachStep(3);
 
       expect(screen.queryByText('Warning')).toBeNull();
+    });
+  });
+
+  describe('text left in the Other risk factors box', () => {
+    const TYPED_NOT_ADDED: PregnancyDetailsFormValues = {
+      ...VALID,
+      obstetric: { ...VALID.obstetric, otherRiskDraft: 'Anaemia' },
+    };
+
+    it('is added on Continue, as the legacy stored the typed text', async () => {
+      fillValues = TYPED_NOT_ADDED;
+      render(<PregnancyDetailsScreen />);
+      await reachStep(4);
+
+      fireEvent.press(screen.getByRole('button', { name: 'Start Observation' }));
+
+      await waitFor(() => expect(mockSave).toHaveBeenCalledTimes(1));
+      const saved = mockSave.mock.calls[0][1].obstetric;
+      expect(saved.otherRiskFactors).toEqual(['Anaemia']);
+      expect(saved.otherRiskDraft).toBe('');
+    });
+
+    it('is not added twice, nor a repeat of one already added', async () => {
+      fillValues = {
+        ...VALID,
+        obstetric: { ...VALID.obstetric, otherRiskFactors: ['Anaemia'], otherRiskDraft: 'Anaemia ' },
+      };
+      render(<PregnancyDetailsScreen />);
+      await reachStep(3);
+      fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+      await screen.findByText('Step 2 of 4');
+      fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+      await screen.findByText('Step 3 of 4');
+      await reachStepFrom(3, 4);
+
+      fireEvent.press(screen.getByRole('button', { name: 'Start Observation' }));
+
+      await waitFor(() => expect(mockSave).toHaveBeenCalledTimes(1));
+      expect(mockSave.mock.calls[0][1].obstetric.otherRiskFactors).toEqual(['Anaemia']);
     });
   });
 

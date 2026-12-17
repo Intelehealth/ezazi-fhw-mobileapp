@@ -37,6 +37,7 @@ const VALID: PregnancyDetailsFormValues = {
     abortions: '0',
     riskFactors: [],
     otherRiskFactors: [],
+    otherRiskDraft: '',
   },
   labour: {
     labourOnset: 'Spontaneous',
@@ -93,6 +94,7 @@ describe('the form shape', () => {
         abortions: '',
         riskFactors: [],
         otherRiskFactors: [],
+        otherRiskDraft: '',
       },
       labour: {
         labourOnset: '',

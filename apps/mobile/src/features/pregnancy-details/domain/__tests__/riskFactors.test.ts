@@ -106,6 +106,11 @@ describe('addOtherRiskFactor', () => {
     expect(addOtherRiskFactor(['Fever'], 'Fever')).toEqual(['Fever']);
   });
 
+  it('ignores a repeat that differs only by spaces at the ends', () => {
+    expect(addOtherRiskFactor(['Fever'], 'Fever ')).toEqual(['Fever']);
+    expect(addOtherRiskFactor([' Fever'], 'Fever')).toEqual([' Fever']);
+  });
+
   it('does not change the array it is given', () => {
     const others = Object.freeze(['Fever']);
     addOtherRiskFactor(others, 'Anaemia');

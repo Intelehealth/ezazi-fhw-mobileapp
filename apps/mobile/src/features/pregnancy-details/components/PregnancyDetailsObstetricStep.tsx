@@ -30,7 +30,7 @@ export const PregnancyDetailsObstetricStep: React.FC = () => {
   const { isTablet, scale } = useResponsive();
   const { control, clearErrors, setValue } = useFormContext<PregnancyDetailsFormValues>();
   const { errors } = useFormState({ control });
-  const [edd, births, abortions, riskFactors, otherRiskFactors] = useWatch({
+  const [edd, births, abortions, riskFactors, otherRiskFactors, otherRiskDraft] = useWatch({
     control,
     name: [
       'obstetric.edd',
@@ -38,11 +38,11 @@ export const PregnancyDetailsObstetricStep: React.FC = () => {
       'obstetric.abortions',
       'obstetric.riskFactors',
       'obstetric.otherRiskFactors',
+      'obstetric.otherRiskDraft',
     ],
   });
-  // Neither is saved: the query narrows the chips, and only Add commits the text.
+  // Not saved: it only narrows the chips.
   const [query, setQuery] = useState('');
-  const [otherText, setOtherText] = useState('');
   const recordOffset = usePregnancyDetailsFieldOffset();
 
   const fieldIcon = isTablet
@@ -55,8 +55,8 @@ export const PregnancyDetailsObstetricStep: React.FC = () => {
 
   /** The typed text becomes a selected chip; a blank or a repeat adds nothing. */
   const addOther = () => {
-    setValue('obstetric.otherRiskFactors', addOtherRiskFactor(otherRiskFactors, otherText));
-    setOtherText('');
+    setValue('obstetric.otherRiskFactors', addOtherRiskFactor(otherRiskFactors, otherRiskDraft));
+    setValue('obstetric.otherRiskDraft', '');
   };
 
   return (
@@ -181,14 +181,21 @@ export const PregnancyDetailsObstetricStep: React.FC = () => {
         </View>
       </View>
 
+      {/* In the form, not local state: text left here is added on Continue. */}
       <View style={styles.otherRow}>
-        <PregnancyDetailsTextField
-          label={t('pregnancyDetails.obstetric.otherRiskFactors')}
-          placeholder={t('pregnancyDetails.obstetric.otherRiskPlaceholder')}
-          value={otherText}
-          onChangeText={(text) => setOtherText(keepOtherRiskCharacters(text))}
-          maxLength={300} // view_other_tab_common_component.xml:93
-          containerStyle={styles.flex1}
+        <Controller
+          control={control}
+          name="obstetric.otherRiskDraft"
+          render={({ field: { value, onChange } }) => (
+            <PregnancyDetailsTextField
+              label={t('pregnancyDetails.obstetric.otherRiskFactors')}
+              placeholder={t('pregnancyDetails.obstetric.otherRiskPlaceholder')}
+              value={value}
+              onChangeText={(text) => onChange(keepOtherRiskCharacters(text))}
+              maxLength={300} // view_other_tab_common_component.xml:93
+              containerStyle={styles.flex1}
+            />
+          )}
         />
         <PregnancyDetailsAddButton onPress={addOther} />
       </View>
