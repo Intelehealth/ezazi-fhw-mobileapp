@@ -69,6 +69,12 @@ const SECTION_STEP: Record<PregnancyDetailsSection, PregnancyDetailsStepNumber> 
   labour: 3,
 };
 
+/**
+ * A footer tap this soon after a step opens is the second tap of a double tap on
+ * the step before: Continue and Start Observation sit in the same place.
+ */
+const STEP_TAP_GUARD_MS = 400;
+
 /** Keeps the field's label in view (PatientAddressInfoScreen.tsx:83). */
 const SCROLL_MARGIN = 12;
 
@@ -151,7 +157,9 @@ export const PregnancyDetailsScreen: React.FC = () => {
   const recordFieldOffset = useMemo(() => createFieldOffsetRecorder(fieldOffsets.current), []);
 
   // The four steps share one ScrollView, so each step is opened at its top.
+  const stepOpenedAt = useRef(0);
   useEffect(() => {
+    stepOpenedAt.current = performance.now();
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   }, [step]);
 
@@ -215,6 +223,7 @@ export const PregnancyDetailsScreen: React.FC = () => {
 
   /** Continue checks only the section of the step on screen, with the legacy rules. */
   const onContinue = async () => {
+    if (performance.now() - stepOpenedAt.current < STEP_TAP_GUARD_MS) return;
     if (step === 1 && !(await form.trigger('admission'))) {
       scrollToFirstError('admission');
       return;

@@ -184,9 +184,18 @@ async function reachStepFrom(from: number, target: number) {
   }
 }
 
+/** The footer ignores a tap this soon after a step opens; tests tap later than that. */
+let mockMonotonic = 0;
+
 describe('PregnancyDetailsScreen', () => {
+  let monotonic: jest.SpyInstance;
+  afterEach(() => monotonic.mockRestore());
+
   beforeEach(() => {
     jest.clearAllMocks();
+    monotonic = jest
+      .spyOn(performance, 'now')
+      .mockImplementation(() => (mockMonotonic += 1000));
     mockDoctors.mockReturnValue([]);
     mockDob.mockReturnValue('1990-01-01'); // age 36: VALID's 1 birth is well inside
     fillValues = VALID;
@@ -712,6 +721,24 @@ describe('PregnancyDetailsScreen', () => {
       expect(showToast).toHaveBeenCalledWith('Saving admission details. Please wait.');
       expect(screen.queryByText(DISCARD_BODY)).toBeNull();
       expect(screen.getByText('Step 4 of 4')).toBeTruthy();
+    });
+
+    it('ignores the second tap of a double tap on Continue, so Review is seen', async () => {
+      render(<PregnancyDetailsScreen />);
+      await reachStep(3);
+      monotonic.mockReturnValue((mockMonotonic += 10_000));
+      completeStep();
+      await screen.findByText('Step 4 of 4');
+
+      fireEvent.press(screen.getByRole('button', { name: 'Start Observation' }));
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(mockSave).not.toHaveBeenCalled();
+
+      monotonic.mockReturnValue(mockMonotonic + 500);
+      fireEvent.press(screen.getByRole('button', { name: 'Start Observation' }));
+      await waitFor(() => expect(mockSave).toHaveBeenCalledTimes(1));
     });
 
     it("blocks Review's Edit while saving too", async () => {
