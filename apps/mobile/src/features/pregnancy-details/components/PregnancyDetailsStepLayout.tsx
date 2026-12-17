@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, dimens } from '@/core/config/theme';
+import { colors, dimens, spacing } from '@/core/config/theme';
 import { Text } from '@/core/ui/Text';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
 import { CloseXIcon } from './icons/CloseXIcon';
@@ -69,7 +69,12 @@ export const PregnancyDetailsStepLayout: React.FC<PregnancyDetailsStepLayoutProp
       <View style={{ paddingHorizontal: gutter, paddingTop: sectionGap }}>
         <View style={[styles.titleRow, { gap: counterGap }]}>
           <View style={styles.titleColumn}>
-            <Text style={[styles.title, { fontSize: fs('registrationTitle') }]}>{title}</Text>
+            <Text
+              accessibilityRole="header"
+              style={[styles.title, { fontSize: fs('registrationTitle') }]}
+            >
+              {title}
+            </Text>
             <Text
               style={[
                 styles.subtitle,
@@ -87,9 +92,11 @@ export const PregnancyDetailsStepLayout: React.FC<PregnancyDetailsStepLayoutProp
                 total: PREGNANCY_DETAILS_STEP_COUNT,
               })}
             </Text>
-            {/* The export carries its own padding, so it fills the whole box. */}
+            {/* The export carries its own padding, so it fills the whole box. The
+                slop takes the tap area past Android's 48dp minimum. */}
             <TouchableOpacity
               onPress={onClose}
+              hitSlop={spacing.sm}
               accessibilityRole="button"
               accessibilityLabel={t('pregnancyDetails.common.a11y.close')}
             >

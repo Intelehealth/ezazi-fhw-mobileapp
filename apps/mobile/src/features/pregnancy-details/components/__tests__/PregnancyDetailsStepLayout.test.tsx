@@ -3,6 +3,7 @@ import { createRef, type RefObject } from 'react';
 import { ScrollView, StyleSheet, Text, type ViewStyle } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactTestInstance } from 'react-test-renderer';
+import { CloseXIcon } from '../icons/CloseXIcon';
 import { PregnancyDetailsStepLayout } from '../PregnancyDetailsStepLayout';
 import type { PregnancyDetailsStepNumber } from '../PregnancyDetailsStepIndicator';
 
@@ -73,6 +74,20 @@ describe('PregnancyDetailsStepLayout', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Close pregnancy details' }));
 
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives the X a tap area past the 48dp minimum', () => {
+    renderLayout();
+
+    const x = screen.getByRole('button', { name: 'Close pregnancy details' });
+    const glyph = screen.UNSAFE_getByType(CloseXIcon).props.size as number;
+    expect(glyph + 2 * (x.props.hitSlop as number)).toBeGreaterThanOrEqual(48);
+  });
+
+  it('marks the title as a header for a screen reader', () => {
+    renderLayout();
+
+    expect(screen.getByRole('header', { name: 'Pregnancy Details' })).toBeTruthy();
   });
 
   it('hands the screen its ScrollView through scrollRef', () => {

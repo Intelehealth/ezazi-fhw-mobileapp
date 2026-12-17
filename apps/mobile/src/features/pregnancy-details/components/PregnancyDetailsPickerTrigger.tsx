@@ -6,9 +6,9 @@ import { useResponsive } from '@/core/ui/hooks/useResponsive';
 import { PregnancyDetailsFieldLabel } from './PregnancyDetailsFieldLabel';
 
 /**
- * A box you tap to pick a value (date, time, doctor): label, left icon, the value
- * or the placeholder, an optional right slot, the error under it. It draws the
- * text field's box; the caller opens its own picker.
+ * A box you tap to pick a date or a time: label, left icon, the value or the
+ * placeholder, the error under it. It draws the text field's box; the caller
+ * opens its own picker. A screen reader hears the label, then the value.
  */
 interface PregnancyDetailsPickerTriggerProps {
   /** Title case; also the button's a11y name. */
@@ -18,9 +18,6 @@ interface PregnancyDetailsPickerTriggerProps {
   value: string;
   placeholder: string;
   leftIcon: React.ReactNode;
-  /** Figma 8 ÷ 1.3333 by default; the search icon's 12 is 9. */
-  iconGap?: number;
-  rightSlot?: React.ReactNode;
   error?: string;
   onPress: () => void;
   /** Placement only (margins), never colours or sizes. */
@@ -37,8 +34,6 @@ export const PregnancyDetailsPickerTrigger: React.FC<PregnancyDetailsPickerTrigg
   value,
   placeholder,
   leftIcon,
-  iconGap = SLOT_GAP,
-  rightSlot,
   error,
   onPress,
   containerStyle,
@@ -48,7 +43,7 @@ export const PregnancyDetailsPickerTrigger: React.FC<PregnancyDetailsPickerTrigg
     borderRadius: cornerRadius,
     paddingHorizontal: isTablet ? scale(BOX_PADDING) : BOX_PADDING,
   };
-  const slotGap = isTablet ? scale(iconGap) : iconGap;
+  const slotGap = isTablet ? scale(SLOT_GAP) : SLOT_GAP;
 
   return (
     <View style={containerStyle}>
@@ -58,6 +53,7 @@ export const PregnancyDetailsPickerTrigger: React.FC<PregnancyDetailsPickerTrigg
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={label}
+        accessibilityValue={{ text: value === '' ? placeholder : value }}
         activeOpacity={0.7}
         style={[styles.box, box, !!error && styles.boxError]}
       >
@@ -68,7 +64,6 @@ export const PregnancyDetailsPickerTrigger: React.FC<PregnancyDetailsPickerTrigg
         >
           {value === '' ? placeholder : value}
         </Text>
-        {rightSlot}
       </TouchableOpacity>
 
       {!!error && <Text style={[styles.errorText, { fontSize: fs('error') }]}>{error}</Text>}

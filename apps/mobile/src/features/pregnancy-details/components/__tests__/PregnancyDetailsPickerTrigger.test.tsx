@@ -12,7 +12,6 @@ function renderTrigger(value: string, error?: string) {
       value={value}
       placeholder="Select admission date"
       leftIcon={<View testID="left-icon" />}
-      rightSlot={<View testID="right-slot" />}
       error={error}
       onPress={onPress}
     />,
@@ -37,11 +36,27 @@ describe('PregnancyDetailsPickerTrigger', () => {
     expect(screen.queryByText('Select admission date')).toBeNull();
   });
 
-  it('draws both slots', () => {
+  it('draws the left icon', () => {
     renderTrigger('');
 
     expect(screen.getByTestId('left-icon')).toBeTruthy();
-    expect(screen.getByTestId('right-slot')).toBeTruthy();
+  });
+
+  it('gives a screen reader the picked value, or the placeholder', () => {
+    const { rerender } = renderTrigger('05-01-26');
+    const box = () => screen.getByRole('button', { name: 'Admission date' });
+    expect(box().props.accessibilityValue).toEqual({ text: '05-01-26' });
+
+    rerender(
+      <PregnancyDetailsPickerTrigger
+        label="Admission date"
+        value=""
+        placeholder="Select admission date"
+        leftIcon={<View testID="left-icon" />}
+        onPress={onPress}
+      />,
+    );
+    expect(box().props.accessibilityValue).toEqual({ text: 'Select admission date' });
   });
 
   it('calls onPress when the box is tapped', () => {

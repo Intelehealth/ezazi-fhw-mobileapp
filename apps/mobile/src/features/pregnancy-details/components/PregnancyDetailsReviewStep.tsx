@@ -5,6 +5,7 @@ import { dimens } from '@/core/config/theme';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
 import {
   computeGravida,
+  formatBedNumber,
   MEMBRANE_OPTION_INTACT,
   MEMBRANE_OPTION_UNKNOWN,
   NOT_APPLICABLE,
@@ -141,7 +142,7 @@ export const PregnancyDetailsReviewStep: React.FC<PregnancyDetailsReviewStepProp
           {cell(t('pregnancyDetails.review.primaryDoctor'), admission.primaryDoctorName)}
         </View>
         <View style={styles.row}>
-          {cell(t('pregnancyDetails.review.bedNumber'), admission.bedNumber)}
+          {cell(t('pregnancyDetails.review.bedNumber'), formatBedNumber(admission.bedNumber))}
           {cell(t('pregnancyDetails.review.secondaryDoctor'), secondaryDoctor)}
         </View>
         <View style={styles.row}>

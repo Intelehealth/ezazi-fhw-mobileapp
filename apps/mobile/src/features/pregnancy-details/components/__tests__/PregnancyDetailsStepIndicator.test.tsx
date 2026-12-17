@@ -4,6 +4,18 @@ import { render, screen } from '@testing-library/react-native';
 import { colors } from '@/core/config/theme';
 import { PregnancyDetailsStepIndicator } from '../PregnancyDetailsStepIndicator';
 
+// The real hook, with the phone / tablet split pinned where a case needs it.
+let mockIsTablet: boolean | undefined;
+jest.mock('@/core/ui/hooks/useResponsive', () => {
+  const actual = jest.requireActual('@/core/ui/hooks/useResponsive');
+  return {
+    useResponsive: () => {
+      const real = actual.useResponsive();
+      return mockIsTablet === undefined ? real : { ...real, isTablet: mockIsTablet };
+    },
+  };
+});
+
 const LABELS = ['1. Admission', '2. Obstetric history', '3. Labour details', '4. Review'];
 
 const barColor = (step: number) =>
@@ -12,6 +24,20 @@ const barColor = (step: number) =>
 const labelColor = (text: string) => StyleSheet.flatten(screen.getByText(text).props.style).color;
 
 describe('PregnancyDetailsStepIndicator', () => {
+  afterEach(() => {
+    mockIsTablet = undefined;
+  });
+
+  it.each([
+    ['a phone', false, 2],
+    ['a tablet', true, 1],
+  ])('on %s, lets a label take %s lines', (_, tablet, lines) => {
+    mockIsTablet = tablet;
+    render(<PregnancyDetailsStepIndicator currentStep={2} />);
+
+    expect(screen.getByText('2. Obstetric history').props.numberOfLines).toBe(lines);
+  });
+
   it('labels all four steps', () => {
     render(<PregnancyDetailsStepIndicator currentStep={1} />);
 

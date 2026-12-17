@@ -60,7 +60,8 @@ export const PregnancyDetailsStepIndicator: React.FC<PregnancyDetailsStepIndicat
               ]}
             />
             <Text
-              numberOfLines={1}
+              // Phones wrap: a quarter of the width cannot hold "2. Obstetric history".
+              numberOfLines={isTablet ? 1 : 2}
               style={[
                 styles.label,
                 { marginTop: labelGap, fontSize: fs('patientListStatus') },

@@ -78,6 +78,12 @@ describe('PregnancyDetailsReviewStep', () => {
       );
     });
 
+    it('shows a blank bed number as the NA it is stored as', () => {
+      renderReview(withValues({ admission: { bedNumber: '' } }));
+
+      expect(screen.getByText('NA')).toBeTruthy();
+    });
+
     it('shows Not Applicable when no secondary doctor was picked', () => {
       renderReview(withValues({ admission: { secondaryDoctorUuid: '', secondaryDoctorName: '' } }));
 
