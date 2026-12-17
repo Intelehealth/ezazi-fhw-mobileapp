@@ -3,6 +3,7 @@ import { render } from '@testing-library/react-native';
 import { getDb } from '@/core/db';
 import { createTestDb, type TestDb } from '@/core/db/__tests__/helpers/testDb';
 import { userCredentialsRepo } from '@/core/db/repositories';
+import { useAuthStore } from '@/core/session/auth.store';
 import { logger } from '@/core/utils/logger';
 import { useLoggedInUserUuid } from '../loggedInUser';
 
@@ -16,6 +17,8 @@ const mockGetDb = getDb as jest.MockedFunction<typeof getDb>;
 // excludes src/**/__tests__/**.
 const USER_UUID = '5c2e8a71-4b0d-4f9a-b3e6-1d7f0a9c2e48';
 const PROVIDER_UUID = '0b7d2c4e-5a19-4f63-8e2d-7c1a9b3f6e05';
+/** The nurse who logged in before, whose row can still be in the table. */
+const LAST_NURSE_PROVIDER_UUID = '9e4a6f1d-2c83-4b57-a0e9-3d5b8c7f1a24';
 
 let ctx: TestDb;
 let seen: (string | null)[] = [];
@@ -25,14 +28,14 @@ function Probe() {
   return null;
 }
 
-function saveUser(creatorUuid: string) {
+function saveUser(creatorUuid: string, providerUuid = PROVIDER_UUID) {
   userCredentialsRepo.replaceCurrentUser(
     {
       username: 'nurse1',
       password: 'salted-hash',
       creator_uuid_cred: creatorUuid,
       chwname: 'Nurse One',
-      provider_uuid_cred: PROVIDER_UUID,
+      provider_uuid_cred: providerUuid,
     },
     ctx.db,
   );
@@ -43,6 +46,7 @@ describe('useLoggedInUserUuid', () => {
     jest.clearAllMocks();
     ctx = await createTestDb();
     mockGetDb.mockReturnValue(ctx.db as unknown as ReturnType<typeof getDb>);
+    useAuthStore.setState({ userUuid: PROVIDER_UUID });
     seen = [];
   });
 
@@ -53,6 +57,28 @@ describe('useLoggedInUserUuid', () => {
     render(createElement(Probe));
 
     expect(seen[0]).toBe(USER_UUID);
+  });
+
+  it("gives null for the last nurse's row, still in the table before login's row moves in", () => {
+    saveUser(USER_UUID, LAST_NURSE_PROVIDER_UUID);
+    render(createElement(Probe));
+
+    expect(seen[0]).toBeNull();
+  });
+
+  it('matches her row without minding case', () => {
+    saveUser(USER_UUID, PROVIDER_UUID.toUpperCase());
+    render(createElement(Probe));
+
+    expect(seen[0]).toBe(USER_UUID);
+  });
+
+  it('gives null when nobody is logged in', () => {
+    saveUser(USER_UUID);
+    useAuthStore.setState({ userUuid: null });
+    render(createElement(Probe));
+
+    expect(seen[0]).toBeNull();
   });
 
   it('gives null when nobody is stored', () => {
