@@ -1,14 +1,15 @@
 import { StyleSheet } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { colors } from '@/core/config/theme';
+import { colors, dimens } from '@/core/config/theme';
 import { PregnancyDetailsChoiceButton } from '../PregnancyDetailsChoiceButton';
 import { pregnancyDetailsColors } from '../pregnancyDetailsColors';
 
 const onPress = jest.fn();
 const renderIcon = jest.fn((_color: string, _size: number) => null);
 
-const fillOf = (name: string) =>
-  StyleSheet.flatten(screen.getByRole('radio', { name }).props.style).backgroundColor;
+const styleOf = (name: string) =>
+  StyleSheet.flatten(screen.getByRole('radio', { name }).props.style);
+const fillOf = (name: string) => styleOf(name).backgroundColor;
 
 describe('PregnancyDetailsChoiceButton', () => {
   beforeEach(() => {
@@ -47,6 +48,24 @@ describe('PregnancyDetailsChoiceButton', () => {
     expect(screen.getByRole('radio', { name: 'Known' }).props.accessibilityState.checked).toBe(
       true,
     );
+  });
+
+  it('draws the plain border, or the red one while the row has an error', () => {
+    const { rerender } = render(
+      <PregnancyDetailsChoiceButton label="Induced" selected={false} onPress={onPress} />,
+    );
+    expect(styleOf('Induced').borderColor).toBe(colors.borderFigma);
+
+    rerender(
+      <PregnancyDetailsChoiceButton label="Induced" selected={false} onPress={onPress} error />,
+    );
+    expect(styleOf('Induced').borderColor).toBe(colors.error);
+  });
+
+  it('is as tall as the date and time boxes on the same step', () => {
+    render(<PregnancyDetailsChoiceButton label="Induced" selected={false} onPress={onPress} />);
+
+    expect(styleOf('Induced').height).toBe(dimens.inputHeight);
   });
 
   it('calls onPress when tapped', () => {

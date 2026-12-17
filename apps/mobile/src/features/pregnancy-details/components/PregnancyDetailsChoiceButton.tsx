@@ -8,7 +8,8 @@ import { pregnancyDetailsColors } from './pregnancyDetailsColors';
 /**
  * One option of a single-choice row: labour onset, ruptured membrane (Figma
  * 1:22741). Unselected: tinted fill, primary icon and text. Selected: primary
- * fill, white icon and text. The border is the same in both.
+ * fill, white icon and text. The border is the same in both, and red while the
+ * row has an error, as the legacy's error_bg_et (AdmissionDataActivity.kt:362-367).
  */
 interface PregnancyDetailsChoiceButtonProps {
   label: string;
@@ -18,6 +19,8 @@ interface PregnancyDetailsChoiceButtonProps {
   renderIcon?: (color: string, size: number) => React.ReactNode;
   /** A text glyph in the icon's place: "?" for Unknown. */
   glyph?: string;
+  /** The row failed its rule: the border turns red until a pick clears it. */
+  error?: boolean;
   /** Defaults to `label`. */
   accessibilityLabel?: string;
   /** Placement only (flex, margins) — never colors or sizing. */
@@ -30,11 +33,12 @@ export const PregnancyDetailsChoiceButton: React.FC<PregnancyDetailsChoiceButton
   onPress,
   renderIcon,
   glyph,
+  error,
   accessibilityLabel,
   style,
 }) => {
   const { fs, isTablet, scale, cornerRadius } = useResponsive();
-  const height = isTablet ? dimens.buttonHeight.tablet : dimens.buttonHeight.phone; // Figma 80
+  const height = dimens.inputHeight; // Figma 80, as the date and time boxes on the same step
   const iconSize = isTablet
     ? scale(dimens.registrationFieldIcon.tablet)
     : dimens.registrationFieldIcon.phone; // Figma 24
@@ -53,6 +57,7 @@ export const PregnancyDetailsChoiceButton: React.FC<PregnancyDetailsChoiceButton
       style={[
         styles.button,
         { height, gap, borderRadius: cornerRadius, backgroundColor: fill },
+        error && styles.buttonError,
         style,
       ]}
     >
@@ -71,6 +76,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: 1.333,
     borderColor: colors.borderFigma,
+  },
+
+  buttonError: {
+    borderColor: colors.error,
   },
 
   // Figma Bold 18.

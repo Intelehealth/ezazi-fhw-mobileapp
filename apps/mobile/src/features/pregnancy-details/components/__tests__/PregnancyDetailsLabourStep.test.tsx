@@ -1,5 +1,7 @@
 import '@/core/i18n';
+import { StyleSheet } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { useResponsive } from '@/core/ui/hooks/useResponsive';
 import { FormProvider, useForm, type UseFormReturn } from 'react-hook-form';
 import type { ReactTestInstance } from 'react-test-renderer';
 import {
@@ -49,6 +51,17 @@ function choice(label: string) {
 
 const layout = (y: number) => ({ nativeEvent: { layout: { x: 0, y, width: 100, height: 40 } } });
 
+/** What `scale(value)` gives in this test's window. */
+function expectedScale(value: number): number {
+  let scaled = Number.NaN;
+  function Probe() {
+    scaled = useResponsive().scale(value);
+    return null;
+  }
+  render(<Probe />);
+  return scaled;
+}
+
 /** The nearest ancestor with an onLayout (PatientAddressInfoScreen.test.tsx:282-293). */
 function blockHolding(field: ReactTestInstance): ReactTestInstance {
   let current = field.parent;
@@ -94,6 +107,29 @@ describe('PregnancyDetailsLabourStep', () => {
       act(() => choice('Spontaneous').props.onPress());
 
       expect(screen.queryByText('Please select labor onset')).toBeNull();
+    });
+
+    it('outlines both onset choices in red while the error shows', () => {
+      renderStep();
+      act(() => form.setError('labour.labourOnset', { message: 'Please select labor onset ' }));
+
+      expect(choice('Spontaneous').props.error).toBe(true);
+      expect(choice('Induced').props.error).toBe(true);
+      expect(choice('Known').props.error).toBe(false);
+
+      act(() => choice('Induced').props.onPress());
+
+      expect(choice('Spontaneous').props.error).toBe(false);
+      expect(choice('Induced').props.error).toBe(false);
+    });
+
+    it('sits 26 Figma points under its heading', () => {
+      renderStep();
+
+      // The nearest block above the button that sets a top margin: the onset row.
+      let row = choice('Spontaneous').parent;
+      while (row && StyleSheet.flatten(row.props.style)?.marginTop === undefined) row = row.parent;
+      expect(StyleSheet.flatten(row?.props.style).marginTop).toBe(expectedScale(19.5));
     });
   });
 
@@ -219,6 +255,22 @@ describe('PregnancyDetailsLabourStep', () => {
       act(() => choice('Unknown').props.onPress());
 
       expect(screen.queryByText('Select amniotic sac ruptured membrane')).toBeNull();
+    });
+
+    it('outlines all three choices in red while the error shows', () => {
+      renderStep();
+      act(() =>
+        form.setError('labour.membraneChoice', {
+          message: 'Select amniotic sac ruptured membrane',
+        }),
+      );
+
+      expect(['Known', 'Unknown', 'Intact'].map((label) => choice(label).props.error)).toEqual([
+        true,
+        true,
+        true,
+      ]);
+      expect(choice('Spontaneous').props.error).toBe(false);
     });
 
     it('names each choice with its group for a screen reader', () => {

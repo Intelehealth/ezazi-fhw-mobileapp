@@ -25,8 +25,8 @@ import { PregnancyDetailsSectionHeading } from './PregnancyDetailsSectionHeading
 import { PregnancyDetailsTimeField } from './PregnancyDetailsTimeField';
 import { usePregnancyDetailsFieldOffset } from './pregnancyDetailsFieldOffsets';
 
-/** Heading to buttons: Figma 8, as a tablet base (8 ÷ 1.3333). */
-const HEADING_GAP = 6;
+/** Heading to buttons: Figma 26 (frame 1:22751), as a tablet base (26 ÷ 1.3333). */
+const HEADING_GAP = 19.5;
 
 type LabourPath = `labour.${keyof PregnancyDetailsFormValues['labour']}`;
 
@@ -84,6 +84,7 @@ export const PregnancyDetailsLabourStep: React.FC = () => {
             <PregnancyDetailsChoiceButton
               label={spontaneous}
               selected={labour.labourOnset === ONSET_SPONTANEOUS}
+              error={onsetError !== undefined}
               onPress={() => pick('labour.labourOnset', ONSET_SPONTANEOUS)}
               renderIcon={(color, size) => <BoltIcon size={size} color={color} />}
               accessibilityLabel={choiceLabel(onsetTitle, spontaneous)}
@@ -93,6 +94,7 @@ export const PregnancyDetailsLabourStep: React.FC = () => {
             <PregnancyDetailsChoiceButton
               label={induced}
               selected={labour.labourOnset === ONSET_INDUCED}
+              error={onsetError !== undefined}
               onPress={() => pick('labour.labourOnset', ONSET_INDUCED)}
               renderIcon={(color, size) => <SyringeIcon size={size} color={color} />}
               accessibilityLabel={choiceLabel(onsetTitle, induced)}
@@ -133,6 +135,7 @@ export const PregnancyDetailsLabourStep: React.FC = () => {
             <PregnancyDetailsChoiceButton
               label={known}
               selected={labour.membraneChoice === MEMBRANE_OPTION_KNOWN}
+              error={membraneError !== undefined}
               onPress={() => pickMembrane(MEMBRANE_OPTION_KNOWN)}
               renderIcon={(color, size) => <ShieldCheckIcon size={size} color={color} />}
               accessibilityLabel={choiceLabel(membraneTitle, known)}
@@ -142,6 +145,7 @@ export const PregnancyDetailsLabourStep: React.FC = () => {
             <PregnancyDetailsChoiceButton
               label={unknown}
               selected={labour.membraneChoice === MEMBRANE_OPTION_UNKNOWN}
+              error={membraneError !== undefined}
               onPress={() => pickMembrane(MEMBRANE_OPTION_UNKNOWN)}
               glyph={t('pregnancyDetails.labour.unknownGlyph')}
               accessibilityLabel={choiceLabel(membraneTitle, unknown)}
@@ -151,6 +155,7 @@ export const PregnancyDetailsLabourStep: React.FC = () => {
             <PregnancyDetailsChoiceButton
               label={intact}
               selected={labour.membraneChoice === MEMBRANE_OPTION_INTACT}
+              error={membraneError !== undefined}
               onPress={() => pickMembrane(MEMBRANE_OPTION_INTACT)}
               renderIcon={(color, size) => <WaterdropIcon size={size} color={color} />}
               accessibilityLabel={choiceLabel(membraneTitle, intact)}
