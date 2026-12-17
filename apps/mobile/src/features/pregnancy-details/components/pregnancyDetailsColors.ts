@@ -6,5 +6,4 @@ export const pregnancyDetailsColors = {
   tintedFill: '#F8F7FE', // EDD box, gravida card, unselected choice button
   gravidaValueBorder: '#CFC9EA', // the gravida value box
   doctorChevron: '#A4A7AE', // chevron on the two doctor fields
-  gradientButtonBorder: '#FFFFFF1F', // the gradient button's 2dp border
 } as const;

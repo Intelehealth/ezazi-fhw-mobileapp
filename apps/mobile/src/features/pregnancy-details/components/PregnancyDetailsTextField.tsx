@@ -17,7 +17,6 @@ interface PregnancyDetailsTextFieldProps extends TextInputProps {
   optional?: boolean;
   error?: string;
   leftSlot?: React.ReactNode;
-  rightSlot?: React.ReactNode;
   /** Placement only (margins), never colours or sizes. */
   containerStyle?: StyleProp<ViewStyle>;
   /** Worked out, never typed (EDD): tinted fill, takes no touches. */
@@ -35,7 +34,6 @@ export const PregnancyDetailsTextField = forwardRef<TextInput, PregnancyDetailsT
       optional,
       error,
       leftSlot,
-      rightSlot,
       containerStyle,
       readOnly = false,
       accessibilityLabel,
@@ -72,7 +70,6 @@ export const PregnancyDetailsTextField = forwardRef<TextInput, PregnancyDetailsT
             {...inputProps}
             editable={readOnly ? false : inputProps.editable}
           />
-          {rightSlot}
         </View>
 
         {!!error && <Text style={[styles.errorText, { fontSize: fs('error') }]}>{error}</Text>}

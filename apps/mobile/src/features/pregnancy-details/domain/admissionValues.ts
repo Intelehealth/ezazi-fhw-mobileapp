@@ -36,13 +36,6 @@ export const MEMBRANE_OPTION_KNOWN = 'Known';
 export const MEMBRANE_OPTION_UNKNOWN = 'Unknown';
 export const MEMBRANE_OPTION_INTACT = 'Intact';
 
-/** The ruptured-membrane choices, in screen order (arrays_ezazi.xml:307-311). */
-export const MEMBRANE_OPTIONS = [
-  MEMBRANE_OPTION_KNOWN,
-  MEMBRANE_OPTION_UNKNOWN,
-  MEMBRANE_OPTION_INTACT,
-] as const;
-
 /** What Unknown and Intact store. Known stores its date and time. */
 export const MEMBRANE_UNKNOWN = 'U';
 export const MEMBRANE_INTACT = 'I';

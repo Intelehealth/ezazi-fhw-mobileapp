@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { StyleProp, View, ViewStyle } from 'react-native';
+import { View } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { colors, dimens } from '@/core/config/theme';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
@@ -15,24 +15,19 @@ import { PregnancyDetailsPickerTrigger } from './PregnancyDetailsPickerTrigger';
 interface PregnancyDetailsTimeFieldProps {
   /** Title case; also the a11y name. */
   label: string;
-  optional?: boolean;
   /** Stored `"HH:mm "`, or ''. */
   value: string;
   onChange: (stored: string) => void;
   placeholder: string;
   error?: string;
-  /** Placement only (margins), never colours or sizes. */
-  containerStyle?: StyleProp<ViewStyle>;
 }
 
 export const PregnancyDetailsTimeField: React.FC<PregnancyDetailsTimeFieldProps> = ({
   label,
-  optional,
   value,
   onChange,
   placeholder,
   error,
-  containerStyle,
 }) => {
   const { isTablet, scale } = useResponsive();
   const [openedAt, setOpenedAt] = useState<Date | null>(null); // set while the dialog is open
@@ -41,10 +36,9 @@ export const PregnancyDetailsTimeField: React.FC<PregnancyDetailsTimeFieldProps>
     : dimens.registrationFieldIcon.phone;
 
   return (
-    <View style={containerStyle}>
+    <View>
       <PregnancyDetailsPickerTrigger
         label={label}
-        optional={optional}
         value={value.trim()}
         placeholder={placeholder}
         leftIcon={<ClockCircleIcon size={iconSize} color={colors.registrationIcon} />}

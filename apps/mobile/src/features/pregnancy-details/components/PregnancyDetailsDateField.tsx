@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { StyleProp, View, ViewStyle } from 'react-native';
+import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { colors, dimens } from '@/core/config/theme';
 import { AppDatePicker } from '@/core/ui/AppDatePicker';
@@ -17,14 +17,11 @@ import { PregnancyDetailsPickerTrigger } from './PregnancyDetailsPickerTrigger';
 interface PregnancyDetailsDateFieldProps {
   /** Title case; also the a11y name. */
   label: string;
-  optional?: boolean;
   /** Stored `dd/MM/yyyy`, or ''. */
   value: string;
   onChange: (stored: string) => void;
   placeholder: string;
   error?: string;
-  /** Placement only (margins), never colours or sizes. */
-  containerStyle?: StyleProp<ViewStyle>;
 }
 
 /** One far floor for every date: the legacy picker has none (CalendarDialog.java:41). */
@@ -34,12 +31,10 @@ const PICKER_HEADER_FORMAT = 'DD-MM-YY';
 
 export const PregnancyDetailsDateField: React.FC<PregnancyDetailsDateFieldProps> = ({
   label,
-  optional,
   value,
   onChange,
   placeholder,
   error,
-  containerStyle,
 }) => {
   const { t } = useTranslation();
   const { isTablet, scale } = useResponsive();
@@ -49,10 +44,9 @@ export const PregnancyDetailsDateField: React.FC<PregnancyDetailsDateFieldProps>
     : dimens.registrationFieldIcon.phone;
 
   return (
-    <View style={containerStyle}>
+    <View>
       <PregnancyDetailsPickerTrigger
         label={label}
-        optional={optional}
         value={formatFieldDate(value)}
         placeholder={placeholder}
         leftIcon={<CalendarIcon size={iconSize} color={colors.registrationIcon} />}

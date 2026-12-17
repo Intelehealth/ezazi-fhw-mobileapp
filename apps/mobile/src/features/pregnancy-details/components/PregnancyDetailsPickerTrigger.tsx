@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleProp, StyleSheet, TouchableOpacity, View, ViewStyle } from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { colors, dimens } from '@/core/config/theme';
 import { Text } from '@/core/ui/Text';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
@@ -13,15 +13,12 @@ import { PregnancyDetailsFieldLabel } from './PregnancyDetailsFieldLabel';
 interface PregnancyDetailsPickerTriggerProps {
   /** Title case; also the button's a11y name. */
   label: string;
-  optional?: boolean;
   /** The text to show; '' shows the placeholder. */
   value: string;
   placeholder: string;
   leftIcon: React.ReactNode;
   error?: string;
   onPress: () => void;
-  /** Placement only (margins), never colours or sizes. */
-  containerStyle?: StyleProp<ViewStyle>;
 }
 
 /** PregnancyDetailsTextField's padding and icon gap: Figma 18 and 8, ÷ 1.3333. */
@@ -30,13 +27,11 @@ const SLOT_GAP = 6;
 
 export const PregnancyDetailsPickerTrigger: React.FC<PregnancyDetailsPickerTriggerProps> = ({
   label,
-  optional,
   value,
   placeholder,
   leftIcon,
   error,
   onPress,
-  containerStyle,
 }) => {
   const { fs, cornerRadius, isTablet, scale } = useResponsive();
   const box = {
@@ -46,8 +41,8 @@ export const PregnancyDetailsPickerTrigger: React.FC<PregnancyDetailsPickerTrigg
   const slotGap = isTablet ? scale(SLOT_GAP) : SLOT_GAP;
 
   return (
-    <View style={containerStyle}>
-      <PregnancyDetailsFieldLabel label={label} optional={optional} />
+    <View>
+      <PregnancyDetailsFieldLabel label={label} />
 
       <TouchableOpacity
         onPress={onPress}
