@@ -397,6 +397,49 @@ describe('PregnancyDetailsScreen', () => {
       expect(screen.getByText('obstetric step')).toBeTruthy();
       expect(screen.queryByText('Gravida max limit is 20')).toBeNull();
     });
+
+    describe('scrolls to the counts row, just above the gravida card', () => {
+      let scrollTo: jest.SpyInstance;
+      beforeEach(() => {
+        scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo');
+      });
+      afterEach(() => scrollTo.mockRestore());
+
+      /** Reaches step 2 and measures its counts row at y 200. */
+      async function onStep2WithCountsAt200() {
+        render(<PregnancyDetailsScreen />);
+        await reachStep(2);
+        act(() => {
+          fireEvent(screen.getByTestId('obstetric.births'), 'layout', {
+            nativeEvent: { layout: { x: 0, y: 200, width: 100, height: 40 } },
+          });
+        });
+        scrollTo.mockClear();
+      }
+
+      it('on Continue', async () => {
+        fillValues = HIGH_COUNTS;
+        await onStep2WithCountsAt200();
+
+        completeStep();
+
+        await screen.findByText('Gravida max limit is 20');
+        expect(scrollTo).toHaveBeenCalledWith({ y: 200 - 12, animated: true });
+      });
+
+      it('after Confirm & Submit', async () => {
+        fillValues = HIGH_COUNTS;
+        mockDob.mockReturnValue(null);
+        await onStep2WithCountsAt200();
+        completeStep();
+        await screen.findByText('Warning');
+
+        fireEvent.press(screen.getByRole('button', { name: 'Confirm & Submit' }));
+
+        await screen.findByText('Gravida max limit is 20');
+        expect(scrollTo).toHaveBeenCalledWith({ y: 200 - 12, animated: true });
+      });
+    });
   });
 
   describe('step 3, Labour details', () => {
@@ -612,6 +655,107 @@ describe('PregnancyDetailsScreen', () => {
       expect(screen.queryByText(DISCARD_BODY)).toBeNull();
       expect(screen.getByText('Step 4 of 4')).toBeTruthy();
     });
+
+    it("blocks Review's Edit while saving too", async () => {
+      render(<PregnancyDetailsScreen />);
+      await reachStep(4);
+      mockIsSaving = true;
+      screen.rerender(<PregnancyDetailsScreen />);
+
+      fireEvent.press(screen.getByRole('button', { name: 'Edit Admission' }));
+
+      expect(showToast).toHaveBeenCalledWith('Saving admission details. Please wait.');
+      expect(screen.getByText('Step 4 of 4')).toBeTruthy();
+    });
+
+    describe('checks every section again first, as the legacy checks every rule at Save', () => {
+      // Only Date is faked: the clock moves, the timers the renderer waits on stay real.
+      beforeEach(() => {
+        jest.useFakeTimers({
+          doNotFake: [
+            'nextTick',
+            'setImmediate',
+            'clearImmediate',
+            'setTimeout',
+            'clearTimeout',
+            'setInterval',
+            'clearInterval',
+            'queueMicrotask',
+            'hrtime',
+            'performance',
+            'requestAnimationFrame',
+            'cancelAnimationFrame',
+            'requestIdleCallback',
+            'cancelIdleCallback',
+          ],
+        });
+      });
+      afterEach(() => jest.useRealTimers());
+
+      it('goes back to step 3 when active labour falls out of the 15 hours on Review', async () => {
+        const now = new Date(2026, 11, 13, 10, 0, 0);
+        jest.setSystemTime(now);
+        const diagnosed = new Date(now.getTime() - (15 * 60 - 1) * 60 * 1000); // 14 h 59 min ago
+        fillValues = {
+          ...VALID,
+          admission: { ...VALID.admission, admissionDate: formatStoredDate(now) },
+          obstetric: { ...VALID.obstetric, lmp: formatStoredDate(new Date(2026, 10, 15)) },
+          labour: {
+            ...VALID.labour,
+            activeLabourDate: formatStoredDate(diagnosed),
+            activeLabourTime: formatStoredTime(diagnosed),
+          },
+        };
+        render(<PregnancyDetailsScreen />);
+        await reachStep(4);
+
+        jest.setSystemTime(new Date(now.getTime() + 2 * 60 * 1000)); // 15 h 01 min ago now
+        fireEvent.press(screen.getByRole('button', { name: 'Start Observation' }));
+
+        expect(await screen.findByText('Step 3 of 4')).toBeTruthy();
+        expect(screen.getByText('Active labour diagnosis must be within last 15 hours')).toBeTruthy();
+        expect(mockSave).not.toHaveBeenCalled();
+      });
+
+      it('goes back to step 1 when the admission date passes 10 days at midnight', async () => {
+        const lateEvening = new Date(2026, 11, 13, 23, 59, 30);
+        jest.setSystemTime(lateEvening);
+        fillValues = {
+          ...VALID,
+          admission: {
+            ...VALID.admission,
+            admissionDate: formatStoredDate(new Date(2026, 11, 3)), // 10 days back: the floor
+          },
+          obstetric: { ...VALID.obstetric, lmp: formatStoredDate(new Date(2026, 10, 15)) },
+          labour: {
+            ...VALID.labour,
+            activeLabourDate: formatStoredDate(new Date(2026, 11, 13)),
+            activeLabourTime: '22:00 ',
+          },
+        };
+        render(<PregnancyDetailsScreen />);
+        await reachStep(4);
+
+        jest.setSystemTime(new Date(2026, 11, 14, 0, 0, 30)); // now 11 days back
+        fireEvent.press(screen.getByRole('button', { name: 'Start Observation' }));
+
+        expect(await screen.findByText('Step 1 of 4')).toBeTruthy();
+        expect(
+          screen.getByText('Please select a valid admission date (max 10 days ago)'),
+        ).toBeTruthy();
+        expect(mockSave).not.toHaveBeenCalled();
+      });
+
+      it('saves when every section still passes', async () => {
+        jest.setSystemTime(new Date());
+        render(<PregnancyDetailsScreen />);
+        await reachStep(4);
+
+        fireEvent.press(screen.getByRole('button', { name: 'Start Observation' }));
+
+        await waitFor(() => expect(mockSave).toHaveBeenCalledTimes(1));
+      });
+    });
   });
 
   describe('scrolling to the first error', () => {
@@ -653,7 +797,7 @@ describe('PregnancyDetailsScreen', () => {
       expect(screen.getByText('Step 1 of 4')).toBeTruthy();
     });
 
-    it('does not scroll when the step passes', async () => {
+    it('does not scroll to a field when the step passes', async () => {
       render(<PregnancyDetailsScreen />);
       // Measured first, so only the pass itself can hold the scroll back.
       act(() => {
@@ -662,7 +806,27 @@ describe('PregnancyDetailsScreen', () => {
 
       await reachStep(2);
 
-      expect(scrollTo).not.toHaveBeenCalled();
+      expect(scrollTo).not.toHaveBeenCalledWith(expect.objectContaining({ animated: true }));
+    });
+
+    it('opens each step at its top: Continue, Back and Edit', async () => {
+      render(<PregnancyDetailsScreen />);
+      scrollTo.mockClear();
+      const toTop = { y: 0, animated: false };
+
+      await reachStep(2);
+      expect(scrollTo).toHaveBeenLastCalledWith(toTop);
+
+      scrollTo.mockClear();
+      fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+      await screen.findByText('Step 1 of 4');
+      expect(scrollTo).toHaveBeenLastCalledWith(toTop);
+
+      await reachStep(4);
+      scrollTo.mockClear();
+      fireEvent.press(screen.getByRole('button', { name: 'Edit Obstetric history' }));
+      await screen.findByText('Step 2 of 4');
+      expect(scrollTo).toHaveBeenLastCalledWith(toTop);
     });
   });
 });

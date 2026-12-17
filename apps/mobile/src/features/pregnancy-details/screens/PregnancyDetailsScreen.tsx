@@ -58,6 +58,9 @@ const PREVIOUS_STEP: Record<PregnancyDetailsStepNumber, PregnancyDetailsStepNumb
   4: 3,
 };
 
+/** The sections in step order: Start Observation checks them all again in this order. */
+const SECTIONS: readonly PregnancyDetailsSection[] = ['admission', 'obstetric', 'labour'];
+
 /** Where Review's Edit goes for each card. */
 const SECTION_STEP: Record<PregnancyDetailsSection, PregnancyDetailsStepNumber> = {
   admission: 1,
@@ -146,12 +149,20 @@ export const PregnancyDetailsScreen: React.FC = () => {
   const fieldOffsets = useRef<PregnancyDetailsFieldOffsets>({});
   const recordFieldOffset = useMemo(() => createFieldOffsetRecorder(fieldOffsets.current), []);
 
+  // The four steps share one ScrollView, so each step is opened at its top.
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [step]);
+
+  const scrollToOffset = (offset: number | undefined) => {
+    if (offset === undefined) return;
+    scrollRef.current?.scrollTo({ y: Math.max(offset - SCROLL_MARGIN, 0), animated: true });
+  };
+
   /** The failing field highest on the step (AdmissionDataActivity.kt:381). */
   const scrollToFirstError = (section: PregnancyDetailsSection) => {
     const first = ERROR_ORDER[section].find((path) => form.getFieldState(path).error !== undefined);
-    const offset = first === undefined ? undefined : fieldOffsets.current[first];
-    if (offset === undefined) return;
-    scrollRef.current?.scrollTo({ y: Math.max(offset - SCROLL_MARGIN, 0), animated: true });
+    scrollToOffset(first === undefined ? undefined : fieldOffsets.current[first]);
   };
 
   // From this render's step, so two quick taps during a check move one step.
@@ -160,12 +171,35 @@ export const PregnancyDetailsScreen: React.FC = () => {
     if (!blockedWhileSaving()) setStep(PREVIOUS_STEP[step]);
   };
 
-  /** Step 2's last rule, after the section rules and the parity warning (legacy order). */
+  /**
+   * Step 2's last rule, after the section rules and the parity warning (legacy order).
+   * A failure scrolls to the counts row, just above the gravida card, as the legacy
+   * scrolls to its card (AdmissionDataActivity.kt:307-316).
+   */
   const checkGravidaThenNext = () => {
     const { births, abortions } = form.getValues('obstetric');
     const errorKey = checkGravida(computeGravida(births, abortions));
-    if (errorKey === null) goToNextStep();
-    else form.setError('root.gravida', { type: 'custom', message: t(errorKey) });
+    if (errorKey === null) {
+      goToNextStep();
+      return;
+    }
+    form.setError('root.gravida', { type: 'custom', message: t(errorKey) });
+    scrollToOffset(fieldOffsets.current['obstetric.births']);
+  };
+
+  /**
+   * Every section again before the save, as the legacy checks every rule at Save
+   * (AdmissionDataActivity.kt:149-171): a date or time can fall out of its window
+   * while the nurse is on Review. A failure goes to that section's step.
+   */
+  const checkAllThenSave = async () => {
+    for (const section of SECTIONS) {
+      if (!(await form.trigger(section))) {
+        setStep(SECTION_STEP[section]);
+        return;
+      }
+    }
+    await startObservation();
   };
 
   /** Continue checks only the section of the step on screen, with the legacy rules. */
@@ -192,7 +226,7 @@ export const PregnancyDetailsScreen: React.FC = () => {
       scrollToFirstError('labour');
       return;
     }
-    if (step === 4) await startObservation();
+    if (step === 4) await checkAllThenSave();
     else goToNextStep();
   };
 
@@ -251,7 +285,9 @@ export const PregnancyDetailsScreen: React.FC = () => {
           {step === 4 && (
             <PregnancyDetailsReviewStep
               values={form.getValues()}
-              onEdit={(section) => setStep(SECTION_STEP[section])}
+              onEdit={(section) => {
+                if (!blockedWhileSaving()) setStep(SECTION_STEP[section]);
+              }}
             />
           )}
         </PregnancyDetailsFieldOffsetsProvider>
