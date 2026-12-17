@@ -12,7 +12,7 @@
 
 ## 2. Folder structure (in the monorepo)
 
-> This is the **live** layout. Built today: `auth/`, `home/`, `patient/`, `search/`, `labour-care-guide/`, `pregnancy-details/` (being built). The rest (`visit/`, `postpartum/`, `prescription/`, `teleconsult/`) are still to be built — they follow the same shape (§9).
+> This is the **live** layout. Built today: `auth/`, `home/`, `patient/`, `search/`, `labour-care-guide/`, `pregnancy-details/`. The rest (`visit/`, `postpartum/`, `prescription/`, `teleconsult/`) are still to be built — they follow the same shape (§9).
 
 ```
 ezazi-monorepo/
@@ -207,6 +207,7 @@ Enforcing it immediately surfaced a real violation: `HomeScreen` imported `featu
 | `loginActivity`, `setupActivity`, `splash_activity`, `ui/password` | `features/auth` |
 | `HomeActivity` (post-login landing, logout menu) | `features/home` |
 | `addNewPatient`, `patientDetailActivity`, `searchPatientActivity`, `ui/patient` | `features/patient` |
+| `activities/admission` (`AdmissionDataActivity`) | `features/pregnancy-details` |
 | `visitSummaryActivity`, `ui/visit` | `features/visit` |
 | `ui/elcg` (WHO LCG), `partogram/`, `epartogramActivity` | `features/labour-care-guide` |
 | `stage3/` (delivery, postpartum) | `features/postpartum` |

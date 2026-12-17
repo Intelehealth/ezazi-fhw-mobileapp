@@ -69,7 +69,7 @@ src/
 │   ├── patient/         #   registration, profile, Start Visit
 │   ├── search/          #   patient search
 │   ├── labour-care-guide/ # labour care guide
-│   └── pregnancy-details/ # admission form (being built)
+│   └── pregnancy-details/ # admission form, opened by Start Visit
 ├── navigation/          # RootNavigator — the only layer that may import a screen
 ├── types/               # ambient declarations only (process.d.ts)
 └── __mocks__/           # test fixtures
