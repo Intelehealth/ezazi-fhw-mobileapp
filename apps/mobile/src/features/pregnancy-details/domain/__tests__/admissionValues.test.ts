@@ -128,7 +128,7 @@ describe('computeGravida', () => {
     expect(computeGravida('2', '')).toBe('3');
   });
 
-  it('can go above 20 (the gravida rule, Step 51, catches it)', () => {
+  it('can go above 20 (the gravida rule catches it)', () => {
     expect(computeGravida('15', '8')).toBe('24');
   });
 });

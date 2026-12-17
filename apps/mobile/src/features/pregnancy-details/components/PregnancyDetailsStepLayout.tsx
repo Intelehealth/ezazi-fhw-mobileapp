@@ -22,7 +22,7 @@ import {
 /**
  * The frame every step sits in: title, "Step N of 4", the X, the step
  * indicator, the scrolling body and the pinned footer. RegistrationStepLayout
- * without its store, dialog or back guard: the one screen owns leaving (C1, C2).
+ * without its store, dialog or back guard: the one screen owns leaving.
  */
 interface PregnancyDetailsStepLayoutProps {
   currentStep: PregnancyDetailsStepNumber;

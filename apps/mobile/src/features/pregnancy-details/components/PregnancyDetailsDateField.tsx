@@ -12,7 +12,7 @@ import { PregnancyDetailsPickerTrigger } from './PregnancyDetailsPickerTrigger';
 /**
  * A date field: tap to pick a day up to today in AppDatePicker. Holds the legacy
  * `dd/MM/yyyy`, shows `DD-MM-YY`. Any earlier day can be picked; the form's rules
- * give the legacy errors for days out of range (C7).
+ * give the legacy errors for days out of range.
  */
 interface PregnancyDetailsDateFieldProps {
   /** Title case; also the a11y name. */

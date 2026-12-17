@@ -1,7 +1,7 @@
 import { ageFrom } from '@/core/utils/age';
 import { parseCount } from './admissionValues';
 
-/** The gravida rule's three texts (Step 18). */
+/** The gravida rule's three texts. */
 export type GravidaErrorKey =
   | 'pregnancyDetails.errors.gravidaRequired'
   | 'pregnancyDetails.errors.gravidaNegative'

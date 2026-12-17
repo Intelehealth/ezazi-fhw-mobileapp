@@ -77,8 +77,8 @@ interface PregnancyDetailsReviewStepProps {
 }
 
 /**
- * Step 4, Review: three read-only cards (A1). The legacy had no review step, so the
- * cells are the design's (figma/05-review.md), plus Hospital ID (DF10).
+ * Step 4, Review: three read-only cards. The legacy had no review step, so the
+ * cells are the Figma review frame's, plus Hospital ID.
  */
 export const PregnancyDetailsReviewStep: React.FC<PregnancyDetailsReviewStepProps> = ({
   values,

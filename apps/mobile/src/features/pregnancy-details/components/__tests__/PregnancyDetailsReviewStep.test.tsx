@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { PregnancyDetailsFormValues } from '../../domain/pregnancyDetailsForm.schema';
 import { PregnancyDetailsReviewStep } from '../PregnancyDetailsReviewStep';
 
-/** The design's sample (figma/05-review.md), self-consistent: G5, EDD = LMP + 280 days. */
+/** The Figma review frame's sample, self-consistent: G5, EDD = LMP + 280 days. */
 const VALUES: PregnancyDetailsFormValues = {
   admission: {
     admissionDate: '24/08/2026',

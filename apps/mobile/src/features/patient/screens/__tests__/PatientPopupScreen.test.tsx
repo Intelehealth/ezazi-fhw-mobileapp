@@ -214,7 +214,7 @@ describe('PatientPopupScreen', () => {
 
   // 4c ------------------------------------------------------------------------
 
-  /** DF12: where Start Visit goes depends on whether she has an open visit. */
+  /** Where Start Visit goes depends on whether she has an open visit. */
   describe('Start Visit', () => {
     it('opens Pregnancy Details when she has no open visit', () => {
       render(<PatientPopupScreen />);

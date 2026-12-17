@@ -32,7 +32,7 @@ type LabourPath = `labour.${keyof PregnancyDetailsFormValues['labour']}`;
 
 /**
  * Step 3, Labour details (AdmissionDataActivity.kt:535-610). Reads and writes the
- * `labour` part of the screen's form. A pick clears that field's error (DF2).
+ * `labour` part of the screen's form. A pick clears that field's error.
  */
 export const PregnancyDetailsLabourStep: React.FC = () => {
   const { t } = useTranslation();

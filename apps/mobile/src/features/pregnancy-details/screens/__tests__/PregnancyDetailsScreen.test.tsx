@@ -42,7 +42,7 @@ jest.mock('@react-navigation/native', () => ({
   useRoute: () => ({ params: { patientUuid: PATIENT_UUID } }),
 }));
 
-// The step's fields have their own tests (Steps 113-115); a stand-in takes their place.
+// Each step's fields have their own tests (components/__tests__); a stand-in takes their place.
 jest.mock('../../components/PregnancyDetailsAdmissionStep', () => ({
   PregnancyDetailsAdmissionStep: jest.fn(mockSectionStep('admission')),
 }));
@@ -55,13 +55,13 @@ jest.mock('../../components/PregnancyDetailsLabourStep', () => ({
   PregnancyDetailsLabourStep: jest.fn(mockSectionStep('labour')),
 }));
 
-// The list read has its own test (Step 67).
+// The list read has its own test (useFacilityDoctors.test.ts).
 jest.mock('../../stores/useFacilityDoctors', () => ({ useFacilityDoctors: jest.fn() }));
 
-// The read has its own test (Step 68). Each case sets her date of birth.
+// The read has its own test (usePatientDateOfBirth.test.ts). Each case sets her date of birth.
 jest.mock('../../stores/usePatientDateOfBirth', () => ({ usePatientDateOfBirth: jest.fn() }));
 
-// The save has its own test (Step 69). Each case sets the answer.
+// The save has its own test (useAdmissionSave.test.ts). Each case sets the answer.
 const mockSave = jest.fn<Promise<AdmissionSaveResult>, [string, PregnancyDetailsFormValues]>();
 let mockIsSaving = false;
 

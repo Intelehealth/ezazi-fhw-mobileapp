@@ -6,7 +6,7 @@ import { Text } from '@/core/ui/Text';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
 
 /**
- * "+ Add" beside the other-risk box (Figma 1:22464, C9). Not AppButton: that
+ * "+ Add" beside the other-risk box (Figma 1:22464). Not AppButton: that
  * draws a 27dp label at 64dp tall; this one is 18 and stands exactly as tall
  * as the 60dp box beside it.
  */

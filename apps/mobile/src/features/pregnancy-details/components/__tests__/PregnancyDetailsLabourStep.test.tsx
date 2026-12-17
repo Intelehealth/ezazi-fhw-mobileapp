@@ -98,7 +98,7 @@ describe('PregnancyDetailsLabourStep', () => {
   });
 
   describe('active labour', () => {
-    // [0]: Step 128 adds a second date and time field, shown only for Known.
+    // [0]: the ruptured membrane row adds a second date and time field, only for Known.
     const dateField = () => screen.UNSAFE_getAllByType(PregnancyDetailsDateField)[0];
     const timeField = () => screen.UNSAFE_getAllByType(PregnancyDetailsTimeField)[0];
 

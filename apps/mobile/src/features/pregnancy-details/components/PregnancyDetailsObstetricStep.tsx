@@ -51,9 +51,9 @@ export const PregnancyDetailsObstetricStep: React.FC = () => {
   const rowGap = isTablet ? scale(18) : 18; // Figma 24, as the field rows
   const blockGap = isTablet ? scale(30) : 30; // Figma 40, between the two blocks
   const chipGap = isTablet ? scale(7.5) : 7.5; // Figma 10, rows and chips
-  const triangle = isTablet ? scale(21.5 / 1.3333) : 21.5 / 1.3333; // Figma 21.5 (M2)
+  const triangle = isTablet ? scale(21.5 / 1.3333) : 21.5 / 1.3333; // Figma 21.5
 
-  /** The typed text becomes a selected chip (DF11); a blank or a repeat adds nothing. */
+  /** The typed text becomes a selected chip; a blank or a repeat adds nothing. */
   const addOther = () => {
     setValue('obstetric.otherRiskFactors', addOtherRiskFactor(otherRiskFactors, otherText));
     setOtherText('');
@@ -137,7 +137,7 @@ export const PregnancyDetailsObstetricStep: React.FC = () => {
         </View>
       </View>
 
-      {/* Gravida's error sits at root.gravida: it is no field (C3). */}
+      {/* Gravida's error sits at root.gravida: it is worked out, not a field. */}
       <PregnancyDetailsGravidaCard
         value={computeGravida(births, abortions)}
         error={errors.root?.gravida?.message}

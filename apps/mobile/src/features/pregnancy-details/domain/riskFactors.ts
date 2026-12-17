@@ -46,7 +46,7 @@ export const RISK_FACTORS: readonly string[] = [
 ];
 
 /**
- * Stored when nothing is picked (A3). The literal is the legacy None row's
+ * Stored when nothing is picked (risk factors are optional). The legacy None row's
  * value (RiskFactorMultiChoiceAdapter.java:27).
  */
 export const RISK_FACTOR_NONE = 'None';
@@ -71,8 +71,8 @@ export function addOtherRiskFactor(others: readonly string[], text: string): str
 }
 
 /**
- * The one OBS_RISK_FACTORS value: picks in tap order, then the typed others (C10;
- * the legacy put its text where Other was tapped), joined ", ". Nothing stores "None".
+ * The one OBS_RISK_FACTORS value: picks in tap order, then the typed others (our
+ * choice; the legacy put its text where Other was tapped), joined ", ". Nothing stores "None".
  */
 export function joinRiskFactors(selected: readonly string[], others: readonly string[]): string {
   const all = [...selected, ...others];

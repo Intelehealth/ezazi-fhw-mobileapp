@@ -36,7 +36,7 @@ import { useFacilityDoctors } from '../stores/useFacilityDoctors';
 import { usePatientDateOfBirth } from '../stores/usePatientDateOfBirth';
 
 /**
- * The legacy AdmissionDataActivity as four steps on ONE route (C1). One form holds
+ * The legacy AdmissionDataActivity as four steps on ONE route. One form holds
  * every step, so Back and Review's Edit never lose a value. Which step shows is
  * screen state that dies with the screen, not clinical data.
  */
@@ -124,7 +124,7 @@ export const PregnancyDetailsScreen: React.FC = () => {
     if (result.reason === 'failed') showToast(t('pregnancyDetails.errors.saveFailed'), 'long');
   };
 
-  // Hardware back and the swipe, on every step (C2). Down once leaving is set.
+  // Hardware back and the swipe, on every step. Down once leaving is set.
   usePreventRemove(leaving === null, askToLeave);
 
   useEffect(() => {
@@ -160,7 +160,7 @@ export const PregnancyDetailsScreen: React.FC = () => {
     if (!blockedWhileSaving()) setStep(PREVIOUS_STEP[step]);
   };
 
-  /** Step 2's last rule (C3), after the section rules and the parity warning. */
+  /** Step 2's last rule, after the section rules and the parity warning (legacy order). */
   const checkGravidaThenNext = () => {
     const { births, abortions } = form.getValues('obstetric');
     const errorKey = checkGravida(computeGravida(births, abortions));
@@ -168,7 +168,7 @@ export const PregnancyDetailsScreen: React.FC = () => {
     else form.setError('root.gravida', { type: 'custom', message: t(errorKey) });
   };
 
-  /** Continue checks only the section of the step on screen (C1, DF1). */
+  /** Continue checks only the section of the step on screen, with the legacy rules. */
   const onContinue = async () => {
     if (step === 1 && !(await form.trigger('admission'))) {
       scrollToFirstError('admission');

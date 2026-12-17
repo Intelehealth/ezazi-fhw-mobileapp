@@ -24,8 +24,8 @@ jest.mock('@/core/services/storage/secure-storage', () => ({
   secureStorage: { get: jest.fn() },
 }));
 
-// Packing has its own tests (Step 53). The rest of the module stays real: the
-// form schema reads its Step 29 constants.
+// Packing has its own tests (admissionValues.test.ts). The rest of the module stays
+// real: the form schema reads its constants.
 jest.mock('../../domain/admissionValues', () => ({
   ...jest.requireActual<object>('../../domain/admissionValues'),
   packAdmissionValues: jest.fn(),
