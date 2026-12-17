@@ -7,7 +7,7 @@ import { useResponsive } from '@/core/ui/hooks/useResponsive';
 import type { ProviderSummary } from '../stores/useFacilityDoctors';
 import { AltArrowDownIcon } from './icons/AltArrowDownIcon';
 import { MagnifierIcon } from './icons/MagnifierIcon';
-import { PregnancyDetailsDoctorList } from './PregnancyDetailsDoctorList';
+import { DOCTOR_LIST_GAP, PregnancyDetailsDoctorList } from './PregnancyDetailsDoctorList';
 import { PregnancyDetailsFieldLabel } from './PregnancyDetailsFieldLabel';
 import { pregnancyDetailsColors } from './pregnancyDetailsColors';
 
@@ -127,6 +127,7 @@ export const PregnancyDetailsDoctorField: React.FC<PregnancyDetailsDoctorFieldPr
             hitSlop={spacing.sm}
             accessibilityRole="button"
             accessibilityLabel={t('pregnancyDetails.admission.a11y.toggleDoctorList')}
+            accessibilityState={{ expanded: open, disabled: blocked }}
           >
             <AltArrowDownIcon size={iconSize} color={pregnancyDetailsColors.doctorChevron} />
           </Pressable>
@@ -194,7 +195,7 @@ const styles = StyleSheet.create({
     top: '100%',
     left: 0,
     right: 0,
-    marginTop: 4,
+    marginTop: DOCTOR_LIST_GAP,
     zIndex: 1,
   },
 

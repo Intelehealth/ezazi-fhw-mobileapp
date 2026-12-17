@@ -1,5 +1,6 @@
 import '@/core/i18n';
 import type { ComponentType, ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { FormProvider, useForm, type UseFormReturn } from 'react-hook-form';
 import type { ReactTestInstance } from 'react-test-renderer';
@@ -12,6 +13,7 @@ import type { ProviderSummary } from '../../stores/useFacilityDoctors';
 import { PregnancyDetailsAdmissionStep } from '../PregnancyDetailsAdmissionStep';
 import { PregnancyDetailsDateField } from '../PregnancyDetailsDateField';
 import { PregnancyDetailsDoctorField } from '../PregnancyDetailsDoctorField';
+import { DOCTOR_LIST_GAP } from '../PregnancyDetailsDoctorList';
 import { PregnancyDetailsTimeField } from '../PregnancyDetailsTimeField';
 import {
   createFieldOffsetRecorder,
@@ -138,6 +140,16 @@ describe('PregnancyDetailsAdmissionStep', () => {
         expect(screen.getByLabelText(label).props.placeholder).toBe('0');
       },
     );
+
+    it.each(['Hospital ID', 'Bed number'])(
+      '%s starts the keyboard in lower case, as the legacy box',
+      (label) => {
+        renderStep();
+
+        expect(screen.getByLabelText(label).props.autoCapitalize).toBe('none');
+        expect(screen.getByLabelText(label).props.autoCorrect).toBe(false);
+      },
+    );
   });
 
   describe('doctors', () => {
@@ -200,6 +212,29 @@ describe('PregnancyDetailsAdmissionStep', () => {
 
       act(() => primary().onOpenChange?.(false));
       expect(screen.queryByTestId('pregnancy-details-doctor-list-room')).toBeNull();
+    });
+
+    it('makes the same room for the secondary list, the last field on the step', () => {
+      renderStep();
+
+      act(() => secondary().onOpenChange?.(true));
+      expect(screen.getByTestId('pregnancy-details-doctor-list-room')).toBeTruthy();
+
+      act(() => secondary().onOpenChange?.(false));
+      expect(screen.queryByTestId('pregnancy-details-doctor-list-room')).toBeNull();
+    });
+
+    it('makes room for the whole list and the gap above it', () => {
+      renderStep();
+
+      fireEvent(screen.getByLabelText('Primary doctor'), 'focus');
+
+      const panel = screen
+        .UNSAFE_getAllByType(View)
+        .find((node) => StyleSheet.flatten(node.props.style)?.maxHeight !== undefined);
+      const listHeight = StyleSheet.flatten(panel?.props.style)?.maxHeight as number;
+      const room = screen.getByTestId('pregnancy-details-doctor-list-room');
+      expect(StyleSheet.flatten(room.props.style).height).toBe(listHeight + DOCTOR_LIST_GAP);
     });
   });
 

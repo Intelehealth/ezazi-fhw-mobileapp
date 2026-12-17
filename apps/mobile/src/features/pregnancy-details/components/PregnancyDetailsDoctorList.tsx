@@ -27,6 +27,9 @@ interface PregnancyDetailsDoctorListProps {
 /** About five rows; more scroll inside. Step 1 makes this much room. */
 export const DOCTOR_LIST_MAX_HEIGHT = 260;
 
+/** Between the box and the list under it; step 1's room includes it. */
+export const DOCTOR_LIST_GAP = 4;
+
 /** `label` is what the row shows; `uuid` and `name` are what is stored. */
 interface DoctorRow {
   key: string;

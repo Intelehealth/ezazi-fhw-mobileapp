@@ -10,7 +10,7 @@ import type { PregnancyDetailsFormValues } from '../domain/pregnancyDetailsForm.
 import type { ProviderSummary } from '../stores/useFacilityDoctors';
 import { PregnancyDetailsDateField } from './PregnancyDetailsDateField';
 import { PregnancyDetailsDoctorField } from './PregnancyDetailsDoctorField';
-import { DOCTOR_LIST_MAX_HEIGHT } from './PregnancyDetailsDoctorList';
+import { DOCTOR_LIST_GAP, DOCTOR_LIST_MAX_HEIGHT } from './PregnancyDetailsDoctorList';
 import { PregnancyDetailsTextField } from './PregnancyDetailsTextField';
 import { PregnancyDetailsTimeField } from './PregnancyDetailsTimeField';
 import { usePregnancyDetailsFieldOffset } from './pregnancyDetailsFieldOffsets';
@@ -101,6 +101,9 @@ export const PregnancyDetailsAdmissionStep: React.FC<PregnancyDetailsAdmissionSt
             value={value}
             onChangeText={(text) => onChange(keepAlphanumeric(text))}
             maxLength={10} // view_other_tab_common_component.xml:275
+            // A plain text box, as the legacy's: no capitals, no corrections.
+            autoCapitalize="none"
+            autoCorrect={false}
           />
         )}
       />
@@ -115,6 +118,8 @@ export const PregnancyDetailsAdmissionStep: React.FC<PregnancyDetailsAdmissionSt
             value={value}
             onChangeText={(text) => onChange(keepAlphanumeric(text))}
             maxLength={3} // view_other_tab_common_component.xml:441
+            autoCapitalize="none"
+            autoCorrect={false}
           />
         )}
       />
@@ -153,7 +158,11 @@ export const PregnancyDetailsAdmissionStep: React.FC<PregnancyDetailsAdmissionSt
         {(primaryListOpen || secondaryListOpen) && (
           <View
             testID="pregnancy-details-doctor-list-room"
-            style={{ height: isTablet ? scale(DOCTOR_LIST_MAX_HEIGHT) : DOCTOR_LIST_MAX_HEIGHT }}
+            style={{
+              height:
+                (isTablet ? scale(DOCTOR_LIST_MAX_HEIGHT) : DOCTOR_LIST_MAX_HEIGHT) +
+                DOCTOR_LIST_GAP,
+            }}
           />
         )}
       </View>

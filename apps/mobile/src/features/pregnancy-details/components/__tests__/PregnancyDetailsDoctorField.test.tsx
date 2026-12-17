@@ -1,11 +1,13 @@
 import '@/core/i18n';
 import type { ComponentProps } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { colors } from '@/core/config/theme';
 import type { ProviderSummary } from '../../stores/useFacilityDoctors';
 import { AltArrowDownIcon } from '../icons/AltArrowDownIcon';
 import { MagnifierIcon } from '../icons/MagnifierIcon';
 import { PregnancyDetailsDoctorField } from '../PregnancyDetailsDoctorField';
+import { DOCTOR_LIST_GAP } from '../PregnancyDetailsDoctorList';
 import { pregnancyDetailsColors } from '../pregnancyDetailsColors';
 
 const DOCTORS: ProviderSummary[] = [
@@ -139,6 +141,29 @@ describe('PregnancyDetailsDoctorField', () => {
 
     fireEvent.press(screen.getByRole('button', { name: TOGGLE }));
     expect(screen.queryByRole('button', { name: 'Asha Rao' })).toBeNull();
+  });
+
+  it('tells a screen reader whether the list is open', () => {
+    renderField();
+    const toggle = () => screen.getByRole('button', { name: TOGGLE });
+    expect(toggle().props.accessibilityState?.expanded).toBe(false);
+
+    fireEvent.press(toggle());
+
+    expect(toggle().props.accessibilityState?.expanded).toBe(true);
+  });
+
+  it('places the list just under the box, by the shared gap', () => {
+    renderField();
+    fireEvent(searchBox(), 'focus');
+
+    const dropdown = screen
+      .UNSAFE_getAllByType(View)
+      .find((node) => StyleSheet.flatten(node.props.style)?.position === 'absolute');
+    expect(StyleSheet.flatten(dropdown?.props.style)).toMatchObject({
+      top: '100%',
+      marginTop: DOCTOR_LIST_GAP,
+    });
   });
 
   it('opens again when she types after shutting it from the chevron', () => {
