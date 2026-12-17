@@ -27,8 +27,8 @@ import { useRegisteredPatient } from '../stores/useRegisteredPatient';
  * THIS IS THE POPUP, NOT THE PATIENT PROFILE. The profile is
  * PatientDetailScreen, a second screen reached from patient search; the two
  * share the header, the identity card and both sections and differ only in
- * their title, their subtitle, their footer, the edit origin, and the
- * profile's lock on another nurse's patient (this screen is never locked).
+ * their title, their subtitle, their footer, the edit origin, where the X
+ * goes, and the profile's lock on another nurse's patient (never here).
  * If a change belongs to both, it goes in the shared component, never in one
  * of these two files.
  *

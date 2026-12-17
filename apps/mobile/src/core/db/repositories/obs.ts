@@ -170,13 +170,10 @@ export function insertMissedEncounterMarker(
 }
 
 /**
- * The 15 admission values, as obs under the visit's Admission encounter, as the
- * legacy AdmissionWriter.kt:116-129: rows are written in the order of the keys
- * given (the legacy pack order, `packAdmissionValues`), and every row of one save
- * has the same `created_date`, read from the clock once. A key that is not an
- * admission concept, or has no value, is skipped. Correcting a value means
- * calling this again — `getAdmissionValues` takes the newest row per concept, so
- * the previous value survives as history.
+ * The 15 admission values, as obs under the visit's Admission encounter, as
+ * AdmissionWriter.kt:116-129: rows in the order of the keys given (the legacy
+ * pack order) and one `created_date` per save. A key that is not an admission
+ * concept, or has no value, is skipped.
  */
 export function writeAdmissionValues(
   input: {

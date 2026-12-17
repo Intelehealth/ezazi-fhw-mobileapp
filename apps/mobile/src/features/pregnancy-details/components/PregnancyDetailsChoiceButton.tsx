@@ -38,7 +38,7 @@ export const PregnancyDetailsChoiceButton: React.FC<PregnancyDetailsChoiceButton
   style,
 }) => {
   const { fs, isTablet, scale, cornerRadius } = useResponsive();
-  const height = dimens.inputHeight; // Figma 80, as the date and time boxes on the same step
+  const height = dimens.inputHeight; // Figma 80, as the step's date and time boxes
   const iconSize = isTablet
     ? scale(dimens.registrationFieldIcon.tablet)
     : dimens.registrationFieldIcon.phone; // Figma 24

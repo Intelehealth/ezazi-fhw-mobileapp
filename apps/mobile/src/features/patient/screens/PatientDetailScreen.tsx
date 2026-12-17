@@ -32,12 +32,13 @@ import { useRegisteredPatient } from '../stores/useRegisteredPatient';
  * alike on purpose. A change that belongs to both goes in the component, not
  * in one of these two files.
  *
- * The five differences, and there are only five:
+ * The six differences, and there are only six:
  *   title        `profileTitle`, not `popupTitle`
  *   subtitle     NONE. The profile frame has no subtitle line at all
  *   footer       one full-width Start Visit, no Back to Dashboard beside it
  *   edit origin  `'PatientProfile'`, so an edit returns here
  *   lock         another nurse's patient: Start Visit disabled, no Edit
+ *   the X        goBack to Search Patient, not popTo('Home')
  *
  * TWO STATES, AND ONLY TWO, exactly as the popup has. `useRegisteredPatient`
  * reports loading or ready, and a read that finds nothing or throws is ready
@@ -81,11 +82,9 @@ export const PatientDetailScreen: React.FC = () => {
 
   /**
    * Only the nurse who registered her may start her visit or edit her, as the
-   * legacy (PatientDetailActivity.java:368-388): an empty or different creator
-   * locks both. The creator is hers when it is her OpenMRS user uuid, which the
-   * legacy compares and the server writes, or her provider uuid, which
-   * registration on this device writes; case is ignored. False while loading,
-   * so nothing is tappable before it is known.
+   * legacy (PatientDetailActivity.java:368-388). Hers: her OpenMRS user uuid
+   * (server, legacy) or her provider uuid (registration here), any case.
+   * False while loading, so nothing is tappable before it is known.
    */
   const providerUuid = useAuthStore((s) => s.userUuid);
   const loggedInUserUuid = useLoggedInUserUuid();
