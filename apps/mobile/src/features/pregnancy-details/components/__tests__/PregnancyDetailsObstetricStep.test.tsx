@@ -127,6 +127,21 @@ describe('PregnancyDetailsObstetricStep', () => {
       expect(screen.queryByText('births error')).toBeNull();
       expect(card().error).toBeUndefined();
     });
+
+    it('clears the abortions error and the gravida error when abortions change', () => {
+      renderStep();
+      act(() => {
+        form.setError('obstetric.abortions', { type: 'custom', message: 'abortions error' });
+        form.setError('root.gravida', { type: 'custom', message: 'gravida error' });
+      });
+      expect(screen.getByText('abortions error')).toBeTruthy();
+      expect(card().error).toBe('gravida error');
+
+      fireEvent.changeText(screen.getByLabelText('Total abortions'), '1');
+
+      expect(screen.queryByText('abortions error')).toBeNull();
+      expect(card().error).toBeUndefined();
+    });
   });
 
   describe('risk factors', () => {

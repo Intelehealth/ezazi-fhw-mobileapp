@@ -243,6 +243,45 @@ describe('PregnancyDetailsLabourStep', () => {
       expect(form.getValues('labour.membraneDate')).toBe('12/12/2026');
     });
 
+    describe('Known date and time', () => {
+      // [1]: [0] is the active labour field.
+      const membraneDate = () => dateFields()[1];
+      const membraneTime = () => screen.UNSAFE_getAllByType(PregnancyDetailsTimeField)[1];
+
+      /** Known picked, with an error on both the date and the time. */
+      function renderKnownWithErrors() {
+        renderStep({ membraneChoice: 'Known' });
+        act(() => {
+          form.setError('labour.membraneDate', {
+            message: 'Select amniotic sac ruptured date',
+          });
+          form.setError('labour.membraneTime', {
+            message: 'Select a valid amniotic sac ruptured time',
+          });
+        });
+      }
+
+      it('stores a picked date and clears only its own error', () => {
+        renderKnownWithErrors();
+
+        act(() => membraneDate().props.onChange('12/12/2026'));
+
+        expect(form.getValues('labour.membraneDate')).toBe('12/12/2026');
+        expect(membraneDate().props.error).toBeUndefined();
+        expect(membraneTime().props.error).toBe('Select a valid amniotic sac ruptured time');
+      });
+
+      it('stores a picked time, trailing space kept, and clears only its own error', () => {
+        renderKnownWithErrors();
+
+        act(() => membraneTime().props.onChange('07:30 '));
+
+        expect(form.getValues('labour.membraneTime')).toBe('07:30 ');
+        expect(membraneTime().props.error).toBeUndefined();
+        expect(membraneDate().props.error).toBe('Select amniotic sac ruptured date');
+      });
+    });
+
     it('shows the choice error and clears it on a pick', () => {
       renderStep();
       act(() =>

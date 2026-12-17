@@ -1,5 +1,6 @@
 import '@/core/i18n';
 import type { ComponentProps } from 'react';
+import { ScrollView } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { ProviderSummary } from '../../stores/useFacilityDoctors';
 import { PregnancyDetailsDoctorList } from '../PregnancyDetailsDoctorList';
@@ -68,6 +69,33 @@ describe('PregnancyDetailsDoctorList', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Vikram Shah' }));
 
     expect(onSelect).toHaveBeenCalledWith('user-2', 'Vikram Shah');
+  });
+
+  it('builds the row like the legacy when the given name and user id are missing', () => {
+    renderList({
+      doctors: [
+        {
+          uuid: 'provider-3',
+          identifier: null,
+          given_name: null,
+          family_name: 'Rao',
+          role: 'doctor',
+          useruuid: null,
+        },
+      ],
+    });
+
+    fireEvent.press(screen.getByRole('button', { name: ' Rao' }));
+
+    expect(onSelect).toHaveBeenCalledWith('', ' Rao');
+  });
+
+  it('scrolls inside the step and keeps a row tap while the keyboard is up', () => {
+    renderList();
+
+    const list = screen.UNSAFE_getByType(ScrollView);
+    expect(list.props.nestedScrollEnabled).toBe(true);
+    expect(list.props.keyboardShouldPersistTaps).toBe('handled');
   });
 
   it('marks the picked row only', () => {

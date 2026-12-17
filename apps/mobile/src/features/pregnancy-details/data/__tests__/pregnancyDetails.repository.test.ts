@@ -4,7 +4,7 @@ import { createTestDb, type TestDb } from '@/core/db/__tests__/helpers/testDb';
 import { PROVIDER_ROLE_DOCTOR } from '@/core/db/constants/literals';
 import { OBS_ADMISSION_DATE, OBS_PARITY } from '@/core/db/constants/obs';
 import { FACILITY } from '@/core/db/constants/provider';
-import { obsRepo, providerRepo } from '@/core/db/repositories';
+import { obsRepo, patientRepo, providerRepo } from '@/core/db/repositories';
 import { providerAttribute, visit } from '@/core/db/schema';
 import { VOIDED_NO } from '@/core/db/syncFlags';
 import type { DbHandle } from '@/core/db/tx';
@@ -13,7 +13,11 @@ import { useAuthStore } from '@/core/session/auth.store';
 
 import { packAdmissionValues, type PackedAdmissionValues } from '../../domain/admissionValues';
 import { EMPTY_PREGNANCY_DETAILS_FORM } from '../../domain/pregnancyDetailsForm.schema';
-import { listFacilityDoctors, saveAdmission } from '../pregnancyDetails.repository';
+import {
+  listFacilityDoctors,
+  readDateOfBirth,
+  saveAdmission,
+} from '../pregnancyDetails.repository';
 
 /**
  * The feature's data seam against a real SQLite engine. Secure storage is
@@ -101,6 +105,22 @@ describe('listFacilityDoctors', () => {
     seedDoctor('d1', LOCATION_UUID);
 
     await expect(listFacilityDoctors(db)).resolves.toEqual([]);
+  });
+});
+
+describe('readDateOfBirth', () => {
+  it('gives the stored date of birth', () => {
+    patientRepo.createPatient(
+      PATIENT_UUID,
+      { first_name: 'Asha', date_of_birth: '1998-04-28' },
+      db,
+    );
+
+    expect(readDateOfBirth(PATIENT_UUID, db)).toBe('1998-04-28');
+  });
+
+  it('gives null for a patient that is not there', () => {
+    expect(readDateOfBirth(PATIENT_UUID, db)).toBeNull();
   });
 });
 

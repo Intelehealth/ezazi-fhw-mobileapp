@@ -180,6 +180,23 @@ describe('PregnancyDetailsReviewStep', () => {
     });
 
     it.each([
+      ['Obstetric history', 'G5'],
+      ['Labour details', '01 Sep 2026 · 01:07'],
+    ])(
+      'collapses and re-opens %s from its title, and leaves the other cards open',
+      (title, value) => {
+        renderReview();
+
+        fireEvent.press(screen.getByRole('button', { name: `Collapse ${title}` }));
+        expect(screen.queryByText(value)).toBeNull();
+        expect(screen.getByText('Aditi Shekhar')).toBeTruthy();
+
+        fireEvent.press(screen.getByRole('button', { name: `Expand ${title}` }));
+        expect(screen.getByText(value)).toBeTruthy();
+      },
+    );
+
+    it.each([
       ['Admission', 'admission'],
       ['Obstetric history', 'obstetric'],
       ['Labour details', 'labour'],

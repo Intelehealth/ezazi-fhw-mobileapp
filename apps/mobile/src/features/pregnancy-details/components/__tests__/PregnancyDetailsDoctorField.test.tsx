@@ -1,6 +1,6 @@
 import '@/core/i18n';
 import type { ComponentProps } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Keyboard, StyleSheet, TextInput, View, type ViewStyle } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { colors } from '@/core/config/theme';
 import type { ProviderSummary } from '../../stores/useFacilityDoctors';
@@ -51,6 +51,17 @@ function renderField(props: Partial<ComponentProps<typeof PregnancyDetailsDoctor
 }
 
 const searchBox = () => screen.getByPlaceholderText(PLACEHOLDER);
+
+/** The style of the box: the nearest ancestor of the search box with a border colour. */
+function boxStyle(): ViewStyle | undefined {
+  let current = searchBox().parent;
+  while (current) {
+    const style = StyleSheet.flatten(current.props.style) as ViewStyle | undefined;
+    if (style?.borderColor !== undefined) return style;
+    current = current.parent;
+  }
+  return undefined;
+}
 
 describe('PregnancyDetailsDoctorField', () => {
   beforeEach(() => {
@@ -119,6 +130,52 @@ describe('PregnancyDetailsDoctorField', () => {
     expect(onSelect).toHaveBeenCalledWith('user-2', 'Vikram Shah');
     expect(screen.queryByRole('button', { name: 'Asha Rao' })).toBeNull();
     expect(onOpenChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it('puts the keyboard away on a pick', () => {
+    const dismiss = jest.spyOn(Keyboard, 'dismiss');
+    renderField();
+    fireEvent(searchBox(), 'focus');
+
+    fireEvent.press(screen.getByRole('button', { name: 'Asha Rao' }));
+
+    expect(dismiss).toHaveBeenCalledTimes(1);
+    dismiss.mockRestore();
+  });
+
+  it('lifts the field over the ones below only while the list is open', () => {
+    renderField();
+    expect(StyleSheet.flatten(screen.root.props.style)?.zIndex).toBeUndefined();
+
+    fireEvent(searchBox(), 'focus');
+
+    expect(StyleSheet.flatten(screen.root.props.style)?.zIndex).toBe(1);
+  });
+
+  it('focuses the box when the chevron opens the list and blurs it when the chevron shuts it', () => {
+    const focus = jest.spyOn(TextInput.prototype, 'focus');
+    const blur = jest.spyOn(TextInput.prototype, 'blur');
+    renderField();
+
+    fireEvent.press(screen.getByRole('button', { name: TOGGLE }));
+    expect(focus).toHaveBeenCalledTimes(1);
+    expect(blur).not.toHaveBeenCalled();
+
+    fireEvent.press(screen.getByRole('button', { name: TOGGLE }));
+    expect(blur).toHaveBeenCalledTimes(1);
+    expect(focus).toHaveBeenCalledTimes(1);
+
+    focus.mockRestore();
+    blur.mockRestore();
+  });
+
+  it('outlines the box in the error colour only when there is an error', () => {
+    renderField();
+    expect(boxStyle()?.borderColor).toBe(colors.registrationFieldBorder);
+
+    screen.unmount();
+    renderField({ error: 'Select a doctor' });
+    expect(boxStyle()?.borderColor).toBe(colors.error);
   });
 
   it('shows the picked name again when she leaves without a pick', () => {

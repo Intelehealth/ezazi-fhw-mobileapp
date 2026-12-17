@@ -59,6 +59,16 @@ describe('PregnancyDetailsSummarySection', () => {
     expect(onToggle).toHaveBeenCalledTimes(1);
   });
 
+  // The chevron is hidden from a screen reader, so it is found by its icon.
+  it('toggles once when the chevron is tapped', () => {
+    renderSection(true);
+
+    fireEvent.press(screen.UNSAFE_getByType(AltArrowDownIcon));
+
+    expect(onToggle).toHaveBeenCalledTimes(1);
+    expect(onEdit).not.toHaveBeenCalled();
+  });
+
   // Edit sits inside the header: the tap must not also reach the toggle.
   it('edits without toggling when Edit is tapped', () => {
     renderSection(true);

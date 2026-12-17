@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 import {
   createPatient,
   findByUuid,
+  getDateOfBirth,
   getPatientHeader,
   listAttributes,
   listDirtyAttributes,
@@ -313,6 +314,28 @@ describe('patient repository', () => {
 
       // A deleted patient reads as absent, not as a row with data in it.
       expect(findByUuid('p1', db)).toBeNull();
+    });
+  });
+
+  describe('getDateOfBirth', () => {
+    it('gives the date of birth of that patient only', () => {
+      createPatient('p1', { first_name: 'Asha', date_of_birth: '1998-04-28' }, db);
+      createPatient('p2', { first_name: 'Meena', date_of_birth: '2001-11-02' }, db);
+
+      expect(getDateOfBirth('p1', db)).toBe('1998-04-28');
+    });
+
+    it('gives null for a uuid that is not there', () => {
+      createPatient('p1', { first_name: 'Asha', date_of_birth: '1998-04-28' }, db);
+
+      expect(getDateOfBirth('ghost', db)).toBeNull();
+    });
+
+    it('gives null when the row holds no date of birth', () => {
+      createPatient('p1', { first_name: 'Asha' }, db);
+
+      expect(row('p1')?.date_of_birth).toBeNull();
+      expect(getDateOfBirth('p1', db)).toBeNull();
     });
   });
 

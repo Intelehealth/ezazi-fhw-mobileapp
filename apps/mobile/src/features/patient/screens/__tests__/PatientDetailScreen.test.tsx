@@ -441,6 +441,21 @@ describe('PatientDetailScreen', () => {
       expect(screen.queryByText('Gender')).toBeNull();
       expect(screen.getByText('Country')).toBeTruthy();
     });
+
+    it('shuts the address card on the first tap and opens it on the second', () => {
+      render(<PatientDetailScreen />);
+
+      fireEvent.press(screen.getByLabelText('Collapse Address'));
+
+      expect(screen.getByLabelText('Expand Address').props.accessibilityState.expanded).toBe(false);
+      ADDRESS_LABELS.forEach((label) => expect(screen.queryByText(label)).toBeNull());
+      expect(screen.getByText('Gender')).toBeTruthy();
+
+      fireEvent.press(screen.getByLabelText('Expand Address'));
+
+      expect(screen.getByLabelText('Collapse Address').props.accessibilityState.expanded).toBe(true);
+      ADDRESS_LABELS.forEach((label) => expect(screen.getByText(label)).toBeTruthy());
+    });
   });
 
   // 10 ------------------------------------------------------------------------

@@ -10,7 +10,11 @@ import {
   usePregnancyDetailsFieldOffset,
   type PregnancyDetailsFieldPath,
 } from '../../components/pregnancyDetailsFieldOffsets';
-import { MEMBRANE_OPTION_INTACT, ONSET_SPONTANEOUS } from '../../domain/admissionValues';
+import {
+  MEMBRANE_OPTION_INTACT,
+  MEMBRANE_OPTION_KNOWN,
+  ONSET_SPONTANEOUS,
+} from '../../domain/admissionValues';
 import {
   EMPTY_PREGNANCY_DETAILS_FORM,
   type PregnancyDetailsFormValues,
@@ -543,6 +547,16 @@ describe('PregnancyDetailsScreen', () => {
       }
       expect(screen.getByText('Review pregnancy information')).toBeTruthy();
     });
+
+    it('goes back to step 3 with Back', async () => {
+      render(<PregnancyDetailsScreen />);
+      await reachStep(4);
+
+      fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+
+      expect(screen.getByText('Step 3 of 4')).toBeTruthy();
+      expect(screen.getByText('labour step')).toBeTruthy();
+    });
   });
 
   describe('discard', () => {
@@ -811,6 +825,68 @@ describe('PregnancyDetailsScreen', () => {
 
     const layout = (y: number) => ({
       nativeEvent: { layout: { x: 0, y, width: 100, height: 40 } },
+    });
+
+    /** Measures every field of the section on screen, 100 apart from y 100, in form order. */
+    const measureSection = (section: PregnancyDetailsSection) => {
+      act(() => {
+        Object.keys(EMPTY_PREGNANCY_DETAILS_FORM[section]).forEach((field, index) => {
+          fireEvent(screen.getByTestId(`${section}.${field}`), 'layout', layout(100 * (index + 1)));
+        });
+      });
+    };
+
+    it('scrolls to the primary doctor when it is the only admission field that fails', async () => {
+      fillValues = {
+        ...VALID,
+        admission: { ...VALID.admission, primaryDoctorUuid: '', primaryDoctorName: '' },
+      };
+      render(<PregnancyDetailsScreen />);
+      measureSection('admission'); // primaryDoctorName is the sixth: y 600
+
+      completeStep();
+
+      await waitFor(() =>
+        expect(scrollTo).toHaveBeenLastCalledWith({ y: 600 - 12, animated: true }),
+      );
+      expect(screen.getByText('Select Primary Doctor')).toBeTruthy();
+      expect(screen.getByText('Step 1 of 4')).toBeTruthy();
+    });
+
+    it('scrolls to the births when they are the only obstetric field that fails', async () => {
+      fillValues = { ...VALID, obstetric: { ...VALID.obstetric, births: '16' } };
+      render(<PregnancyDetailsScreen />);
+      await reachStep(2);
+      measureSection('obstetric'); // lmp at y 100, births the third: y 300
+
+      completeStep();
+
+      await waitFor(() =>
+        expect(scrollTo).toHaveBeenLastCalledWith({ y: 300 - 12, animated: true }),
+      );
+      expect(screen.getByText('Step 2 of 4')).toBeTruthy();
+    });
+
+    it('scrolls to the membrane date when it is the only labour field that fails', async () => {
+      fillValues = {
+        ...VALID,
+        labour: {
+          ...VALID.labour,
+          membraneChoice: MEMBRANE_OPTION_KNOWN,
+          membraneDate: '',
+          membraneTime: '00:00 ',
+        },
+      };
+      render(<PregnancyDetailsScreen />);
+      await reachStep(3);
+      measureSection('labour'); // membraneDate is the fifth: y 500
+
+      completeStep();
+
+      await waitFor(() =>
+        expect(scrollTo).toHaveBeenLastCalledWith({ y: 500 - 12, animated: true }),
+      );
+      expect(screen.getByText('Step 3 of 4')).toBeTruthy();
     });
 
     it('scrolls to the highest failing labour field, not the last one measured', async () => {

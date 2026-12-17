@@ -97,6 +97,12 @@ describe('PregnancyDetailsStepLayout', () => {
     expect(ref.current).not.toBeNull();
   });
 
+  it('lets a tap in the body through while the keyboard is up', () => {
+    renderLayout();
+
+    expect(screen.UNSAFE_getByType(ScrollView).props.keyboardShouldPersistTaps).toBe('handled');
+  });
+
   it('shows the step indicator under the title', () => {
     renderLayout(2);
 
