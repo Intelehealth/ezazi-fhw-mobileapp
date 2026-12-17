@@ -1,8 +1,10 @@
 import '@/core/i18n';
 import { Pressable, Text, View } from 'react-native';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { usePreventRemove } from '@react-navigation/native';
 import { Controller, useFormContext, useFormState } from 'react-hook-form';
 import { formatStoredDate, formatStoredTime, hoursAgo, weeksAgo } from '@/core/utils/datetime';
+import { showToast } from '@/core/utils/toast';
 import { PregnancyDetailsAdmissionStep } from '../../components/PregnancyDetailsAdmissionStep';
 import { MEMBRANE_OPTION_INTACT, ONSET_SPONTANEOUS } from '../../domain/admissionValues';
 import {
@@ -10,11 +12,20 @@ import {
   type PregnancyDetailsFormValues,
   type PregnancyDetailsSection,
 } from '../../domain/pregnancyDetailsForm.schema';
+import type { AdmissionSaveResult } from '../../stores/useAdmissionSave';
 import { useFacilityDoctors, type ProviderSummary } from '../../stores/useFacilityDoctors';
 import { usePatientDateOfBirth } from '../../stores/usePatientDateOfBirth';
 import { PregnancyDetailsScreen } from '../PregnancyDetailsScreen';
 
 const mockGoBack = jest.fn();
+const mockNavigate = jest.fn();
+const mockReplace = jest.fn();
+// One object for every render, as the real hook gives, so an effect that
+// lists it reruns on its own deps only.
+const mockNavigation = { goBack: mockGoBack, navigate: mockNavigate, replace: mockReplace };
+
+const DISCARD_BODY =
+  'Nothing you have entered on this screen has been saved yet. If you go back now, all of it will be lost.';
 
 // Raw uuid literals are banned under src/ by eslint's NO_RAW_UUID rule, which
 // excludes src/**/__tests__/**.
@@ -22,7 +33,8 @@ const PATIENT_UUID = '6f3c1b2a-0d5e-4a87-9c11-2b7f8e4d6a30';
 
 jest.mock('@react-navigation/native', () => ({
   ...jest.requireActual('@react-navigation/native'),
-  useNavigation: () => ({ goBack: mockGoBack }),
+  useNavigation: () => mockNavigation,
+  usePreventRemove: jest.fn(),
   useRoute: () => ({ params: { patientUuid: PATIENT_UUID } }),
 }));
 
@@ -45,11 +57,28 @@ jest.mock('../../stores/useFacilityDoctors', () => ({ useFacilityDoctors: jest.f
 // The read has its own test (Step 68). Each case sets her date of birth.
 jest.mock('../../stores/usePatientDateOfBirth', () => ({ usePatientDateOfBirth: jest.fn() }));
 
+// The save has its own test (Step 69). Each case sets the answer.
+const mockSave = jest.fn<Promise<AdmissionSaveResult>, [string, PregnancyDetailsFormValues]>();
+let mockIsSaving = false;
+
+jest.mock('../../stores/useAdmissionSave', () => ({
+  useAdmissionSave: () => ({ isSaving: mockIsSaving, save: mockSave }),
+}));
+
+// The real toast does nothing under jest, so "toast shown" could not be asserted.
+jest.mock('@/core/utils/toast', () => ({ showToast: jest.fn() }));
+
 const mockAdmissionStep = PregnancyDetailsAdmissionStep as jest.MockedFunction<
   typeof PregnancyDetailsAdmissionStep
 >;
 const mockDoctors = useFacilityDoctors as jest.MockedFunction<typeof useFacilityDoctors>;
 const mockDob = usePatientDateOfBirth as jest.MockedFunction<typeof usePatientDateOfBirth>;
+const guard = usePreventRemove as jest.MockedFunction<typeof usePreventRemove>;
+/** What the screen armed the back guard with on its latest render. */
+const armedWith = () => guard.mock.calls.at(-1)?.[0];
+/** The latest handler the guard would run for a hardware back. */
+const backHandler = () => guard.mock.calls.at(-1)?.[1];
+const BACK_EVENT = { data: { action: { type: 'GO_BACK' } } };
 
 const DOCTOR: ProviderSummary = {
   uuid: 'p-1',
@@ -143,6 +172,8 @@ describe('PregnancyDetailsScreen', () => {
     mockDoctors.mockReturnValue([]);
     mockDob.mockReturnValue('1990-01-01'); // age 36: VALID's 1 birth is well inside
     fillValues = VALID;
+    mockIsSaving = false;
+    mockSave.mockResolvedValue({ ok: true, visitUuid: 'visit-1' });
   });
 
   it('opens on step 1 of 4, with Continue and no Back', () => {
@@ -171,14 +202,6 @@ describe('PregnancyDetailsScreen', () => {
     expect(screen.getByText('Review pregnancy information')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Start Observation' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
-  });
-
-  it('leaves through the X', () => {
-    render(<PregnancyDetailsScreen />);
-
-    fireEvent.press(screen.getByLabelText('Close pregnancy details'));
-
-    expect(mockGoBack).toHaveBeenCalledTimes(1);
   });
 
   describe('step 1, Admission', () => {
@@ -423,6 +446,162 @@ describe('PregnancyDetailsScreen', () => {
         await screen.findByText(`Step ${next} of 4`);
       }
       expect(screen.getByText('Review pregnancy information')).toBeTruthy();
+    });
+  });
+
+  describe('discard', () => {
+    const pressClose = () => fireEvent.press(screen.getByLabelText('Close pregnancy details'));
+
+    it('X asks first, with the legacy text and Confirm / Cancel', () => {
+      render(<PregnancyDetailsScreen />);
+
+      pressClose();
+
+      expect(screen.getByText(DISCARD_BODY)).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Confirm' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy();
+      expect(mockGoBack).not.toHaveBeenCalled();
+    });
+
+    it('Confirm leaves the way the screen came, never by navigate', async () => {
+      render(<PregnancyDetailsScreen />);
+      pressClose();
+
+      fireEvent.press(screen.getByRole('button', { name: 'Confirm' }));
+
+      await waitFor(() => expect(mockGoBack).toHaveBeenCalledTimes(1));
+      expect(mockNavigate).not.toHaveBeenCalled();
+      expect(screen.queryByText(DISCARD_BODY)).toBeNull();
+    });
+
+    it('Cancel keeps the screen', () => {
+      render(<PregnancyDetailsScreen />);
+      pressClose();
+
+      fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+
+      expect(screen.queryByText(DISCARD_BODY)).toBeNull();
+      expect(mockGoBack).not.toHaveBeenCalled();
+      expect(screen.getByText('Step 1 of 4')).toBeTruthy();
+    });
+
+    it('arms the back guard while the screen is open', () => {
+      render(<PregnancyDetailsScreen />);
+
+      expect(armedWith()).toBe(true);
+    });
+
+    it('opens the same dialog on hardware back and the swipe', () => {
+      render(<PregnancyDetailsScreen />);
+
+      act(() => backHandler()?.(BACK_EVENT));
+
+      expect(screen.getByText(DISCARD_BODY)).toBeTruthy();
+      expect(mockGoBack).not.toHaveBeenCalled();
+    });
+
+    it('takes the guard down before leaving on Confirm', async () => {
+      let armedAtGoBack: boolean | undefined;
+      mockGoBack.mockImplementationOnce(() => {
+        armedAtGoBack = armedWith();
+      });
+      render(<PregnancyDetailsScreen />);
+      act(() => backHandler()?.(BACK_EVENT));
+
+      fireEvent.press(screen.getByRole('button', { name: 'Confirm' }));
+
+      await waitFor(() => expect(mockGoBack).toHaveBeenCalledTimes(1));
+      expect(armedAtGoBack).toBe(false);
+    });
+  });
+
+  describe('Start Observation', () => {
+    it('saves the whole form for this patient', async () => {
+      render(<PregnancyDetailsScreen />);
+      await reachStep(4);
+
+      fireEvent.press(screen.getByRole('button', { name: 'Start Observation' }));
+
+      await waitFor(() => expect(mockSave).toHaveBeenCalledTimes(1));
+      expect(mockSave).toHaveBeenCalledWith(PATIENT_UUID, VALID);
+    });
+
+    it('then replaces this screen with the Timeline, after the guard is down', async () => {
+      let armedAtReplace: boolean | undefined;
+      mockReplace.mockImplementationOnce(() => {
+        armedAtReplace = armedWith();
+      });
+      render(<PregnancyDetailsScreen />);
+      await reachStep(4);
+
+      fireEvent.press(screen.getByRole('button', { name: 'Start Observation' }));
+
+      await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('Timeline'));
+      expect(armedAtReplace).toBe(false);
+      expect(mockNavigate).not.toHaveBeenCalled();
+      expect(mockGoBack).not.toHaveBeenCalled();
+    });
+
+    it('does not save on the earlier steps', async () => {
+      render(<PregnancyDetailsScreen />);
+
+      await reachStep(4);
+
+      expect(mockSave).not.toHaveBeenCalled();
+    });
+
+    it('shows the legacy toast on a failed save and stays on the review', async () => {
+      mockSave.mockResolvedValueOnce({ ok: false, reason: 'failed' });
+      render(<PregnancyDetailsScreen />);
+      await reachStep(4);
+
+      fireEvent.press(screen.getByRole('button', { name: 'Start Observation' }));
+
+      await waitFor(() =>
+        expect(showToast).toHaveBeenCalledWith(
+          'Something went wrong. Please contact support',
+          'long',
+        ),
+      );
+      expect(mockReplace).not.toHaveBeenCalled();
+      expect(armedWith()).toBe(true);
+      expect(screen.getByText('Step 4 of 4')).toBeTruthy();
+    });
+
+    it('says nothing and stays when the save answers busy', async () => {
+      mockSave.mockResolvedValueOnce({ ok: false, reason: 'busy' });
+      render(<PregnancyDetailsScreen />);
+      await reachStep(4);
+
+      fireEvent.press(screen.getByRole('button', { name: 'Start Observation' }));
+      await waitFor(() => expect(mockSave).toHaveBeenCalledTimes(1));
+      // Let the answer arrive: every promise in the press settles before a timer.
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+
+      expect(showToast).not.toHaveBeenCalled();
+      expect(mockReplace).not.toHaveBeenCalled();
+    });
+
+    it('greys out Start Observation and blocks every way back while saving', async () => {
+      render(<PregnancyDetailsScreen />);
+      await reachStep(4);
+      mockIsSaving = true;
+      screen.rerender(<PregnancyDetailsScreen />);
+
+      expect(
+        screen.getByRole('button', { name: 'Start Observation' }).props.accessibilityState.disabled,
+      ).toBe(true);
+
+      act(() => backHandler()?.(BACK_EVENT));
+      fireEvent.press(screen.getByLabelText('Close pregnancy details'));
+      fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+
+      expect(showToast).toHaveBeenCalledTimes(3);
+      expect(showToast).toHaveBeenCalledWith('Saving admission details. Please wait.');
+      expect(screen.queryByText(DISCARD_BODY)).toBeNull();
+      expect(screen.getByText('Step 4 of 4')).toBeTruthy();
     });
   });
 });

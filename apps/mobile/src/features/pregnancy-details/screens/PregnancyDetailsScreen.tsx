@@ -1,13 +1,14 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import { useNavigation, usePreventRemove, useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { FormProvider, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { RootStackParamList } from '@/navigation/types';
 import { AppButton } from '@/core/ui/AppButton';
+import { showToast } from '@/core/utils/toast';
 import { PregnancyDetailsAdmissionStep } from '../components/PregnancyDetailsAdmissionStep';
 import { PregnancyDetailsDialog } from '../components/PregnancyDetailsDialog';
 import { PregnancyDetailsGradientButton } from '../components/PregnancyDetailsGradientButton';
@@ -24,6 +25,7 @@ import {
   type PregnancyDetailsFormValues,
   type PregnancyDetailsSection,
 } from '../domain/pregnancyDetailsForm.schema';
+import { useAdmissionSave } from '../stores/useAdmissionSave';
 import { useFacilityDoctors } from '../stores/useFacilityDoctors';
 import { usePatientDateOfBirth } from '../stores/usePatientDateOfBirth';
 
@@ -65,6 +67,49 @@ export const PregnancyDetailsScreen: React.FC = () => {
   const { patientUuid } = useRoute<Route>().params;
   const dateOfBirth = usePatientDateOfBirth(patientUuid);
   const [parityWarningVisible, setParityWarningVisible] = useState(false);
+  const [discardVisible, setDiscardVisible] = useState(false);
+
+  // How the screen is leaving; null while it stays. Leaving goes through state
+  // so a back guard never catches the screen's own exit.
+  const [leaving, setLeaving] = useState<'back' | 'timeline' | null>(null);
+  const { isSaving, save } = useAdmissionSave();
+
+  /** Back is blocked while the save runs, as the legacy (AdmissionDataActivity.kt:472-477). */
+  const blockedWhileSaving = () => {
+    if (isSaving) showToast(t('pregnancyDetails.errors.saving'));
+    return isSaving;
+  };
+
+  /** The X, hardware back and the swipe: ask first (AdmissionDataActivity.kt:485-494). */
+  const askToLeave = () => {
+    if (!blockedWhileSaving()) setDiscardVisible(true);
+  };
+
+  const onDiscardConfirmed = () => {
+    setDiscardVisible(false);
+    setLeaving('back');
+  };
+
+  /** Saves, then leaves for the Timeline (AdmissionDataActivity.kt:175-228). */
+  const startObservation = async () => {
+    const result = await save(patientUuid, form.getValues());
+    if (result.ok) {
+      setLeaving('timeline');
+      return;
+    }
+    // busy: the first tap's save is still running and will answer.
+    if (result.reason === 'failed') showToast(t('pregnancyDetails.errors.saveFailed'), 'long');
+  };
+
+  // Hardware back and the swipe, on every step (C2). Down once leaving is set.
+  usePreventRemove(leaving === null, askToLeave);
+
+  useEffect(() => {
+    // goBack, not navigate (tripwire 6): this screen was pushed on its caller.
+    if (leaving === 'back') navigation.goBack();
+    // replace: back from the Timeline never returns to a saved form.
+    else if (leaving === 'timeline') navigation.replace('Timeline');
+  }, [leaving, navigation]);
 
   const schema = useMemo(() => createPregnancyDetailsFormSchema(t), [t]);
   const form = useForm<PregnancyDetailsFormValues>({
@@ -75,7 +120,9 @@ export const PregnancyDetailsScreen: React.FC = () => {
 
   // From this render's step, so two quick taps during a check move one step.
   const goToNextStep = () => setStep(NEXT_STEP[step]);
-  const goToPreviousStep = () => setStep(PREVIOUS_STEP[step]);
+  const goToPreviousStep = () => {
+    if (!blockedWhileSaving()) setStep(PREVIOUS_STEP[step]);
+  };
 
   /** Step 2's last rule (C3), after the section rules and the parity warning. */
   const checkGravidaThenNext = () => {
@@ -100,7 +147,8 @@ export const PregnancyDetailsScreen: React.FC = () => {
       return;
     }
     if (step === 3 && !(await form.trigger('labour'))) return;
-    goToNextStep();
+    if (step === 4) await startObservation();
+    else goToNextStep();
   };
 
   /** The parity warning's Confirm & Submit (AdmissionDataActivity.kt:264-273). */
@@ -133,6 +181,7 @@ export const PregnancyDetailsScreen: React.FC = () => {
               : t('pregnancyDetails.common.continue')
           }
           onPress={onContinue}
+          disabled={isSaving}
           style={styles.nextButton}
         />
       </View>
@@ -146,7 +195,7 @@ export const PregnancyDetailsScreen: React.FC = () => {
         subtitle={
           isReview ? t('pregnancyDetails.review.subtitle') : t('pregnancyDetails.common.subtitle')
         }
-        onClose={() => navigation.goBack()}
+        onClose={askToLeave}
         footer={footer}
       >
         {step === 1 && <PregnancyDetailsAdmissionStep doctors={doctors} />}
@@ -168,6 +217,15 @@ export const PregnancyDetailsScreen: React.FC = () => {
         dismissLabel={t('pregnancyDetails.common.parityWarning.review')}
         onConfirm={confirmParity}
         onDismiss={() => setParityWarningVisible(false)}
+      />
+
+      <PregnancyDetailsDialog
+        visible={discardVisible}
+        body={t('pregnancyDetails.common.discard.body')}
+        confirmLabel={t('pregnancyDetails.common.confirm')}
+        dismissLabel={t('pregnancyDetails.common.cancel')}
+        onConfirm={onDiscardConfirmed}
+        onDismiss={() => setDiscardVisible(false)}
       />
     </FormProvider>
   );
