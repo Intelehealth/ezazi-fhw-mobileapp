@@ -1,15 +1,21 @@
 import {
+  ageInYears,
   eddFromLmp,
+  epochToIso,
   formatStoredDate,
   formatStoredTime,
   hoursAgo,
   isAfterToday,
   localIsoTimestamp,
+  minutesFromNow,
+  minutesUntil,
+  nowMs,
   parseStoredDate,
   parseStoredDateTime,
   startOfDayDaysAgo,
   utcDateYearsAgo,
   utcIsoTimestamp,
+  utcTimestampToIso,
   weeksAgo,
 } from '../datetime';
 
@@ -62,6 +68,11 @@ describe('utcIsoTimestamp', () => {
     // 'T' (0x54), so a mixed column puts every local row above every pulled one.
     const pulled = '2026-10-09 12:17:43';
     expect([utcIsoTimestamp(), pulled].sort()).toEqual([pulled, utcIsoTimestamp()]);
+  });
+
+  it('formats a given instant instead of now when one is passed', () => {
+    expect(utcIsoTimestamp(Date.UTC(2026, 9, 23, 7, 5, 9))).toBe('2026-10-23 07:05:09');
+    expect(localIsoTimestamp(Date.UTC(2026, 9, 23, 7, 5, 9))).toMatch(/^2026-10-2\d/);
   });
 
   it('is UTC, not local time', () => {
@@ -231,3 +242,47 @@ describe('utcDateYearsAgo', () => {
     expect(utcDateYearsAgo(25)).toBe('2001-12-16');
   });
 });
+describe('utcTimestampToIso / epochToIso', () => {
+  it('reads a stored UTC time as ISO, and nothing for unreadable text', () => {
+    expect(utcTimestampToIso('2026-10-23 07:05:09')).toBe('2026-10-23T07:05:09.000Z');
+    expect(utcTimestampToIso('')).toBeNull();
+    expect(utcTimestampToIso(null)).toBeNull();
+    expect(utcTimestampToIso('2026-02-30 00:00:00')).toBeNull();
+  });
+
+  it('writes epoch ms as ISO in UTC', () => {
+    expect(epochToIso(Date.UTC(2026, 9, 23, 7, 5, 9))).toBe('2026-10-23T07:05:09.000Z');
+  });
+});
+
+describe('minutesUntil / minutesFromNow', () => {
+  const NOW = Date.UTC(2026, 9, 23, 10, 0, 0);
+
+  it('adds whole minutes to a time', () => {
+    expect(minutesFromNow(15, NOW)).toBe(Date.UTC(2026, 9, 23, 10, 15, 0));
+  });
+
+  it('counts whole minutes to a later time, and 0 once it has passed', () => {
+    expect(minutesUntil('2026-10-23T10:30:20.000Z', NOW)).toBe(30);
+    expect(minutesUntil('2026-10-23T09:00:00.000Z', NOW)).toBe(0);
+  });
+});
+
+describe('ageInYears', () => {
+  const NOW = Date.UTC(2026, 9, 23, 10, 0, 0);
+
+  it('counts whole years from the birth date', () => {
+    expect(ageInYears('1998-04-12', NOW)).toBe(28);
+    expect(ageInYears('1998-12-31', NOW)).toBe(27);
+    expect(ageInYears(null, NOW)).toBeNull();
+  });
+});
+
+describe('nowMs', () => {
+  it('is the current epoch ms, so every "now" follows the one clock (and jest fake timers)', () => {
+    jest.useFakeTimers({ now: Date.UTC(2026, 10, 18, 9, 30, 0) });
+    expect(nowMs()).toBe(Date.UTC(2026, 10, 18, 9, 30, 0));
+    jest.useRealTimers();
+  });
+});
+

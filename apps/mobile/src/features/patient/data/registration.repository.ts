@@ -2,7 +2,7 @@ import { clientConfig } from '@/core/config/clients';
 import { patientAttributeTypes } from '@/core/db/constants';
 import type { PatientInput } from '@/core/db/repositories/patient';
 import type { DbHandle } from '@/core/db/tx';
-import { useAuthStore } from '@/core/session/auth.store';
+import { readWriterIdentity } from '@/core/session/writerIdentity';
 import { patientWrites } from '@/core/useCases';
 import type {
   AttributeInput,
@@ -148,6 +148,13 @@ export async function saveRegistration(
 ): Promise<void> {
   const { personal, address, patientUuid } = snapshot;
 
+  // The creator is her OpenMRS USER uuid, as the legacy stamps it
+  // (AddNewPatientActivity.java:132 writes sessionManager.getCreatorID(), set at login from
+  // user.uuid) and as PatientDetailActivity.java:378 compares it. Not the provider uuid: the
+  // store field named `userUuid` holds `provider.uuid`, which is what this wrote until
+  // 2026-12-18 and why a patient from the server never unlocked.
+  const writer = await readWriterIdentity();
+
   // Never from a widget. The country field on the address screen is inert and
   // renders this same value — the legacy kept a translated string on screen
   // and an untranslated one in the column, and they could drift.
@@ -183,7 +190,7 @@ export async function saveRegistration(
     // gender is NOT passed: createPatient hardcodes 'F' as a write-side
     // constant of this path, with a test pinning it.
     sdw: null,
-    creatoruuid: useAuthStore.getState().userUuid,
+    creatoruuid: writer?.creatorUuid ?? null,
     occupation: null,
     economic_status: null,
     education_status: null,

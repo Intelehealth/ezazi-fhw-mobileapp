@@ -105,6 +105,8 @@ export const PregnancyDetailsScreen: React.FC = () => {
   // How the screen is leaving; null while it stays. Leaving goes through state
   // so a back guard never catches the screen's own exit.
   const [leaving, setLeaving] = useState<'back' | 'timeline' | null>(null);
+  // The visit the save just opened — the Timeline route needs it.
+  const [startedVisitUuid, setStartedVisitUuid] = useState<string | null>(null);
   const { isSaving, save } = useAdmissionSave();
 
   /** Back is blocked while the save runs, as the legacy (AdmissionDataActivity.kt:472-477). */
@@ -127,6 +129,7 @@ export const PregnancyDetailsScreen: React.FC = () => {
   const startObservation = async () => {
     const result = await save(patientUuid, form.getValues());
     if (result.ok) {
+      setStartedVisitUuid(result.visitUuid);
       setLeaving('timeline');
       return;
     }
@@ -141,8 +144,9 @@ export const PregnancyDetailsScreen: React.FC = () => {
     // goBack, not navigate (tripwire 6): this screen was pushed on its caller.
     if (leaving === 'back') navigation.goBack();
     // replace: back from the Timeline never returns to a saved form.
-    else if (leaving === 'timeline') navigation.replace('Timeline');
-  }, [leaving, navigation]);
+    else if (leaving === 'timeline' && startedVisitUuid !== null)
+      navigation.replace('Timeline', { visitUuid: startedVisitUuid });
+  }, [leaving, navigation, startedVisitUuid]);
 
   const schema = useMemo(() => createPregnancyDetailsFormSchema(t), [t]);
   const form = useForm<PregnancyDetailsFormValues>({

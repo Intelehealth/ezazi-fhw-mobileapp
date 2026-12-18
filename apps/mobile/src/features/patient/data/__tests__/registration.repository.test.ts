@@ -8,6 +8,7 @@ import { imageRecords, patient, patientAttribute } from '@/core/db/schema';
 import { SYNC_CLEAN, SYNC_DIRTY } from '@/core/db/syncFlags';
 import type { DbHandle } from '@/core/db/tx';
 import { useAuthStore } from '@/core/session/auth.store';
+import { readWriterIdentity } from '@/core/session/writerIdentity';
 
 import type {
   AddressDraft,
@@ -15,6 +16,9 @@ import type {
   RegistrationMode,
 } from '../../stores/registrationDraft.store';
 import { saveRegistration, type RegistrationSnapshot } from '../registration.repository';
+
+// The creator comes from the keystore, as the legacy's sessionManager.getCreatorID does.
+jest.mock('@/core/session/writerIdentity', () => ({ readWriterIdentity: jest.fn() }));
 
 /**
  * The registration write, end to end against a real SQLite engine.
@@ -31,6 +35,8 @@ import { saveRegistration, type RegistrationSnapshot } from '../registration.rep
 // excludes src/**/__tests__/**.
 const PATIENT_UUID = '6f3c1b2a-0d5e-4a87-9c11-2b7f8e4d6a30';
 const PROVIDER_UUID = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+/** Her OpenMRS user uuid: what the legacy stamps as the creator, not the provider uuid. */
+const USER_UUID = 'cccccccc-dddd-4eee-8fff-aaaaaaaaaaaa';
 const OTHER_PROVIDER_UUID = 'bbbbbbbb-cccc-4ddd-8eee-ffffffffffff';
 const STARTED_AT = '2026-11-25T09:15:00.000+0530';
 const SAVED_AT = '2026-12-08T10:00:00.000+0530';
@@ -92,6 +98,10 @@ describe('saveRegistration', () => {
     ctx = await createTestDb();
     db = ctx.db;
     useAuthStore.setState({ userUuid: PROVIDER_UUID });
+    (readWriterIdentity as jest.Mock).mockResolvedValue({
+      providerUuid: PROVIDER_UUID,
+      creatorUuid: USER_UUID,
+    });
   });
 
   afterEach(() => {
@@ -161,10 +171,12 @@ describe('saveRegistration', () => {
       expect(Object.keys(row() ?? {})).not.toContain('age');
     });
 
-    it('records the signed-in provider as the creator', async () => {
+    it("records the signed-in nurse's OpenMRS user uuid as the creator", async () => {
+      // The legacy writes sessionManager.getCreatorID() here
+      // (AddNewPatientActivity.java:132), which login sets from user.uuid.
       await saveRegistration(snapshot(), db);
 
-      expect(row()?.creatoruuid).toBe(PROVIDER_UUID);
+      expect(row()?.creatoruuid).toBe(USER_UUID);
     });
 
     it('is born needing send', async () => {
@@ -203,7 +215,7 @@ describe('saveRegistration', () => {
 
       expect(row()).toMatchObject({
         openmrs_id: '10001-2',
-        creatoruuid: PROVIDER_UUID,
+        creatoruuid: USER_UUID,
         dateCreated,
       });
     });

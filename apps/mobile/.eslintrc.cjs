@@ -64,6 +64,14 @@ const REJECTED_DEPENDENCIES = [
     message:
       'Realm and PowerSync are rejected (ARCHITECTURE_RULES §9). The offline store is expo-sqlite + Drizzle; sync is our own single-seam engine.',
   },
+];
+
+/**
+ * Not a rejected dependency: we use @ezazi/clinical-rules. Its index.ts is the public API
+ * mobile and web share, so only the package root may be imported (ARCHITECTURE_RULES §9).
+ * Its own constant so REJECTED_DEPENDENCIES means only what its name says.
+ */
+const PACKAGE_ROOT_ONLY = [
   {
     group: ['@ezazi/clinical-rules/*'],
     message:
@@ -123,7 +131,75 @@ const ONE_BACKGROUND_EVENT = {
     'onBackgroundEvent may only be registered once, in index.js — a second registration replaces the first and silently kills the other alarm chains. Add an `else if` branch for your trigger id there (ARCHITECTURE_RULES §11).',
 };
 
+// ── LABOUR_CONVENTIONS rules (added 2026-11-24) ──
+// On a rule id nothing above uses (`no-restricted-properties`), so it can never replace the rules above. An override
+// still REPLACES its own rule id: each override lists the full set. The one-writer rules and `new Date()` need
+// selectors, so they are no-restricted-syntax entries composed through SRC_SYNTAX (2026-11-25).
+// 2026-12-01: the UI_CONVENTIONS import rules (Text, Modal, ToastAndroid from react-native) were removed. The UI
+// conventions are guidance, not lint, so work built before them is never flagged.
+// One writer each: every way to reach the function is refused - a call through any object, a named import, and
+// destructuring - not only `encounterRepo.insertCard` (closed 2026-11-25, PR #17 review).
+const onlyWriter = (name, message) => [
+  { selector: `MemberExpression[property.name='${name}']`, message },
+  { selector: `ImportSpecifier[imported.name='${name}']`, message },
+  { selector: `ObjectPattern > Property[key.name='${name}']`, message },
+];
+const ONE_CARD_WRITER = onlyWriter(
+  'insertCard',
+  'Only writeCard (core/db/card.ts) writes a card: it writes the encounter and its marker together (LABOUR_CONVENTIONS section 3).',
+);
+const ONE_SOS_WRITER = onlyWriter(
+  'insertSos',
+  'Only captureSos (labourRepository) writes an SOS card (LABOUR_CONVENTIONS section 3).',
+);
+const NO_DATE_NOW = {
+  object: 'Date',
+  property: 'now',
+  message: "Use nowMs() from '@/core/utils/datetime' and pass `now` down - one clock read per action (LABOUR_CONVENTIONS section 4).",
+};
+// `new Date()` with no argument reads the clock too (closed 2026-11-25, PR #17 review). `new Date(ms)` is fine.
+const NO_NEW_DATE_NOW = {
+  selector: "NewExpression[callee.name='Date'][arguments.length=0]",
+  message: "Use nowMs() from '@/core/utils/datetime' (`new Date(nowMs())` when a Date is needed) - one clock read per action (LABOUR_CONVENTIONS section 4).",
+};
+
+// ── CONFIG_CONVENTIONS (server-driven config, added 2026-11-26) ──
+const ONE_CONFIG_CALLER = {
+  selector: "Literal[value='/api/config/getPublishedConfig']",
+  message:
+    'Only core/api/config.api.ts calls the published-config endpoint. Read config through the hooks in @/core/config/published (CONFIG_CONVENTIONS section 2).',
+};
+const configFallback = (operator) => [
+  `LogicalExpression[operator='${operator}'][left.type='CallExpression'][left.callee.name=/^use(Feature|Field)$/]`,
+  `LogicalExpression[operator='${operator}'][left.type='MemberExpression'][left.object.callee.name=/^use(Feature|Field)$/]`,
+];
+const NO_CONFIG_FALLBACK = [...configFallback('??'), ...configFallback('||')].map((selector) => ({
+  selector,
+  message:
+    'No fallback on a config read: a missing key already means the bundled default, so `?? true` / `|| false` can only hide a bug (CONFIG_CONVENTIONS section 3).',
+}));
+const CONFIG_SYNTAX = [ONE_CONFIG_CALLER, ...NO_CONFIG_FALLBACK];
+
+// The no-restricted-syntax set for every non-test file under src/; each override below starts from it.
+
+/**
+ * The logged-in nurse's uuid has ONE source: the keystore, read through readWriterIdentity()
+ * (ARCHITECTURE_RULES §6, decided 2026-12-18). `tbl_user_credentials.creator_uuid_cred` is still
+ * written at login and read by nothing; only the files that declare or write it may name it.
+ */
+const ONE_NURSE_UUID_SOURCE = {
+  selector: "Identifier[name='creator_uuid_cred']",
+  message:
+    "Read the nurse's uuid through readWriterIdentity() from core/session/writerIdentity - the keystore is the one source (ARCHITECTURE_RULES section 6). tbl_user_credentials.creator_uuid_cred is written at login and read by nothing.",
+};
+
+const SRC_SYNTAX = [ONE_BACKGROUND_EVENT, ...DB_RULES, NO_RAW_UUID, ...ONE_CARD_WRITER, ...ONE_SOS_WRITER, ...CONFIG_SYNTAX, ONE_NURSE_UUID_SOURCE];
+
 /** @type {import("eslint").Linter.Config} */
+// Rejected dependencies; composed into the no-restricted-imports rule and its date-utils override.
+// 2026-12-01: the date-library rule (dayjs / nepali-date-converter only in core/utils/datetime.ts and calendar.ts,
+// added 2026-10-28) was removed, to be checked again later. The helpers stay; using them is guidance (ADR-0010).
+
 module.exports = {
   root: true,
   parser: '@typescript-eslint/parser',
@@ -174,6 +250,9 @@ module.exports = {
       // core-sync too now; the data-layer policy below is the one that matters.
       { type: 'core-sync', pattern: 'src/core/sync/**' },
       { type: 'core-services', pattern: 'src/core/services/**' },
+      // Server-driven config: runtime internals, then the public hooks (CONFIG_CONVENTIONS).
+      { type: 'core-config-runtime', pattern: 'src/core/config/published/runtime/**' },
+      { type: 'core-config-hooks', pattern: 'src/core/config/published/**' },
       { type: 'core-config', pattern: 'src/core/config/**' },
       { type: 'core-ui', pattern: 'src/core/ui/**' },
       { type: 'core-i18n', pattern: 'src/core/i18n/**' },
@@ -197,7 +276,7 @@ module.exports = {
     // must not come back. Prose in a doc stops nobody; this does.
     'no-restricted-imports': [
       'error',
-      { paths: [NO_DIRECT_API_CLIENT], patterns: REJECTED_DEPENDENCIES },
+      { paths: [NO_DIRECT_API_CLIENT], patterns: [...REJECTED_DEPENDENCIES, ...PACKAGE_ROOT_ONLY] },
     ],
 
     // ── Background services: one onBackgroundEvent, app-wide (ARCHITECTURE_RULES §11) ──
@@ -224,15 +303,22 @@ module.exports = {
               to: { element: { types: { anyOf: ['feature-screens', 'feature-components', 'feature-stores', 'feature-data', 'feature-domain'] } } },
             },
             message:
-              'Feature isolation: {{from.feature}} must not import {{target.feature}} internals. Share via core/* or @ezazi/*, never feature-to-feature. See MOBILE_STACK section 6.',
+              'Feature isolation: {{ from.captured.feature }} must not import {{ to.captured.feature }} internals. Share via core/* or @ezazi/*, never feature-to-feature. See MOBILE_STACK section 6.',
           },
           {
             // ...but a feature may import its OWN folder. This rule follows the
             // broad disallow above on purpose - the plugin is last-write-wins,
             // so the narrower same-feature carve-out re-permits it.
             from: { element: { types: { anyOf: ['feature-screens', 'feature-components', 'feature-stores', 'feature-data', 'feature-domain'] } } },
+            // `captured` + `from.captured.*` is the plugin's (v7) syntax; the earlier `feature: '{{from.feature}}'`
+            // was never resolved, so this carve-out re-allowed every feature (2026-11-06 Kaveri, audit M5).
             allow: {
-              to: { element: { types: { anyOf: ['feature-screens', 'feature-components', 'feature-stores', 'feature-data', 'feature-domain'] }, feature: '{{from.feature}}' } },
+              to: {
+                element: {
+                  types: { anyOf: ['feature-screens', 'feature-components', 'feature-stores', 'feature-data', 'feature-domain'] },
+                  captured: { feature: '{{ from.captured.feature }}' },
+                },
+              },
             },
           },
           {
@@ -242,7 +328,7 @@ module.exports = {
             // JS has no module graph to stop it, so this rule is the only guard.
             // Without it, core silently launders cross-feature coupling: anything
             // importing core inherits every feature core touches.
-            from: { element: { types: { anyOf: ['core-api', 'core-db', 'core-sync', 'core-services', 'core-config', 'core-session', 'core-ui', 'core-i18n', 'core-utils'] } } },
+            from: { element: { types: { anyOf: ['core-api', 'core-db', 'core-sync', 'core-services', 'core-config', 'core-config-runtime', 'core-config-hooks', 'core-session', 'core-ui', 'core-i18n', 'core-utils'] } } },
             disallow: { to: { element: { types: { anyOf: ['feature-screens', 'feature-components', 'feature-stores', 'feature-data', 'feature-domain'] } } } },
             message:
               'core/ must not import features/ ({{from.type}} may not depend on a feature). Dependencies flow features -> core, never back. If core needs it, it belongs in core (move it); if it is genuinely feature-owned, invert - declare the contract in core and let the feature register its implementation at the composition root (App.tsx / navigation).',
@@ -266,7 +352,7 @@ module.exports = {
                 types: {
                   anyOf: [
                     'feature-components', 'feature-stores', 'feature-data', 'feature-domain',
-                    'core-api', 'core-db', 'core-sync', 'core-services', 'core-config', 'core-session', 'core-ui', 'core-i18n', 'core-utils',
+                    'core-api', 'core-db', 'core-sync', 'core-services', 'core-config', 'core-config-runtime', 'core-config-hooks', 'core-session', 'core-ui', 'core-i18n', 'core-utils',
                   ],
                 },
               },
@@ -276,11 +362,34 @@ module.exports = {
           },
           {
             // Data and service layers must not depend on UI.
-            from: { element: { types: { anyOf: ['core-db', 'core-api', 'core-sync', 'core-services', 'feature-data'] } } },
+            from: { element: { types: { anyOf: ['core-db', 'core-api', 'core-sync', 'core-services', 'feature-data', 'core-config-runtime'] } } },
             disallow: {
               to: { element: { types: { anyOf: ['core-ui', 'feature-screens', 'feature-components', 'navigation'] } } },
             },
             message: 'The data/service layers must not depend on UI (core/ui, feature screens/components, navigation).',
+          },
+          {
+            // Only core/session (start, refresh) and core/services (loader) reach the config runtime.
+            from: {
+              element: {
+                types: {
+                  anyOf: [
+                    'feature-screens', 'feature-components', 'feature-stores', 'feature-data', 'feature-domain',
+                    'navigation', 'core-ui', 'core-db', 'core-api',
+                  ],
+                },
+              },
+            },
+            disallow: { to: { element: { type: 'core-config-runtime' } } },
+            message:
+              "Read config through '@/core/config/published' (useFeature, useField, useRangeTable, ConfigField). The runtime (store, cache, API) belongs to core/session and core/services (CONFIG_CONVENTIONS section 2).",
+          },
+          {
+            // Headless code has no React: it reads the snapshot, never a hook.
+            from: { element: { types: { anyOf: ['core-services', 'core-db', 'core-api', 'core-config-runtime'] } } },
+            disallow: { to: { element: { type: 'core-config-hooks' } } },
+            message:
+              "Headless code never uses the config hooks: services read config with loadConfigSnapshot() from '@/core/config/published/runtime/loader'; core/db and core/api take the tables from their caller (CONFIG_CONVENTIONS section 5).",
           },
         ],
       },
@@ -295,7 +404,12 @@ module.exports = {
       // are the two places a uuid literal is allowed; tests use fixtures.
       files: ['src/**/*.ts', 'src/**/*.tsx'],
       excludedFiles: ['src/core/db/constants/**', 'src/core/db/seeds/**', 'src/**/__tests__/**'],
-      rules: { 'no-restricted-syntax': ['error', ONE_BACKGROUND_EVENT, ...DB_RULES, NO_RAW_UUID] },
+      rules: { 'no-restricted-syntax': ['error', ...SRC_SYNTAX] },
+    },
+    {
+      // The one caller of the published-config endpoint.
+      files: ['src/core/api/config.api.ts'],
+      rules: { 'no-restricted-syntax': ['error', ...SRC_SYNTAX.filter((rule) => rule !== ONE_CONFIG_CALLER)] },
     },
     {
       // A repository reaches the database ONLY through the handle it is given.
@@ -303,11 +417,20 @@ module.exports = {
       files: ['src/core/db/repositories/**/*.ts'],
       excludedFiles: ['src/**/__tests__/**'],
       rules: {
+        'no-restricted-syntax': ['error', ...SRC_SYNTAX, NO_GETDB_IN_REPOSITORIES],
+      },
+    },
+    {
+      // The files that declare or write the column. Everything else reads the keystore.
+      // AFTER the repositories/** entry above: a later override replaces, so an earlier
+      // exemption would be undone by it.
+      files: ['src/core/db/schema/app.ts', 'src/core/db/repositories/userCredentials.ts', 'src/core/session/auth.store.ts'],
+      rules: {
+        // NO_GETDB_IN_REPOSITORIES is re-listed: this entry comes after the repositories/**
+        // one and would otherwise strip it from userCredentials.ts.
         'no-restricted-syntax': [
           'error',
-          ONE_BACKGROUND_EVENT,
-          ...DB_RULES,
-          NO_RAW_UUID,
+          ...SRC_SYNTAX.filter((rule) => rule !== ONE_NURSE_UUID_SOURCE),
           NO_GETDB_IN_REPOSITORIES,
         ],
       },
@@ -322,6 +445,10 @@ module.exports = {
           NO_ZOD_UUID,
           NO_DIRECT_TRANSACTION,
           NO_RAW_UUID,
+          ...ONE_CARD_WRITER,
+          ...ONE_SOS_WRITER,
+          ...CONFIG_SYNTAX,
+          ONE_NURSE_UUID_SOURCE,
         ],
       },
     },
@@ -329,8 +456,48 @@ module.exports = {
       // The one file allowed to open a transaction — it IS the guard.
       files: ['src/core/db/tx.ts'],
       rules: {
-        'no-restricted-syntax': ['error', ONE_BACKGROUND_EVENT, NO_ZOD_UUID, NO_DB_CLOSE, NO_RAW_UUID],
+        'no-restricted-syntax': [
+          'error',
+          ONE_BACKGROUND_EVENT,
+          NO_ZOD_UUID,
+          NO_DB_CLOSE,
+          NO_RAW_UUID,
+          ...ONE_CARD_WRITER,
+          ...ONE_SOS_WRITER,
+          ...CONFIG_SYNTAX,
+          ONE_NURSE_UUID_SOURCE,
+        ],
       },
+    },
+
+    // ── UI_CONVENTIONS / LABOUR_CONVENTIONS exemptions. General first; later entries win. ──
+    {
+      // One clock read per action: labour and the card services read the time through nowMs().
+      files: ['src/features/labour-care-guide/**', 'src/core/services/**', 'src/core/db/card.ts'],
+      excludedFiles: ['src/**/__tests__/**'],
+      rules: {
+        'no-restricted-properties': ['error', NO_DATE_NOW],
+        'no-restricted-syntax': ['error', ...SRC_SYNTAX, NO_NEW_DATE_NOW],
+      },
+    },
+    {
+      // The one card writer.
+      files: ['src/core/db/card.ts'],
+      rules: {
+        'no-restricted-syntax': ['error', ONE_BACKGROUND_EVENT, ...DB_RULES, NO_RAW_UUID, ...ONE_SOS_WRITER, NO_NEW_DATE_NOW, ...CONFIG_SYNTAX, ONE_NURSE_UUID_SOURCE],
+      },
+    },
+    {
+      // The one SOS writer.
+      files: ['src/features/labour-care-guide/data/labourRepository.ts'],
+      rules: {
+        'no-restricted-syntax': ['error', ONE_BACKGROUND_EVENT, ...DB_RULES, NO_RAW_UUID, ...ONE_CARD_WRITER, NO_NEW_DATE_NOW, ...CONFIG_SYNTAX, ONE_NURSE_UUID_SOURCE],
+      },
+    },
+    {
+      // Tests build fixtures with the writers and fake clocks.
+      files: ['src/**/__tests__/**'],
+      rules: { 'no-restricted-properties': 'off' },
     },
     {
       // No network code under core/sync — the replacement for transport.ts.
@@ -344,16 +511,12 @@ module.exports = {
           'error',
           {
             paths: [NO_DIRECT_API_CLIENT],
-            patterns: [...REJECTED_DEPENDENCIES, ...NO_NETWORK_UNDER_SYNC],
+            patterns: [...REJECTED_DEPENDENCIES, ...PACKAGE_ROOT_ONLY, ...NO_NETWORK_UNDER_SYNC],
           },
         ],
-        'no-restricted-syntax': [
-          'error',
-          ONE_BACKGROUND_EVENT,
-          ...DB_RULES,
-          NO_RAW_UUID,
-          NO_GLOBAL_FETCH_UNDER_SYNC,
-        ],
+        // ...SRC_SYNTAX, not a hand-listed subset: an override REPLACES, so anything left out
+        // is silently off for this whole folder.
+        'no-restricted-syntax': ['error', ...SRC_SYNTAX, NO_GLOBAL_FETCH_UNDER_SYNC],
       },
     },
     {
@@ -363,7 +526,7 @@ module.exports = {
       // these files import WatermelonDB.
       files: ['src/core/api/createAppApiClient.ts', 'src/**/__tests__/**'],
       rules: {
-        'no-restricted-imports': ['error', { patterns: REJECTED_DEPENDENCIES }],
+        'no-restricted-imports': ['error', { patterns: [...REJECTED_DEPENDENCIES, ...PACKAGE_ROOT_ONLY] }],
       },
     },
   ],
@@ -375,8 +538,10 @@ module.exports = {
     'android/',
     'ios/',
     'drizzle/',
+    'drizzle-configdb/',
     '*.config.js',
     '*.config.cjs',
     'drizzle.config.ts',
+    'drizzle.configdb.ts',
   ],
 };

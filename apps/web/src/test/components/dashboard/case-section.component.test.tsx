@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { CaseSectionComponent } from '../../../components/dashboard/case-section.component';
 import type { VisitRow } from '../../../modules/dashboard/dashboard.types';
@@ -52,7 +53,7 @@ function renderSection(
       count={ROWS.length}
       rows={ROWS}
       variant="active"
-      emptyMessage="No any priority cases."
+      emptyMessage="There are no priority cases."
       searchPlaceholder="Search priority cases"
       isExpanded
       onToggle={onToggle}
@@ -112,6 +113,19 @@ describe('CaseSectionComponent', () => {
     expect(screen.getByText('ELCG-1038')).toBeInTheDocument();
   });
 
+  /* Tester report: typing a space in the search collapsed the section. */
+  it('searches by full name: a space or Enter typed in the search box never toggles the section', async () => {
+    const { onToggle } = renderSection();
+    const searchInput = screen.getByPlaceholderText('Search priority cases');
+
+    await userEvent.type(searchInput, 'Meena Kumari{Enter}');
+
+    expect(onToggle).not.toHaveBeenCalled();
+    expect(searchInput).toHaveValue('Meena Kumari');
+    expect(screen.getByText('ELCG-1038')).toBeInTheDocument();
+    expect(screen.queryByText('ELCG-1042')).not.toBeInTheDocument();
+  });
+
   it('calls onToggle on Enter or Space, but not on other keys', () => {
     const { onToggle } = renderSection();
     const header = screen
@@ -144,7 +158,7 @@ describe('CaseSectionComponent', () => {
 
     expect(screen.getByRole('status')).toHaveTextContent('Loading cases…');
     expect(
-      screen.queryByText('No any priority cases.')
+      screen.queryByText('There are no priority cases.')
     ).not.toBeInTheDocument();
   });
 
@@ -212,7 +226,7 @@ describe('CaseSectionComponent', () => {
         count={12}
         rows={ROWS}
         variant="active"
-        emptyMessage="No any priority cases."
+        emptyMessage="There are no priority cases."
         searchPlaceholder="Search priority cases"
         isExpanded
         onToggle={vi.fn()}

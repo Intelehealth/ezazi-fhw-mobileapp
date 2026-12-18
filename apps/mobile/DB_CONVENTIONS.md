@@ -39,6 +39,11 @@ lookup wrote rows with a blank `person_attribute_type_uuid` instead of failing.
 
 One file per table under `repositories/`. `schema/` and `constants/` group by domain instead, so the file names do not line up one to one.
 
+**A timeline card spans two tables, so its writer is `core/db/card.ts`, not a repository** (added
+2026-10-27, Kaveri). `writeCard` writes the encounter and its `NORMAL` marker obs for every timer and
+stage-start card, Stage 1's first card included, which Android leaves unmarked. SOS cards carry their
+`SOS_STAGE_HOUR` label instead and are written by the labour repository.
+
 ---
 
 ## 2. Transactions
@@ -97,6 +102,19 @@ newer copy of a row this device is still holding unsent. Leave the reused `value
 as it is, and do not add a conflict guard — read the settled note at the top of Group 7 in
 `.notes/SYNC_PLAN.md` first. Only evidence from a real pull reopens it.
 
+<!-- Superseded 2026-10-23 (Kaveri): Android's live alert engine (getAlertNameUpdated on
+whitelabel-master) writes only 'R' and 'G'; the 'Y' codes exist only in its unused older function.
+Original text kept for reference:
+**Never overwrite `tbl_obs.comment`.** It is not a note. It holds an alert code — `'R'` severe,
+`'Y'` warning, `''` — and is the **sole input to the risk score**. The legacy's
+`markedAsVoidedObsToDb` stomps it, destroying whatever alert was there.
+-->
+**Never overwrite `tbl_obs.comment`.** It is not a note. It holds an alert code — `'R'` past the
+alert threshold, `'G'` within it, `''` when the field is empty — and is the **sole input to the risk
+score**. Codes and the risk score are computed in `@ezazi/clinical-rules`, as Android's
+`getAlertNameUpdated` and `VisitAlertProcessor` do. Obs that are never coded keep Android's value:
+NULL for infusion, "No", note, SOS label and NORMAL marker obs; `''` for medicine and Missed rows. The legacy's `markedAsVoidedObsToDb` stomps it, destroying whatever alert was there. The one writer that changes it is `obs.rewriteCardObs`, an edited card's save, and only together with the value it codes (2026-10-31).
+
 **Never overwrite `tbl_obs.comment` in a local write.** It is not a note. It holds an alert code — `'R'` severe,
 `'Y'` warning, `''` — and is the **sole input to the risk score**. The legacy's
 `markedAsVoidedObsToDb` stomps it, destroying whatever alert was there. The pull is not a local
@@ -115,8 +133,17 @@ number. **Decided 2026-12-09 (Arpan):** "store it as a patient attribute within 
 in `.notes/SYNC_BUILD_PLAN.md` (commits `fec6536` to `0953eec`). Registration no longer writes
 `tbl_patient.phone_number`; the column stays for now.
 
+<!-- Superseded 2026-10-31 (Kaveri): an edited card is now saved as Android does, rewriting its rows
+in place, until the write-new question is decided (see LABOUR_OPEN_POINTS.md). Original text kept for reference:
 **Editing an obs means writing a new one.** Reads take the first row per concept ordered by
 `created_date DESC`, so the latest wins and the previous value survives as history.
+-->
+**An edited card rewrites its rows in place, as Android** (decided 2026-10-31, Kaveri, until the
+write-new question is settled). `buildEditedCardObs` names each row to rewrite by uuid and
+`obs.rewriteCardObs` overwrites its value with that value's own alert code, unvoided and unsynced; a
+field with no row gets a new one and a stale "No" is voided. Medicines and notes follow Android's
+lists: a new or edited medicine is a new row and the old one is not voided (an open point in
+`LABOUR_OPEN_POINTS.md`).
 
 ---
 
@@ -250,12 +277,41 @@ flipped `sync` in the same statement, or that you did not overwrite `tbl_obs.com
 
 ## 9. Per-table specifics
 
+<!-- Superseded 2026-10-27 (Kaveri): the Missed marker's filled columns were added as a fifth. Original text kept for reference:
 Four behaviours that are not guessable from the schema.
+-->
+Five behaviours that are not guessable from the schema.
 
 **`obs.getAdmissionValues` is latest-wins, so admission values are never UPDATED.** It orders by `created_date DESC` and takes the first row per concept. Correcting a value means **writing a new obs**; the previous one survives as history. There is no update path and no write-once restriction — do not add either. This is also why `writeOne` always sets `created_date`: four legacy writers left it NULL, and a NULL sorts arbitrarily under that `ORDER BY`, which breaks latest-wins outright.
+
+**Which encounter writer dedupes, and which does not.** `upsertMany` is the pull path: it writes
+the server's rows clean (`writeFromServer`, `SYNC_CLEAN`). `upsert` is the local path: it writes
+exactly the uuid it is given, dirty, and never looks for another row — reusing an encounter is the
+caller's job (`findUuidByVisitAndType` first, then mint only on a miss). The dedupe moved out of the
+writer onto the caller on 2026-12-02 (`a201b1db`), which is why the two are the whole set: a third
+bulk writer that skipped the dedupe existed on `development_master` and was dropped in the merge,
+since `upsert` already does its job. *(Added 2026-12-18 with that merge.)*
+
+**The Missed marker fills `creatoruuid` and `created_date`** (added 2026-10-27, Kaveri). Android's
+`checkObsAndCreateMissedObs` leaves both NULL; ours goes through `writeOne` like every other obs, so it
+sorts and pushes the same way.
 
 **The visit-attribute pull is whitelisted.** `visitAttribute.upsertManyFromPull` inserts only the types in `PULLED_VISIT_ATTRIBUTE_TYPES`, compared ignoring case as the legacy's `equalsIgnoreCase` did (a pair already held is always updated); *(until 2026-12-16 this said "writes only", and the match was case-sensitive; legacy fix L6)* the server offers far more than we store. An unrecognised type is returned in `skipped`, not dropped silently — so a new server attribute shows up as a reported skip rather than as missing data nobody noticed.
 
 **`tbl_location` is write-only.** Pull-sync fills it and nothing in the legacy app reads it — it appears in zero JOINs. The `location` repository is insert-only plus the two reads added to make the writes testable. Do not build a read API for it on spec.
 
 **`constants/literals.ts` sits outside the uuid sweep.** It holds column values (`'Organizational: Doctor'`), not uuids, so the test asserting every value in `constants/` is a well-formed 36-char uuid would fail on it. It is closed by its own test in `__tests__/constants.test.ts`, which asserts the file holds no uuid-shaped value. **`constants/patient.ts` was the second such file until 2026-12-03** — it held the four patient-attribute type NAMES, resolved to uuids at write time against `tbl_patient_attribute_master`. It holds those uuids directly now, that table is gone, and the file is in the sweep like every other.
+
+## 10. `config.db` — the published-config cache (decided 2026-12-01)
+
+Everything above is about the clinical store, `localrecords.db`. `config.db` is a second SQLite file with its own rules ([ADR-0003](docs/adr/0003-config-cache-in-config-db.md)); the exceptions to ARCHITECTURE_RULES §6 are listed there.
+
+- **What it holds:** one table, `config_document`, one row per scope (`''` = the deployment): the raw JSON of the last server document, its `byte_length` and `sha256`, `profile_id`, `source_url`, `schema_version`, `config_version`, `fetched_at`. No patient or staff data. **Never add a table per config section**: a change in the response must never need a migration. Later, large master-data lists get one generic catalogue table and images one asset index (ADR-0003), by a new migration.
+- **Where the code lives:** `src/core/config/published/runtime/storage/` only (`schema.ts`, `configDb.ts`, `configDocumentStore.ts`). Never in `src/core/db`, never through `getDb()`, `DbHandle` or `transact()`, which are typed to the clinical schema. Its schema is never exported from `core/db/schema`.
+- **Migrations:** `npx drizzle-kit generate --config drizzle.configdb.ts` only, into `drizzle-configdb/` (its own journal; §4's identity rule applies to it too from its first release). Applied on device by `ensureConfigDb()` with `migrate()` at app start, and by `loadConfigSnapshot()` once headless code reads config (none does yet).
+- **Opening:** one memoised opener with `PRAGMA busy_timeout`; no `enableChangeListener` (nothing live-queries it; its table names start with `config_`, so the clinical `onTablesChanged` listener never matches them).
+- **Writes:** one statement, `insert … onConflictDoUpdate` on `scope`; never `.transaction()`. A document over 1 MiB is not saved.
+- **Deletes (exception to §3 "no hard deletes"):** a row whose length or checksum doesn't match is deleted, because it is a cache the next fetch replaces. The whole file is deleted only when it is corrupt or its migration fails, at most once per run: close, then `deleteDatabaseAsync` (never a file unlink), then reset the memo. Busy, locked, I/O, disk-full, read-only or cannot-open errors never delete anything (`classifyOpenError`, tested).
+- **Lifecycle:** created before login, kept at logout (tested). Reset app must delete it with `deleteConfigDb()` (Reset app is on another branch; agreed for the merge).
+- **Tests:** `runtime/storage/__tests__/helpers/configTestDb.ts` builds it on sql.js from the shipped `drizzle-configdb/` bundle, the same way §7 does for the clinical store.
+

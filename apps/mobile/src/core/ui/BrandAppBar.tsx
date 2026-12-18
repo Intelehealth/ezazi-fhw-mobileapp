@@ -10,10 +10,10 @@ import {
 import { useTranslation } from 'react-i18next';
 import { AppIcon } from '@/core/ui/icons';
 import { Text } from './Text';
-import { colors } from '@/core/config/theme';
+import { colors, dimens, fontSizes, spacing } from '@/core/config/theme';
 import { clientConfig } from '@/core/config/clients';
+import { format24HourTime, formatDate } from '@/core/utils/calendar';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
-import dayjs from 'dayjs';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { getDb } from '@/core/db';
 import { appState, PULL_EPOCH } from '@/core/db/schema';
@@ -22,7 +22,7 @@ import { useDbBootstrapStore } from '@/core/session/dbBootstrap.store';
 /**
  * The app bar — client wordmark, "Last Refreshed" + hamburger menu. Mounted by
  * the navigator (`brandAppBar` in navigation/screenOptions), never by a screen.
- * Tablet sizes are the design's (600dp reference); phone has its own literals.
+ * Tablet sizes are the design's (600dp reference); phone sizes are theme tokens.
  */
 
 // setup_logo.png is pre-cropped (no padding) — same aspect as authFormScreen.styles
@@ -34,6 +34,13 @@ interface BrandAppBarProps {
 }
 
 /**
+ * "02 Dec 2026 16:44" — the stored cursor as the legacy shows it, through the shared date
+ * helpers. The string is NOT converted to an instant first: the helpers read it as wall-clock,
+ * so the time on the bar is the one in the column (Arpan: match the legacy per column).
+ */
+const formatLastRefreshed = (stored: string): string => `${formatDate(stored)} ${format24HourTime(stored)}`;
+
+/**
  * The pull cursor: the server's time of the last pull that landed (Arpan,
  * 2026-12-11), or a dash at the epoch. Live, so a pull that moves it shows at once.
  */
@@ -42,7 +49,9 @@ function LastRefreshedTime(): string {
     getDb().select({ cursor: appState.last_successful_pull_time }).from(appState),
   );
   const cursor = data[0]?.cursor ?? PULL_EPOCH;
-  return cursor === PULL_EPOCH ? '—' : dayjs(cursor).format('DD MMM YYYY HH:mm');
+  if (cursor === PULL_EPOCH) return '—';
+  // Trimmed: the column carries the legacy's trailing space (see PULL_EPOCH).
+  return formatLastRefreshed(cursor.trim());
 }
 
 export const BrandAppBar: React.FC<BrandAppBarProps> = ({ onMenuPress }) => {
@@ -53,13 +62,13 @@ export const BrandAppBar: React.FC<BrandAppBarProps> = ({ onMenuPress }) => {
   // login there is no database to open (CLAUDE.md tripwire 11).
   const dbReady = useDbBootstrapStore((s) => s.phase === 'ready');
 
-  const statusBarH = Platform.OS === 'android' ? (StatusBar.currentHeight ?? 24) : 0;
-  const barHeight  = isTablet ? scale(56) : 52;
-  const logoH      = isTablet ? scale(28) : 24;
-  const textSize   = isTablet ? scale(13) : 11;
-  const textLineH  = isTablet ? scale(17) : 14;
-  const menuSize   = isTablet ? scale(24) : 22;
-  const hPad       = isTablet ? scale(30) : 20;
+  const statusBarH = Platform.OS === 'android' ? (StatusBar.currentHeight ?? dimens.statusBarFallback) : 0;
+  const barHeight  = isTablet ? scale(56) : dimens.appBarHeight;
+  const logoH      = isTablet ? scale(28) : dimens.appBarLogoHeight;
+  const textSize   = isTablet ? scale(13) : fontSizes.appBarRefreshed.phone;
+  const textLineH  = isTablet ? scale(17) : dimens.appBarTextLineHeight;
+  const menuSize   = isTablet ? scale(24) : dimens.appBarMenuIcon;
+  const hPad       = isTablet ? scale(30) : dimens.appBarHPad;
 
   const menuIcon = <AppIcon name="menu" size={menuSize} color={colors.secondaryTextFigma} />;
 
@@ -118,7 +127,7 @@ const styles = StyleSheet.create({
   right: {
     flexDirection: 'row',
     alignItems:    'center',
-    gap:           24,
+    gap:           spacing.lg,
   },
 
   refreshTxt: {

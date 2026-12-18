@@ -104,8 +104,9 @@ function isAccepted(row: Push.UuidSyncStatus): boolean {
  * Checked BEFORE the accepted branch, and whether or not the row was accepted —
  * a row can be both taken and dead. `0` and a missing field both do nothing:
  * `undefined` is not 0, and the reply has no authority to say a record is NOT
- * deleted. Only the server voids a row (this app never does), and the pull
- * writes the `voided` the server holds.
+ * deleted. The pull writes the `voided` the server holds. The app voids in one
+ * place only — the labour capture save (`obs.markVoided`) — and a reply must not
+ * undo a local void that has not been pushed yet.
  */
 function isVoided(row: Push.UuidSyncStatus): boolean {
   return row.voided === 1;

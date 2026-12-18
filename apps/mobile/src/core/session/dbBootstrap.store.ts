@@ -1,11 +1,16 @@
 import { create } from 'zustand';
 
+import { env } from '@/core/config/env';
 import { ensureSchema, resetSchemaInit } from '@/core/db/init';
 import { appStateRepo, userCredentialsRepo, type UserCredentialsRow } from '@/core/db/repositories';
 import { transact } from '@/core/db/tx';
 import { secureStorage } from '@/core/services/storage/secure-storage';
 import { initialSync } from '@/core/sync/syncUtils';
+import { runDevSeed, runDevVisitStart } from '@/core/db/seeds';
+import { scanAndRearm } from '@/core/services/monitor/cardScheduler';
 import { logger } from '@/core/utils/logger';
+
+import { readWriterIdentity } from './writerIdentity';
 
 /**
  * Readiness of the local offline store. `hydrating` is the first download, and
@@ -16,10 +21,27 @@ export type DbPhase = 'idle' | 'preparing' | 'hydrating' | 'ready' | 'failed';
 
 interface DbBootstrapState {
   phase: DbPhase;
+  /** The fake patient's visit, set only when the dev seed ran (EXPO_PUBLIC_DEV_SEED). */
+  devVisitUuid: string | null;
   /** Idempotent — safe to call from a screen effect on every mount. */
-  initialise: () => Promise<void>;
-  /** Logout teardown — forget readiness so the next login re-checks. */
+  initialise: (providerUuid?: string | null) => Promise<void>;
+  /**
+   * Dev seed builds only: starts Stage 1 (once) on the live test visit as the logged-in writer;
+   * its uuid, or null when logged out or on failure.
+   */
+  startDevVisit: () => Promise<string | null>;
+  /** Logout teardown — forget readiness so the next login rebuilds from scratch. */
   reset: () => void;
+}
+
+/** A failed dev seed is logged and never blocks the real database from being ready. */
+function seedQuietly(providerUuid: string): string | null {
+  try {
+    return runDevSeed(providerUuid);
+  } catch (error: unknown) {
+    logger.error('[db] dev seed failed', error);
+    return null;
+  }
 }
 
 // reset() bumps it, so a run it outlived sets no phase and starts nothing.
@@ -40,8 +62,9 @@ let latestRun = 0;
  */
 export const useDbBootstrapStore = create<DbBootstrapState>((set, get) => ({
   phase: 'idle',
+  devVisitUuid: null,
 
-  initialise: async () => {
+  initialise: async (providerUuid) => {
     // Already running, or already done — nothing to do. zustand's set is
     // synchronous, so a second caller in the same tick sees 'preparing'.
     const { phase } = get();
@@ -67,11 +90,29 @@ export const useDbBootstrapStore = create<DbBootstrapState>((set, get) => ({
           return;
         }
       }
-      set({ phase: 'ready' });
+      const devVisitUuid = env.DEV_SEED && providerUuid ? seedQuietly(providerUuid) : null;
+      set({ phase: 'ready', devVisitUuid });
+      // The login scan may have run before this database existed: arm the card alarm for its visits.
+      void scanAndRearm('visitStart');
     } catch (error: unknown) {
       // Logged here; 'failed' lets a remount or Refresh retry.
       logger.error('[db] bootstrap failed', error);
       if (!outlived()) set({ phase: 'failed' });
+    }
+  },
+
+  startDevVisit: async () => {
+    if (!env.DEV_SEED) return null;
+    try {
+      const writer = await readWriterIdentity();
+      if (!writer) return null;
+      await ensureSchema();
+      const visitUuid = runDevVisitStart(writer);
+      void scanAndRearm('visitStart');
+      return visitUuid;
+    } catch (error: unknown) {
+      logger.error('[db] dev visit start failed', error);
+      return null;
     }
   },
 
@@ -80,7 +121,7 @@ export const useDbBootstrapStore = create<DbBootstrapState>((set, get) => ({
     // sees 'ready' and skips both schema init and the first-sync check.
     latestRun += 1; // a run still going now writes nothing
     resetSchemaInit();
-    set({ phase: 'idle' });
+    set({ phase: 'idle', devVisitUuid: null });
   },
 }));
 

@@ -18,7 +18,6 @@ export default function ChangePasswordPage() {
     <DashboardLayoutComponent
       userName={user?.displayName ?? user?.username ?? 'unknown user'}
       avatarUrl={providerProfile?.profile.photoUrl ?? undefined}
-      showPatientSearch={false}
       onLogout={() => dispatch(logout())}
     >
       <ChangePasswordComponent />

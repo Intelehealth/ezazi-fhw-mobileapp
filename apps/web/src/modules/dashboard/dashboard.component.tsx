@@ -1,11 +1,13 @@
 import { useState, type ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { StatChipComponent } from '../../components/dashboard/stat-chip.component';
 import { CaseSectionComponent } from '../../components/dashboard/case-section.component';
 import type { VisitTableVariant } from '../../components/dashboard/visit-table.component';
 import { useDashboardVisits } from '../../hooks/queries/useDashboardVisits';
 import type { VisitListState } from '../../hooks/queries/useVisitList';
+import { ROUTES } from '../../routes/paths';
 import { getApiErrorMessage } from '../../utils/error-message';
-import type { CaseSectionKey } from './dashboard.types';
+import type { CaseSectionKey, VisitRow } from './dashboard.types';
 import prioritySquare from '../../assets/svgs/priority-square.svg';
 import prescriptionSquare from '../../assets/svgs/prescription-square.svg';
 import prescriptionCompletedSquare from '../../assets/svgs/prescription-completed-square.svg';
@@ -31,7 +33,7 @@ const SECTIONS: SectionConfig[] = [
     title: 'Priority cases',
     helpText: 'In-progress high priority cases',
     variant: 'active',
-    emptyMessage: 'No any priority cases.',
+    emptyMessage: 'There are no priority cases.',
     searchPlaceholder: 'Search priority cases',
   },
   {
@@ -41,7 +43,7 @@ const SECTIONS: SectionConfig[] = [
     title: 'In-progress cases',
     helpText: 'In-progress normal cases',
     variant: 'active',
-    emptyMessage: 'No any normal cases.',
+    emptyMessage: 'There are no in-progress cases.',
     searchPlaceholder: 'Search in-progress cases',
   },
   {
@@ -51,12 +53,17 @@ const SECTIONS: SectionConfig[] = [
     title: 'Completed cases',
     helpText: 'Completed cases',
     variant: 'completed',
-    emptyMessage: 'No any completed cases.',
+    emptyMessage: 'There are no completed cases.',
     searchPlaceholder: 'Search completed cases',
   },
 ];
 
 const LOAD_FAILED_MESSAGE = 'Could not load cases. Please try again.';
+
+/** A visit's WHO Labour Care Guide. */
+function elcgPath(row: VisitRow): string {
+  return `${ROUTES.DASHBOARD_ELCG}/${row.uuid}`;
+}
 const LOAD_MORE_FAILED_MESSAGE = 'Could not load more cases. Please try again.';
 
 /** The stat-chip figure: unknown (a dash) until the section has loaded successfully. */
@@ -78,6 +85,7 @@ function sectionIcon(src: string): ReactNode {
  */
 export function DashboardComponent() {
   const lists = useDashboardVisits();
+  const navigate = useNavigate();
   const [expandedSections, setExpandedSections] = useState<
     Record<CaseSectionKey, boolean>
   >({
@@ -149,10 +157,9 @@ export function DashboardComponent() {
             searchPlaceholder={section.searchPlaceholder}
             isExpanded={expandedSections[section.key]}
             onToggle={() => toggleSection(section.key)}
-            /*
-             * No onRowClick yet: dashboard.component.html routes each row to
-             * `/dashboard/elcg/:uuid`, and that partogram route isn't built.
-             */
+            /* dashboard.component.html's `[routerLink]="['/dashboard/elcg', row.uuid]"`. */
+            onRowClick={row => navigate(elcgPath(row))}
+            rowHref={elcgPath}
             isLoading={list.isLoading}
             errorMessage={
               list.error

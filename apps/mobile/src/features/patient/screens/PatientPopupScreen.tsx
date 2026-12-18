@@ -126,10 +126,11 @@ export const PatientPopupScreen: React.FC = () => {
    * `navigate` is right: both push a screen that is not in the stack.
    */
   const onStartVisit = () => {
-    if (findOpenVisitUuid(patientUuid) === null) {
+    const openVisitUuid = findOpenVisitUuid(patientUuid);
+    if (openVisitUuid === null) {
       navigation.navigate('PregnancyDetails', { patientUuid });
     } else {
-      navigation.navigate('Timeline');
+      navigation.navigate('Timeline', { visitUuid: openVisitUuid });
     }
   };
 

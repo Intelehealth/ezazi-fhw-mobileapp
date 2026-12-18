@@ -655,7 +655,7 @@ describe('PregnancyDetailsScreen', () => {
 
       fireEvent.press(screen.getByRole('button', { name: 'Start Observation' }));
 
-      await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('Timeline'));
+      await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('Timeline', { visitUuid: 'visit-1' }));
       expect(armedAtReplace).toBe(false);
       expect(mockNavigate).not.toHaveBeenCalled();
       expect(mockGoBack).not.toHaveBeenCalled();

@@ -81,7 +81,7 @@ const SUMMARY: RegisteredPatientSummary = {
 const ready = (
   patient: RegisteredPatientSummary | null,
   patientId: string | null = null,
-  creatorUuid: string | null = NURSE_UUID,
+  creatorUuid: string | null = NURSE_USER_UUID,
 ) => mockHook.mockReturnValue({ status: 'ready', patient, patientId, creatorUuid });
 
 /**
@@ -225,7 +225,7 @@ describe('PatientDetailScreen', () => {
       fireEvent.press(screen.getByRole('button', { name: 'Start Visit' }));
 
       expect(mockNavigate).toHaveBeenCalledTimes(1);
-      expect(mockNavigate).toHaveBeenCalledWith('Timeline');
+      expect(mockNavigate).toHaveBeenCalledWith('Timeline', { visitUuid: 'visit-1' });
     });
 
     it('reads Current Visit Timeline when she has an open visit', () => {
@@ -263,11 +263,8 @@ describe('PatientDetailScreen', () => {
       expect(screen.queryByRole('button', { name: 'Edit Address' })).toBeNull();
     });
 
-    it.each([
-      ['her user uuid, as the server writes it', NURSE_USER_UUID],
-      ['her provider uuid, as registration here writes it', NURSE_UUID],
-    ])('unlocks a patient whose creator is %s', (_, creator) => {
-      ready(SUMMARY, null, creator);
+    it('unlocks a patient whose creator is her user uuid, as the legacy compares it', () => {
+      ready(SUMMARY, null, NURSE_USER_UUID);
       render(<PatientDetailScreen />);
 
       const startVisit = screen.getByRole('button', { name: 'Start Visit' });
@@ -276,25 +273,19 @@ describe('PatientDetailScreen', () => {
       expect(screen.getByRole('button', { name: 'Edit Address' })).toBeTruthy();
     });
 
-    it('still unlocks by provider uuid when her user uuid cannot be read', () => {
+    it('locks the profile when her user uuid cannot be read', () => {
+      // No provider-uuid fallback: the legacy compares one value
+      // (PatientDetailActivity.java:378) and locks on anything else.
       mockUseLoggedInUser.mockReturnValue(null);
-      ready(SUMMARY, null, NURSE_UUID);
+      ready(SUMMARY, null, NURSE_USER_UUID);
       render(<PatientDetailScreen />);
 
       const startVisit = screen.getByRole('button', { name: 'Start Visit' });
-      expect(startVisit.props.accessibilityState?.disabled).toBe(false);
-    });
-
-    it('matches the user uuid without minding case', () => {
-      ready(SUMMARY, null, NURSE_USER_UUID.toUpperCase());
-      render(<PatientDetailScreen />);
-
-      const startVisit = screen.getByRole('button', { name: 'Start Visit' });
-      expect(startVisit.props.accessibilityState?.disabled).toBe(false);
+      expect(startVisit.props.accessibilityState?.disabled).toBe(true);
     });
 
     it('matches the creator without minding case, as the legacy', () => {
-      ready(SUMMARY, null, NURSE_UUID.toUpperCase());
+      ready(SUMMARY, null, NURSE_USER_UUID.toUpperCase());
       render(<PatientDetailScreen />);
 
       const startVisit = screen.getByRole('button', { name: 'Start Visit' });

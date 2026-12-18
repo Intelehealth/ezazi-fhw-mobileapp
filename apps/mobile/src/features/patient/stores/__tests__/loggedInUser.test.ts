@@ -1,116 +1,75 @@
 import { createElement } from 'react';
-import { render } from '@testing-library/react-native';
-import { getDb } from '@/core/db';
-import { createTestDb, type TestDb } from '@/core/db/__tests__/helpers/testDb';
-import { userCredentialsRepo } from '@/core/db/repositories';
-import { useAuthStore } from '@/core/session/auth.store';
+import { render, waitFor } from '@testing-library/react-native';
+import { readWriterIdentity } from '@/core/session/writerIdentity';
 import { logger } from '@/core/utils/logger';
 import { useLoggedInUserUuid } from '../loggedInUser';
 
-// expo-sqlite cannot load under Node: the hook reads the sql.js database instead.
-jest.mock('@/core/db', () => ({ getDb: jest.fn() }));
+jest.mock('@/core/session/writerIdentity', () => ({ readWriterIdentity: jest.fn() }));
 jest.mock('@/core/utils/logger', () => ({ logger: { error: jest.fn() } }));
 
-const mockGetDb = getDb as jest.MockedFunction<typeof getDb>;
+const mockRead = readWriterIdentity as jest.MockedFunction<typeof readWriterIdentity>;
 
 // Raw uuid literals are banned under src/ by eslint's NO_RAW_UUID rule, which
 // excludes src/**/__tests__/**.
 const USER_UUID = '5c2e8a71-4b0d-4f9a-b3e6-1d7f0a9c2e48';
 const PROVIDER_UUID = '0b7d2c4e-5a19-4f63-8e2d-7c1a9b3f6e05';
-/** The nurse who logged in before, whose row can still be in the table. */
-const LAST_NURSE_PROVIDER_UUID = '9e4a6f1d-2c83-4b57-a0e9-3d5b8c7f1a24';
 
-let ctx: TestDb;
-let seen: (string | null)[] = [];
+let seen: (string | null | undefined)[] = [];
 
 function Probe() {
   seen.push(useLoggedInUserUuid());
   return null;
 }
 
-function saveUser(creatorUuid: string, providerUuid = PROVIDER_UUID) {
-  userCredentialsRepo.replaceCurrentUser(
-    {
-      username: 'nurse1',
-      password: 'salted-hash',
-      creator_uuid_cred: creatorUuid,
-      chwname: 'Nurse One',
-      provider_uuid_cred: providerUuid,
-    },
-    ctx.db,
-  );
-}
-
+/**
+ * The nurse's uuid comes from the keystore, not `tbl_user_credentials` (D-C3,
+ * 2026-12-18). The two cases the old test had for a stale row — the last nurse's
+ * row, and matching her provider uuid without minding case — are gone with it:
+ * the keystore is written at login and cleared at logout, so it cannot go stale.
+ */
 describe('useLoggedInUserUuid', () => {
-  beforeEach(async () => {
+  beforeEach(() => {
     jest.clearAllMocks();
-    ctx = await createTestDb();
-    mockGetDb.mockReturnValue(ctx.db as unknown as ReturnType<typeof getDb>);
-    useAuthStore.setState({ userUuid: PROVIDER_UUID });
     seen = [];
   });
 
-  afterEach(() => ctx.close());
-
-  it("gives the logged-in user's OpenMRS user uuid, not the provider uuid", () => {
-    saveUser(USER_UUID);
+  it('is undefined until the keystore answers, so a screen can wait', () => {
+    mockRead.mockReturnValue(new Promise(() => {}));
     render(createElement(Probe));
 
-    expect(seen[0]).toBe(USER_UUID);
+    expect(seen[0]).toBeUndefined();
   });
 
-  it("gives null for the last nurse's row, still in the table before login's row moves in", () => {
-    saveUser(USER_UUID, LAST_NURSE_PROVIDER_UUID);
+  it("gives the logged-in nurse's OpenMRS user uuid, not the provider uuid", async () => {
+    mockRead.mockResolvedValue({ providerUuid: PROVIDER_UUID, creatorUuid: USER_UUID });
     render(createElement(Probe));
 
-    expect(seen[0]).toBeNull();
+    await waitFor(() => expect(seen.at(-1)).toBe(USER_UUID));
   });
 
-  it('matches her row without minding case', () => {
-    saveUser(USER_UUID, PROVIDER_UUID.toUpperCase());
+  it('gives null when nobody is logged in', async () => {
+    mockRead.mockResolvedValue(null);
     render(createElement(Probe));
 
-    expect(seen[0]).toBe(USER_UUID);
+    await waitFor(() => expect(seen.at(-1)).toBeNull());
   });
 
-  it('gives null when nobody is logged in', () => {
-    saveUser(USER_UUID);
-    useAuthStore.setState({ userUuid: null });
+  it('gives null on a failed read, and logs the error only', async () => {
+    const failure = new Error('keystore unavailable');
+    mockRead.mockRejectedValue(failure);
     render(createElement(Probe));
 
-    expect(seen[0]).toBeNull();
-  });
-
-  it('gives null when nobody is stored', () => {
-    render(createElement(Probe));
-
-    expect(seen[0]).toBeNull();
-  });
-
-  it('gives null for an empty uuid', () => {
-    saveUser('');
-    render(createElement(Probe));
-
-    expect(seen[0]).toBeNull();
-  });
-
-  it('gives null on a failed read, and logs the error only', () => {
-    const failure = new Error('database is locked');
-    mockGetDb.mockImplementation(() => {
-      throw failure;
-    });
-    render(createElement(Probe));
-
-    expect(seen[0]).toBeNull();
+    await waitFor(() => expect(seen.at(-1)).toBeNull());
     expect(logger.error).toHaveBeenCalledWith('[LoggedInUser] Read failed', failure);
   });
 
-  it('reads once, not on every render', () => {
-    saveUser(USER_UUID);
+  it('reads once, not on every render', async () => {
+    mockRead.mockResolvedValue({ providerUuid: PROVIDER_UUID, creatorUuid: USER_UUID });
     const { rerender } = render(createElement(Probe));
+    await waitFor(() => expect(seen.at(-1)).toBe(USER_UUID));
+
     rerender(createElement(Probe));
 
-    expect(seen).toEqual([USER_UUID, USER_UUID]);
-    expect(mockGetDb).toHaveBeenCalledTimes(1);
+    expect(mockRead).toHaveBeenCalledTimes(1);
   });
 });

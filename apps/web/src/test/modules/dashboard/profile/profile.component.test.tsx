@@ -22,6 +22,13 @@ import type {
 } from '../../../../types/profile.types';
 import type { AuthUser } from '../../../../types/auth.types';
 
+/*
+ * The full profile form is heavy: under a coverage run, filling and
+ * submitting it can pass vitest's 5s default (as in forgot-username's suite).
+ * Raised for this file only.
+ */
+vi.setConfig({ testTimeout: 20000 });
+
 vi.mock('../../../../services/profile.service', () => ({
   profileService: {
     getProvider: vi.fn(),
@@ -505,6 +512,22 @@ describe('ProfileComponent', () => {
     fireEvent.error(photo);
 
     expect(photo.src).toBe(new URL(userIcon, window.location.href).href);
+  });
+
+  it('shows NA for the signature when none has been set', async () => {
+    vi.mocked(profileService.getProvider).mockResolvedValue(
+      success({
+        ...PROVIDER,
+        attributes: PROVIDER.attributes.filter(
+          attr => attr.attributeType.display !== 'textOfSign'
+        ),
+      })
+    );
+
+    renderProfile();
+
+    const signature = await screen.findByText('Signature');
+    expect(signature.parentElement).toHaveTextContent('SignatureNA');
   });
 
   it('shows the combined "Other (specify)" qualification in view mode', async () => {

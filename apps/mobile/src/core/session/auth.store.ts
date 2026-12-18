@@ -5,7 +5,12 @@ import { sessionApi, basicAuthHeader, type LoginResponse } from '@/core/session/
 import { hashPassword } from '@/core/session/credentials';
 import type { UserCredentialsRow } from '@/core/db/repositories';
 import { logApiError } from '@/core/api/errors/logApiError';
-import { useFeatureConfigStore } from '@/core/config/featureConfig.store';
+import {
+  ensureServerConfig,
+  refreshConfig,
+  startConfigSync,
+  waitForConfigHydration,
+} from '@/core/config/published/runtime/configStore';
 import { useDbBootstrapStore } from '@/core/session/dbBootstrap.store';
 import { setSessionEndHandler, type SessionEndReason } from '@/core/session/sessionEnd';
 import { syncBackground } from '@/core/sync/syncUtils';
@@ -33,7 +38,11 @@ interface AuthState {
   status: AuthStatus;
   userUuid: string | null;
   role: string | null;
+  /** A device not yet set up could not reach the config server: Splash offers Retry. */
+  configUnreachable: boolean;
   bootstrap: () => Promise<void>;
+  /** Splash's Retry: asks the config server again, then opens Setup. */
+  retryFirstConfig: () => Promise<void>;
   /** Presentation (Setup/Login screens) calls this instead of sessionApi
    *  directly — see the boundaries/dependencies eslint rule + CLAUDE.md:
    *  screens go through a store, never the data layer, for auth/session calls.
@@ -51,21 +60,24 @@ interface AuthState {
 
 export const useAuthStore = create<AuthState>((set, get) => ({
   status: 'unknown',
+  configUnreachable: false,
   userUuid: null,
   role: null,
 
   /** Called from SplashScreen — decides where to route based on token state.
    *  Holds for at least SPLASH_MIN_MS so the splash is visible long enough.
    *
-   *  No network call happens here (e.g. no silent refresh) — an expired
-   *  access token routes straight to Login. That keeps this bounded and
+   *  No auth network call happens here (e.g. no silent refresh) — an expired
+   *  access token routes straight to Login. The one wait on the network is a
+   *  device not yet set up, which waits for its first config before Setup. That keeps this bounded and
    *  deterministic on poor connectivity; EZ-942's 401 interceptor in
    *  core/api/client.ts still transparently refreshes tokens once the user
    *  is back inside the app. */
   bootstrap: async () => {
-    // Fire config sync in parallel — auth routing does not depend on its result.
-    // Errors inside syncConfig are swallowed by the store; we never let them surface here.
-    void useFeatureConfigStore.getState().syncConfig();
+    // Config: cache first, then the server. The splash waits for the cache only (capped, inside its
+    // minimum time, so start-up is no slower), except on a device not yet set up, which waits for the
+    // server's config before Setup (`openSetupWhenConfigReady`). It never throws.
+    void startConfigSync();
     try {
       const [accessToken, userUuid, locationUuid, basicCredential] = await Promise.all([
         secureStorage.get('accessToken'),
@@ -73,6 +85,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         secureStorage.get('locationUuid'),
         secureStorage.get('basicCredential'),
         new Promise<void>((resolve) => setTimeout(resolve, SPLASH_MIN_MS)),
+        waitForConfigHydration(),
       ]);
 
       const isValid = !!accessToken && !!userUuid && !isJwtExpired(accessToken);
@@ -86,14 +99,21 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       // meant asking about values endSession had just deleted, so an in-session
       // logout went to Login while a cold start after it went to Setup.
       const isSetUp = !!locationUuid && !!basicCredential;
-      set({ status: isSetUp ? 'needsLogin' : 'needsSetup' });
+      if (isSetUp) set({ status: 'needsLogin' });
+      // Not set up: Setup opens only once the server's config is in, so Splash holds with Retry.
+      else await openSetupWhenConfigReady();
     } catch {
       // SecureStore can throw on certain Android keystores (e.g. first-boot,
       // locked device, or manufacturer keystore errors). Nothing was read, so
       // there's no way to tell a prior session apart from a fresh device —
       // fall back to the safest option that always unblocks navigation.
-      set({ status: 'needsSetup' });
+      await openSetupWhenConfigReady();
     }
+  },
+
+  retryFirstConfig: async () => {
+    set({ configUnreachable: false });
+    await openSetupWhenConfigReady();
   },
 
   /** Username/password login — EZ-1097. Persists tokens and marks the store
@@ -132,6 +152,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         await secureStorage.set('locationName', location.display);
       }
 
+      // Obs creator (decided 2026-10-23, B2): the user uuid, as Android; cleared with the rest on logout.
+      await secureStorage.set('creatorUuid', user.uuid);
       // provider.uuid (not the auth-gateway's own user.uuid) — matches Android's ProviderDAO
       // identity and the offline DB schema's creatoruuid/provideruuid record-attribution fields.
       // No role is stored: Android doesn't persist one from login either.
@@ -157,6 +179,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   setAuthenticated: async (userUuid: string, role: string) => {
     await secureStorage.set('userUuid', userUuid);
     set({ status: 'authenticated', userUuid, role });
+    void refreshConfig();
   },
 
   logout: async () => {
@@ -186,10 +209,10 @@ async function endSession(): Promise<void> {
   // Readiness only: the schema survives, so the next login's Home mount re-runs
   // ensureSchema() (an applied migration is skipped) and re-checks the first sync.
   useDbBootstrapStore.getState().reset();
-  // Moving OFF 'authenticated' is what stops the monitor service and the
-  // backbone alarm: App.tsx gates useMonitorService on this very value, and
-  // its cleanup calls stopAll(). Both reasons land on Login, because the
-  // device is still set up — the setup keys were not touched.
+  // Moving OFF 'authenticated' is what stops the card alarms and the battery
+  // guard: App.tsx gates useMonitorService and useBatteryGuard on this value,
+  // and the monitor's effect calls stopMonitor() -> cardAlarm.stop(). Both
+  // reasons land on Login: the setup keys were not touched.
   useAuthStore.setState({ status: 'needsLogin', userUuid: null, role: null });
 }
 
@@ -199,3 +222,12 @@ setSessionEndHandler(async (reason: SessionEndReason) => {
   logger.info('[session] ending', reason);
   await endSession();
 });
+
+/**
+ * Setup only once the server's config is here (first launch, like the Android FHW app): Setup needs
+ * the network anyway. Until then the status stays 'unknown', so Splash stays up and offers Retry.
+ */
+async function openSetupWhenConfigReady(): Promise<void> {
+  const ready = await ensureServerConfig();
+  useAuthStore.setState(ready ? { status: 'needsSetup', configUnreachable: false } : { configUnreachable: true });
+}

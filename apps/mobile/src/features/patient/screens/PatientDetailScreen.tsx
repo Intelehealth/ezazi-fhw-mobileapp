@@ -7,7 +7,6 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, dimens } from '@/core/config/theme';
-import { useAuthStore } from '@/core/session/auth.store';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
 import { showToast } from '@/core/utils/toast';
 import { AddressSection } from '../components/AddressSection';
@@ -82,19 +81,22 @@ export const PatientDetailScreen: React.FC = () => {
 
   /**
    * Only the nurse who registered her may start her visit or edit her, as the
-   * legacy (PatientDetailActivity.java:368-388). Hers: her OpenMRS user uuid
-   * (server, legacy) or her provider uuid (registration here), any case.
-   * False while loading, so nothing is tappable before it is known.
+   * legacy (PatientDetailActivity.java:368-388). Hers when the creator is her
+   * OpenMRS user uuid, case ignored — the one value the legacy stamps and
+   * compares. A null or empty creator locks it, as the legacy does too.
+   * The screen waits for the uuid (below) rather than drawing these controls in
+   * the wrong state first (Arpan, 2026-12-18).
    */
-  const providerUuid = useAuthStore((s) => s.userUuid);
   const loggedInUserUuid = useLoggedInUserUuid();
+  // undefined = the keystore read has not answered yet; it joins the loading gate below.
+  const nurseIdLoading = loggedInUserUuid === undefined;
   const creatorUuid = state.status === 'ready' ? state.creatorUuid : null;
   const registeredByMe =
     creatorUuid !== null &&
     creatorUuid !== '' &&
-    [loggedInUserUuid, providerUuid].some(
-      (mine) => mine !== null && mine !== '' && creatorUuid.toLowerCase() === mine.toLowerCase(),
-    );
+    loggedInUserUuid !== null &&
+    loggedInUserUuid !== undefined &&
+    creatorUuid.toLowerCase() === loggedInUserUuid.toLowerCase();
 
   /**
    * The screen owns this fallback, not the hook: the hook returns data and the
@@ -124,10 +126,11 @@ export const PatientDetailScreen: React.FC = () => {
    * `navigate` is right: both push a screen that is not in the stack.
    */
   const onStartVisit = () => {
-    if (findOpenVisitUuid(patientUuid) === null) {
+    const openVisitUuid = findOpenVisitUuid(patientUuid);
+    if (openVisitUuid === null) {
       navigation.navigate('PregnancyDetails', { patientUuid });
     } else {
-      navigation.navigate('Timeline');
+      navigation.navigate('Timeline', { visitUuid: openVisitUuid });
     }
   };
 
@@ -198,7 +201,7 @@ export const PatientDetailScreen: React.FC = () => {
 
         {/* A spinner where the cards go, not a blank screen — the header and
             the footer stay up, so there is always a way off this screen. */}
-        {state.status === 'loading' ? (
+        {state.status === 'loading' || nurseIdLoading ? (
           <ActivityIndicator size="large" color={colors.primary} style={cardSpacing} />
         ) : (
           <>

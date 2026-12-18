@@ -235,7 +235,7 @@ describe('PatientPopupScreen', () => {
       fireEvent.press(screen.getByRole('button', { name: 'Start Visit' }));
 
       expect(mockNavigate).toHaveBeenCalledTimes(1);
-      expect(mockNavigate).toHaveBeenCalledWith('Timeline');
+      expect(mockNavigate).toHaveBeenCalledWith('Timeline', { visitUuid: 'visit-1' });
     });
 
     it('reads Current Visit Timeline when she has an open visit', () => {

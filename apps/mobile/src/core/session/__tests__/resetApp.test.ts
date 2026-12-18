@@ -4,7 +4,7 @@ import { Platform } from 'react-native';
 import { deleteArchive } from '@/core/api/syncArchive.api';
 import { teardownDb } from '@/core/db/teardown';
 import { stopBatteryGuard } from '@/core/services/batteryGuard/batteryGuard';
-import { stopBackboneAlerts, stopMonitorService } from '@/core/services/monitor';
+import { stopMonitor } from '@/core/services/monitor';
 import { deleteAllPhotos } from '@/core/services/photo';
 import { secureStorage } from '@/core/services/storage/secure-storage';
 import { useAuthStore } from '@/core/session/auth.store';
@@ -16,8 +16,7 @@ jest.mock('@/core/api/syncArchive.api', () => ({ deleteArchive: jest.fn() }));
 jest.mock('@/core/db/teardown', () => ({ teardownDb: jest.fn() }));
 jest.mock('@/core/services/batteryGuard/batteryGuard', () => ({ stopBatteryGuard: jest.fn() }));
 jest.mock('@/core/services/monitor', () => ({
-  stopBackboneAlerts: jest.fn(),
-  stopMonitorService: jest.fn(),
+  stopMonitor: jest.fn(),
 }));
 jest.mock('@/core/services/photo', () => ({ deleteAllPhotos: jest.fn() }));
 jest.mock('@/core/services/storage/secure-storage', () => ({
@@ -143,14 +142,16 @@ describe('resetApp', () => {
     await resetApp();
 
     const cleared = (AsyncStorage.clear as jest.Mock).mock.invocationCallOrder[0];
-    for (const stop of [stopBackboneAlerts, stopMonitorService, stopBatteryGuard]) {
+    for (const stop of [stopMonitor, stopBatteryGuard]) {
       expect(stop).toHaveBeenCalledTimes(1);
       expect((stop as jest.Mock).mock.invocationCallOrder[0]).toBeLessThan(cleared);
     }
   });
 
   it('still wipes when a background task will not stop', async () => {
-    (stopMonitorService as jest.Mock).mockRejectedValueOnce(new Error('busy'));
+    (stopMonitor as jest.Mock).mockImplementationOnce(() => {
+      throw new Error('busy');
+    });
 
     await resetApp();
 

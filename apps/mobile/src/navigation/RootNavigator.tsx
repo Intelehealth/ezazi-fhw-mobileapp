@@ -5,7 +5,7 @@ import { RootStackParamList } from './types';
 import { useAuthStore } from '@/core/session/auth.store';
 import { ApiProgressOverlay } from '@/core/ui/ApiProgressOverlay';
 import { LowBatteryDialog } from '@/core/ui/LowBatteryDialog';
-import { brandAppBar, noHeader } from './screenOptions';
+import { brandAppBar, noHeader, patientAppBar, patientCaptureAppBar } from './screenOptions';
 
 import { SplashScreen } from '@/features/auth/screens/SplashScreen';
 import { SetupScreen } from '@/features/auth/screens/SetupScreen';
@@ -21,6 +21,7 @@ import { PatientPopupScreen } from '@/features/patient/screens/PatientPopupScree
 import { PatientDetailScreen } from '@/features/patient/screens/PatientDetailScreen';
 import { SearchPatientScreen } from '@/features/search/screens/SearchPatientScreen';
 import { PregnancyDetailsScreen } from '@/features/pregnancy-details/screens/PregnancyDetailsScreen';
+import { CardCaptureScreen } from '@/features/labour-care-guide/screens/CardCaptureScreen';
 import { TimelineScreen } from '@/features/labour-care-guide/screens/TimelineScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -44,10 +45,25 @@ export const RootNavigator: React.FC = () => {
       >
         {status === 'unknown' && <Stack.Screen name="Splash" component={SplashScreen} />}
 
+        {/* initialRouteName is read on the first mount only, while the status is still
+            'unknown'. When Splash goes, the stack opens its FIRST registered screen, so
+            the screen that status asks for must come first: a returning user gets Login,
+            not first-time Setup (cold start with an expired token, and logout). */}
+        {needsAuthStack &&
+          (status === 'needsLogin' ? (
+            <>
+              <Stack.Screen name="Login" component={LoginScreen} />
+              <Stack.Screen name="Setup" component={SetupScreen} />
+            </>
+          ) : (
+            <>
+              <Stack.Screen name="Setup" component={SetupScreen} />
+              <Stack.Screen name="Login" component={LoginScreen} />
+            </>
+          ))}
+
         {needsAuthStack && (
           <>
-            <Stack.Screen name="Setup" component={SetupScreen} />
-            <Stack.Screen name="Login" component={LoginScreen} />
             {/* TEMPORARY — duplicate so SetupScreen's dev/QA shortcut can reach it
                 pre-login. The real registration is in the authenticated group. */}
             <Stack.Screen name="PrivacyNotice" component={PrivacyNoticeScreen} options={brandAppBar} />
@@ -67,7 +83,7 @@ export const RootNavigator: React.FC = () => {
                 so SetupScreen's dev/QA shortcut can reach it pre-login.
                 Remove this duplicate registration once a real, authenticated
                 entry point (a patient-list screen) exists. */}
-            <Stack.Screen name="Timeline" component={TimelineScreen} />
+            <Stack.Screen name="Timeline" component={TimelineScreen} options={patientAppBar} />
           </>
         )}
 
@@ -95,8 +111,8 @@ export const RootNavigator: React.FC = () => {
             <Stack.Screen name="SearchPatient" component={SearchPatientScreen} />
             {/* Pregnancy Details, opened by Start Visit. In the group, so it gets the app bar. */}
             <Stack.Screen name="PregnancyDetails" component={PregnancyDetailsScreen} />
-            {/* Has its own PatientHeader — opts out of the app bar */}
-            <Stack.Screen name="Timeline" component={TimelineScreen} options={noHeader} />
+            <Stack.Screen name="Timeline" component={TimelineScreen} options={patientAppBar} />
+            <Stack.Screen name="CardCapture" component={CardCaptureScreen} options={patientCaptureAppBar} />
           </Stack.Group>
         )}
       </Stack.Navigator>

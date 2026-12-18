@@ -28,6 +28,13 @@ describe('getErrorMessage', () => {
     expect(getErrorMessage(new Error(message), 'fallback')).toBe('fallback');
   });
 
+  it.each([
+    'Request failed with status 400',
+    'Request failed with status code 404',
+  ])('falls back for the status-only placeholder %j', message => {
+    expect(getErrorMessage(new Error(message), 'fallback')).toBe('fallback');
+  });
+
   it('keeps a message that merely contains the word null', () => {
     expect(getErrorMessage(new Error('Value is null'), 'fallback')).toBe(
       'Value is null'

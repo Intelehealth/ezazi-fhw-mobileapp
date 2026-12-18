@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useIsNurse } from '../../../hooks/useIsNurse';
@@ -38,7 +38,7 @@ describe('AppHeaderComponent', () => {
 
   it('shows the patient search for doctors but hides it for nurses', () => {
     const { rerender } = render(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={['/dashboard']}>
         <AppHeaderComponent userName="Demo Doctor" />
       </MemoryRouter>
     );
@@ -48,7 +48,7 @@ describe('AppHeaderComponent', () => {
 
     vi.mocked(useIsNurse).mockReturnValue(true);
     rerender(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={['/dashboard']}>
         <AppHeaderComponent userName="Demo Nurse" />
       </MemoryRouter>
     );
@@ -58,17 +58,53 @@ describe('AppHeaderComponent', () => {
     expect(screen.getByText('Hello, Demo Nurse 👋')).toBeInTheDocument();
   });
 
-  it('hides the patient search when showPatientSearch is false, keeping the greeting', () => {
+  it('shows the breadcrumb instead of the search off the Dashboard, keeping the greeting', () => {
     render(
-      <MemoryRouter>
-        <AppHeaderComponent userName="Demo Doctor" showPatientSearch={false} />
+      <MemoryRouter initialEntries={['/dashboard/elcg/visit-42']}>
+        <AppHeaderComponent userName="Demo Doctor" />
       </MemoryRouter>
     );
 
     expect(
       screen.queryByPlaceholderText('Search by patient name or ID')
     ).not.toBeInTheDocument();
+    const breadcrumb = screen.getByRole('navigation', { name: 'breadcrumb' });
+    expect(
+      within(breadcrumb).getByRole('link', { name: 'Dashboard' })
+    ).toHaveAttribute('href', '/dashboard');
+    expect(within(breadcrumb).getByText('LCG View')).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
     expect(screen.getByText('Hello, Demo Doctor 👋')).toBeInTheDocument();
+  });
+
+  it('shows the breadcrumb to nurses too', () => {
+    vi.mocked(useIsNurse).mockReturnValue(true);
+    render(
+      <MemoryRouter initialEntries={['/dashboard/hw-profile']}>
+        <AppHeaderComponent userName="Demo Nurse" />
+      </MemoryRouter>
+    );
+
+    expect(
+      screen.getByRole('navigation', { name: 'breadcrumb' })
+    ).toHaveTextContent('DashboardProfile');
+  });
+
+  it('shows neither on a page without a breadcrumb', () => {
+    render(
+      <MemoryRouter initialEntries={['/somewhere-else']}>
+        <AppHeaderComponent userName="Demo Doctor" />
+      </MemoryRouter>
+    );
+
+    expect(
+      screen.queryByPlaceholderText('Search by patient name or ID')
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('navigation', { name: 'breadcrumb' })
+    ).not.toBeInTheDocument();
   });
 
   it('links the avatar/greeting to the profile page', () => {
@@ -97,7 +133,7 @@ describe('AppHeaderComponent', () => {
 
   it('renders the patient search box', () => {
     render(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={['/dashboard']}>
         <AppHeaderComponent userName="Demo Doctor" />
       </MemoryRouter>
     );
@@ -109,7 +145,7 @@ describe('AppHeaderComponent', () => {
 
   it('updates the search box value as the user types (visual only — no wiring yet)', () => {
     render(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={['/dashboard']}>
         <AppHeaderComponent userName="Demo Doctor" />
       </MemoryRouter>
     );

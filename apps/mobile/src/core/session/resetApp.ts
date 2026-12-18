@@ -2,9 +2,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 
 import { deleteArchive } from '@/core/api/syncArchive.api';
+import { deleteConfigDb } from '@/core/config/published/runtime/storage/configDb';
 import { teardownDb } from '@/core/db/teardown';
 import { stopBatteryGuard } from '@/core/services/batteryGuard/batteryGuard';
-import { stopBackboneAlerts, stopMonitorService } from '@/core/services/monitor';
+import { stopMonitor } from '@/core/services/monitor';
 import { deleteAllPhotos } from '@/core/services/photo';
 import { secureStorage } from '@/core/services/storage/secure-storage';
 import { useAuthStore } from '@/core/session/auth.store';
@@ -39,8 +40,8 @@ export async function resetApp(): Promise<void> {
   // The alarms and the background service stop first, as the legacy's wipe
   // cancels them (HomeActivity.java:2116). One that fails stops nothing else.
   const stops = await Promise.allSettled([
-    stopBackboneAlerts(),
-    stopMonitorService(),
+    // One native call that cancels every card alarm and stops the scan service.
+    Promise.resolve().then(stopMonitor),
     stopBatteryGuard(),
   ]);
   for (const stop of stops) {
@@ -52,6 +53,9 @@ export async function resetApp(): Promise<void> {
   const results = await Promise.allSettled([
     secureStorage.clearAll(),
     teardownDb(),
+    // config.db outlives logout by design, but not a reset: config belongs to the deployment
+    // (ADR-0003, DB_CONVENTIONS section 10).
+    deleteConfigDb(),
     AsyncStorage.clear(),
     Promise.resolve().then(deleteArchive), // the first-sync zip, if one was left
     Promise.resolve().then(deleteAllPhotos), // patient photos, and the picker's copies

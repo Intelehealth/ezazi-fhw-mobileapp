@@ -1,8 +1,12 @@
+# check=skip=SecretsUsedInArgOrEnv
+# (VITE_AUTH_GATEWAY_URL and VITE_RECAPTCHA_SITE_KEY are not secrets — both are
+# compiled into the public JS bundle — so BuildKit's name-based warning is noise.)
+#
 # eZAZI doctor webapp (apps/web) — static React/Vite SPA served by nginx.
 #
 # Build context must be the MONOREPO ROOT, not apps/web — this app depends on
-# the @ezazi/api-client, @ezazi/config, @ezazi/types, @ezazi/clinical-rules
-# workspace packages, and npm workspaces needs the full tree to resolve them.
+# the @ezazi/* workspace packages (api-client, config, types, clinical-rules,
+# schemas, …), and npm workspaces needs the full tree to resolve them.
 # From the repo root:
 #
 #   docker build -f apps/web/Dockerfile \
@@ -25,25 +29,27 @@
 # build-time, not runtime) — there is no way to change them by restarting
 # the container, only by rebuilding the image.
 
+# ---- manifests ----
+# Collects every workspace package.json (apps/*/package.json and
+# packages/*/package.json) and nothing else, so new packages are picked up
+# automatically — no need to list each one by hand. If a workspace package is
+# missing here, npm treats it as an external dependency and fails with a 404
+# from registry.npmjs.org (e.g. '@ezazi/schemas@*' is not in this registry).
+FROM node:20-alpine AS manifests
+WORKDIR /app
+COPY apps ./apps
+COPY packages ./packages
+RUN find apps packages -mindepth 2 -maxdepth 2 ! -name package.json -exec rm -rf {} +
+
 # ---- builder ----
 FROM node:20-alpine AS builder
 WORKDIR /app
 
-# Manifests only, for layer caching — this layer only invalidates when a
-# package.json actually changes, not on every source edit. All workspaces
-# must be present (not just apps/web + packages/*) or npm's workspace
-# resolution errors on the ones missing from `workspaces` in package.json.
-#
-# IMPORTANT: every time a new package is added under packages/ or apps/,
-# add its package.json here too. If one is missing, npm treats it as an
-# external dependency and fails with a 404 from registry.npmjs.org.
+# Manifests only, for layer caching — COPY --from is checksummed by content,
+# so the npm install layer below only invalidates when a package.json actually
+# changes, not on every source edit.
 COPY package.json turbo.json tsconfig.base.json ./
-COPY apps/web/package.json apps/web/package.json
-COPY apps/mobile/package.json apps/mobile/package.json
-COPY packages/api-client/package.json packages/api-client/package.json
-COPY packages/config/package.json packages/config/package.json
-COPY packages/types/package.json packages/types/package.json
-COPY packages/clinical-rules/package.json packages/clinical-rules/package.json
+COPY --from=manifests /app ./
 
 # `npm install`, not `npm ci` — package-lock.json is gitignored in this repo
 # (see .gitignore), so it won't exist in a fresh checkout for `npm ci` to
