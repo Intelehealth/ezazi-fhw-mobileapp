@@ -16,6 +16,7 @@ import {
   MISSED_ENCOUNTER,
   OBS_BED_NUMBER,
   OBS_GRAVIDA,
+  OBS_LMP,
   OUT_OF_TIME,
   SOS_STAGE_HOUR,
 } from '../../constants/obs';
@@ -47,7 +48,6 @@ import {
   listObsByVisitAndConcept,
   listObsUuidsByEncounterAndConcept,
   listUnsyncedByEncounter,
-  markVoided,
   update,
   updateOutOfTimeReason,
   upsertManyFromServer,
@@ -59,7 +59,7 @@ import { transact, type DbHandle } from '../../tx';
 import { createTestDb, type TestDb } from '../helpers/testDb';
 
 /**
- * Above all: `comment` is the alert code and must survive every write path.
+ * Above all: `comment` is the alert code; a local write never overwrites it.
  * Then the ordering traps and absent voided filters that were ported verbatim —
  * each of those tests exists to stop a later reader "tidying" one away.
  */
@@ -94,6 +94,10 @@ describe('obs repository', () => {
   const rows = () => ctx.db.select().from(obs).all();
   const row = (uuid: string) => ctx.db.select().from(obs).where(eq(obs.uuid, uuid)).get();
 
+  /** Seeds a voided row in place. Only the server voids a row; the app never does. */
+  const voidRow = (uuid: string) =>
+    ctx.db.update(obs).set({ voided: VOIDED_YES }).where(eq(obs.uuid, uuid)).run();
+
   const seedEncounter = (
     uuid: string,
     extra: Partial<typeof encounter.$inferInsert> = {},
@@ -106,14 +110,6 @@ describe('obs repository', () => {
   };
 
   describe('the comment column', () => {
-    it('survives markVoided', () => {
-      // The legacy stamped 'Void this' here, destroying the alert code.
-      const uuid = insert({ encounteruuid: ENC, conceptuuid: CONCEPT_A, comment: 'R' }, db);
-      markVoided([uuid], db);
-
-      expect(row(uuid)).toMatchObject({ comment: 'R', voided: VOIDED_YES, sync: SYNC_DIRTY });
-    });
-
     it('survives an update', () => {
       const uuid = insert(
         { encounteruuid: ENC, conceptuuid: CONCEPT_A, value: '1', comment: 'Y' },
@@ -130,25 +126,6 @@ describe('obs repository', () => {
       // @ts-expect-error ObsUpdate omits `comment` — this is the guard, at compile time.
       update(uuid, { encounteruuid: ENC, conceptuuid: CONCEPT_A, comment: 'Y' }, db);
     });
-
-    it('voids a batch in one statement and leaves non-members alone', () => {
-      const a = insert({ encounteruuid: ENC, conceptuuid: CONCEPT_A, comment: 'R' }, db);
-      const b = insert({ encounteruuid: ENC, conceptuuid: CONCEPT_B, comment: 'Y' }, db);
-      const c = insert({ encounteruuid: ENC, conceptuuid: CONCEPT_A }, db);
-
-      markVoided([a, b], db);
-
-      expect(row(a)?.voided).toBe(VOIDED_YES);
-      expect(row(b)?.voided).toBe(VOIDED_YES);
-      expect(row(c)?.voided).toBe(VOIDED_NO);
-    });
-
-    it('ignores an empty batch', () => {
-      const uuid = insert({ encounteruuid: ENC, conceptuuid: CONCEPT_A }, db);
-      markVoided([], db);
-
-      expect(row(uuid)?.voided).toBe(VOIDED_NO);
-    });
   });
 
   describe('writes', () => {
@@ -160,8 +137,21 @@ describe('obs repository', () => {
       expect(row(uuid)).toBeDefined();
     });
 
-    it('honours a caller-supplied uuid', () => {
-      expect(insert({ uuid: 'mine', encounteruuid: ENC, conceptuuid: CONCEPT_A }, db)).toBe('mine');
+    it('never touches an existing row, even when handed its uuid', () => {
+      upsertManyFromServer(
+        [{ uuid: 's1', encounteruuid: ENC, conceptuuid: CONCEPT_A, comment: 'R', value: '1' }],
+        db,
+      );
+
+      const uuid = insert(
+        // @ts-expect-error ObsInput has no uuid: the legacy minted one on every insert.
+        { uuid: 's1', encounteruuid: ENC, conceptuuid: CONCEPT_A, value: '2' },
+        db,
+      );
+
+      expect(uuid).not.toBe('s1');
+      expect(row('s1')).toMatchObject({ value: '1', comment: 'R' });
+      expect(rows()).toHaveLength(2);
     });
 
     it('always writes created_date', () => {
@@ -179,6 +169,16 @@ describe('obs repository', () => {
       );
 
       expect(row(uuid)?.created_date).toBe('2020-01-01');
+    });
+
+    it('always writes voided 0, as the legacy insert did', () => {
+      const uuid = insert(
+        // @ts-expect-error ObsInput has no voided: only the server voids a row.
+        { encounteruuid: ENC, conceptuuid: CONCEPT_A, voided: VOIDED_YES },
+        db,
+      );
+
+      expect(row(uuid)?.voided).toBe(VOIDED_NO);
     });
 
     it('writes local rows dirty and pulled rows clean', () => {
@@ -264,18 +264,37 @@ describe('obs repository', () => {
       });
     });
 
-    it('writes rows in ADMISSION_CONCEPTS capture order, skipping absent keys', () => {
+    /** Concept uuids in the order the rows went in. */
+    const insertOrder = () =>
+      (ctx.client.exec('SELECT conceptuuid FROM tbl_obs ORDER BY rowid')[0]?.values ?? []).map(
+        ([concept]) => concept,
+      );
+
+    it('writes rows in the order of the keys given, as the legacy pack, skipping absent keys', () => {
+      // The legacy pack puts bed number before gravida (AdmissionValues.kt:21-37).
       const written = writeAdmission({ [OBS_BED_NUMBER]: 'bed-7', [OBS_GRAVIDA]: '2' });
 
       expect(written).toHaveLength(2);
-      // Gravida is captured before bed number, whatever order the caller used.
-      const order = rows()
-        .sort((a, b) => (a.created_date ?? '').localeCompare(b.created_date ?? ''))
-        .map((entry) => entry.conceptuuid);
-      expect(order).toEqual([OBS_GRAVIDA, OBS_BED_NUMBER]);
+      expect(insertOrder()).toEqual([OBS_BED_NUMBER, OBS_GRAVIDA]);
       expect(ADMISSION_CONCEPTS.indexOf(OBS_GRAVIDA)).toBeLessThan(
         ADMISSION_CONCEPTS.indexOf(OBS_BED_NUMBER),
       );
+    });
+
+    it('skips a key that is not an admission concept', () => {
+      const written = writeAdmission({ 'not-an-admission-concept': 'x', [OBS_GRAVIDA]: '2' });
+
+      expect(written).toHaveLength(1);
+      expect(insertOrder()).toEqual([OBS_GRAVIDA]);
+    });
+
+    it('gives every row of one save the same created_date, as AdmissionWriter.kt:116', () => {
+      // The mocked clock moves on every read, so one stamp means one read per save.
+      writeAdmission({ [OBS_BED_NUMBER]: 'bed-7', [OBS_GRAVIDA]: '2', [OBS_LMP]: '01/06/2026' });
+
+      const stamps = new Set(rows().map((entry) => entry.created_date));
+      expect(stamps.size).toBe(1);
+      expect(rows()).toHaveLength(3);
     });
 
     it('edits by writing a new obs — latest wins, history survives', () => {
@@ -298,7 +317,7 @@ describe('obs repository', () => {
 
     it('skips a voided obs and a voided admission encounter', () => {
       const written = writeAdmission({ [OBS_BED_NUMBER]: 'bed-7', [OBS_GRAVIDA]: '2' });
-      markVoided([written[0]], db);
+      voidRow(written[1]); // gravida: written second, in the order the keys were given
       expect(Object.keys(getAdmissionValues(VISIT, db))).toEqual([OBS_BED_NUMBER]);
 
       ctx.db.update(encounter).set({ voided: VOIDED_YES }).where(eq(encounter.uuid, 'adm')).run();
@@ -324,7 +343,7 @@ describe('obs repository', () => {
       const first = insert({ encounteruuid: ENC, conceptuuid: CONCEPT_A, value: '1' }, db);
       insert({ encounteruuid: ENC, conceptuuid: CONCEPT_B, value: '2' }, db);
       const voided = insert({ encounteruuid: ENC, conceptuuid: CONCEPT_A, value: '3' }, db);
-      markVoided([voided], db);
+      voidRow(voided);
 
       const found = listByEncounter(ENC, db);
       expect(found.map((entry) => entry.value)).toEqual(['2', '1']);
@@ -359,12 +378,12 @@ describe('obs repository', () => {
   describe('the push-side dirty query', () => {
     it('includes voided rows — they must still reach the server', () => {
       const uuid = insert({ encounteruuid: ENC, conceptuuid: CONCEPT_A }, db);
-      markVoided([uuid], db);
+      voidRow(uuid);
 
       expect(listUnsyncedByEncounter(ENC, db).map((entry) => entry.uuid)).toEqual([uuid]);
     });
 
-    it('excludes the complex-image concepts, which sync through the image path', () => {
+    it('excludes the complex-image concepts, which this app does not store', () => {
       insert({ encounteruuid: ENC, conceptuuid: COMPLEX_IMAGE_AD }, db);
       const normal = insert({ encounteruuid: ENC, conceptuuid: CONCEPT_A }, db);
 
@@ -429,7 +448,7 @@ describe('obs repository', () => {
 
     it('both skip voided rows', () => {
       const uuid = insert({ encounteruuid: ENC, conceptuuid: CONCEPT_A }, db);
-      markVoided([uuid], db);
+      voidRow(uuid);
 
       expect(hasDataObs(ENC, db)).toBe(false);
       expect(hasRealObs(ENC, db)).toBe(false);
@@ -453,7 +472,7 @@ describe('obs repository', () => {
       expect(findObsUuid(ENC, CONCEPT_A, db)).toBeNull();
 
       const uuid = insert({ encounteruuid: ENC, conceptuuid: CONCEPT_A }, db);
-      markVoided([uuid], db);
+      voidRow(uuid);
       expect(findObsUuid(ENC, CONCEPT_A, db)).toBeNull();
     });
 
@@ -480,7 +499,7 @@ describe('obs repository', () => {
   describe('voided filters deliberately absent', () => {
     it('getOutcomeConceptValues counts a voided obs', () => {
       const uuid = insert({ encounteruuid: ENC, conceptuuid: CONCEPT_A, value: 'x' }, db);
-      markVoided([uuid], db);
+      voidRow(uuid);
 
       expect(getOutcomeConceptValues(ENC, [CONCEPT_A], db)).toEqual({ [CONCEPT_A]: 'x' });
     });
@@ -505,7 +524,7 @@ describe('obs repository', () => {
 
     it('listByEncounterAndConcepts counts a voided obs and filters by concept', () => {
       const uuid = insert({ encounteruuid: ENC, conceptuuid: CONCEPT_A, value: 'x' }, db);
-      markVoided([uuid], db);
+      voidRow(uuid);
       insert({ encounteruuid: ENC, conceptuuid: CONCEPT_B, value: 'y' }, db);
 
       expect(listByEncounterAndConcepts(ENC, [CONCEPT_A], db)).toEqual([
@@ -523,7 +542,7 @@ describe('obs repository', () => {
       const uuid = insert({ encounteruuid: ENC, conceptuuid: OUT_OF_TIME, value: 'late' }, db);
       expect(hasOutOfTimeObs(ENC, db)).toBe(true);
 
-      markVoided([uuid], db);
+      voidRow(uuid);
       expect(hasOutOfTimeObs(ENC, db)).toBe(false);
     });
   });
@@ -549,7 +568,7 @@ describe('obs repository', () => {
       insert({ encounteruuid: 'early', conceptuuid: CERVIX_PLOT_X, value: '5', comment: '' }, db);
       insert({ encounteruuid: 'gone', conceptuuid: CERVIX_PLOT_X, value: '9', comment: 'G' }, db);
       const voided = insert({ encounteruuid: 'late', conceptuuid: CERVIX_PLOT_X, value: '8', comment: 'G' }, db);
-      markVoided([voided], db);
+      voidRow(voided);
 
       expect(listCervixReadingsByVisit(VISIT, db)).toEqual([
         { value: '6', encounterTime: '2026-10-23 08:00:00' },
@@ -570,7 +589,7 @@ describe('obs repository', () => {
       const uuid = insert({ encounteruuid: ENC, conceptuuid: CONCEPT_A }, db);
       expect(hasAnyObsForVisit(VISIT, db)).toBe(true);
 
-      markVoided([uuid], db);
+      voidRow(uuid);
       expect(hasAnyObsForVisit(VISIT, db)).toBe(false);
     });
 
@@ -701,10 +720,9 @@ describe('obs repository', () => {
         { encounteruuid: 's1', conceptuuid: CONCEPT_A, value: '1', comment: 'Y' },
         db,
       );
-      markVoided([uuid], db);
+      voidRow(uuid);
       expect(getLatestObsByVisitAndConcepts(VISIT, [CONCEPT_A], db)).toEqual([]);
 
-      markVoided([], db);
       ctx.db.update(obs).set({ voided: VOIDED_NO }).where(eq(obs.uuid, uuid)).run();
       ctx.db.update(encounter).set({ voided: VOIDED_YES }).where(eq(encounter.uuid, 's1')).run();
       expect(getLatestObsByVisitAndConcepts(VISIT, [CONCEPT_A], db)).toEqual([]);

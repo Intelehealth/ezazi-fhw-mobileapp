@@ -23,6 +23,7 @@ export const NEPAL_CLIENT_CONFIG: ClientConfig = {
       // getPublishedConfig will be served by the revamp backend; it is not deployed there yet. Until it is,
       // the server answers 404, which the app treats as an answer: it runs on its built-in config.
       configUrl: 'https://erevamp.intelehealth.org:3004',
+      serverUrl: 'https://erevamp.intelehealth.org',
     },
     // Shared eRevamp staging auth-gateway (EZ-1097 login integration testing).
     // portal/webrtc/config still placeholders — replace when those are confirmed.
@@ -31,6 +32,7 @@ export const NEPAL_CLIENT_CONFIG: ClientConfig = {
       portalUrl: 'https://staging-portal.nepal.example.org',
       webrtcUrl: 'https://staging-webrtc.nepal.example.org',
       configUrl: 'https://staging-config.nepal.example.org',
+      serverUrl: 'https://erevamp.intelehealth.org',
     },
     // Placeholder hosts — replace with the real Nepal production endpoints.
     production: {
@@ -38,6 +40,7 @@ export const NEPAL_CLIENT_CONFIG: ClientConfig = {
       portalUrl: 'https://portal.nepal.example.org',
       webrtcUrl: 'https://webrtc.nepal.example.org',
       configUrl: 'https://config.nepal.example.org',
+      serverUrl: 'https://nepalezazi.intelehealth.org',
     },
   },
 };

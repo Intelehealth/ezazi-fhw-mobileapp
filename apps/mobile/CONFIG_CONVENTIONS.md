@@ -8,7 +8,7 @@ Decisions and their reasons: [`docs/adr/`](docs/adr/README.md) (0001–0005). Th
 
 ```
 GET /api/config/getPublishedConfig            (unauthenticated; whole document; bare or HLD envelope)
-  → core/config/published/runtime/configApi   (https only in production; ≤ 1 MiB; envelope unwrapped)
+  → core/api/config.api   (https only in production; ≤ 1 MiB; envelope unwrapped)
   → @ezazi/services  resolveConfig            (merge onto the app fallback, validate with @ezazi/schemas,
                                                normalise, rules, clinical locks, three clinical layers)
   → core/config/published/runtime             (store in memory, config.db cache, refresh)
@@ -22,7 +22,7 @@ GET /api/config/getPublishedConfig            (unauthenticated; whole document; 
 | Resolver | `@ezazi/services` | `resolveConfig(sent, { profile, fallback, … })` |
 | Clinical numbers | `@ezazi/clinical-rules` | profiles, resolvers and guardrails for ranges, alerts, risk |
 | Fallback | `runtime/default.json` + `runtime/fallback.ts` | the app's behaviour with no server config (Android) |
-| Fetch | `runtime/configApi.ts` | the only file that names the endpoint |
+| Fetch | `core/api/config.api.ts` | the only file that names the endpoint |
 | Store + refresh | `runtime/configStore.ts` | the one config in memory; when to ask the server |
 | Cache | `runtime/storage/` (`config.db`) | the last accepted document, offline |
 | Screen API | `core/config/published/index.ts` | hooks, `ConfigField`, `PinnedConfig`, `toFieldView`, text rules |
@@ -99,7 +99,7 @@ const location = cfg.props('location', 'setup.location');                 // 3. 
 - **No fallback on a config read.** `useFeature(x) ?? true` and `field.visible || false` are refused by eslint. The fallback document already answers.
 - **No clinical number in a screen or in the config document.** Numbers come from `@ezazi/clinical-rules` through the three layers (§4). `runtime/default.json` carries none of the numbers the package owns (a test enforces it).
 - **Every form that reads config is wrapped in `<PinnedConfig>`.** A new version never changes fields while the nurse is typing.
-- **Never call the endpoint from anywhere but `runtime/configApi.ts`.** eslint refuses the path elsewhere.
+- **Never call the endpoint from anywhere but `core/api/config.api.ts`.** eslint refuses the path elsewhere. *(Moved there in the 2026-12-18 `development_master` merge: every axios client in this app is made by `createAppApiClient` in `core/api`, as the sync endpoints are.)*
 - **Never `setState` on the config store from outside `runtime/configStore.ts`.**
 - **Every field and section on a clinical screen is locked** (interim, until the clinical team names the core fields): Stage 1, Stage 2, End Stage 1 and 2, Stage 3, Stage 4, End Stage 4. Config can't hide a field or a section, or disable an option; such a document is rejected.
 
@@ -167,7 +167,7 @@ Full rules: [DB_CONVENTIONS §10](DB_CONVENTIONS.md) and [ADR-0003](docs/adr/000
 
 - **Packages:** in `packages/schemas`, `packages/services` and `packages/clinical-rules`: `npx tsc --noEmit && npx eslint "src/**/*.ts" && npx vitest run`.
 - **Mobile:** `npx tsc --noEmit && npx eslint "src/**/*.{ts,tsx}" App.tsx && node --test eslint-rules.test.cjs && npx jest`.
-- **No test reaches the config server:** `jest.setup.js` answers "offline". A test that needs server answers mocks `runtime/configApi` itself. Storage tests run on sql.js with the real `drizzle-configdb/` migrations.
+- **No test reaches the config server:** `jest.setup.js` answers "offline". A test that needs server answers mocks `@/core/api/config.api` itself. Storage tests run on sql.js with the real `drizzle-configdb/` migrations.
 - **On a device:** debug-level timing lines (`[PublishedConfig] … in N ms`) show the fallback, cache read and checks. Budgets ([ADR-0005](docs/adr/0005-config-start-up-budget.md)): fallback ≤ 15 ms (measured 5 ms on the 8.7" tablet), cached config applied ≤ 300 ms (measured ~185 ms). A production build (`APP_ENV` production) refuses a config server that is not `https://`, and Android release builds block plain `http` anyway.
 
 ## 10. What eslint covers, and what it doesn't
@@ -175,7 +175,7 @@ Full rules: [DB_CONVENTIONS §10](DB_CONVENTIONS.md) and [ADR-0003](docs/adr/000
 **eslint:**
 - features and navigation can't import the runtime
 - services and the data layer can't import the hooks
-- only `configApi.ts` names the endpoint
+- only `core/api/config.api.ts` names the endpoint
 - no `??` / `||` fallback directly on `useFeature` / `useField`
 - `@ezazi/schemas` is zod-only in practice: eslint refuses clinical-rules, services, UI, native, network and Node imports; `@ezazi/services` imports no UI, native, network or Node; neither imports `@ezazi/types` or `@ezazi/config` (tested in `eslint-rules.test.cjs`)
 

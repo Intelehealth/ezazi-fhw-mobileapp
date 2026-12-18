@@ -15,6 +15,12 @@ import { ForgotPasswordRequestOtpScreen } from '@/features/auth/screens/ForgotPa
 import { ForgotPasswordVerifyOtpScreen } from '@/features/auth/screens/ForgotPasswordVerifyOtpScreen';
 import { ForgotPasswordResetScreen } from '@/features/auth/screens/ForgotPasswordResetScreen';
 import { HomeScreen } from '@/features/home/screens/HomeScreen';
+import { PatientPersonalInfoScreen } from '@/features/patient/screens/PatientPersonalInfoScreen';
+import { PatientAddressInfoScreen } from '@/features/patient/screens/PatientAddressInfoScreen';
+import { PatientPopupScreen } from '@/features/patient/screens/PatientPopupScreen';
+import { PatientDetailScreen } from '@/features/patient/screens/PatientDetailScreen';
+import { SearchPatientScreen } from '@/features/search/screens/SearchPatientScreen';
+import { PregnancyDetailsScreen } from '@/features/pregnancy-details/screens/PregnancyDetailsScreen';
 import { CardCaptureScreen } from '@/features/labour-care-guide/screens/CardCaptureScreen';
 import { TimelineScreen } from '@/features/labour-care-guide/screens/TimelineScreen';
 
@@ -85,6 +91,26 @@ export const RootNavigator: React.FC = () => {
           <Stack.Group screenOptions={brandAppBar}>
             <Stack.Screen name="Home" component={HomeScreen} />
             <Stack.Screen name="PrivacyNotice" component={PrivacyNoticeScreen} />
+            {/* Patient registration, two steps. Inside the group, so both
+                inherit brandAppBar - a route that omits it renders with no
+                app bar at all. Each screen draws its own title, subtitle and
+                stepper inside RegistrationStepLayout, below the bar. */}
+            <Stack.Screen name="AddPatientPersonal" component={PatientPersonalInfoScreen} />
+            <Stack.Screen name="AddPatientAddress" component={PatientAddressInfoScreen} />
+            {/* Where step 2's save lands. In the group for the same reason as
+                the two steps above it - it draws its own title and footer but
+                the eZazi bar at the top is the group's. No options of its
+                own. */}
+            <Stack.Screen name="PatientRegistered" component={PatientPopupScreen} />
+            {/* The patient profile — the same screen the popup is, minus its
+                subtitle and its second footer button. Opened from a row on
+                SearchPatient. In the group and with no options of its own, for
+                the same reason as the popup above it. */}
+            <Stack.Screen name="PatientProfile" component={PatientDetailScreen} />
+            {/* Search Patient. In the group, so it gets the eZazi app bar. No options of its own. */}
+            <Stack.Screen name="SearchPatient" component={SearchPatientScreen} />
+            {/* Pregnancy Details, opened by Start Visit. In the group, so it gets the app bar. */}
+            <Stack.Screen name="PregnancyDetails" component={PregnancyDetailsScreen} />
             <Stack.Screen name="Timeline" component={TimelineScreen} options={patientAppBar} />
             <Stack.Screen name="CardCapture" component={CardCaptureScreen} options={patientCaptureAppBar} />
           </Stack.Group>

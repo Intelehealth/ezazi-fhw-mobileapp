@@ -2,22 +2,24 @@ import { eq } from 'drizzle-orm';
 
 import {
   createPatient,
-  getAttributeTypeUuid,
-  getAttributeValue,
+  findByUuid,
+  getDateOfBirth,
   getPatientHeader,
   listAttributes,
+  listDirtyAttributes,
   listDirtyPatients,
+  markAttributesSynced,
   markPatientSynced,
+  markVoidedFromServer,
   setPatientAttribute,
   updatePatient,
   updatePatientPhoto,
-  upsertAttributeTypes,
   upsertPatientAttributes,
   upsertPatientAttributesFromServer,
   upsertPatients,
 } from '../../repositories/patient';
 import { patient, patientAttribute } from '../../schema';
-import { SYNC_CLEAN, SYNC_DIRTY } from '../../syncFlags';
+import { SYNC_CLEAN, SYNC_DIRTY, VOIDED_NO, VOIDED_YES } from '../../syncFlags';
 import { transact, type DbHandle } from '../../tx';
 import { createTestDb, type TestDb } from '../helpers/testDb';
 
@@ -91,15 +93,14 @@ describe('patient repository', () => {
       expect(row('p1')).toMatchObject({ first_name: 'Asha Kumari', voided: 1 });
     });
 
-    it('stamps modified_date when WE write the row, not from the server', () => {
-      // Arpan, 2026-10-12. All three pull writers in this file agree now; this
-      // one kept the server's value until the inconsistency was spotted.
+    it('stamps modified_date when WE write the row, in UTC as the legacy pull', () => {
+      // Arpan, 2026-10-12 (our time) and 2026-12-15 (UTC, PatientsDAO.java:82).
+      jest.useFakeTimers();
+      jest.setSystemTime(new Date('2026-12-15T04:30:00.000Z'));
       upsertPatients([{ uuid: 'p1', modified_date: '2020-01-01' }], db);
+      jest.useRealTimers();
 
-      expect(row('p1')?.modified_date).not.toBe('2020-01-01');
-      expect(row('p1')?.modified_date).toMatch(
-        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}[+-]\d{4}$/,
-      );
+      expect(row('p1')?.modified_date).toBe('2026-12-15 04:30:00');
     });
 
     it('writes pulled rows clean, so they are not pushed straight back', () => {
@@ -124,6 +125,25 @@ describe('patient repository', () => {
       upsertPatientAttributesFromServer([attr], db);
 
       expect(attributeRows()[0]).toMatchObject({ sync: SYNC_CLEAN });
+    });
+
+    it('markPatientSynced does NOT clear the attribute flag', () => {
+      // The reason markAttributesSynced has to exist: the patient mark touches
+      // tbl_patient only, so pushed attributes stayed dirty forever.
+      upsertPatientAttributes([attr], db);
+      markPatientSynced('p1', 'EZ-1', SYNC_CLEAN, db);
+
+      expect(attributeRows()[0]).toMatchObject({ sync: SYNC_DIRTY });
+
+      markAttributesSynced(['a1'], db);
+      expect(attributeRows()[0]).toMatchObject({ sync: SYNC_CLEAN });
+    });
+
+    it('lists only dirty attributes', () => {
+      upsertPatientAttributes([attr], db);
+      upsertPatientAttributesFromServer([{ ...attr, uuid: 'a2', value: 'y' }], db);
+
+      expect(listDirtyAttributes(db).map((a) => a.uuid)).toEqual(['a1']);
     });
   });
 
@@ -154,6 +174,36 @@ describe('patient repository', () => {
 
       expect(row('p1')).toMatchObject({ openmrs_id: 'EZ-10517', sync: SYNC_CLEAN });
     });
+
+    it('writes a null id over the one held, as the legacy does', () => {
+      createPatient('p1', { first_name: 'Asha' }, db);
+      markPatientSynced('p1', 'EZ-10517', SYNC_CLEAN, db);
+
+      markPatientSynced('p1', null, SYNC_CLEAN, db);
+
+      expect(row('p1')?.openmrs_id).toBeNull();
+    });
+  });
+
+  describe('markVoidedFromServer', () => {
+    it('voids the row and leaves a dirty flag dirty', () => {
+      // The server already has the void. Flipping the flag here would push the
+      // row straight back up on the next cycle.
+      createPatient('p1', { first_name: 'Asha' }, db);
+
+      markVoidedFromServer('p1', db);
+
+      expect(row('p1')).toMatchObject({ voided: VOIDED_YES, sync: SYNC_DIRTY });
+    });
+
+    it('leaves a clean flag clean', () => {
+      createPatient('p1', { first_name: 'Asha' }, db);
+      markPatientSynced('p1', 'EZ-1', SYNC_CLEAN, db);
+
+      markVoidedFromServer('p1', db);
+
+      expect(row('p1')).toMatchObject({ voided: VOIDED_YES, sync: SYNC_CLEAN });
+    });
   });
 
   describe('updatePatientPhoto', () => {
@@ -173,27 +223,6 @@ describe('patient repository', () => {
       upsertPatients([{ uuid: 'clean', first_name: 'B' }], db);
 
       expect(listDirtyPatients(db).map((p) => p.uuid)).toEqual(['dirty']);
-    });
-
-    it('resolves an attribute type by name, ignoring case', () => {
-      // The legacy matched COLLATE NOCASE; callers pass inconsistent casing.
-      upsertAttributeTypes([{ uuid: 't1', name: 'Bed Number' }], db);
-
-      expect(getAttributeTypeUuid('bed number', db)).toBe('t1');
-      expect(getAttributeTypeUuid('BED NUMBER', db)).toBe('t1');
-    });
-
-    it('returns null for an unknown attribute name rather than an empty uuid', () => {
-      // Legacy returned "", which wrote attribute rows with a blank type uuid.
-      expect(getAttributeTypeUuid('nope', db)).toBeNull();
-      expect(getAttributeValue('p1', 'nope', db)).toBeNull();
-    });
-
-    it('reads an attribute value through its type name', () => {
-      upsertAttributeTypes([{ uuid: 't1', name: 'Bed Number' }], db);
-      setPatientAttribute('p1', 't1', '12B', db);
-
-      expect(getAttributeValue('p1', 'Bed Number', db)).toBe('12B');
     });
 
     it('returns every attribute row, voided included, as the push expects', () => {
@@ -221,6 +250,92 @@ describe('patient repository', () => {
 
     it('returns null rather than throwing for a patient that is not there', () => {
       expect(getPatientHeader('ghost', db)).toBeNull();
+    });
+  });
+
+  describe('findByUuid', () => {
+    it('reads back every column of a patient written through createPatient', () => {
+      createPatient(
+        'p1',
+        {
+          openmrs_id: null,
+          first_name: 'Asha',
+          middle_name: 'Ravi',
+          last_name: 'Patil',
+          date_of_birth: '1998-04-28',
+          phone_number: '9876543210',
+          address1: '12 Market Road',
+          address2: '',
+          city_village: 'Pune:Sinnar',
+          state_province: 'Maharashtra',
+          postal_code: '411038',
+          country: 'India',
+          sdw: null,
+          creatoruuid: 'prov1',
+          occupation: null,
+          patient_photo: '/photos/p1.jpg',
+          economic_status: null,
+          education_status: null,
+          caste: null,
+          dead: '0',
+          dateCreated: '2026-12-03T10:00:00.000+0530',
+        },
+        db,
+      );
+
+      // The whole row, not a projection: this is the one reader a screen can
+      // fill itself from.
+      expect(findByUuid('p1', db)).toMatchObject({
+        uuid: 'p1',
+        first_name: 'Asha',
+        middle_name: 'Ravi',
+        last_name: 'Patil',
+        date_of_birth: '1998-04-28',
+        phone_number: '9876543210',
+        address1: '12 Market Road',
+        city_village: 'Pune:Sinnar',
+        state_province: 'Maharashtra',
+        postal_code: '411038',
+        country: 'India',
+        patient_photo: '/photos/p1.jpg',
+        gender: 'F',
+        voided: VOIDED_NO,
+        sync: SYNC_DIRTY,
+      });
+    });
+
+    it('returns null rather than throwing for a uuid that is not there', () => {
+      expect(findByUuid('ghost', db)).toBeNull();
+    });
+
+    it('returns null for a voided patient', () => {
+      createPatient('p1', { first_name: 'Asha' }, db);
+      db.update(patient).set({ voided: VOIDED_YES }).where(eq(patient.uuid, 'p1')).run();
+
+      // A deleted patient reads as absent, not as a row with data in it.
+      expect(findByUuid('p1', db)).toBeNull();
+    });
+  });
+
+  describe('getDateOfBirth', () => {
+    it('gives the date of birth of that patient only', () => {
+      createPatient('p1', { first_name: 'Asha', date_of_birth: '1998-04-28' }, db);
+      createPatient('p2', { first_name: 'Meena', date_of_birth: '2001-11-02' }, db);
+
+      expect(getDateOfBirth('p1', db)).toBe('1998-04-28');
+    });
+
+    it('gives null for a uuid that is not there', () => {
+      createPatient('p1', { first_name: 'Asha', date_of_birth: '1998-04-28' }, db);
+
+      expect(getDateOfBirth('ghost', db)).toBeNull();
+    });
+
+    it('gives null when the row holds no date of birth', () => {
+      createPatient('p1', { first_name: 'Asha' }, db);
+
+      expect(row('p1')?.date_of_birth).toBeNull();
+      expect(getDateOfBirth('p1', db)).toBeNull();
     });
   });
 

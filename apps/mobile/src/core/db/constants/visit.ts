@@ -20,7 +20,7 @@ export const DECISION_PENDING = '2bfbfd6c-7714-4432-a7e8-b0130889c2ff';
 
 /**
  * The only attribute types the pull writes. The legacy dropped anything else
- * silently; we keep the filter because the Active Patients query reads only
+ * silently; we keep the filter because the Ongoing Visits query reads only
  * these five, but report what was skipped rather than discarding in silence.
  */
 export const PULLED_VISIT_ATTRIBUTE_TYPES = [

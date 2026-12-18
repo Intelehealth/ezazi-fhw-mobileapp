@@ -14,8 +14,8 @@ import { MISSED_ENCOUNTER_VALUE, VISIT_READ_STATUS_VALUE } from '../constants/li
 import { ENCOUNTER_TYPE, MISSED_ENCOUNTER, SOS_STAGE_HOUR } from '../constants/obs';
 import { DECISION_PENDING, VISIT_HOLDER, VISIT_READ_STATUS } from '../constants/visit';
 import { encounterRepo, obsRepo, visitRepo } from '../repositories';
-import type { NewEncounter } from '../repositories/encounter';
-import type { ObsUpsert } from '../repositories/obs';
+import type { EncounterRow } from '../repositories/encounter';
+import type { ObsRow } from '../repositories/obs';
 import { VOIDED_NO } from '../syncFlags';
 import type { DbHandle } from '../tx';
 import { newUuid } from '../uuid';
@@ -55,8 +55,8 @@ export function seedDevPatient(input: DevSeedInput, on: DbHandle): boolean {
     on,
   );
 
-  const encounters: NewEncounter[] = [];
-  const observations: ObsUpsert[] = [];
+  const encounters: EncounterRow[] = [];
+  const observations: ObsRow[] = [];
 
   const addEncounter = (typeUuid: string, time: number, privacy: string | null): string => {
     const uuid = newUuid();

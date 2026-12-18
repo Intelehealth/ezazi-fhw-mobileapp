@@ -201,3 +201,7 @@ Thumbs.db
 .notes/
 RUNBOOK.md
 CLAUDE.md
+
+# Gradle's own build cache inside the local native modules. Binary lock and
+# hash files, rewritten by every build, and never useful to anyone else.
+modules/*/android/.gradle/

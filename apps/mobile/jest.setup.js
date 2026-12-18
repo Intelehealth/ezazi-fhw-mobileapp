@@ -33,9 +33,22 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 
+// No native module under Node. The component renders a View carrying its props, so a
+// test can fire 'valueChange' on it; the imperative Android API is two spies.
+jest.mock('@react-native-community/datetimepicker', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  const DateTimePicker = (props) =>
+    React.createElement(View, { testID: 'dateTimePicker', ...props });
+  return {
+    __esModule: true,
+    default: DateTimePicker,
+    DateTimePickerAndroid: { open: jest.fn(), dismiss: jest.fn(async () => true) },
+  };
+});
 // No test reaches the real config server: login and app start ask for a newer published config.
 // The config's own tests replace this with their own answers.
-jest.mock('@/core/config/published/runtime/configApi', () => ({
+jest.mock('@/core/api/config.api', () => ({
   fetchPublishedConfig: jest.fn(() => Promise.resolve({ ok: false, error: new Error('offline in tests') })),
 }));
 
@@ -45,6 +58,18 @@ jest.mock('react-native-safe-area-context', () =>
   require('react-native-safe-area-context/jest/mock').default,
 );
 
+// Online by default; a suite that needs offline overrides the next result.
+jest.mock('expo-network', () => ({
+  getNetworkStateAsync: jest.fn(async () => ({ isConnected: true, isInternetReachable: true })),
+}));
+
+// The local Expo module has no native side under Node. Suites that use it
+// set each result themselves, as with expo-network above.
+jest.mock('./modules/ezazi-native', () => ({
+  hasEzaziNative: jest.fn(() => true),
+  downloadFile: jest.fn(async () => undefined),
+  endProcess: jest.fn(async () => undefined),
+}));
 // react-native-pager-view is a native view; under Node it renders its pages in a plain View
 // and records setPage calls, so TabPager tests can assert on both.
 jest.mock('react-native-pager-view', () => {

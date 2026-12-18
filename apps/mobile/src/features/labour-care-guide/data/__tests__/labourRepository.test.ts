@@ -154,7 +154,7 @@ describe('labour repository', () => {
       save('140');
       providerRepo.upsertMany([{ uuid: 'doc-provider', useruuid: 'doc-user', role: 'Organizational: Doctor' }], db);
       obsRepo.insertMany(
-        [{ encounteruuid: dueCard, conceptuuid: BASELINE_FHR, value: '150', comment: null, creator: 'doc-user', creatoruuid: 'doc-user', voided: 0 }],
+        [{ encounteruuid: dueCard, conceptuuid: BASELINE_FHR, value: '150', comment: null, creator: 'doc-user', creatoruuid: 'doc-user' }],
         db,
       );
 
@@ -171,7 +171,10 @@ describe('labour repository', () => {
     it('marks the visit for sync and read on every save, as Android, even when the risk is unchanged', () => {
       save('150');
       visitRepo.markSynced(DEV_VISIT_UUID, db);
-      visitAttributeRepo.markSynced(DEV_VISIT_UUID, db);
+      visitAttributeRepo.markSyncedByUuid(
+        visitAttributeRepo.listByVisit(DEV_VISIT_UUID, db).map((a) => a.uuid),
+        db,
+      );
 
       save('150');
 

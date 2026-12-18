@@ -1,8 +1,8 @@
 import { Platform, ToastAndroid } from 'react-native';
 
-/** Android-only short toast — mirrors the Android app's Toast.makeText(...).show() calls. */
-export function showToast(message: string): void {
+/** Android only, as the legacy's Toast.makeText(...).show(). Short unless told 'long'. */
+export function showToast(message: string, length: 'short' | 'long' = 'short'): void {
   if (Platform.OS === 'android') {
-    ToastAndroid.show(message, ToastAndroid.SHORT);
+    ToastAndroid.show(message, length === 'long' ? ToastAndroid.LONG : ToastAndroid.SHORT);
   }
 }

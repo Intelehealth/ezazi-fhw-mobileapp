@@ -1,11 +1,9 @@
 import { create } from 'zustand';
 
 /**
- * Count of in-flight API requests across every axios instance the app owns
- * (see trackApiActivity). core/ui/ApiProgressOverlay shows its spinner while
- * `pending > 0`. A counter, not a boolean — overlapping requests (e.g. the
- * 401 refresh-and-retry) must not hide the spinner when only the first one
- * finishes.
+ * Count of in-flight requests on clients made with progress on (createAppApiClient's
+ * default; the sync client turns it off). ApiProgressOverlay shows while `pending > 0`.
+ * A counter, not a boolean: overlapping requests must not hide the spinner early.
  */
 interface ApiActivityState {
   pending: number;

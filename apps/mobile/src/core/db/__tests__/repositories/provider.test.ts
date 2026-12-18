@@ -213,6 +213,27 @@ describe('provider repository', () => {
       expect(listDoctorsAtFacility(FACILITY_A, db).map((p) => p.uuid)).toEqual(['d1']);
     });
 
+    it('orders the doctors by given name, A to Z', () => {
+      seedProvider('d1', PROVIDER_ROLE_DOCTOR, { given_name: 'Zara', family_name: 'Khan' });
+      atFacility('d1');
+      seedProvider('d2', PROVIDER_ROLE_DOCTOR, { given_name: 'Asha', family_name: 'Rao' });
+      atFacility('d2');
+
+      expect(listDoctorsAtFacility(FACILITY_A, db).map((p) => p.given_name)).toEqual([
+        'Asha',
+        'Zara',
+      ]);
+    });
+
+    it('orders doctors with the same given name by family name', () => {
+      seedProvider('d1', PROVIDER_ROLE_DOCTOR, { given_name: 'Asha', family_name: 'Rao' });
+      atFacility('d1');
+      seedProvider('d2', PROVIDER_ROLE_DOCTOR, { given_name: 'Asha', family_name: 'Iyer' });
+      atFacility('d2');
+
+      expect(listDoctorsAtFacility(FACILITY_A, db).map((p) => p.uuid)).toEqual(['d2', 'd1']);
+    });
+
     it('projects the six legacy columns, without sync or voided', () => {
       seedProvider('d1', PROVIDER_ROLE_DOCTOR, { identifier: 'ID-1' });
       atFacility('d1');

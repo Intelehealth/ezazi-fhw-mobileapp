@@ -32,12 +32,12 @@ inside a transaction silently writes *outside* that transaction and compiles cle
 given. If you find yourself importing it, the function is doing something it should not.
 
 **Return rows, never payload shapes.** `Patient`, not `PatientDTO`. Push/pull field names belong to
-the sync mapper — the repository must not know that `sync` is called `syncd` on the wire.
+the sync mapper — the repository must not know which names the wire uses for its fields.
 
 **Return `null` on a miss, never `''`.** The legacy returned empty strings, so a failed attribute-type
 lookup wrote rows with a blank `person_attribute_type_uuid` instead of failing.
 
-One file per entity under `repositories/`, mirroring `schema/` and `constants/`.
+One file per table under `repositories/`. `schema/` and `constants/` group by domain instead, so the file names do not line up one to one.
 
 **A timeline card spans two tables, so its writer is `core/db/card.ts`, not a repository** (added
 2026-10-27, Kaveri). `writeCard` writes the encounter and its `NORMAL` marker obs for every timer and
@@ -51,9 +51,13 @@ stage-start card, Stage 1's first card included, which Android leaves unmarked. 
 ```ts
 transact((tx) => {
   insertAdmission({ ... }, tx);
-  writeAdmissionObs(..., tx);   // same tx — both land, or neither does
+  obsRepo.writeAdmissionValues({ ... }, tx);   // same tx — both land, or neither does
 }, db);
 ```
+
+That composition belongs in `core/useCases` — `admissionWrites.recordAdmission` writes this
+pair (after the visit and its attributes, for a new visit) in one transaction. A screen calls the
+use case, never the two writers.
 
 **The callback must be synchronous.** `transact` rejects an async callback at compile time
 (`Type 'Promise<void>' is not assignable to type 'never'`). This is not a style preference: drizzle
@@ -73,8 +77,12 @@ the moment `foreign_keys = ON`.
 
 ## 3. Non-negotiables — breaking these corrupts clinical data
 
-**Flip `sync` in the same statement that changes server-visible state.** Miss it and the change never
-reaches OpenMRS. `closeVisit` sets `enddate` and `SYNC_DIRTY` together; anything new must too.
+**Flip `sync` in the same statement that changes server-visible state — and for a child row, flip the parent's too.** Miss it and the change never
+reaches OpenMRS. `closeVisit` sets `enddate` and `SYNC_DIRTY` together; anything new must too. A child row (obs, patient attribute, visit
+attribute) is collected only through its parent, so never call a repository writer for one —
+go through `core/useCases`, which pairs the child write and the parent's flag in one
+transaction (`CLAUDE.md` tripwire 10). The push reply and the pull may mark child rows, from
+`core/sync` only. *(Arpan, 2026-12-11. Built 2026-12-13: Steps 35 to 37, commit `34adf09`.)*
 
 **Explicit column sets on conflict. Never a whole-row replace.**
 
@@ -84,6 +92,15 @@ reaches OpenMRS. `closeVisit` sets `enddate` and `SYNC_DIRTY` together; anything
 
 SQLite's `INSERT OR REPLACE` is DELETE+INSERT, so any column the server omitted reverts to its DDL
 default. That is the legacy bug that un-voids a server-voided visit on **every re-sync**.
+
+⚠️ **This looks like a second bug and is not — settled 2026-12-02. Do not "fix" it.** Every pull
+writer builds ONE `values` object carrying `sync: SYNC_CLEAN` and passes it to both `.values()`
+and `onConflictDoUpdate({ set })` (`repositories/visit.ts`, and six more files do the same). Read
+on its own that says a pull overwrites a locally dirty row and clears its flag. It cannot happen:
+**the pull is a delta and patient rows are device-written only**, so the server never sends back a
+newer copy of a row this device is still holding unsent. Leave the reused `values` object exactly
+as it is, and do not add a conflict guard — read the settled note at the top of Group 7 in
+`.notes/SYNC_PLAN.md` first. Only evidence from a real pull reopens it.
 
 <!-- Superseded 2026-10-23 (Kaveri): Android's live alert engine (getAlertNameUpdated on
 whitelabel-master) writes only 'R' and 'G'; the 'Y' codes exist only in its unused older function.
@@ -98,13 +115,23 @@ score**. Codes and the risk score are computed in `@ezazi/clinical-rules`, as An
 `getAlertNameUpdated` and `VisitAlertProcessor` do. Obs that are never coded keep Android's value:
 NULL for infusion, "No", note, SOS label and NORMAL marker obs; `''` for medicine and Missed rows. The legacy's `markedAsVoidedObsToDb` stomps it, destroying whatever alert was there. The one writer that changes it is `obs.rewriteCardObs`, an edited card's save, and only together with the value it codes (2026-10-31).
 
-**No hard deletes. Anywhere.** Deletion is the `voided` flag. No repository gets a `delete()`.
+**Never overwrite `tbl_obs.comment` in a local write.** It is not a note. It holds an alert code — `'R'` severe,
+`'Y'` warning, `''` — and is the **sole input to the risk score**. The legacy's
+`markedAsVoidedObsToDb` stomps it, destroying whatever alert was there. The pull is not a local
+write: it stores the `comment` the server sends, as the legacy does. *(Scoped 2026-12-09. Arpan on
+the pull, 2026-12-08: "let's just handle this in the same way legacy does.")*
+
+**No hard deletes of clinical data. Anywhere.** Deletion is the `voided` flag. The one exception is `tbl_user_credentials`, which has neither a `voided` nor a `sync` column and syncs with nothing: `replaceCurrentUser` clears the single row before inserting the new one. A second, non-clinical exception is `tbl_dr_speciality`, a list of names: a pulled speciality deletes any other row with the same name, as the legacy's `value TEXT UNIQUE` with REPLACE did (`providerAttribute.upsertSpeciality`). *(Added 2026-12-16, Arpan: "go with A".)*
 
 **The 15 admission values are obs, not patient attributes** — bed number, admission date/time,
 gravida, parity, LMP, EDD, labour onset, membrane rupture, risk factors, hospital, doctors.
 Written as obs under `ENCOUNTER_ADMISSION`, read back through the obs repository. There is no
-attribute fallback and no region branch. Four registration-only values stay attributes: registration
-number, profile-image timestamp, alternate number, registration start time.
+attribute fallback and no region branch. Five registration-only values stay attributes: registration
+number, profile-image timestamp, alternate number, registration start time, and the patient phone
+number. **Decided 2026-12-09 (Arpan):** "store it as a patient attribute within the attribute table
+... do not store it within the phone_number columns." **Built 2026-12-09:** Steps PHONE-1 to PHONE-5
+in `.notes/SYNC_BUILD_PLAN.md` (commits `fec6536` to `0953eec`). Registration no longer writes
+`tbl_patient.phone_number`; the column stays for now.
 
 <!-- Superseded 2026-10-31 (Kaveri): an edited card is now saved as Android does, rewriting its rows
 in place, until the write-new question is decided (see LABOUR_OPEN_POINTS.md). Original text kept for reference:
@@ -122,9 +149,10 @@ lists: a new or edited medicine is a new row and the old one is not voided (an o
 
 ## 4. Database lifecycle
 
-**`getDb()` is lazy and memoised. Never cache it in a module const.** The database must not exist for
-a logged-out user; an eager open silently creates `localrecords.db` at import time. A cached handle
-also survives logout pointing at a deleted file.
+**`getDb()` is lazy and memoised. Never cache it in a module const.** The database must not exist before
+the first login; an eager open silently creates `localrecords.db` at import time. A cached handle
+also survives Reset app, pointing at a deleted file — logout itself deletes nothing. *(Until
+2026-12-15 this said the database must not exist "for a logged-out user": logout keeps it.)*
 
 **Never call `db.close()` outside `teardown.ts`.** The legacy `getAllVisits` closes the shared handle
 and breaks every call after it.
@@ -159,9 +187,32 @@ database. There is no `tbl_uuid_dictionary`: it held exactly this mapping and wa
 2026-10-12 (migration `0001`). The legacy looked names up in that table, which an upgraded device
 never re-seeded, so a miss returned `''` and the caller silently wrote nothing.
 
-**Two timestamp helpers, deliberately.** Patient and visit rows carry local time, encounter and obs
-rows carry UTC. That split is the legacy's and both reach the server, so it is preserved. Match the
-entity you are writing.
+**Two timestamp helpers, deliberately.** Each column takes the clock the legacy uses for it. Arpan,
+2026-12-15: "Every place where legacy fills the data in UTC, we should fill it in UTC too." Patient
+`modified_date` carries local time on a local create or edit, encounter and obs rows carry UTC. Both
+reach the server. Visit
+`modified_date` is local too; that one is ours, as the legacy leaves it NULL on the visits it
+creates. Match the column you are writing. *(Changed 2026-12-16: until then this said "Patient rows
+carry local time" and "That split is the legacy's", but the legacy writes a new patient's
+`dateCreated` and the registration start time in UTC.)* *(Changed 2026-12-16, legacy fix B4: a
+pulled patient's `modified_date` is UTC, as the legacy pull stamps it (`PatientsDAO.java:82`). It is
+still our write time, not the server's. Until then this said patient `modified_date` carries local
+time, with no exception.)*
+
+**UTC exceptions.** These columns hold UTC `yyyy-MM-dd HH:mm:ss` (`utcIsoTimestamp()`), as the legacy
+writes them. Visit `startdate` is UTC even though the visit's `modified_date` is local.
+
+| Table | UTC columns | Legacy |
+|---|---|---|
+| `tbl_patient` | `dateCreated`, `modified_date` (pull only, `upsertPatients`) | `AddNewPatientActivity.java:139`, `PatientsDAO.java:82` |
+| `tbl_patient_attribute` | `value` of the registration start time attribute | `PrivacyNoticeActivity.java:113` |
+| `tbl_visit` | `startdate` | `AdmissionWriter.kt:37` |
+| `tbl_encounter` | `encounter_time`, `modified_date` | `AdmissionWriter.kt:106`, `EncounterDAO.java:165` |
+| `tbl_obs` | `created_date`, `modified_date` (ours) | `AdmissionWriter.kt:116`; ours `obs.ts:93-99` |
+
+One date-only exception: a date of birth from a typed age is the UTC day that many years back, as
+`yyyy-MM-dd` (`utcDateYearsAgo()`; `PatientPersonalInfoFragment.java:450-464`, `:559-562`). A picked
+date of birth is stored as picked. *(Added 2026-12-16, `681d26a`.)*
 
 ---
 
@@ -233,15 +284,23 @@ Five behaviours that are not guessable from the schema.
 
 **`obs.getAdmissionValues` is latest-wins, so admission values are never UPDATED.** It orders by `created_date DESC` and takes the first row per concept. Correcting a value means **writing a new obs**; the previous one survives as history. There is no update path and no write-once restriction — do not add either. This is also why `writeOne` always sets `created_date`: four legacy writers left it NULL, and a NULL sorts arbitrarily under that `ORDER BY`, which breaks latest-wins outright.
 
+**Which encounter writer dedupes, and which does not.** `upsertMany` is the pull path: it writes
+the server's rows clean (`writeFromServer`, `SYNC_CLEAN`). `upsert` is the local path: it writes
+exactly the uuid it is given, dirty, and never looks for another row — reusing an encounter is the
+caller's job (`findUuidByVisitAndType` first, then mint only on a miss). The dedupe moved out of the
+writer onto the caller on 2026-12-02 (`a201b1db`), which is why the two are the whole set: a third
+bulk writer that skipped the dedupe existed on `development_master` and was dropped in the merge,
+since `upsert` already does its job. *(Added 2026-12-18 with that merge.)*
+
 **The Missed marker fills `creatoruuid` and `created_date`** (added 2026-10-27, Kaveri). Android's
 `checkObsAndCreateMissedObs` leaves both NULL; ours goes through `writeOne` like every other obs, so it
 sorts and pushes the same way.
 
-**The visit-attribute pull is whitelisted.** `visitAttribute.upsertManyFromPull` writes only the types in `PULLED_VISIT_ATTRIBUTE_TYPES`; the server offers far more than we store. An unrecognised type is returned in `skipped`, not dropped silently — so a new server attribute shows up as a reported skip rather than as missing data nobody noticed.
+**The visit-attribute pull is whitelisted.** `visitAttribute.upsertManyFromPull` inserts only the types in `PULLED_VISIT_ATTRIBUTE_TYPES`, compared ignoring case as the legacy's `equalsIgnoreCase` did (a pair already held is always updated); *(until 2026-12-16 this said "writes only", and the match was case-sensitive; legacy fix L6)* the server offers far more than we store. An unrecognised type is returned in `skipped`, not dropped silently — so a new server attribute shows up as a reported skip rather than as missing data nobody noticed.
 
 **`tbl_location` is write-only.** Pull-sync fills it and nothing in the legacy app reads it — it appears in zero JOINs. The `location` repository is insert-only plus the two reads added to make the writes testable. Do not build a read API for it on spec.
 
-**`constants/roles.ts` is exempt from the uuid sweep.** It holds role NAME strings (`'Organizational: Doctor'`), not uuids, so the eslint rule banning raw uuid literals and the test asserting every value in `constants/` is a well-formed 36-char uuid would both fail on it. The exemption is closed by its own test, which asserts `roles.ts` holds no uuid-shaped values.
+**`constants/literals.ts` sits outside the uuid sweep.** It holds column values (`'Organizational: Doctor'`), not uuids, so the test asserting every value in `constants/` is a well-formed 36-char uuid would fail on it. It is closed by its own test in `__tests__/constants.test.ts`, which asserts the file holds no uuid-shaped value. **`constants/patient.ts` was the second such file until 2026-12-03** — it held the four patient-attribute type NAMES, resolved to uuids at write time against `tbl_patient_attribute_master`. It holds those uuids directly now, that table is gone, and the file is in the sweep like every other.
 
 ## 10. `config.db` — the published-config cache (decided 2026-12-01)
 

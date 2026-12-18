@@ -16,7 +16,7 @@ import type { DbHandle } from '../tx';
  * Attribute rows are the `providerAttribute` repository's; this file only reads them.
  */
 
-export type NewProvider = typeof provider.$inferInsert;
+export type ProviderRow = typeof provider.$inferInsert;
 
 /** Name columns only. Callers format the label — and decide any fallback. */
 export type ProviderName = Pick<Provider, 'given_name' | 'family_name'>;
@@ -56,7 +56,7 @@ const latestFirst = sql`rowid desc`;
  * connection the server's timestamp says nothing about when this device
  * learned of the change. 25 of the legacy's 30 writes do the same.
  */
-export function upsertMany(rows: NewProvider[], on: DbHandle): void {
+export function upsertMany(rows: ProviderRow[], on: DbHandle): void {
   for (const row of rows) {
     const values = { ...row, modified_date: localIsoTimestamp(), sync: SYNC_CLEAN };
     on.insert(provider)

@@ -22,6 +22,30 @@ describe('NEPAL_CLIENT_CONFIG', () => {
     });
   });
 
+  // ── Address ──────────────────────────────────────────────────────────────
+
+  describe('address', () => {
+    it('country name is Nepal', () => {
+      expect(NEPAL_CLIENT_CONFIG.countryName).toBe('Nepal');
+    });
+
+    it('postal code length is 5 digits', () => {
+      expect(NEPAL_CLIENT_CONFIG.postalCodeLength).toBe(5);
+    });
+
+    it('postal code length is a positive integer', () => {
+      expect(NEPAL_CLIENT_CONFIG.postalCodeLength).toBeGreaterThan(0);
+      expect(Number.isInteger(NEPAL_CLIENT_CONFIG.postalCodeLength)).toBe(true);
+    });
+
+    // Guards the paste that would otherwise go unnoticed: countryCode is two
+    // characters and sits one line above, so 'NP' lands here too easily.
+    it('country name is a name, not an ISO code', () => {
+      expect(NEPAL_CLIENT_CONFIG.countryName.trim()).not.toBe('');
+      expect(NEPAL_CLIENT_CONFIG.countryName.length).toBeGreaterThan(2);
+    });
+  });
+
   // ── Phone ────────────────────────────────────────────────────────────────
 
   describe('phone', () => {
@@ -156,7 +180,7 @@ describe('NEPAL_CLIENT_CONFIG', () => {
   describe('servers', () => {
     const URL_PATTERN = /^https?:\/\/.+/;
     const ENVS = ['development', 'preview', 'production'] as const;
-    const URL_KEYS = ['authGatewayUrl', 'portalUrl', 'webrtcUrl', 'configUrl'] as const;
+    const URL_KEYS = ['authGatewayUrl', 'portalUrl', 'webrtcUrl', 'configUrl', 'serverUrl'] as const;
 
     it('all three environment tiers are present', () => {
       ENVS.forEach(env => {
@@ -164,7 +188,7 @@ describe('NEPAL_CLIENT_CONFIG', () => {
       });
     });
 
-    it('every environment has all four URL keys', () => {
+    it('every environment has all five URL keys', () => {
       ENVS.forEach(env => {
         URL_KEYS.forEach(key => {
           expect(NEPAL_CLIENT_CONFIG.servers[env][key]).toBeDefined();
@@ -183,6 +207,25 @@ describe('NEPAL_CLIENT_CONFIG', () => {
     it('development authGatewayUrl points to the shared eRevamp staging gateway', () => {
       expect(NEPAL_CLIENT_CONFIG.servers.development.authGatewayUrl)
         .toBe('https://erevamp.intelehealth.org:3030');
+    });
+
+    it('serverUrl points at the revamp backend, not the legacy host', () => {
+      // Same shared backend as the default client today, and the same reason
+      // authGatewayUrl is shared: this is the revamp's own deployment, not the
+      // Java app's. endpoint.properties says nezazi; that is elcg's.
+      expect(NEPAL_CLIENT_CONFIG.servers.development.serverUrl)
+        .toBe('https://erevamp.intelehealth.org');
+      expect(NEPAL_CLIENT_CONFIG.servers.preview.serverUrl)
+        .toBe('https://erevamp.intelehealth.org');
+    });
+
+    it('serverUrl carries no port and no trailing slash', () => {
+      // Paths are appended directly, so a trailing slash doubles the separator,
+      // and the port is the auth gateway's alone — the sync routes are on 443.
+      Object.values(NEPAL_CLIENT_CONFIG.servers).forEach(({ serverUrl }) => {
+        expect(serverUrl).not.toMatch(/:\d+$/);
+        expect(serverUrl).not.toMatch(/\/$/);
+      });
     });
 
     it('development portal/webrtc URLs point to localhost', () => {

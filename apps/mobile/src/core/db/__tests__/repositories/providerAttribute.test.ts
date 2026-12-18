@@ -11,7 +11,7 @@ import {
   upsertManyFromPull,
   upsertProviderAttribute,
   upsertSpeciality,
-  type PulledProviderAttribute,
+  type ProviderAttributeRow,
 } from '../../repositories/providerAttribute';
 import { drSpeciality, providerAttribute } from '../../schema';
 import { VOIDED_NO, VOIDED_YES } from '../../syncFlags';
@@ -19,10 +19,8 @@ import type { DbHandle } from '../../tx';
 import { createTestDb, type TestDb } from '../helpers/testDb';
 
 /**
- * Two legacy behaviours are deliberately not ported and most of these tests
- * guard one of them: a row voided on the server was never written, so a revoked
- * ward survived on the device forever; and any attribute type outside a
- * three-uuid whitelist was discarded with no else branch and no log.
+ * The pull keeps the legacy's rules: only live rows (`voided` 0) of the speciality,
+ * ward and facility types, and a speciality replaces any row with the same name.
  */
 
 const PROVIDER = 'p1';
@@ -46,7 +44,7 @@ describe('provider attribute repository', () => {
     attributetypeuuid: string,
     value: string,
     voided = VOIDED_NO,
-  ): PulledProviderAttribute => ({
+  ): ProviderAttributeRow => ({
     uuid,
     provideruuid: PROVIDER,
     attributetypeuuid,
@@ -54,8 +52,16 @@ describe('provider attribute repository', () => {
     voided,
   });
 
+  const speciality = (uuid: string, provideruuid: string, value: string) => ({
+    uuid,
+    provideruuid,
+    attributetypeuuid: PROVIDER_SPECIALITY,
+    value,
+    voided: VOIDED_NO,
+  });
+
   describe('routing by attribute type', () => {
-    it('sends a speciality to its own table and everything else to the other', () => {
+    it('sends a speciality to its own table and a ward or facility to the other', () => {
       upsertManyFromPull(
         [
           pulled('s1', PROVIDER_SPECIALITY, 'Obstetrician'),
@@ -76,34 +82,28 @@ describe('provider attribute repository', () => {
       expect(attributes()).toHaveLength(0);
     });
 
-    it('KEEPS an unrecognised attribute type instead of discarding it', () => {
-      // The legacy had no else branch: anything outside its three-uuid
-      // whitelist vanished with no error and no log.
+    it('drops any other attribute type, as the legacy did', () => {
       upsertManyFromPull([pulled('a1', 'some-future-type', 'value')], db);
 
-      expect(attributes().map((r) => r.uuid)).toEqual(['a1']);
+      expect(attributes()).toEqual([]);
+      expect(specialities()).toEqual([]);
+    });
+
+    it('matches the ward and facility uuids case-insensitively, as the legacy did', () => {
+      upsertManyFromPull(
+        [
+          pulled('a1', PROVIDER_WARD.toUpperCase(), WARD_LABOR),
+          pulled('a2', FACILITY.toUpperCase(), 'location-a'),
+        ],
+        db,
+      );
+
+      expect(attributes()).toHaveLength(2);
     });
   });
 
   describe('voided rows', () => {
-    it('WRITES a voided row rather than dropping it', () => {
-      // The legacy only wrote when voided == 0, so a revoked assignment was
-      // never updated and the stale local row survived every later pull.
-      upsertManyFromPull([pulled('a1', PROVIDER_WARD, WARD_LABOR, VOIDED_YES)], db);
-
-      expect(attributes()[0]).toMatchObject({ uuid: 'a1', voided: VOIDED_YES });
-    });
-
-    it('lets a server-side revocation actually take effect', () => {
-      // The whole point of the change above, end to end.
-      upsertManyFromPull([pulled('a1', PROVIDER_WARD, WARD_LABOR)], db);
-      expect(findWardForProvider(PROVIDER, db)).toBe(WARD_LABOR);
-
-      upsertManyFromPull([pulled('a1', PROVIDER_WARD, WARD_LABOR, VOIDED_YES)], db);
-      expect(findWardForProvider(PROVIDER, db)).toBeNull();
-    });
-
-    it('hides voided rows from every read', () => {
+    it('skips a voided row, speciality or not, as the legacy did', () => {
       upsertManyFromPull(
         [
           pulled('a1', PROVIDER_WARD, WARD_LABOR, VOIDED_YES),
@@ -111,6 +111,27 @@ describe('provider attribute repository', () => {
         ],
         db,
       );
+
+      expect(attributes()).toEqual([]);
+      expect(specialities()).toEqual([]);
+    });
+
+    it('keeps the live row when a later pull voids it, as the legacy did', () => {
+      upsertManyFromPull([pulled('a1', PROVIDER_WARD, WARD_LABOR)], db);
+      upsertManyFromPull([pulled('a1', PROVIDER_WARD, WARD_LABOR, VOIDED_YES)], db);
+
+      expect(findWardForProvider(PROVIDER, db)).toBe(WARD_LABOR);
+    });
+
+    it('writes a row with no voided as live', () => {
+      upsertManyFromPull([{ ...pulled('a1', PROVIDER_WARD, WARD_LABOR), voided: undefined }], db);
+
+      expect(attributes()[0]).toMatchObject({ uuid: 'a1', voided: VOIDED_NO });
+    });
+
+    it('hides voided rows from every read', () => {
+      upsertProviderAttribute(pulled('a1', PROVIDER_WARD, WARD_LABOR, VOIDED_YES), db);
+      upsertSpeciality(pulled('s1', PROVIDER_SPECIALITY, 'Obstetrician', VOIDED_YES), db);
 
       expect(listByProvider(PROVIDER, db)).toEqual([]);
       expect(findValue(PROVIDER, PROVIDER_WARD, db)).toBeNull();
@@ -120,31 +141,18 @@ describe('provider attribute repository', () => {
   });
 
   describe('specialities do not behave like attributes', () => {
-    it('keeps both providers when two share a speciality name', () => {
-      // The legacy declared value TEXT UNIQUE and wrote with REPLACE, so the
-      // second write DELETED the first provider's row.
-      upsertSpeciality(
-        {
-          uuid: 's1',
-          provideruuid: 'p1',
-          attributetypeuuid: PROVIDER_SPECIALITY,
-          value: 'Obstetrician',
-          voided: VOIDED_NO,
-        },
-        db,
-      );
-      upsertSpeciality(
-        {
-          uuid: 's2',
-          provideruuid: 'p2',
-          attributetypeuuid: PROVIDER_SPECIALITY,
-          value: 'Obstetrician',
-          voided: VOIDED_NO,
-        },
-        db,
-      );
+    it('a speciality replaces any row with the same name, as the legacy did', () => {
+      upsertSpeciality(speciality('s1', 'p1', 'Obstetrician'), db);
+      upsertSpeciality(speciality('s2', 'p2', 'Obstetrician'), db);
 
-      expect(specialities().map((r) => r.provideruuid).sort()).toEqual(['p1', 'p2']);
+      expect(specialities().map((r) => [r.uuid, r.provideruuid])).toEqual([['s2', 'p2']]);
+    });
+
+    it('keeps a row whose name differs, even only in case', () => {
+      upsertSpeciality(speciality('s1', 'p1', 'Obstetrician'), db);
+      upsertSpeciality(speciality('s2', 'p2', 'obstetrician'), db);
+
+      expect(specialities()).toHaveLength(2);
     });
 
     it('answers the existence check by name', () => {

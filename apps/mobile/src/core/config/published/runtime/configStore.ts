@@ -5,7 +5,7 @@ import { env } from '@/core/config/env';
 import { RANGE_PROFILE } from '@/core/config/rangeProfile';
 import { nowMs } from '@/core/utils/datetime';
 import { logger } from '@/core/utils/logger';
-import { fetchPublishedConfig } from './configApi';
+import { fetchPublishedConfig } from '@/core/api/config.api';
 import { resolveFallback, resolveWithFallback } from './fallback';
 import { publishedConfigStorage } from './storage';
 

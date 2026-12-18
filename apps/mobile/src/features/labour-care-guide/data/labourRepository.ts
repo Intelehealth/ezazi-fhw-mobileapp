@@ -240,7 +240,6 @@ export function captureSos(visitUuid: string, writer: WriterIdentity, now: numbe
         comment: null,
         creator: writer.creatorUuid,
         creatoruuid: writer.creatorUuid,
-        voided: VOIDED_NO,
       },
       tx,
     );

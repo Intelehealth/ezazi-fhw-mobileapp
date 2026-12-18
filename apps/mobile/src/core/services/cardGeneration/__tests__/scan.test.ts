@@ -95,14 +95,14 @@ describe('scanAllVisits', () => {
 
   it('sets Decision Pending once after the last Stage 1 card, and marks the visit for sync', () => {
     transact((tx) => {
-      encounterRepo.insertManyReplacing(
-        [{
+      encounterRepo.upsert(
+        {
           uuid: 'last-card',
           visituuid: DEV_VISIT_UUID,
           encounter_time: utcIsoTimestamp(NOW - 5 * MINUTE), // newer than the seeded cards
           encounter_type_uuid: encounterTypeUuid('Stage1_Hour15_2'),
           voided: VOIDED_NO,
-        }],
+        },
         tx,
       );
       tx.insert(obs).values({ uuid: 'o-last', encounteruuid: 'last-card', conceptuuid: 'x', value: '1', voided: VOIDED_NO }).run();
@@ -129,14 +129,14 @@ describe('scanAllVisits', () => {
   it('never writes a card whose name the visit already has (Android isEncounterAlreadyAvailable)', () => {
     // An older Stage1_Hour3_1 (e.g. from another device): the latest is still Stage1_Hour2_2.
     transact((tx) => {
-      encounterRepo.insertManyReplacing(
-        [{
+      encounterRepo.upsert(
+        {
           uuid: 'other-device-card',
           visituuid: DEV_VISIT_UUID,
           encounter_time: utcIsoTimestamp(NOW - 200 * MINUTE),
           encounter_type_uuid: encounterTypeUuid('Stage1_Hour3_1'),
           voided: VOIDED_NO,
-        }],
+        },
         tx,
       );
     }, db);
@@ -149,14 +149,14 @@ describe('scanAllVisits', () => {
 
   it('a voided card of that name does not block the new one (unlike Android)', () => {
     transact((tx) => {
-      encounterRepo.insertManyReplacing(
-        [{
+      encounterRepo.upsert(
+        {
           uuid: 'voided-card',
           visituuid: DEV_VISIT_UUID,
           encounter_time: utcIsoTimestamp(NOW - 200 * MINUTE),
           encounter_type_uuid: encounterTypeUuid('Stage1_Hour3_1'),
           voided: 1,
-        }],
+        },
         tx,
       );
     }, db);
@@ -167,14 +167,14 @@ describe('scanAllVisits', () => {
 
   it('nothing is due once Decision Pending is set after the last card, so no alarm is armed', () => {
     transact((tx) => {
-      encounterRepo.insertManyReplacing(
-        [{
+      encounterRepo.upsert(
+        {
           uuid: 'last-card',
           visituuid: DEV_VISIT_UUID,
           encounter_time: utcIsoTimestamp(NOW - 5 * MINUTE),
           encounter_type_uuid: encounterTypeUuid('Stage1_Hour15_2'),
           voided: VOIDED_NO,
-        }],
+        },
         tx,
       );
     }, db);

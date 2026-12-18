@@ -25,12 +25,36 @@ coverage/
 *.log
 npm-debug.log*
 
+# Never commit a zip: a first-sync zip holds a whole location's patient data.
+*.zip
+
 # OS / editor
 .DS_Store
 Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 !.vscode/settings.json
+
+# Claude Code — .claude/settings.json is shared (it carries the Figma MCP
+# write-tool deny list); settings.local.json holds personal overrides and stays
+# on the machine that made it.
+.claude/settings.local.json
+
+# Expo scaffold, written when `expo prebuild` or `expo run:android` is run from
+# the REPO ROOT instead of apps/mobile. Expo finds no app config here, so it
+# generates a default one — `com.anonymous.ezazimonorepo` / `com.helloworld`,
+# ~770MB of Gradle output — and the build then fails against that instead of
+# the real app. Happened twice (2026-11-24, 2026-11-25).
+#
+# Ignored rather than only deleted, because deleting it lasts until the next
+# accidental run while this makes it permanently uncommittable, and keeps
+# `git status` readable so a real change is not buried under 37 files.
+#
+# LEADING SLASH IS DELIBERATE: root only. apps/mobile/android/ is the REAL
+# native project and is ignored by apps/mobile/.gitignore on its own terms;
+# this must never match it.
+/android/
+/app.json
 
 # package-lock.json is intentionally NOT ignored. It must be committed so that
 # every dev machine and CI get identical dependency versions. CI

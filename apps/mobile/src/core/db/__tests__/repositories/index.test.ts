@@ -9,6 +9,7 @@ import { createTestDb, type TestDb } from '../helpers/testDb';
  */
 
 const EXPECTED = [
+  'appStateRepo',
   'encounterRepo',
   'imageRepo',
   'locationRepo',
@@ -17,6 +18,7 @@ const EXPECTED = [
   'providerAttributeRepo',
   'providerRepo',
   'rtcConnectionRepo',
+  'userCredentialsRepo',
   'visitAttributeRepo',
   'visitRepo',
 ] as const;
@@ -52,7 +54,10 @@ describe('repositories barrel', () => {
               tx,
             );
             repositories.visitRepo.create({ uuid: 'v1', patientuuid: 'pt1' }, tx);
-            repositories.encounterRepo.upsert({ uuid: 'e1', visituuid: 'v1' }, tx);
+            repositories.encounterRepo.upsert(
+              { uuid: 'e1', visituuid: 'v1', encounter_type_uuid: 't1' },
+              tx,
+            );
             repositories.obsRepo.insert({ encounteruuid: 'e1', conceptuuid: 'c1' }, tx);
             throw new Error('boom');
           }, db),

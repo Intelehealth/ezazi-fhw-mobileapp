@@ -34,7 +34,7 @@ function startMonitor(): void {
   void scanAndRearm('login');
 }
 
-function stopMonitor(): void {
+export function stopMonitor(): void {
   try {
     // Native: the running flag is cleared first, then every alarm cancelled (CLAUDE.md rule 14).
     cardAlarm?.stop();

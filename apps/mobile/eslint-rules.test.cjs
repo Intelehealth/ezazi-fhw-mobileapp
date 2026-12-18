@@ -76,7 +76,7 @@ test('the database rules still fire where the new overrides apply', async () => 
 
 // ── CONFIG_CONVENTIONS (server-driven config) ──
 const BOUNDARIES = 'boundaries/dependencies';
-const CONFIG_API = 'src/core/config/published/runtime/configApi.ts';
+const CONFIG_API = 'src/core/api/config.api.ts';
 const AUTH_STORE = 'src/core/session/auth.store.ts';
 
 test('features read config through @/core/config/published, never the runtime', async () => {
@@ -95,7 +95,7 @@ test('services read config with the loader, never the hooks', async () => {
   assert.ok(!(await ruleIds(loader, CARD_SCAN)).includes(BOUNDARIES));
 });
 
-test('only configApi.ts names the published-config endpoint', async () => {
+test('only config.api.ts names the published-config endpoint', async () => {
   const code = "export const path = '/api/config/getPublishedConfig';\n";
   assert.ok((await ruleIds(code, LABOUR_DOMAIN)).includes(SYNTAX));
   assert.ok((await ruleIds(code, OUTSIDE_LABOUR)).includes(SYNTAX));
