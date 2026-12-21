@@ -9,7 +9,7 @@ import { resolveWithFallback } from '../runtime/fallback';
 import { resetConfigForTests, setConfigForTests } from '../testing';
 import fallbackDocument from '../runtime/default.json';
 
-jest.mock('../runtime/configApi', () => ({ fetchPublishedConfig: jest.fn() }));
+jest.mock('@/core/api/config.api', () => ({ fetchPublishedConfig: jest.fn() }));
 
 const section = (key: string, fields: unknown[]) => ({ screens: { stage3: { sections: [{ key, fields }] } } });
 
