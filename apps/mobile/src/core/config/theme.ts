@@ -138,6 +138,39 @@ const palette = {
   buttonSecondaryTextFigma: '#414651', // Figma "Gray/700" — secondary button label
   appBarBorder: '#F3F4F4', // BrandAppBar bottom hairline (Privacy Notice design)
 
+  // ── Patient registration ───────────────────────────────────────────────────
+  // Figma "Backend Developer file" → Add patient flow, 1:23095, measured
+  // 2026-11-23. The field border is `borderFigma`, aliased in `colors` below.
+  registrationSuffix: '#615D75', // "Years" suffix inside the AGE field
+  registrationGradientEnd: '#3922CF', // second stop of the footer button gradient
+  registrationBadgeBg: '#EFE8FF', // camera badge circle over the avatar
+  registrationSubtitle: '#7B7690', // screen subtitle, and "Step 1 of 2"
+  registrationIcon: '#A1A1AA', // calendar glyph in the date field's left slot
+  stepperGreen: '#0FD197', // stepper ring and both step glyphs
+  stepperGreenTint: '#E5FFF3', // stepper circle fill — current and upcoming alike
+  stepperConnector: '#D6D5DC', // dashed line between the two stepper circles
+
+  // DiscardRegistrationDialog's glyph circle and its halo ring. Both are
+  // colorMediumAlert at alpha, in the #RRGGBBAA order this file already uses.
+  warningTint: '#FD8C3E1A', // warning @ 10%
+  warningHalo: '#FD8C3E0D', // warning @ 5%
+
+  // ── Patient registered successfully ────────────────────────────────────────
+  // Figma "Backend Developer file" → 1:22972, measured 2026-12-02. The screen
+  // title and every field value are #171334 in the frame — one hex digit off
+  // `primaryTextFigma` (#17133B), which is what they use. A fourth
+  // near-identical near-black does not earn a token.
+  successTextDark: '#1B163A', // patient name on the identity card (Figma `Text / Dark`)
+  successSectionHeaderBg: '#EFEDF9', // violet strip behind PERSONAL DETAILS / ADDRESS
+  successSectionBorder: '#E7E3F4', // 1.333dp border around each section card
+
+  // ── Search Patient ─────────────────────────────────────────────────────────
+  // Figma "Backend Developer file" → 1:21101 / 1:21227, pulled 2026-12-09.
+  observationDueBg: '#FEEAEF', // OBSERVATION DUE pill fill (same hex as networkBannerBg, kept apart)
+  observationDueText: '#BC1041', // OBSERVATION DUE pill text
+  observationMissedBg: '#FEF2E3', // OBSERVATION MISSED pill fill
+  observationMissedText: '#D97705', // OBSERVATION MISSED pill text
+  observationNextBg: '#F4F3FD', // NEXT OBSERVATION pill fill
   // ── Timeline, Figma Observation flow "First Iteration" (251:364), 2026-10-26 ──
   // Header values are Figma variables. The card colours below were re-read on 30 Nov 2026 from the
   // Backend-Developer-file frame "First Iteration" (1:2227, card list 1:2272), exact values.
@@ -246,6 +279,32 @@ export const colors = {
   riskLow: palette.colorNormalAlert,
   riskModerate: palette.colorMediumAlert,
   riskHigh: palette.red,
+
+  // Patient registration — a different skin from auth: white field fill, a
+  // violet border, a gradient footer button, a green stepper. Figma 1:23095.
+  registrationFieldBorder: palette.borderFigma, // #DED9F0 — field outline
+  registrationSuffix: palette.registrationSuffix, // "Years" inside the AGE field
+  registrationGradientEnd: palette.registrationGradientEnd, // gradient stop 2; stop 1 is `primary`
+  registrationBadgeBg: palette.registrationBadgeBg, // camera badge circle
+  registrationSubtitle: palette.registrationSubtitle, // subtitle + step counter
+  registrationIcon: palette.registrationIcon, // calendar glyph
+  stepperGreen: palette.stepperGreen, // ring + glyphs
+  stepperGreenTint: palette.stepperGreenTint, // circle fill
+  stepperConnector: palette.stepperConnector, // dashed connector
+  warningTint: palette.warningTint, // glyph circle behind a warning icon
+  warningHalo: palette.warningHalo, // the soft ring around it
+
+  // Patient registered successfully — Figma 1:22972. The title, the field
+  // values and the section headings all read `primaryTextFigma` / `primary`;
+  // only these three are this screen's own.
+  successTextDark: palette.successTextDark, // identity-card patient name
+  successSectionHeaderBg: palette.successSectionHeaderBg, // section header strip
+  successSectionBorder: palette.successSectionBorder, // section card border
+
+  // Search Patient — Figma 1:21101. Same hexes as registration, named for the list.
+  patientListMeta: palette.registrationSuffix, // #615D75 — "ID-123 · 28 yrs · Bed 4"
+  patientListDue: palette.registrationSubtitle, // #7B7690 — "Due at 2:30 PM"
+  patientListAvatarBg: palette.successSectionHeaderBg, // #EFEDF9 — list initials circle
 } as const;
 
 // ── dimens.xml equivalent — structural sizes shared across screens ───────────
@@ -261,6 +320,35 @@ export const dimens = {
   labelGap: 6, // gap between label and its input
   fieldGap: 20, // vertical gap between form fields
   timelineDotSize: { phone: 28, tablet: 34 }, // TimelineCheckpointCard — checkpoint circle
+
+  // ── Patient registration ───────────────────────────────────────────────────
+  // Phone / tablet-base pairs, read as `isTablet ? scale(X.tablet) : X.phone`.
+  // Tablet base is the Figma number ÷ 1.3333, the 800dp frame's tabletScale.
+  registrationHPad: { phone: 20, tablet: 30 }, // screen gutter — ScreenLayout's existing pair
+  registrationCloseSize: { phone: 34, tablet: 34 }, // header X hit target
+  registrationAvatar: { phone: 88, tablet: 88 }, // ProfilePhotoField circle
+  registrationPhotoBadge: { phone: 27, tablet: 27 }, // camera badge over the avatar
+  registrationPhotoCaptionGap: { phone: 11, tablet: 11 }, // avatar → "Add a picture"
+  registrationFieldIcon: { phone: 18, tablet: 18 }, // calendar glyph in a field slot
+  registrationCardRadius: { phone: 16, tablet: 18 }, // the white form card
+  registrationSectionGap: { phone: 20, tablet: 20 }, // header → stepper → card
+  registrationFooterGap: { phone: 30, tablet: 30 }, // card → pinned footer
+  stepperCircle: { phone: 56, tablet: 56 }, // RegistrationStepper — step circle
+
+  // ── Patient registered successfully ────────────────────────────────────────
+  // Figma 1:22972, the same 800dp artboard, so the same ÷1.3333 rule. Measured
+  // 2026-12-02. Gutter, close target, field icon, button height and corner
+  // radius all reuse the pairs above — these three had no home.
+  successAvatar: { phone: 44, tablet: 45 }, // identity-card photo circle (Figma 60)
+  successSectionRadius: { phone: 14, tablet: 15 }, // section card corner (Figma 20)
+  successSectionGap: { phone: 16, tablet: 20 }, // gap between the stacked cards (Figma 26)
+
+  // ── Search Patient ── Figma 1:21101, 800dp, same ÷1.3333 rule.
+  patientBackButton: { phone: 36, tablet: 39 }, // outlined back button (Figma 52)
+  patientListAvatar: { phone: 38, tablet: 39 }, // list initials circle (Figma 52)
+  patientListChevron: { phone: 22, tablet: 22.5 }, // card chevron (Figma 30)
+  patientListGap: { phone: 12, tablet: 12 }, // tabs→search→list, and between cards (Figma 16)
+  patientCardPadding: { phone: 12, tablet: 12 }, // card padding and gaps inside a card (Figma 16)
   headerNavButton: 40, // PatientHeader back / close on phone; tablet follows Figma 251:565
   headerNavIcon: 24, // icon inside it
   // Capture controls on phone; tablet follows the Figma tab frames via fromFigma
@@ -421,6 +509,11 @@ export const fontSizes = {
   instruction: { phone: 14, tablet: 16 }, // forgot_password_instruction_size
   headerTitle: { phone: 18, tablet: 30 }, // wave-header title
 
+  // AppDropdown row text. Phone 15 is the value LocationPickerModal
+  // hardcoded before it was generalised, so SetupScreen renders
+  // unchanged; tablet follows the +2 step the pairs above use.
+  option: { phone: 15, tablet: 17 },
+
   // TimelineCheckpointCard / StageProgressBar / TimelineActionBar
   timelineStageLabel: { phone: 11, tablet: 13 }, // "1. Stage 1" stepper label
   timelineTime: { phone: 13, tablet: 15 }, // "9:30 AM" bold time
@@ -430,6 +523,27 @@ export const fontSizes = {
   timelineVitalLabel: { phone: 11, tablet: 13 }, // "FHR" / "BP" / "Temp" on a completed card
   timelineVitalValue: { phone: 12, tablet: 14 }, // "150 bpm" / "145/92" / "36.7"
   timelineActionLabel: { phone: 11, tablet: 13 }, // SOS / Chat / Video Call / Rx captions
+
+  // Patient registration — the two sizes the pairs above do not cover; labels,
+  // inputs, errors and the button label all reuse the existing ones.
+  registrationTitle: { phone: 20, tablet: 24 }, // "Personal Details" / "Address"
+  registrationSubtitle: { phone: 14, tablet: 18 }, // subtitle, "Add a picture", stepper labels
+
+  // Patient registered successfully — Figma 1:22972. The screen title and
+  // subtitle reuse the two pairs above; the footer labels reuse `button`.
+  // Every size here renders Lato 700 (core/ui/Text maps 500–800 to Bold).
+  successSectionTitle: { phone: 13, tablet: 15 }, // header strip + "Edit" (Figma 20)
+  successFieldLabel: { phone: 11, tablet: 11 }, // field caption (Figma 14 ÷ 1.3333 = 10.5, up)
+  successFieldValue: { phone: 14, tablet: 14 }, // field value (Figma 18 ÷ 1.3333 = 13.5, up)
+  successPatientName: { phone: 15, tablet: 18 }, // identity-card name (Figma 24)
+
+  // Search Patient — Figma 1:21101. Title, subtitle, name and search text reuse
+  // registrationTitle / registrationSubtitle / successPatientName / input.
+  patientTab: { phone: 14, tablet: 18 }, // tab label, DM Sans (Figma 24)
+  patientListMeta: { phone: 14, tablet: 14 }, // meta line and "Due at" (Figma 18, rounded up)
+  patientListStatus: { phone: 12, tablet: 12 }, // status line (Figma 16)
+  patientListPill: { phone: 11, tablet: 12 }, // pill caps (Figma 16)
+  patientListInitials: { phone: 15, tablet: 16 }, // avatar letters (Figma 21.3)
   compactButton: { phone: 14, tablet: 14 }, // AppButton size 'compact' ("Record Now")
 
   // CardCaptureScreen title (Figma 251:581); tablet follows the frame via fromFigma

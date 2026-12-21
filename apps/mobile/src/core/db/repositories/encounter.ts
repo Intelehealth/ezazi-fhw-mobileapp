@@ -14,28 +14,27 @@ import {
 } from '../constants/encounter';
 import { encounter } from '../schema';
 import type { Encounter } from '../schema';
-import { SYNC_CLEAN, SYNC_DIRTY, VOIDED_NO } from '../syncFlags';
+import { SYNC_CLEAN, SYNC_DIRTY, VOIDED_NO, VOIDED_YES } from '../syncFlags';
 import type { DbHandle } from '../tx';
 
 /**
  * `tbl_encounter`. Type uuids come from `constants/encounter`, never from a
  * name lookup. Synchronous, `on` last — see `tx.ts`. Returns rows, never
  * push-payload shapes.
- * Timestamps are UTC here and local on patient/visit; that split is the
- * legacy's, preserved because both reach the server.
+ * Timestamps are UTC here, as the legacy writes them. DB_CONVENTIONS.md
+ * "UTC exceptions" lists every UTC column.
  */
 
-export type NewEncounter = typeof encounter.$inferInsert;
+export type EncounterRow = typeof encounter.$inferInsert;
 
 /** A typeless encounter cannot be pushed, so it must not occupy a queue slot. */
 const hasType = () => and(isNotNull(encounter.encounter_type_uuid), ne(encounter.encounter_type_uuid, ''));
 
 /**
- * Dedupe lookup. Deliberately has NO voided filter, unlike
- * `findUuidByVisitAndType` — a voided encounter of that type still counts as
- * present, which is the legacy behaviour at both write sites.
+ * Any row of the type, voided included: the legacy `isEncounterAlreadyAvailable`
+ * check. Only `existsByVisitAndType` uses it; no write does.
  */
-function findUuidForDedupe(visitUuid: string, typeUuid: string, on: DbHandle): string | null {
+function findAnyUuidByVisitAndType(visitUuid: string, typeUuid: string, on: DbHandle): string | null {
   const row = on
     .select({ uuid: encounter.uuid })
     .from(encounter)
@@ -47,26 +46,26 @@ function findUuidForDedupe(visitUuid: string, typeUuid: string, on: DbHandle): s
 }
 
 /**
- * One row, reusing an existing encounter of the same type on the same visit.
- * The legacy looked the existing row up by (visit, type) but then UPDATEd by
- * the INCOMING uuid — so when they differed the update matched nothing and the
- * encounter was silently dropped. This updates the uuid the lookup returned.
+ * Pull-path write. The server's uuid IS the identity: re-keying a pulled row to
+ * a local uuid loses the key the push reply matches on, and the row is never
+ * confirmed.
  */
-function writeOne(row: NewEncounter, on: DbHandle): void {
-  const values = { ...row, modified_date: utcIsoTimestamp() };
-  const type = values.encounter_type_uuid;
+function writeFromServer(row: EncounterRow, on: DbHandle): void {
+  const values = { ...row, modified_date: utcIsoTimestamp(), sync: SYNC_CLEAN };
 
-  // SOS is never deduped: a visit may carry many.
-  if (type && type !== LCG_SOS && values.visituuid) {
-    const existing = findUuidForDedupe(values.visituuid, type, on);
-    if (existing) {
-      on.update(encounter)
-        .set({ ...values, uuid: existing })
-        .where(eq(encounter.uuid, existing))
-        .run();
-      return;
-    }
-  }
+  on.insert(encounter)
+    .values(values)
+    .onConflictDoUpdate({ target: encounter.uuid, set: values })
+    .run();
+}
+
+/**
+ * Local write. Writes exactly the uuid it is given and never looks for another
+ * row; reusing an encounter is the caller's job (`findUuidByVisitAndType` first).
+ * Always re-arms the dirty flag, or an edit to a pushed row never goes again.
+ */
+function writeLocal(row: EncounterRow, on: DbHandle): void {
+  const values = { ...row, modified_date: utcIsoTimestamp(), sync: SYNC_DIRTY };
 
   on.insert(encounter)
     .values(values)
@@ -77,28 +76,19 @@ function writeOne(row: NewEncounter, on: DbHandle): void {
 // ── writes ────────────────────────────────────────────────────────────────
 
 /** Pull-path bulk write, one transaction's worth of rows. */
-export function upsertMany(rows: NewEncounter[], on: DbHandle): void {
-  for (const row of rows) writeOne({ ...row, sync: SYNC_CLEAN }, on);
-}
-
-/** The most-used write in the app. Dedupes by (visit, type). */
-export function upsert(row: NewEncounter, on: DbHandle): void {
-  writeOne(row, on);
+export function upsertMany(rows: EncounterRow[], on: DbHandle): void {
+  for (const row of rows) writeFromServer(row, on);
 }
 
 /**
- * Bulk write with NO dedupe — always replaces by uuid. Semantically different
- * from `upsertMany`; the legacy opened a transaction per row, which was a
- * performance bug rather than a requirement.
+ * Upserts by uuid, never another row. Except for SOS, look up with
+ * `findUuidByVisitAndType` first and mint a uuid only on a miss.
+ * No type (null or ''): writes nothing and returns false, as the legacy did.
  */
-export function insertManyReplacing(rows: NewEncounter[], on: DbHandle): void {
-  for (const row of rows) {
-    const values = { ...row, modified_date: utcIsoTimestamp() };
-    on.insert(encounter)
-      .values(values)
-      .onConflictDoUpdate({ target: encounter.uuid, set: values })
-      .run();
-  }
+export function upsert(row: EncounterRow, on: DbHandle): boolean {
+  if (row.encounter_type_uuid == null || row.encounter_type_uuid === '') return false;
+  writeLocal(row, on);
+  return true;
 }
 
 export function markDirty(uuid: string, on: DbHandle): void {
@@ -110,14 +100,28 @@ export function markSynced(uuid: string, on: DbHandle): void {
 }
 
 /**
+ * The push reply says the server holds this row as deleted. Voided only — the
+ * dirty flag is left alone, because the server already has the change.
+ * This app never voids a row itself (Arpan, 2026-12-11); only the server does.
+ *
+ * The pull carries the same voided row on its next delta and writes it there
+ * too. This exists for the seconds in between, after the reply has named the
+ * row and before the pull has run.
+ */
+export function markVoidedFromServer(uuid: string, on: DbHandle): void {
+  on.update(encounter).set({ voided: VOIDED_YES }).where(eq(encounter.uuid, uuid)).run();
+}
+
+/**
  * Creates the Admission encounter the 15 admission obs hang off.
- * Caller supplies the uuid and time so this stays data-only.
+ * Caller supplies the uuid and time so this stays data-only. Look up with
+ * `findUuidByVisitAndType` first; mint a uuid only on a miss.
  */
 export function insertAdmission(
   input: { uuid: string; visitUuid: string; providerUuid: string; encounterTime: string },
   on: DbHandle,
 ): void {
-  writeOne(
+  writeLocal(
     {
       uuid: input.uuid,
       visituuid: input.visitUuid,
@@ -125,18 +129,21 @@ export function insertAdmission(
       encounter_time: input.encounterTime,
       encounter_type_uuid: ENCOUNTER_ADMISSION,
       voided: VOIDED_NO,
-      sync: SYNC_DIRTY,
     },
     on,
   );
 }
 
-/** Marks the visit complete. The legacy minted the uuid and backdated the time here; both move out. */
+/**
+ * Marks the visit complete. The legacy minted the uuid and backdated the time here; both move out.
+ * One per visit: look up with `findUuidByVisitAndType` first; mint only on a miss.
+ * Not `findVisitCompleteUuid`: it counts voided rows.
+ */
 export function insertVisitComplete(
   input: { uuid: string; visitUuid: string; providerUuid: string; encounterTime: string },
   on: DbHandle,
 ): void {
-  writeOne(
+  writeLocal(
     {
       uuid: input.uuid,
       visituuid: input.visitUuid,
@@ -144,7 +151,6 @@ export function insertVisitComplete(
       encounter_time: input.encounterTime,
       encounter_type_uuid: ENCOUNTER_VISIT_COMPLETE,
       voided: VOIDED_NO,
-      sync: SYNC_DIRTY,
     },
     on,
   );
@@ -167,48 +173,43 @@ export function insertCard(
 ): void {
   const typeUuid = encounterTypeUuid(input.cardName);
   if (!typeUuid) throw new Error(`No encounter type for card ${input.cardName}`);
-  insertManyReplacing(
-    [
-      {
-        uuid: input.uuid,
-        visituuid: input.visitUuid,
-        encounter_time: input.encounterTime,
-        provider_uuid: input.providerUuid,
-        encounter_type_uuid: typeUuid,
-        privacynotice_value: input.privacyNoticeValue,
-        voided: VOIDED_NO,
-        sync: SYNC_DIRTY,
-      },
-    ],
+  writeLocal(
+    {
+      uuid: input.uuid,
+      visituuid: input.visitUuid,
+      encounter_time: input.encounterTime,
+      provider_uuid: input.providerUuid,
+      encounter_type_uuid: typeUuid,
+      privacynotice_value: input.privacyNoticeValue,
+      voided: VOIDED_NO,
+      sync: SYNC_DIRTY,
+    },
     on,
   );
 }
 
-/** Never deduped — a visit may carry many SOS encounters, by design. */
-export function insertSos(row: NewEncounter, on: DbHandle): void {
-  const values = { ...row, encounter_type_uuid: LCG_SOS, modified_date: utcIsoTimestamp() };
-  on.insert(encounter)
-    .values(values)
-    .onConflictDoUpdate({ target: encounter.uuid, set: values })
-    .run();
+/** SOS callers always mint a uuid: a visit may carry many SOS encounters. */
+export function insertSos(row: EncounterRow, on: DbHandle): void {
+  writeLocal({ ...row, encounter_type_uuid: LCG_SOS }, on);
 }
 
+/** One per visit: look up with `findUuidByVisitAndType` first; mint only on a miss. */
 export function insertDeliveryOutcomeStage3(
-  row: Omit<NewEncounter, 'encounter_type_uuid'>,
+  row: Omit<EncounterRow, 'encounter_type_uuid'>,
   on: DbHandle,
 ): void {
-  writeOne({ ...row, encounter_type_uuid: DELIVERY_OUTCOME_STAGE3 }, on);
+  writeLocal({ ...row, encounter_type_uuid: DELIVERY_OUTCOME_STAGE3 }, on);
 }
 
 // ── reads ─────────────────────────────────────────────────────────────────
 
-/** No voided filter — see `findUuidForDedupe`. */
+/** No voided filter — see `findAnyUuidByVisitAndType`. */
 export function existsByVisitAndType(
   visitUuid: string,
   typeUuid: string,
   on: DbHandle,
 ): boolean {
-  return findUuidForDedupe(visitUuid, typeUuid, on) !== null;
+  return findAnyUuidByVisitAndType(visitUuid, typeUuid, on) !== null;
 }
 
 /** The 'reuse the existing encounter, never re-key it' lookup. Skips voided rows. */

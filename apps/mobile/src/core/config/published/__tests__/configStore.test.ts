@@ -5,7 +5,7 @@ import { ensureConfigDb } from '../runtime/storage/configDb';
 import { createConfigTestDb, type ConfigTestDb } from '../runtime/storage/__tests__/helpers/configTestDb';
 import { env } from '@/core/config/env';
 import { logger } from '@/core/utils/logger';
-import { fetchPublishedConfig } from '../runtime/configApi';
+import { fetchPublishedConfig } from '@/core/api/config.api';
 import {
   BACKOFF_MS,
   FIRST_CONFIG_WAIT_MS,
@@ -22,7 +22,7 @@ import {
 import { loadConfigSnapshot } from '../runtime/loader';
 import { publishedConfigStorage } from '../runtime/storage';
 
-jest.mock('../runtime/configApi', () => ({ fetchPublishedConfig: jest.fn() }));
+jest.mock('@/core/api/config.api', () => ({ fetchPublishedConfig: jest.fn() }));
 jest.mock('../runtime/storage/configDb', () => ({ ensureConfigDb: jest.fn() }));
 jest.mock('@/core/utils/logger', () => ({ logger: { warn: jest.fn(), debug: jest.fn(), error: jest.fn(), info: jest.fn() } }));
 

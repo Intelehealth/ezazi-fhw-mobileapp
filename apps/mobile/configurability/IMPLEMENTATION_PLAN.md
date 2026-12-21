@@ -92,7 +92,7 @@ packages/clinical-rules  (additive only)                               built in 
 
 apps/mobile                                                            built in steps 2–3
   src/core/services/storage/published-config-storage.ts   one AsyncStorage key, one envelope
-  src/core/config/published/runtime/configApi.ts    the one caller of the endpoint
+  src/core/api/config.api.ts                        the one caller of the endpoint
   src/core/config/published/runtime/configStore.ts  zustand snapshot; hydrate, refresh, backoff, triggers
   src/core/config/published/runtime/loader.ts       loadConfigSnapshot() for headless code
   src/core/config/published/hooks.ts                useFeature, useField, useRangeTable, usePublishedConfig
@@ -107,7 +107,7 @@ How data moves:
 ```
  app start ──► storage.read() ──► resolve(bundled + cached) ──► store.snapshot   (no network)
                                                                         │
- triggers (§8) ──► configApi.fetch() ──► schema.parse ──► resolve ──► invariants ──┐
+ triggers (§8) ──► config.api fetch() ──► schema.parse ──► resolve ──► invariants ──┐
                                                                      pass │  fail   │
                                                      storage.write  ◄──┘  keep   │
                                                      store.snapshot = new    last good, log
@@ -250,7 +250,7 @@ const schema = textRules({ first: useField('registration.personal.firstName') },
 | Rule | How |
 |---|---|
 | Features import config only through `core/config/published/hooks` (no store, cache, loader or JSON) | `boundaries` policy plus `no-restricted-imports` |
-| Only `configApi.ts` may call `/api/config/getPublishedConfig` | `no-restricted-syntax` on the URL literal outside that file |
+| Only `core/api/config.api.ts` may call `/api/config/getPublishedConfig` | `no-restricted-syntax` on the URL literal outside that file |
 | No `?? true` / `?? false` / `|| true` on config reads | `no-restricted-syntax` on `LogicalExpression` with a config-hook call on the left |
 | `core/services/**` and `index.js` use `loadConfigSnapshot`, never the hooks | `no-restricted-imports` override |
 | `@ezazi/published-config` imports nothing from React Native or apps | Package eslint, like `clinical-rules` |
@@ -262,8 +262,8 @@ Lint can't check that new screens use `<ConfigField>`. That rule goes in `CONFIG
 ## 13. Room left for parked items
 
 - **Stamp (decision 3):** `snapshot.configVersion` is available to every writer. When the product owner decides, the writer adds a visit attribute or an obs. No other change.
-- **Facility or role scope:** `configApi` takes an optional scope, and the cache key gets a scope suffix. Nothing else moves.
-- **ETag:** `configApi` sends `If-None-Match` once the server supports it. A 304 is treated like "same version".
+- **Facility or role scope:** `config.api` takes an optional scope, and the cache key gets a scope suffix. Nothing else moves.
+- **ETag:** `config.api` sends `If-None-Match` once the server supports it. A 304 is treated like "same version".
 - **Alert bands:** the same mechanism as ranges (§6.3), with their own limits, once there's a decision.
 
 ---
@@ -326,7 +326,7 @@ Lint can't check that new screens use `<ConfigField>`. That rule goes in `CONFIG
 | Step | What | Depends on | Done when |
 |---|---|---|---|
 | 1 ✅ | `packages/published-config`: schema, paths, resolve, invariants, bundled default, parity tests. `clinical-rules`: guardrails (interim), `resolveRangeTable`, `RangeTable` overloads. ARCHITECTURE_RULES §7, §7a, §9 updated. | none | Package tests green; clinical-rules results unchanged with no overrides; mobile and web typecheck unchanged |
-| 2 ✅ | Mobile runtime: `configApi`, storage, `configStore`, `loader`. Replaces `config.types.ts`, `featureConfig.store.ts`, `config-storage.ts`. Bootstrap and login triggers. | 1 | Store tests green; cold-start budget measured |
+| 2 ✅ | Mobile runtime: `config.api` (in `core/api`), storage, `configStore`, `loader`. Replaces `config.types.ts`, `featureConfig.store.ts`, `config-storage.ts`. Bootstrap and login triggers. | 1 | Store tests green; cold-start budget measured |
 | 3 ✅ | Developer API: `useFeature`, `useField`, `useRangeTable`, `<ConfigField>`, `<PinnedConfig>`, `textRules`. Navigation gating waits for the first gated screen (none exists yet). Lint rules (§12). `CONFIG_CONVENTIONS.md` written. | 2 | Hook tests green; lint rules have passing and failing fixtures in `eslint-rules.test.cjs` |
 | 4 | First use: the stage4 switch; Stage 1/2 capture reads `useRangeTable` and field show/hide + mandatory (core list from the clinical team) | 3, decision 4 | On-device check (§16) |
 | 5 | Screen by screen: Registration and Visit Details (already built on another branch) get `<ConfigField>`; Stage 3 and Stage 4 are built with it. Each screen's numeric ranges are added to clinical-rules first | 3 | Per screen |

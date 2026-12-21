@@ -9,7 +9,7 @@ import { teardownDb } from '../teardown';
 /**
  * expo-sqlite cannot load in Node, so the seams are mocked and these assert
  * the contract teardown owes its callers: close before delete, and invalidate
- * both memos no matter what. Logout must never leave a handle pointing at a
+ * both memos no matter what. Reset app must never leave a handle pointing at a
  * file that is gone.
  */
 
@@ -48,7 +48,7 @@ describe('teardownDb', () => {
   });
 
   it('skips the close when the database was never opened', async () => {
-    // Logging out without ever reaching Home: there is no handle to close.
+    // The database was never opened, so there is no handle to close.
     mockOpen = false;
 
     await teardownDb();
@@ -76,8 +76,8 @@ describe('teardownDb', () => {
   });
 
   it('does not throw when the database file is missing', async () => {
-    // The native module throws DatabaseNotFoundException here; logout must
-    // still complete, or a user cannot sign out of a half-initialised app.
+    // The native module throws DatabaseNotFoundException here; Reset app must
+    // still complete, so an app that never made its database can still be wiped.
     deleteDb.mockRejectedValue(new Error('DatabaseNotFoundException'));
 
     await expect(teardownDb()).resolves.toBeUndefined();

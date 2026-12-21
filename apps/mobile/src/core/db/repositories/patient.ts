@@ -1,16 +1,16 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 
-import { localIsoTimestamp } from '@/core/utils/datetime';
+import { localIsoTimestamp, utcIsoTimestamp } from '@/core/utils/datetime';
 
-import { patient, patientAttribute, patientAttributeMaster } from '../schema';
+import { patient, patientAttribute } from '../schema';
 import type { Patient, PatientAttribute } from '../schema';
-import { SYNC_CLEAN, SYNC_DIRTY } from '../syncFlags';
+import { SYNC_CLEAN, SYNC_DIRTY, VOIDED_NO, VOIDED_YES } from '../syncFlags';
 import type { DbHandle } from '../tx';
 import { newUuid } from '../uuid';
 
 /**
- * `tbl_patient`, `tbl_patient_attribute` and `tbl_patient_attribute_master`.
- * Every function is synchronous and takes an optional handle, so it runs alone
+ * `tbl_patient` and `tbl_patient_attribute`.
+ * Every function is synchronous and takes a required handle last, so it runs alone
  * or joins a caller's transaction — see `tx.ts`. Returns rows, never payload
  * shapes: push/pull field names belong to the sync mapper, not here.
  * The 15 admission values are NOT attributes in this app; see `repositories/obs`.
@@ -22,10 +22,11 @@ export type PatientInput = Omit<typeof patient.$inferInsert, 'uuid' | 'sync' | '
 /** The edit path cannot set dateCreated — the legacy omits it deliberately. */
 export type PatientUpdate = Omit<PatientInput, 'dateCreated'>;
 
-/** A full row as the server sends it, for the pull path. */
-export type PatientUpsert = typeof patient.$inferInsert;
+/** A `tbl_patient` row as the pull writer takes it. */
+export type PatientRow = typeof patient.$inferInsert;
 
-export interface PatientAttributeInput {
+/** A `tbl_patient_attribute` row as the attribute writers take it. */
+export interface PatientAttributeRow {
   uuid: string;
   patientuuid: string;
   person_attribute_type_uuid: string;
@@ -67,14 +68,12 @@ export function updatePatient(uuid: string, input: PatientUpdate, on: DbHandle):
  * Pull-path bulk write. Explicit column set on conflict, never a whole-row
  * replace: SQLite REPLACE is DELETE+INSERT, so any column the server omits
  * would silently revert to its DDL default.
- * `modified_date` is stamped when WE write the row, matching the other two
- * pull writers below and 25 of the legacy's 30 writes — with a patchy
- * connection the server's timestamp says nothing about when this device
- * learned of the change. (Arpan, 2026-10-12.)
+ * `modified_date` is OUR write time, not the server's (Arpan, 2026-10-12),
+ * in UTC as the legacy pull stamps it (`PatientsDAO.java:82`).
  */
-export function upsertPatients(rows: PatientUpsert[], on: DbHandle): void {
+export function upsertPatients(rows: PatientRow[], on: DbHandle): void {
   for (const row of rows) {
-    const values = { ...row, modified_date: localIsoTimestamp(), sync: SYNC_CLEAN };
+    const values = { ...row, modified_date: utcIsoTimestamp(), sync: SYNC_CLEAN };
     on.insert(patient)
       .values(values)
       .onConflictDoUpdate({ target: patient.uuid, set: values })
@@ -83,42 +82,25 @@ export function upsertPatients(rows: PatientUpsert[], on: DbHandle): void {
 }
 
 /** Local attribute write. Marks rows dirty, so the next push sends them. */
-export function upsertPatientAttributes(
-  rows: PatientAttributeInput[],
-  on: DbHandle,
-): void {
+export function upsertPatientAttributes(rows: PatientAttributeRow[], on: DbHandle): void {
   writeAttributes(rows, SYNC_DIRTY, on);
 }
 
 /** Pull-path attribute write. Rows arrive already on the server, so clean. */
 export function upsertPatientAttributesFromServer(
-  rows: PatientAttributeInput[],
+  rows: PatientAttributeRow[],
   on: DbHandle,
 ): void {
   writeAttributes(rows, SYNC_CLEAN, on);
 }
 
 // The two differ only by the sync flag; collapsing them loses push/no-push.
-function writeAttributes(rows: PatientAttributeInput[], sync: boolean, on: DbHandle): void {
+function writeAttributes(rows: PatientAttributeRow[], sync: boolean, on: DbHandle): void {
   for (const row of rows) {
     const values = { ...row, modified_date: localIsoTimestamp(), sync };
     on.insert(patientAttribute)
       .values(values)
       .onConflictDoUpdate({ target: patientAttribute.uuid, set: values })
-      .run();
-  }
-}
-
-/** Pull-path write of the name-to-uuid lookup every attribute read depends on. */
-export function upsertAttributeTypes(
-  rows: { uuid: string; name: string }[],
-  on: DbHandle,
-): void {
-  for (const row of rows) {
-    const values = { ...row, modified_date: localIsoTimestamp(), sync: SYNC_CLEAN };
-    on.insert(patientAttributeMaster)
-      .values(values)
-      .onConflictDoUpdate({ target: patientAttributeMaster.uuid, set: values })
       .run();
   }
 }
@@ -158,16 +140,51 @@ export function setPatientAttribute(
   );
 }
 
-/** Applies the server-assigned openmrs_id after a push, and clears the flag. */
+/**
+ * Writes the push reply's openmrs_id and the flag. A null id is written too:
+ * the legacy blanks the ID until the next pull brings it (`PatientsDAO.java:565`).
+ */
 export function markPatientSynced(
   uuid: string,
-  openmrsId: string,
+  openmrsId: string | null,
   synced: boolean,
   on: DbHandle,
 ): void {
   on.update(patient)
     .set({ openmrs_id: openmrsId, sync: synced })
     .where(eq(patient.uuid, uuid))
+    .run();
+}
+
+/**
+ * The push reply says the server holds this row as deleted. Voided only — the
+ * dirty flag is left alone, because the server already has the change.
+ * This app never voids a row itself (Arpan, 2026-12-11); only the server does.
+ *
+ * The pull carries the same voided row on its next delta and writes it there
+ * too. This exists for the seconds in between, after the reply has named the
+ * row and before the pull has run.
+ */
+export function markVoidedFromServer(uuid: string, on: DbHandle): void {
+  on.update(patient).set({ voided: VOIDED_YES }).where(eq(patient.uuid, uuid)).run();
+}
+
+/** Flags a patient for the next push. The attribute use cases pair with this. */
+export function markDirty(uuid: string, on: DbHandle): void {
+  on.update(patient).set({ sync: SYNC_DIRTY }).where(eq(patient.uuid, uuid)).run();
+}
+
+/**
+ * Clears the dirty flag on the attribute rows named, by uuid. Separate from
+ * `markPatientSynced`, which touches `tbl_patient` only. A row that is not
+ * named keeps its flag, even under the same patient.
+ */
+export function markAttributesSynced(uuids: string[], on: DbHandle): void {
+  if (uuids.length === 0) return;
+
+  on.update(patientAttribute)
+    .set({ sync: SYNC_CLEAN })
+    .where(inArray(patientAttribute.uuid, uuids))
     .run();
 }
 
@@ -180,6 +197,24 @@ export function updatePatientPhoto(uuid: string, photoPath: string, on: DbHandle
 }
 
 // ── reads ─────────────────────────────────────────────────────────────────
+
+/**
+ * The whole row, by uuid. The narrow getters below stay as they are: they
+ * exist so a caller after two columns does not read twenty-eight.
+ *
+ * Voided rows are filtered, so a deleted patient reads as absent rather than
+ * as a row with data still in it. A miss returns null and never throws -
+ * there is nothing useful a caller can do with a thrown "no such patient".
+ */
+export function findByUuid(uuid: string, on: DbHandle): Patient | null {
+  return (
+    on
+      .select()
+      .from(patient)
+      .where(and(eq(patient.uuid, uuid), eq(patient.voided, VOIDED_NO)))
+      .get() ?? null
+  );
+}
 
 /** Every attribute row, voided ones included — the push sends those too. */
 export function listAttributes(patientUuid: string, on: DbHandle): PatientAttribute[] {
@@ -212,34 +247,18 @@ export function getPatientHeader(
   );
 }
 
-export function getAttributeName(attributeTypeUuid: string, on: DbHandle): string | null {
-  const row = on
-    .select({ name: patientAttributeMaster.name })
-    .from(patientAttributeMaster)
-    .where(eq(patientAttributeMaster.uuid, attributeTypeUuid))
-    .get();
-
-  return row?.name ?? null;
-}
-
-/** Inverse of `getAttributeName`. Case-insensitive, matching the legacy COLLATE NOCASE. */
-export function getAttributeTypeUuid(name: string, on: DbHandle): string | null {
-  const row = on
-    .select({ uuid: patientAttributeMaster.uuid })
-    .from(patientAttributeMaster)
-    .where(sql`lower(${patientAttributeMaster.name}) = lower(${name})`)
-    .get();
-
-  return row?.uuid ?? null;
-}
-
 /**
- * Rows the server has not seen. The legacy predicate had to match four string
- * spellings and still missed NULL; `sync` is a non-null boolean since D2, so
- * this is now exact.
+ * Rows the server has not seen. The legacy matched two values, '0' and 'false'
+ * (`PatientsDAO.java:590`), and missed NULL; `sync` is a non-null boolean
+ * since D2, so this is now exact.
  */
 export function listDirtyPatients(on: DbHandle): Patient[] {
   return on.select().from(patient).where(eq(patient.sync, SYNC_DIRTY)).all();
+}
+
+/** Attribute rows the server has not seen, across all patients. */
+export function listDirtyAttributes(on: DbHandle): PatientAttribute[] {
+  return on.select().from(patientAttribute).where(eq(patientAttribute.sync, SYNC_DIRTY)).all();
 }
 
 export function getOpenmrsId(uuid: string, on: DbHandle): string | null {
@@ -274,7 +293,7 @@ export function getPatientName(
   );
 }
 
-/** Format is not uniform: the pull writes `yyyy-MM-dd`, local writes store it raw. */
+/** `yyyy-MM-dd` from the pull and from the screen; '' or NULL when there is none. */
 export function getDateOfBirth(uuid: string, on: DbHandle): string | null {
   const row = on
     .select({ date_of_birth: patient.date_of_birth })
@@ -283,27 +302,4 @@ export function getDateOfBirth(uuid: string, on: DbHandle): string | null {
     .get();
 
   return row?.date_of_birth ?? null;
-}
-
-/** Resolves the attribute type by name, then reads that patient's value. */
-export function getAttributeValue(
-  patientUuid: string,
-  attributeName: string,
-  on: DbHandle,
-): string | null {
-  const typeUuid = getAttributeTypeUuid(attributeName, on);
-  if (!typeUuid) return null;
-
-  const row = on
-    .select({ value: patientAttribute.value })
-    .from(patientAttribute)
-    .where(
-      and(
-        eq(patientAttribute.patientuuid, patientUuid),
-        eq(patientAttribute.person_attribute_type_uuid, typeUuid),
-      ),
-    )
-    .get();
-
-  return row?.value ?? null;
 }

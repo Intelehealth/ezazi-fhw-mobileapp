@@ -10,7 +10,30 @@ import type {
 export type { AppEnvironment };
 
 /** This app's backend URLs for one tier. Mobile-only URLs are added here, never in `@ezazi/config`. */
-export type ServerUrls = SharedServerUrls;
+export type ServerUrls = SharedServerUrls & {
+  /**
+   * The clinical server — OpenMRS and the sync middleware both hang off it by
+   * path, exactly as the legacy builds them from one `BuildConfig.SERVER_URL`
+   * (`SyncDAO.java:106`, `UrlModifiers.java:10-25`):
+   *
+   *   {serverUrl}/EMR-Middleware/webapi/pull/pulldata/{locationUuid}/{cursor}
+   *   {serverUrl}/EMR-Middleware/webapi/push/pushdata
+   *   {serverUrl}/openmrs/ws/rest/v1/...
+   *
+   * Its own field, not derived from `authGatewayUrl`. On the revamp backend
+   * the two happen to share a host and differ only by port (`:3030` for auth),
+   * but that is a fact about one deployment, not a rule — the legacy's hosts
+   * are unrelated to its auth gateway, and `location.api.ts` already shows
+   * what deriving one from the other costs: a regex that strips a port.
+   *
+   * Development and preview are `erevamp.intelehealth.org`, the revamp's own
+   * backend — confirmed by Arpan 2026-11-16 against the request that produced
+   * our archive. Production still carries the legacy's host from
+   * `endpoint.properties` and is UNVERIFIED, like every other production URL
+   * in these files.
+   */
+  serverUrl: string;
+};
 
 /**
  * Contract every client/country config must satisfy: the shared `ClientProfile` from `@ezazi/config`

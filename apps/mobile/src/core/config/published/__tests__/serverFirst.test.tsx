@@ -6,7 +6,7 @@ import { resolveFallback, resolveWithFallback } from '../runtime/fallback';
 import { resetConfigForTests, setConfigForTests } from '../testing';
 import { useScreenConfig } from '..';
 
-jest.mock('../runtime/configApi', () => ({ fetchPublishedConfig: jest.fn() }));
+jest.mock('@/core/api/config.api', () => ({ fetchPublishedConfig: jest.fn() }));
 
 const TEXT_RULE_KEYS = ['inputType', 'allowedSymbols', 'minLength', 'maxLength', 'pattern'];
 const textRules = (validation: object | undefined) =>

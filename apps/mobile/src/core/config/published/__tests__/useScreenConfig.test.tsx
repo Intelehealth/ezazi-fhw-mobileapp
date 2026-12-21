@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { useScreenConfig } from '..';
 import { resetConfigForTests, setConfigForTests } from '../testing';
 
-jest.mock('../runtime/configApi', () => ({ fetchPublishedConfig: jest.fn() }));
+jest.mock('@/core/api/config.api', () => ({ fetchPublishedConfig: jest.fn() }));
 
 const personal = (fields: Record<string, unknown>[]) =>
   setConfigForTests({ screens: { registration: { sections: [{ key: 'personal', fields }] } } });

@@ -2,7 +2,7 @@
 
 > **Read this when:** adding or moving a file, creating a new feature, or deciding where code belongs. **Do not read it to answer "may X import Y" — that is enforced by eslint; run `npm run lint`.** Always-loaded summary: [`CLAUDE.md`](CLAUDE.md).
 >
-> Companion to [`ARCHITECTURE_RULES.md`](ARCHITECTURE_RULES.md) (stack + versions) and the monorepo overview [`../../ARCHITECTURE.md`](../../ARCHITECTURE.md). Defines **how `apps/mobile` is organized** and **why**. Pattern is **LOCKED**. (The sync engine is **ours to hand-roll** — the single-seam rule is locked; only its implementation is outstanding.)
+> Companion to [`ARCHITECTURE_RULES.md`](ARCHITECTURE_RULES.md) (stack + versions) and the monorepo overview [`../../ARCHITECTURE.md`](../../ARCHITECTURE.md). Defines **how `apps/mobile` is organized** and **why**. Pattern is **LOCKED**. (The sync engine is **ours to hand-roll** — the single-seam rule is locked. The module was deleted on 2026-12-02 and is being rebuilt at `core/sync`: the pull writer, the push builder, the push-reply writer, the transport and the sync cycle are back. The app syncs on the first download, on Refresh and after a registration saves; logout starts a sync in the background, and Reset app pushes first and waits (nothing calls its store yet) — §7. *Built 2026-12-13 (commits `6a11c68`, `ef53640`, `fe94b9d`) and 2026-12-15 (steps TRIG-3 to TRIG-7, commit `6c0d7b1`; logout and Reset app: steps TRIG-8 to TRIG-10). Until 2026-12-15 this said there is no transport and no orchestrator, so nothing syncs yet, and then that logout and Reset app do not sync yet.*)
 >
 > **Current state:** `apps/mobile/src` **is** feature-modular — the layout below is live, not aspirational (restructure Phases 0–4, 2026-09-10; see [`RESTRUCTURE_PLAN.md`](RESTRUCTURE_PLAN.md)). Import boundaries are enforced by eslint (§6), so `npm run lint` is the source of truth for "may X import Y".
 
@@ -15,7 +15,7 @@
 
 ## 2. Folder structure (in the monorepo)
 
-> This is the **live** layout. Feature folders beyond `auth/` and `home/` (`patient/`, `visit/`, …) are still to be built — they follow the same shape (§9).
+> This is the **live** layout. Built today: `auth/`, `home/`, `patient/`, `search/`, `labour-care-guide/`, `pregnancy-details/`. The rest (`visit/`, `postpartum/`, `prescription/`, `teleconsult/`) are still to be built — they follow the same shape (§9).
 
 ```
 ezazi-monorepo/
@@ -31,17 +31,19 @@ ezazi-monorepo/
 │   ├── web/                          # doctor webapp (React/Vite) — separate rules TBD
 │   └── mobile/   (@ezazi/mobile)      # THIS app
 │       ├── app.config.js · eas.json · babel/metro/jest.config.js · App.tsx
+│       ├── modules/ezazi-native/     # local Expo module (Kotlin): the first-sync zip download, Reset app's process end
 │       └── src/
 │           ├── core/                 # mobile-only shared spine
 │           │   ├── db/               #   expo-sqlite + Drizzle: schema, repositories, live queries
 │           │   │   ├── schema/ · repositories/ · constants/
-│           │   │   ├── seeds/        #   dev-only fake patients (EXPO_PUBLIC_DEV_SEED); never pushed
-│           │   │   └── sync/         #   the SINGLE sync engine (owns EMR-Middleware pull/push)
+│           │   │   └── seeds/        #   dev-only fake patients (EXPO_PUBLIC_DEV_SEED); never pushed
+│           │   ├── sync/             #   the SINGLE sync engine (owns EMR-Middleware pull/push); moved out of db/ 2026-12-02, being rebuilt (§7)
 │           │   ├── services/         #   long-lived singletons via hooks:
-│           │   │   ├── livekit/ (useCall) · socket/ (useChat) · fcm/ · firebase/
+│           │   │   ├── photo/        #   camera + gallery capture (livekit/ · socket/ · fcm/ · firebase/ are not built — §7)
 │           │   │   ├── monitor/      #   labour monitor: card alarms (modules/card-alarm) + scan task (ARCHITECTURE_RULES §11)
 │           │   │   ├── cardGeneration/ # minute card scan + new-card alert, run by the monitor (ARCHITECTURE_RULES §11)
 │           │   │   ├── batteryGuard/ #   low-battery dialog + notifications (ARCHITECTURE_RULES §11)
+│           │   │   ├── files/        #   chunk reader for big files, e.g. the first-sync zip (added 2026-12-13)
 │           │   │   └── storage/      #   secure-store (JWT) + async-storage wrappers
 │           │   ├── ui/               #   RN design-system primitives (AppButton, …) + screen shells (§3.1)
 │           │   │   ├── icons/        #   one component per Figma icon + the 24×24 AppIcon registry (§2.1)
@@ -51,13 +53,14 @@ ezazi-monorepo/
 │           │   ├── config/           #   env · theme · clients/ · app-wide remote config
 │           │   ├── session/          #   auth.store — app-wide session (navigation routes on it)
 │           │   ├── i18n/ · utils/    #   locales, logger, calendar (BS/AD)
-│           │   └── api/              #   thin mobile adapter over @ezazi/api-client (auth token, storage)
+│           │   ├── api/              #   thin mobile adapter over @ezazi/api-client (auth token, storage)
+│           │   └── useCases/         #   local writes: pairs every child write with its parent's dirty flag
 │           ├── features/             # one folder per feature; MIRRORS legacy modules (§8)
 │           │   ├── auth/
 │           │   │   ├── screens/ components/ data/   ( + stores/ domain/ as needed )
 │           │   ├── home/             #   post-login landing (legacy HomeActivity)
-│           │   ├── patient/ · visit/ · labour-care-guide/ · postpartum/ · prescription/ · teleconsult/
-│           ├── navigation/           # auth-gated root + per-feature navigators
+│           │   ├── patient/ · search/ · visit/ · labour-care-guide/ · pregnancy-details/ · postpartum/ · prescription/ · teleconsult/
+│           ├── navigation/           # auth-gated root navigator + the two header presets (no per-feature navigators yet)
 │           └── types/                # ambient declarations only (process.d.ts)
 ```
 
@@ -110,7 +113,7 @@ Two related notes:
 - **`src/types/` survives, but for ambient declarations only** (`process.d.ts`). Domain types belong in
   `@ezazi/types`; feature-local types belong in that feature's `domain/`.
 
-**What moved to shared packages:** the pre-monorepo `core/api`, `core/config`, and shared types are now `@ezazi/api-client`, `@ezazi/config`, `@ezazi/types`. `apps/mobile/src/core/api` is now just a **thin adapter** (inject the auth token from secure storage, wire the mobile error/Result handling) over `@ezazi/api-client`.
+**What moved to shared packages:** the pre-monorepo `core/api` is now `@ezazi/api-client`. `@ezazi/config` and `@ezazi/types` exist as packages but mobile does not import them yet — `core/config/clients/*` is still a local mirror (ARCHITECTURE_RULES §10).. `apps/mobile/src/core/api` is now just a **thin adapter** (inject the auth token from secure storage, wire the mobile error/Result handling) over `@ezazi/api-client`.
 
 **What stays mobile-only:** `db` (offline SQLite/Drizzle — the web app is online), `services` (native RN: LiveKit, socket, FCM, Firebase), `ui` (RN primitives), `navigation`, and all `features/*`.
 
@@ -128,10 +131,10 @@ package (ARCHITECTURE.md, commit 3083a9e), so web and mobile use one copy. Origi
 | Presentation | `features/*/screens`, `components` | Render, dispatch to stores/hooks | Contain business logic, DB, or network |
 | State | `features/*/stores` + DB live queries | Session/UI state; expose domain data | Duplicate DB rows |
 | Domain | `features/*/domain` + `@ezazi/types` | Entities, zod schemas, mapping between screens and stored data. Clinical logic (partograph, alerts, risk scores, LCG) lives only in `@ezazi/clinical-rules` | Grow thick; re-implement a clinical rule |
-| Data | `features/*/data`, `core/db`, `@ezazi/api-client` | Repositories over DB ⊕ API; the sync engine | Let features bypass it |
+| Data | `features/*/data`, `core/useCases`, `core/db`, `@ezazi/api-client` | Repositories over DB ⊕ API; `core/useCases` pairs every local child write with its parent's dirty flag; the sync engine | Let features bypass it; call a repository writer for a child row |
 | Services | `core/services` | Long-lived singletons via hooks | Live in the component tree |
 
-**Flow:** Screen → Zustand store / Drizzle `useLiveQuery` (ViewModel) → repository in `features/*/data` → `core/db` and/or `@ezazi/api-client` → the sync engine reconciles in the background. Navigation is reactive off auth state.
+**Flow:** Screen → Zustand store / Drizzle `useLiveQuery` (ViewModel) → repository in `features/*/data` → **`core/useCases` for writes**, `core/db` for reads, and/or `@ezazi/api-client` → the sync engine reconciles in the background. Navigation is reactive off auth state.
 
 ### 3.1 App bar & screen shells — the RN "BaseActivity" (rule, 2026-10-21)
 
@@ -163,8 +166,8 @@ Android shares a toolbar by having activities extend `BaseActivity`. In React Na
 Rules:
 
 - **The app bar is mounted by the navigator only.** Never import `BrandAppBar` in a screen, and never build a screen-local top bar, logo row or "Last Refreshed" label.
-- **Defaults live on the group, exceptions on the screen.** A group's `screenOptions` is whatever most of its screens need; a screen that differs sets `options={brandAppBar}` / `options={noHeader}` (or a labour route `options={patientAppBar}`) where it is registered. A header that must toggle at runtime (e.g. full-screen mode) uses `navigation.setOptions({ headerShown })`.
-- **App-bar data comes from stores, not props.** "Last Refreshed" reads `core/session/syncStatus.store` (the sync engine calls `markRefreshed()`); the menu will call `navigation.openDrawer()` once the drawer navigator exists — put the `header` option on that drawer navigator then.
+- **Defaults live on the group, exceptions on the screen.** A group's `screenOptions` is whatever most of its screens need; a screen that differs sets `options={brandAppBar}` / `options={noHeader}` where it is registered. A header that must toggle at runtime (e.g. full-screen mode) uses `navigation.setOptions({ headerShown })`.
+- **"Last Refreshed" shows the pull cursor.** `BrandAppBar` reads `tbl_app_state.last_successful_pull_time` with `useLiveQuery`, and only once `dbBootstrap.store` says the database is `ready`; before that, and before login, it shows a dash. The value is the server's `pullexecutedtime` from the last pull that landed (Arpan, 2026-12-11), shown as `DD MMM YYYY HH:mm`, and a dash while the cursor is still at the epoch. There is no `syncStatus.store` and no phone-clock time. The menu will call `navigation.openDrawer()` once the drawer navigator exists — put the `header` option on that drawer navigator then.
 - **App-bar changes go in `core/ui/BrandAppBar` only**, so every screen picks them up at once.
 
 **Screen body shells** (`core/ui/`, body only — no app bar inside):
@@ -200,7 +203,7 @@ Rules:
 
 1. A feature may import `core/*`, `@ezazi/*` and **its own folder only** — never a sibling feature's internals.
 2. `core/*` must **not** import `features/*`. Dependencies flow features → core, never back.
-3. Screens/components must **not** import `core/db`, `core/api` or another feature's `data/` — presentation goes through a store or repository.
+3. Screens/components must **not** import `core/db`, `core/api` or any `features/*/data` — its own feature's included — presentation goes through a store or repository.
 4. Screens are a **leaf** — only `src/navigation` may import one.
 5. `core/db`, `core/api`, `core/services` and `features/*/data` must **not** depend on UI.
 
@@ -225,8 +228,8 @@ Enforcing it immediately surfaced a real violation: `HomeScreen` imported `featu
 | ✅ **Already extracted (shared)** | `@ezazi/api-client`, `@ezazi/clinical-rules`, `@ezazi/config`, `@ezazi/types` — consume, don't duplicate |
 | 🔧 **Port with structural rewrite** | **Auth screens** and existing screens — keep flows/logic, rebuild to **RHF+zod**. *"Reuse" ≠ copy verbatim.* ✅ The feature-modular structure itself is **done** (restructure Phases 0–4, 2026-09-10). |
 | ✅ **Replaced (done)** | `apps/mobile/src/db` — WatermelonDB → **expo-sqlite + Drizzle** (15-table schema ported, migrations generated; landed with the SDK 57 migration) |
-| ✅ **DB layer (done)** | 10 repositories behind `core/db/repositories/index.ts`, `relations()` for `with:` queries, FK + dirty-flag (`sync`) indexes, and the test suite — 20 specs under `core/db/__tests__/`. Migrations run through `migrate()` inside `ensureSchema()`, **not** `useMigrations` in `App.tsx`. Verified on device 2026-10-12. |
-| 🆕 **Build new** | `core/db/sync` — **the sync engine, hand-rolled by us; critical path** · `core/services` (LiveKit, RNFirebase, socket.io, background-task) |
+| ✅ **DB layer (done)** | 12 repositories behind `core/db/repositories/index.ts`, `relations()` for `with:` queries, FK + dirty-flag (`sync`) indexes, and the test suite — 22 specs under `core/db/__tests__/`. Migrations run through `migrate()` inside `ensureSchema()`, **not** `useMigrations` in `App.tsx`. Verified on device 2026-10-12. |
+| 🔴 **Removed, being rebuilt** | `core/sync` — the sync module was deleted on 2026-12-02 and is being rebuilt at that path (it used to be `core/db/sync`). It runs on the first download, on Refresh and after a registration saves; logout starts one in the background, and Reset app pushes first and waits — nothing calls the Reset app store yet, the menu is parked (`.notes/SYNC_BUILD_PLAN.md` Q30). *(Built 2026-12-15: steps TRIG-3 to TRIG-7, commit `6c0d7b1`. Until then this said "Nothing of it is running.")* *(Logout and Reset app built 2026-12-15: steps TRIG-8 to TRIG-10. Until then this said they do not sync yet.)* The plan is `.notes/SYNC_PLAN.md`; read it before building any part of sync. **Still to build:** `core/services` LiveKit, RNFirebase, socket.io (the background-task half — `monitor/`, `batteryGuard/` — is done). |
 
 <!-- Superseded 2026-10-15 (Kaveri): adds `@ezazi/clinical-rules`, the new shared clinical rules package (commit 3083a9e), so mobile and web use one copy of the rules. Original text kept for reference:
 | ✅ **Already extracted (shared)** | `@ezazi/api-client`, `@ezazi/config`, `@ezazi/types` — consume, don't duplicate |
@@ -239,13 +242,14 @@ Enforcing it immediately surfaced a real violation: `HomeScreen` imported `featu
 | `loginActivity`, `setupActivity`, `splash_activity`, `ui/password` | `features/auth` |
 | `HomeActivity` (post-login landing, logout menu) | `features/home` |
 | `addNewPatient`, `patientDetailActivity`, `searchPatientActivity`, `ui/patient` | `features/patient` |
+| `activities/admission` (`AdmissionDataActivity`) | `features/pregnancy-details` |
 | `visitSummaryActivity`, `ui/visit` | `features/visit` |
 | `ui/elcg` (WHO LCG), `partogram/`, `epartogramActivity` | `features/labour-care-guide` |
 | `stage3/` (delivery, postpartum) | `features/postpartum` |
 | `ui/prescription` | `features/prescription` |
 | `ui/rtc`, `:klivekit` | `features/teleconsult` + `core/services/{livekit,socket}` |
 | `database/` + DAOs | `core/db` (expo-sqlite + Drizzle) |
-| `syncModule`, `optimized_sync`, `SyncDAO` | `core/db/sync` |
+| `syncModule`, `optimized_sync`, `SyncDAO` | `core/sync` (moved out of `core/db/` on 2026-12-02) |
 | `firebase/`, `:fcm` | `core/services/{fcm,firebase}` |
 | `networkApiCalls/ApiClient` | `@ezazi/api-client` (shared) |
 | `AppConstants`, whitelabel config | `@ezazi/config` (shared) |
@@ -256,16 +260,16 @@ Enforcing it immediately surfaced a real violation: `HomeScreen` imported `featu
 1. Create `apps/mobile/src/features/<x>/{screens,components,stores,data,domain}`.
 2. Put shared types in `@ezazi/types`; feature-local types + zod schemas in `domain/`. Clinical semantics stay shared (ARCHITECTURE_RULES §7).
 3. New persistence: add Drizzle tables/migrations in `core/db/schema`; expose a `useLiveQuery` read.
-4. Write the **repository** in `data/` (DB ⊕ `@ezazi/api-client`). Never call sync/API from screens or stores.
+4. Write the **repository** in `data/` (DB ⊕ `@ezazi/api-client`). Screens never call sync or an endpoint. A store never calls an endpoint, but it may start a sync through `core/sync` (`syncForeground`, `syncBackground`), and a store that saves a change to a patient calls `void syncForeground()` once after the save (Arpan, 2026-12-11).
 <!-- Superseded 2026-10-22 (Kaveri): screens now use the §3.1 body shells and the navigator's header presets (shared app bar, commit e0c1511). Original steps 5 and 6 kept for reference:
 5. Build screens; **RHF+zod** for forms; subscribe to live queries / Zustand.
 6. Register screens in the feature's navigator; wire into the root navigator.
 -->
 5. Build screens inside the right body shell (§3.1); **RHF+zod** for forms; subscribe to live queries / Zustand.
-6. Register screens in the feature's navigator; wire into the root navigator. App bar: inherit the group's header preset, or override with `options={brandAppBar | noHeader | patientAppBar | patientCaptureAppBar}` (§3.1).
+6. Register screens in `src/navigation/RootNavigator.tsx` — inside the authenticated `Stack.Group` if they need a session. (There are no per-feature navigators yet; add one only when a feature needs its own nested stack.) App bar: inherit the group's header preset, or override with `options={brandAppBar | noHeader}` (§3.1). App bar: inherit the group's header preset, or override with `options={brandAppBar | noHeader | patientAppBar | patientCaptureAppBar}` (§3.1).
 7. Tests: repository, critical live query, sync reconciliation.
 8. Respect boundaries: import only `core/*`, `@ezazi/*`, and this feature.
-9. From root: `turbo run typecheck lint test`; in `apps/mobile`: `npx expo-doctor`.
+9. In `apps/mobile`: `npx tsc --noEmit && npx eslint "src/**/*.{ts,tsx}" App.tsx && npx jest`, then `npx expo-doctor`. Do not use the root `turbo run typecheck lint test` as the gate — it is red for `apps/web` reasons mobile must not fix.
 
 **Adding a background service instead of a feature** (anything that must keep running with the app backgrounded):
 

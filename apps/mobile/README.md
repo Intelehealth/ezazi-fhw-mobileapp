@@ -55,15 +55,21 @@ src/
 │   ├── api/             #   thin adapter over @ezazi/api-client (+ client, responseHandler)
 │   ├── config/          #   env, theme, clients/, published/ (server config: fetch, config.db cache, hooks)
 │   ├── db/              #   expo-sqlite + Drizzle: schema/, repositories/, constants/
+│   ├── sync/            #   pull/push — moved out of db/ and deleted 2026-12-02, being rebuilt here
 │   ├── i18n/            #   locales + i18next setup
 │   ├── services/
 │   │   └── storage/     #   secure-store (JWT) + async-storage wrappers
 │   ├── session/         #   auth.store — app-wide session state
 │   ├── ui/              #   design-system primitives, ThemeContext, hooks/
+│   ├── useCases/        #   local writes: child row + its parent's dirty flag, one transaction
 │   └── utils/           #   logger, calendar, base64, permissions, toast
 ├── features/            # one folder per feature; may import core/*, @ezazi/*, itself
 │   ├── auth/            #   screens/ components/ data/  (Sprint 42)
-│   └── home/            #   screens/
+│   ├── home/            #   screens/
+│   ├── patient/         #   registration, profile, Start Visit
+│   ├── search/          #   patient search
+│   ├── labour-care-guide/ # labour care guide
+│   └── pregnancy-details/ # admission form, opened by Start Visit
 ├── navigation/          # RootNavigator — the only layer that may import a screen
 └── types/               # ambient declarations only (process.d.ts)
 ```

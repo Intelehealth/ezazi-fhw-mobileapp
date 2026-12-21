@@ -8,7 +8,7 @@ const mockNavigate = jest.fn();
 const mockReplace = jest.fn();
 const mockGoBack = jest.fn();
 
-jest.mock('@/core/config/published/runtime/configApi', () => ({ fetchPublishedConfig: jest.fn() }));
+jest.mock('@/core/api/config.api', () => ({ fetchPublishedConfig: jest.fn() }));
 
 jest.mock('@/features/auth/stores/passwordReset.store', () => ({
   usePasswordResetStore: jest.fn(),

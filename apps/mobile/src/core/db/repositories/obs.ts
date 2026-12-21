@@ -31,21 +31,22 @@ import { newUuid } from '../uuid';
 /**
  * `tbl_obs`. Concept uuids come from `constants/obs`, never from a name lookup.
  * Synchronous, `on` last — see `tx.ts`. Returns rows, never payload shapes.
- * Timestamps are UTC here, matching `encounter`; patient and visit are local.
+ * Timestamps are UTC here, matching `encounter` and visit `startdate`.
  * The legacy's `voided IN ('0','false','FALSE')` filters collapse to `= 0`
  * throughout: D2 made the column INTEGER, so mixed encodings cannot exist.
  */
 
-/** Columns a caller supplies. The repository owns sync and modified_date; uuid is optional. */
-export type ObsInput = Omit<typeof obs.$inferInsert, 'uuid' | 'sync' | 'modified_date'> & {
-  uuid?: string;
-};
+/** Columns a caller supplies. The repository owns uuid, voided, sync and modified_date. */
+export type ObsInput = Omit<typeof obs.$inferInsert, 'uuid' | 'voided' | 'sync' | 'modified_date'>;
 
-/** A full row as the server sends it, for the pull path. */
-export type ObsUpsert = typeof obs.$inferInsert;
+/** A `tbl_obs` row as the pull writer takes it. */
+export type ObsRow = typeof obs.$inferInsert;
 
 /** The edit path cannot touch `comment` — see `update`. */
-export type ObsUpdate = Omit<ObsInput, 'comment' | 'uuid'>;
+export type ObsUpdate = Omit<
+  typeof obs.$inferInsert,
+  'uuid' | 'sync' | 'modified_date' | 'comment'
+>;
 
 /** One of the 15 admission concepts, in capture order. */
 export type AdmissionConcept = (typeof ADMISSION_CONCEPTS)[number];
@@ -88,13 +89,14 @@ const METADATA_CONCEPTS = [ENCOUNTER_TYPE, SOS_STAGE_HOUR];
 /** Non-blank after trimming. Blank `comment` means "skip" to the risk reads. */
 const filled = (text: string | null) => Boolean(text?.trim());
 
-/** Mints the uuid when the caller has none, and returns it either way. */
+/** Mints a new uuid every time, as the legacy insert did, and returns it. */
 function writeOne(input: ObsInput, on: DbHandle): string {
-  const uuid = input.uuid ?? newUuid();
+  const uuid = newUuid();
   const stamp = utcIsoTimestamp();
   const values = {
     ...input,
     uuid,
+    voided: VOIDED_NO, // the legacy insert always wrote '0'
     // Four legacy writers left this NULL, so every `order by created_date` read sorted arbitrarily.
     created_date: input.created_date ?? stamp,
     modified_date: stamp,
@@ -108,7 +110,7 @@ function writeOne(input: ObsInput, on: DbHandle): string {
 // ── writes ────────────────────────────────────────────────────────────────
 
 /** Pull-path bulk write. Explicit column set on conflict, never a whole-row replace. */
-export function upsertManyFromServer(rows: ObsUpsert[], on: DbHandle): void {
+export function upsertManyFromServer(rows: ObsRow[], on: DbHandle): void {
   for (const row of rows) {
     const values = { ...row, sync: SYNC_CLEAN };
     on.insert(obs).values(values).onConflictDoUpdate({ target: obs.uuid, set: values }).run();
@@ -141,7 +143,6 @@ export function insertEncounterType(
       comment: null, // Android `ObsDAO.createObs` sets none
       creator: input.creator,
       creatoruuid: input.creatorUuid,
-      voided: VOIDED_NO,
     },
     on,
   );
@@ -164,17 +165,16 @@ export function insertMissedEncounterMarker(
       comment: '',
       creator: input.creator,
       creatoruuid: input.creatorUuid,
-      voided: VOIDED_NO,
     },
     on,
   );
 }
 
 /**
- * The 15 admission values, as obs under the visit's Admission encounter.
- * Iterates `ADMISSION_CONCEPTS` so rows land in capture order; absent keys are
- * skipped. Correcting a value means calling this again — `getAdmissionValues`
- * takes the newest row per concept, so the previous value survives as history.
+ * The 15 admission values, as obs under the visit's Admission encounter, as
+ * AdmissionWriter.kt:116-129: rows in the order of the keys given (the legacy
+ * pack order) and one `created_date` per save. A key that is not an admission
+ * concept, or has no value, is skipped.
  */
 export function writeAdmissionValues(
   input: {
@@ -186,10 +186,11 @@ export function writeAdmissionValues(
   on: DbHandle,
 ): string[] {
   const written: string[] = [];
+  const createdDate = utcIsoTimestamp();
+  const concepts: readonly string[] = ADMISSION_CONCEPTS;
 
-  for (const concept of ADMISSION_CONCEPTS) {
-    const value = input.values[concept];
-    if (value === undefined) continue;
+  for (const [concept, value] of Object.entries(input.values)) {
+    if (value === undefined || !concepts.includes(concept)) continue;
 
     written.push(
       writeOne(
@@ -200,7 +201,7 @@ export function writeAdmissionValues(
           comment: '',
           creator: input.creator,
           creatoruuid: input.creatorUuid,
-          voided: VOIDED_NO,
+          created_date: createdDate,
         },
         on,
       ),
@@ -241,9 +242,15 @@ export function rewriteCardObs(uuid: string, row: CardObsRewrite, on: DbHandle):
 }
 
 /**
- * Soft delete — the only kind there is. Deliberately does NOT write `comment`:
- * the legacy stamped 'Void this' into it, destroying the alert code.
- * One IN-list rather than the legacy's update-per-uuid loop.
+ * Soft delete. Deliberately does NOT write `comment`: the legacy stamped
+ * 'Void this' into it, destroying the alert code. One IN-list, not a loop.
+ *
+ * The ONE local void in the app, and only the labour capture save calls it
+ * (`labourRepository.saveCard`): a removed medicine, a stale "No" row, and a
+ * missed marker the saved data overrides. Rows are created with no `voided`
+ * (`ObsInput` omits it) — this updates one that already exists. Restored
+ * 2026-12-18 in the development_master merge; `d59ada6e` had dropped it as
+ * dead code, before this branch had a labour module.
  */
 export function markVoided(uuids: string[], on: DbHandle): void {
   if (uuids.length === 0) return;
@@ -253,7 +260,6 @@ export function markVoided(uuids: string[], on: DbHandle): void {
     .where(inArray(obs.uuid, uuids))
     .run();
 }
-
 /**
  * Updates the out-of-time reason. The legacy ALSO flipped `tbl_encounter.sync`
  * here, outside any transaction, so the encounter could be marked dirty while
@@ -331,8 +337,9 @@ export function listByEncounterExcludingDoctors(
 
 /**
  * The push-side dirty query. No voided filter — voided rows must still reach
- * the server. The two complex-image concepts are excluded because they sync
- * through the image path instead.
+ * the server. The two complex-image concepts are excluded because this app
+ * does NOT store obs images at all (decided 2026-11-16); the legacy never
+ * created one either. There is no image path for them to sync through.
  */
 export function listUnsyncedByEncounter(encounterUuid: string, on: DbHandle): Obs[] {
   return on
@@ -347,6 +354,23 @@ export function listUnsyncedByEncounter(encounterUuid: string, on: DbHandle): Ob
       ),
     )
     .all();
+}
+
+/**
+ * The distinct encounters a set of observations belong to. Exists for the
+ * dirty-parent pairing: editing an obs has to flag its encounter,
+ * and the caller holds obs uuids, not encounter uuids.
+ */
+export function listEncounterUuidsFor(uuids: string[], on: DbHandle): string[] {
+  if (uuids.length === 0) return [];
+
+  return on
+    .selectDistinct({ encounteruuid: obs.encounteruuid })
+    .from(obs)
+    .where(inArray(obs.uuid, uuids))
+    .all()
+    .map((entry) => entry.encounteruuid)
+    .filter((uuid): uuid is string => uuid !== null);
 }
 
 /** Narrow projection — `comment` here is the alert code, not a note. */

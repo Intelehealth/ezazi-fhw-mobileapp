@@ -135,7 +135,8 @@ describe('SetupScreen', () => {
       fireEvent.changeText(screen.getByPlaceholderText('Password'), 'test-pass-1');
       fireEvent.press(screen.getByRole('button', { name: 'Setup' }));
 
-      await waitFor(() => expect(login).toHaveBeenCalledWith('nurse', 'test-pass-1'));
+      // No LOCATION field on this config, so the third argument is undefined.
+      await waitFor(() => expect(login).toHaveBeenCalledWith('nurse', 'test-pass-1', undefined));
       expect(screen.queryByText('Please select a location')).toBeNull();
     });
 

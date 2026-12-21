@@ -7,7 +7,7 @@ import { ConfigField, PinnedConfig, useAlertTable, useFeature, useField, useRang
 import { resetConfigRuntimeForTests, usePublishedConfigStore } from '../runtime/configStore';
 import { resolveWithFallback } from '../runtime/fallback';
 
-jest.mock('../runtime/configApi', () => ({ fetchPublishedConfig: jest.fn() }));
+jest.mock('@/core/api/config.api', () => ({ fetchPublishedConfig: jest.fn() }));
 
 function serverConfig(doc: Record<string, unknown>): ResolvedConfig {
   const result = resolveWithFallback({ schemaVersion: 1, ...doc }, 'default');

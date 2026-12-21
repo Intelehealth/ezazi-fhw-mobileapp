@@ -1,7 +1,7 @@
 /**
  * Offline SQLite schema (OpenMRS model), ported 1:1 from Android. See ARCHITECTURE_RULES §6.
  * `uuid` is the PK, except tbl_location (`locationuuid`) and tbl_user_credentials (synthetic id).
- * `sync`/`voided` are INTEGER mirroring the API: `sync` boolean (wire `syncd`), `voided` 0/1.
+ * `sync`/`voided` are INTEGER mirroring the API: `sync` boolean (wire `sync`), `voided` 0/1.
  * Every other column is TEXT unless noted; optional columns are nullable.
  * Indexes (3rd arg per table): FK/lookup columns plus `sync` — keep in step with the sync engine.
  */
@@ -9,7 +9,7 @@
 import { appState, userCredentials } from './app';
 import { encounter, obs } from './encounter';
 import { imageRecords, rtcConnectionLog } from './media';
-import { patient, patientAttribute, patientAttributeMaster } from './patient';
+import { patient, patientAttribute } from './patient';
 import { location } from './reference';
 import { drSpeciality, provider, providerAttribute } from './provider';
 import { visit, visitAttribute } from './visit';
@@ -27,7 +27,6 @@ export const schema = {
   appState,
   patient,
   patientAttribute,
-  patientAttributeMaster,
   visit,
   visitAttribute,
   encounter,
@@ -45,7 +44,6 @@ export const schema = {
 export type AppState = typeof appState.$inferSelect;
 export type Patient = typeof patient.$inferSelect;
 export type PatientAttribute = typeof patientAttribute.$inferSelect;
-export type PatientAttributeMaster = typeof patientAttributeMaster.$inferSelect;
 export type Visit = typeof visit.$inferSelect;
 export type VisitAttribute = typeof visitAttribute.$inferSelect;
 export type Encounter = typeof encounter.$inferSelect;

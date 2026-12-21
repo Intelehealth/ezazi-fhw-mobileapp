@@ -22,6 +22,7 @@ HLD asks for is recorded (v3.3: Eng Lead + Clinical Lead + Product for any depar
 | [0005](0005-config-start-up-budget.md) | Start-up budget for config: fallback trusted, cached document checked once per start | 2026-12-01 | Accepted |
 | [0006](0006-shared-client-profiles-in-ezazi-config.md) | Each client's shared facts live once in `@ezazi/config`; each app adds only its images, display name and servers | 2026-12-03 | Proposed (sign-off pending) |
 | [0007](0007-phase1-response-shape.md) | The published config's shape follows the Phase 1 sheet: input type, date limits, care team, parity rule | 2026-12-08 | Proposed (sign-off pending) |
+| [0008](0008-merging-development-master.md) | Merging `development_master` into the sync branch — what changed on each side, and why | 2026-12-18 | Accepted |
 
 ## Template
 

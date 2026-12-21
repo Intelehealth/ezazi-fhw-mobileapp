@@ -12,9 +12,12 @@ import { AppIcon } from '@/core/ui/icons';
 import { Text } from './Text';
 import { colors, dimens, fontSizes, spacing } from '@/core/config/theme';
 import { clientConfig } from '@/core/config/clients';
-import { format24HourTime, formatDate, isBsDefault } from '@/core/utils/calendar';
+import { format24HourTime, formatDate } from '@/core/utils/calendar';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
-import { useSyncStatusStore } from '@/core/session/syncStatus.store';
+import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
+import { getDb } from '@/core/db';
+import { appState, PULL_EPOCH } from '@/core/db/schema';
+import { useDbBootstrapStore } from '@/core/session/dbBootstrap.store';
 
 /**
  * The app bar — client wordmark, "Last Refreshed" + hamburger menu. Mounted by
@@ -30,14 +33,34 @@ interface BrandAppBarProps {
   onMenuPress?: () => void;
 }
 
-/** "15 Bhadra 2083 BS 01:19" (Nepal) / "15 Aug 2026 01:19" (AD clients). */
-const formatLastRefreshed = (date: Date, bsSuffix: string): string =>
-  `${formatDate(date)}${isBsDefault() ? ` ${bsSuffix}` : ''} ${format24HourTime(date)}`;
+/**
+ * "02 Dec 2026 16:44" — the stored cursor as the legacy shows it, through the shared date
+ * helpers. The string is NOT converted to an instant first: the helpers read it as wall-clock,
+ * so the time on the bar is the one in the column (Arpan: match the legacy per column).
+ */
+const formatLastRefreshed = (stored: string): string => `${formatDate(stored)} ${format24HourTime(stored)}`;
+
+/**
+ * The pull cursor: the server's time of the last pull that landed (Arpan,
+ * 2026-12-11), or a dash at the epoch. Live, so a pull that moves it shows at once.
+ */
+function LastRefreshedTime(): string {
+  const { data } = useLiveQuery(
+    getDb().select({ cursor: appState.last_successful_pull_time }).from(appState),
+  );
+  const cursor = data[0]?.cursor ?? PULL_EPOCH;
+  if (cursor === PULL_EPOCH) return '—';
+  // Trimmed: the column carries the legacy's trailing space (see PULL_EPOCH).
+  return formatLastRefreshed(cursor.trim());
+}
 
 export const BrandAppBar: React.FC<BrandAppBarProps> = ({ onMenuPress }) => {
   const { t } = useTranslation();
-  const lastRefreshedAt = useSyncStatusStore(s => s.lastRefreshedAt);
   const { isTablet, scale } = useResponsive();
+
+  // Read only once the schema is in: before that there is no table, and before
+  // login there is no database to open (CLAUDE.md tripwire 11).
+  const dbReady = useDbBootstrapStore((s) => s.phase === 'ready');
 
   const statusBarH = Platform.OS === 'android' ? (StatusBar.currentHeight ?? dimens.statusBarFallback) : 0;
   const barHeight  = isTablet ? scale(56) : dimens.appBarHeight;
@@ -65,7 +88,7 @@ export const BrandAppBar: React.FC<BrandAppBarProps> = ({ onMenuPress }) => {
               {t('appBar.lastRefreshed')}
             </Text>
             <Text style={[styles.refreshTxt, { fontSize: textSize, lineHeight: textLineH }]}>
-              {formatLastRefreshed(lastRefreshedAt, t('appBar.bsSuffix'))}
+              {dbReady ? <LastRefreshedTime /> : '—'}
             </Text>
           </View>
 

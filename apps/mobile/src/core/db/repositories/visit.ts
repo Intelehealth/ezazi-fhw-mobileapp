@@ -6,7 +6,7 @@ import { ENCOUNTER_VISIT_COMPLETE } from '../constants/encounter';
 import { VISIT_HOLDER } from '../constants/visit';
 import { encounter, visit, visitAttribute } from '../schema';
 import type { Visit } from '../schema';
-import { SYNC_CLEAN, SYNC_DIRTY, VOIDED_NO } from '../syncFlags';
+import { SYNC_CLEAN, SYNC_DIRTY, VOIDED_NO, VOIDED_YES } from '../syncFlags';
 import type { DbHandle } from '../tx';
 
 /**
@@ -15,7 +15,7 @@ import type { DbHandle } from '../tx';
  * see `tx.ts`. Returns rows, never push-payload shapes.
  */
 
-export type NewVisit = typeof visit.$inferInsert;
+export type VisitRow = typeof visit.$inferInsert;
 
 /**
  * Open means all three: no end date, not voided, and no completion encounter.
@@ -71,7 +71,7 @@ function heldBy(on: DbHandle, providerId: string) {
  * survive: the legacy replaced the whole row and silently un-voided a visit
  * the server had voided, on every re-sync.
  */
-export function upsertManyFromServer(visits: NewVisit[], on: DbHandle): void {
+export function upsertManyFromServer(visits: VisitRow[], on: DbHandle): void {
   for (const row of visits) {
     const values = { ...row, sync: SYNC_CLEAN };
     on.insert(visit)
@@ -85,7 +85,7 @@ export function upsertManyFromServer(visits: NewVisit[], on: DbHandle): void {
  * Local create. Plain insert, so a duplicate uuid throws rather than silently
  * replacing. Writes the visit row only — attributes are their own call.
  */
-export function create(row: NewVisit, on: DbHandle): void {
+export function create(row: VisitRow, on: DbHandle): void {
   on.insert(visit)
     .values({ ...row, modified_date: localIsoTimestamp(), sync: SYNC_DIRTY })
     .run();
@@ -99,6 +99,19 @@ export function markDirty(uuid: string, on: DbHandle): void {
 /** Clears the flag after the server has acknowledged the push. */
 export function markSynced(uuid: string, on: DbHandle): void {
   on.update(visit).set({ sync: SYNC_CLEAN }).where(eq(visit.uuid, uuid)).run();
+}
+
+/**
+ * The push reply says the server holds this row as deleted. Voided only — the
+ * dirty flag is left alone, because the server already has the change.
+ * This app never voids a row itself (Arpan, 2026-12-11); only the server does.
+ *
+ * The pull carries the same voided row on its next delta and writes it there
+ * too. This exists for the seconds in between, after the reply has named the
+ * row and before the pull has run.
+ */
+export function markVoidedFromServer(uuid: string, on: DbHandle): void {
+  on.update(visit).set({ voided: VOIDED_YES }).where(eq(visit.uuid, uuid)).run();
 }
 
 /**
@@ -157,6 +170,7 @@ export function findActiveVisitUuid(patientUuid: string, on: DbHandle): string |
   return row?.uuid ?? null;
 }
 
+/** The legacy `patientUuidByViistUuid`: '' when there is no visit row, null for a NULL column. */
 export function findPatientUuidByVisit(visitUuid: string, on: DbHandle): string | null {
   const row = on
     .select({ patientuuid: visit.patientuuid })
@@ -164,10 +178,10 @@ export function findPatientUuidByVisit(visitUuid: string, on: DbHandle): string 
     .where(eq(visit.uuid, visitUuid))
     .get();
 
-  return row?.patientuuid ?? null;
+  return row === undefined ? '' : row.patientuuid;
 }
 
-/** Drives the Active Patients screen. */
+/** Drives the Ongoing Visits tab of Search Patient. */
 export function findActiveVisitsByProvider(providerId: string, on: DbHandle): Visit[] {
   return on
     .select()
