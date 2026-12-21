@@ -18,7 +18,7 @@ export const ACTIVE_LABOR_DIAGNOSED_ATTRIBUTE = 'Active Labor Diagnosed';
 export function readDeliveryContext(visitUuid: string, on: DbHandle): DeliveryContextRead {
   const admission = obsRepo.getAdmissionValues(visitUuid, on);
   const activeLabourDiagnosed: string | null = admission[OBS_ACTIVE_LABOR_DIAGNOSED] || null;
-  // TODO(open, Arpan): Android falls back to the patient attribute ACTIVE_LABOR_DIAGNOSED here (a patient registered
+  // TODO(open, mobile module owner): Android falls back to the patient attribute ACTIVE_LABOR_DIAGNOSED here (a patient registered
   // elsewhere, as in Nepal). Switched off until its type uuid is added to `constants/patient.ts` as
   // ATTR_ACTIVE_LABOR_DIAGNOSED; then read it with `patientRepo.listAttributes` and re-enable the three skipped tests.
   return {

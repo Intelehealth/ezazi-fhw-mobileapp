@@ -275,7 +275,7 @@ describe('delivery repository', () => {
       expect(readDeliveryContext(DEV_VISIT_UUID, db)).toEqual({ activeLabourDiagnosed: null, deliveryExists: false, postpartumStarted: false });
     });
 
-    // TODO(open, Arpan): re-enable with the attribute fallback once ATTR_ACTIVE_LABOR_DIAGNOSED has a uuid.
+    // TODO(open, mobile module owner): re-enable with the attribute fallback once ATTR_ACTIVE_LABOR_DIAGNOSED has a uuid.
     it.skip('falls back to the patient attribute "Active Labor Diagnosed" when the visit has no Admission obs value (Nepal)', () => {
       const attributeType = 'attr-type-active-labour';
       patientRepo.setPatientAttribute(DEV_PATIENT.uuid, attributeType, '22/10/2026 07:30', db);

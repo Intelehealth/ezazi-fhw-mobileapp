@@ -359,7 +359,7 @@ describe('screen -> real repository: rejections write nothing', () => {
     expect(navigation.goBack).not.toHaveBeenCalled();
   });
 
-  // TODO(open, Arpan): re-enable with the attribute fallback once ATTR_ACTIVE_LABOR_DIAGNOSED has a uuid.
+  // TODO(open, mobile module owner): re-enable with the attribute fallback once ATTR_ACTIVE_LABOR_DIAGNOSED has a uuid.
   it.skip('the same from the PATIENT ATTRIBUTE (Nepal fallback), and one minute later it saves', async () => {
     const { delivery } = setTimes();
     patientRepo.setPatientAttribute(DEV_PATIENT.uuid, 'attr-al', `${stored(delivery)} ${hhmm(delivery)}`, db);
