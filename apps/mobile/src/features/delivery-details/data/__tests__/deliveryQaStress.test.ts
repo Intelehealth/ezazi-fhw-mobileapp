@@ -244,8 +244,12 @@ describe('delivery save: QA stress', () => {
   describe('an existing delivery encounter', () => {
     const oldRow = (uuid: string, voided: 0 | 1) =>
       encounterRepo.insertDeliveryOutcomeStage3({ uuid, visituuid: DEV_VISIT_UUID, encounter_time: '2026-10-23 09:00:00', provider_uuid: 'p', voided, sync: false }, db);
-    const oldObs = (encounteruuid: string, voided: 0 | 1) =>
-      obsRepo.insertMany([{ encounteruuid, conceptuuid: concepts.BIRTH_WEIGHT, value: '2900', creator: 'u', creatoruuid: 'u', voided, created_date: '2026-10-23 09:00:00' }], db);
+    // A row is never created voided (ObsInput has no `voided`); a voided one is created, then voided as the capture save does.
+    const oldObs = (encounteruuid: string, voided: 0 | 1) => {
+      const uuids = obsRepo.insertMany([{ encounteruuid, conceptuuid: concepts.BIRTH_WEIGHT, value: '2900', creator: 'u', creatoruuid: 'u', created_date: '2026-10-23 09:00:00' }], db);
+      if (voided === 1) obsRepo.markVoided(uuids, db);
+      return uuids;
+    };
 
     it('a VOIDED encounter whose obs were not voided does not block a new save (README: "a non-voided delivery encounter")', () => {
       oldRow('old-voided-enc', 1);

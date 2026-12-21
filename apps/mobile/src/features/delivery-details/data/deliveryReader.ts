@@ -1,10 +1,13 @@
 import { OBS_ACTIVE_LABOR_DIAGNOSED } from '@/core/db/constants/obs';
-import { encounterRepo, obsRepo, patientRepo, visitRepo } from '@/core/db/repositories';
+import { encounterRepo, obsRepo } from '@/core/db/repositories';
 import type { DbHandle } from '@/core/db/tx';
 
 import type { DeliveryContextRead } from '../domain/deliverySave.types';
 
-/** Android `PatientAttributesDTO.Columns.ACTIVE_LABOR_DIAGNOSED` (the attribute's name in `tbl_patient_attribute_master`). */
+/**
+ * Android `PatientAttributesDTO.Columns.ACTIVE_LABOR_DIAGNOSED` (the attribute's name in `tbl_patient_attribute_master`).
+ * Not read today: that table was dropped on 2026-12-03 and the attribute's type uuid is not in `constants/patient.ts`.
+ */
 export const ACTIVE_LABOR_DIAGNOSED_ATTRIBUTE = 'Active Labor Diagnosed';
 
 /**
@@ -14,12 +17,10 @@ export const ACTIVE_LABOR_DIAGNOSED_ATTRIBUTE = 'Active Labor Diagnosed';
  */
 export function readDeliveryContext(visitUuid: string, on: DbHandle): DeliveryContextRead {
   const admission = obsRepo.getAdmissionValues(visitUuid, on);
-  let activeLabourDiagnosed: string | null = admission[OBS_ACTIVE_LABOR_DIAGNOSED] || null;
-  if (!activeLabourDiagnosed) {
-    const patientUuid = visitRepo.findPatientUuidByVisit(visitUuid, on);
-    const attribute = patientUuid ? patientRepo.getAttributeValue(patientUuid, ACTIVE_LABOR_DIAGNOSED_ATTRIBUTE, on) : null;
-    activeLabourDiagnosed = attribute ? attribute : null;
-  }
+  const activeLabourDiagnosed: string | null = admission[OBS_ACTIVE_LABOR_DIAGNOSED] || null;
+  // TODO(open, Arpan): Android falls back to the patient attribute ACTIVE_LABOR_DIAGNOSED here (a patient registered
+  // elsewhere, as in Nepal). Switched off until its type uuid is added to `constants/patient.ts` as
+  // ATTR_ACTIVE_LABOR_DIAGNOSED; then read it with `patientRepo.listAttributes` and re-enable the three skipped tests.
   return {
     activeLabourDiagnosed,
     deliveryExists: obsRepo.hasStage3ObsForVisit(visitUuid, on),
