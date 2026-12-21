@@ -55,7 +55,7 @@ and the conflict is raised.
   re-reads the visit (Stage 2, visit holder, not completed, no delivery saved yet) and writes nothing; on `openDeliveryForm` the
   Timeline navigates to the `DeliveryDetails` route **by name** with `{ visitUuid }` (this feature never imports
   `features/delivery-details`). The form's Save writes the delivery and `Stage3_Hour1_1` in one transaction; Stage 1/2 cards pause
-  while the form is open and resume if it is cancelled (ADR-0010).
+  while the form is open and resume if it is cancelled (ADR-0011).
 - **After the save:** the highest card is `Stage3_Hour1_1`, so the strip shows steps 1 to 3 done and "Very Early PP" active
   (`stageOfCardName` reads the stage from the card name; the package holds no postpartum schedule yet). The card is drawn pending
   with a stage heading but opens nothing (`access: 'none'`) until Stage 4. **Stage 4 plugs in here:** a schedule in the package,

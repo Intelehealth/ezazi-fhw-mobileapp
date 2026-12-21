@@ -93,7 +93,7 @@ Kept from the FHW app:
 Changed, because the FHW version has these bugs:
 
 1. **The default profile ships inside the app.** A fresh install works offline; the server may send the whole document or only what it changes.
-2. **The whole document is validated before it is used.** Parse it with a schema (zod). A fault in one field puts back only that field and logs it (ADR-0009); a document-level fault (envelope, version, profile) keeps the previous copy and logs the error. Never wipe the old copy first.
+2. **The whole document is validated before it is used.** Parse it with a schema (zod). A fault in one field puts back only that field and logs it (ADR-0010); a document-level fault (envelope, version, profile) keeps the previous copy and logs the error. Never wipe the old copy first.
 3. **Missing means default, not off and not crash.** Each key the app knows has a default in the bundled profile, and keys the app does not know are ignored.
 4. **Replace in one step, only when `configVersion` goes up.** Built in `src/core/config/published/runtime/configStore.ts`.
 5. **Product guardrails live in the app, not in the document.** A configured range outside the app's outer bounds is clamped and logged, and server clinical numbers apply only after clinical sign-off (ADR-0004). No field or section of a clinical screen may be hidden, nor an option disabled (interim, until the core fields are named): a document that does it is rejected whole.
@@ -123,7 +123,7 @@ Changed, because the FHW version has these bugs:
 | Additional | Chat, Video call, View LCG, View Postpartum report | `features` |
 | Cross-field Rules | Parity vs age; date and time orders and windows | `visitDetails.parityVsAge`, and `validation` on each date field (`minDate`, `maxDate`, `interval`) |
 
-APGAR at 1 and 5 minutes is in the document (`stage3.newbornDetails.apgar1` and `apgar5`, options 0 to 10, live birth only; ADR-0007 addendum). The Stage 3 locks are in [ADR-0008](../docs/adr/0008-stage3-delivery-form-config.md).
+APGAR at 1 and 5 minutes is in the document (`stage3.newbornDetails.apgar1` and `apgar5`, options 0 to 10, live birth only; ADR-0007 addendum). The Stage 3 locks are in [ADR-0009](../docs/adr/0009-stage3-delivery-form-config.md).
 
 The still-birth rows repeat the live-birth fields (sex, weight, gestation, anomalies). They are the same field keys; `typeOfBirth` decides which appear, and `appliesTo` marks the fields only one type uses.
 

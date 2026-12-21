@@ -120,7 +120,7 @@ describe('rejecting a document', () => {
     expect(rejectedWith({ configVersion: 9 })).toEqual([{ kind: 'unsupportedSchemaVersion', schemaVersion: undefined }]);
   });
 
-  it('a wrong type puts back only that block, logged, and the rest of the document is used (ADR-0009)', () => {
+  it('a wrong type puts back only that block, logged, and the rest of the document is used (ADR-0010)', () => {
     const result = resolved({
       schemaVersion: 1,
       configVersion: 2,

@@ -5,7 +5,7 @@ import { MAX_OPTIONS } from '@ezazi/schemas';
 import { unitOf } from '../tolerate';
 import { OPTIONS, field, resolved, sectionField, serverDoc } from './testDocs';
 
-describe('field-level tolerance (ADR-0009): the unit put back for a fault', () => {
+describe('field-level tolerance (ADR-0010): the unit put back for a fault', () => {
   it.each([
     [['screens', 'stage1', 'fields', 3, 'validation', 'min'], ['screens', 'stage1', 'fields', 3]],
     [['screens', 'stage3', 'sections', 1, 'fields', 4, 'options', 2, 'isEnabled'], ['screens', 'stage3', 'sections', 1, 'fields', 4]],

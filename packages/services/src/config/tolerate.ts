@@ -9,7 +9,7 @@ import { copyJson, fallbackValueAt, isPlainObject, valueAt } from './jsonPath';
 
 type Step = string | number;
 
-/** Document-level places: a fault here is not one field's, so the document is rejected (ADR-0009). */
+/** Document-level places: a fault here is not one field's, so the document is rejected (ADR-0010). */
 const DOCUMENT_LEVEL: ReadonlySet<string> = new Set(['schemaVersion', 'configVersion', 'profile']);
 
 /**
@@ -97,7 +97,7 @@ export function dropFaultyUnits(
   return true;
 }
 
-// ── Rule faults on a validated document (ADR-0009) ────────────────────────────────────────────────
+// ── Rule faults on a validated document (ADR-0010) ────────────────────────────────────────────────
 
 const LIMIT_KEYS = ['minDate', 'maxDate', 'minTime', 'maxTime', 'interval'] as const;
 

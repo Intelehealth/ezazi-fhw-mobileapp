@@ -6,8 +6,8 @@ newborn; saving it starts the first postpartum card. Android: `stage3/` (`WomenD
 `features/postpartum`, plugged in later.
 
 This README describes what is here and why; it holds **no status** (status lives in git and in
-`apps/mobile/LABOUR_OPEN_POINTS.md`). Decisions: `docs/adr/0010-stage3-delivery-save.md` (save, pause, first card only) and
-`docs/adr/0008-stage3-delivery-form-config.md` (config).
+`apps/mobile/LABOUR_OPEN_POINTS.md`). Decisions: `docs/adr/0011-stage3-delivery-save.md` (save, pause, first card only) and
+`docs/adr/0009-stage3-delivery-form-config.md` (config).
 
 ## Layers (MVVM, ADR-0002)
 
@@ -128,7 +128,7 @@ card scan then writes nothing for that visit and arms no alarm for it. `close()`
 form returns to the Timeline with the running stage carrying on. After a save the Stage 3 card exists and the engine leaves
 Stage 3 cards alone (Stage 4 is not built), so Stage 1/2 never write another card.
 
-## Deviations from Android (also ADR-0010)
+## Deviations from Android (also ADR-0011)
 
 | Android | Here | Why |
 |---|---|---|

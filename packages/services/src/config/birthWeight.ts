@@ -11,7 +11,7 @@ export const BIRTH_WEIGHT_PATH: FieldPath = 'stage3.newbornDetails.birthWeight';
  * the code has no default, so an empty result means no limit. This is NOT held back by the clinical sign-off switch
  * (`applyClinicalOverrides`): that switch guards numbers that already have a code layer (profile, Android base) to
  * protect; here the admin is the only owner (decided 2026-12-09). A bad side drops only itself and is logged
- * (`birthWeightBound`); it never rejects the document. A min not below the max is put back to the app's own value (none) with the rest of the field's validation intact, by field-level tolerance (ADR-0009, `repairRule`).
+ * (`birthWeightBound`); it never rejects the document. A min not below the max is put back to the app's own value (none) with the rest of the field's validation intact, by field-level tolerance (ADR-0010, `repairRule`).
  */
 export function resolveBirthWeight(document: PublishedConfig, issues: ConfigIssue[]): BirthWeightBounds {
   const field = listFields(document).find(({ path }) => path === BIRTH_WEIGHT_PATH)?.field;

@@ -2,7 +2,7 @@
 
 Written for QA. Stage 3 is the **Delivery Details** form: the nurse ends Stage 2, fills three tabs, and saves once.
 The expected results follow the legacy Android app (`whitelabel-master`), apart from the differences in section K and
-the deviations listed in the code docs (`features/delivery-details/README.md`, ADR-0010).
+the deviations listed in the code docs (`features/delivery-details/README.md`, ADR-0011).
 
 Most cases are already covered by an automated unit test (column **Unit test**). The point of this script is to
 confirm the real behaviour on a device. Cases marked **none — device only** cannot be covered by a unit test.

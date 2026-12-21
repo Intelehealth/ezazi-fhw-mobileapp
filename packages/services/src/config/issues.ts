@@ -13,7 +13,7 @@ export type ConfigIssue =
   | { readonly kind: 'risk'; readonly issue: RiskIssue }
   | { readonly kind: 'birthWeightBound'; readonly issue: BirthWeightBoundIssue }
   /**
-   * Field-level tolerance (ADR-0009): this one unit (a field, an option, a limit, a care-team slot, a list entry) was
+   * Field-level tolerance (ADR-0010): this one unit (a field, an option, a limit, a care-team slot, a list entry) was
    * wrong, so only it was put back to the app's own value (or left out when the app has none); the rest of the
    * document is used and the cache is kept. `structure` = it did not match the contract's shape; otherwise the rule it broke.
    */

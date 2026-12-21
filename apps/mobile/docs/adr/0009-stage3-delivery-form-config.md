@@ -1,6 +1,6 @@
-# ADR-0008: The Stage 3 delivery form reads its config through one small hook; Android's required inputs are locked mandatory
+# ADR-0009: The Stage 3 delivery form reads its config through one small hook; Android's required inputs are locked mandatory
 
-- **Status:** Proposed (clinical sign-off of the lock list and of the open points below pending). Rejection wording in items 3, 5, 8 and Consequences is superseded by ADR-0009 (field-level tolerance): the offending flag is skipped, not the document.
+- **Status:** Proposed (clinical sign-off of the lock list and of the open points below pending). Rejection wording in items 3, 5, 8 and Consequences is superseded by ADR-0010 (field-level tolerance): the offending flag is skipped, not the document.
 - **Date:** 2026-12-09
 - **Decided by:** Mobile module owner
 - **Supersedes:** nothing (extends ADR-0007's field list and the interim clinical lock of CONFIG_CONVENTIONS §3)
@@ -47,13 +47,13 @@
    never duplicates them.
 3. **Locked mandatory.** `LOCKED_MANDATORY_FIELDS` now lists every Stage 3 input the package requires (24 of 26). A
    document that makes one optional is flagged by `checkDocumentRules` (`lockedMandatory`) on the backend side; the app makes it
-   mandatory again (`normalised`) and never rejects the document (ADR-0009). "Mandatory" applies only while the input is shown, so the conditional inputs are listed too.
+   mandatory again (`normalised`) and never rejects the document (ADR-0010). "Mandatory" applies only while the input is shown, so the conditional inputs are listed too.
    `placentaCordAbnormality` and `typeOfStillbirth` are not locked: Android leaves them optional. A services test ties
    the list to `DELIVERY_FIELDS` so the two cannot drift.
 4. **Nothing on Stage 3 may be hidden, and no option disabled** (the interim clinical lock stays, also for the two optional
    inputs). Whether any Stage 3 input may become hideable is an open clinical question.
 5. **Option values are stored data.** Config can change a label or nothing; a renamed or added `value` is dropped
-   (`unknownEntry`) and Android's value stays; a disabled option is ignored (it stays enabled, `dropped`, ADR-0009). Tests pin both.
+   (`unknownEntry`) and Android's value stays; a disabled option is ignored (it stays enabled, `dropped`, ADR-0010). Tests pin both.
 6. **The bundled document follows Android exactly.** Parity test: `default.json` Stage 3 options, multi-select flags and
    mandatory flags equal the package's; APGAR options are 0 to 10; the placenta interval is 30 (warn) and 60 (max) minutes.
    Fixes made with this ADR: placental or cord abnormality and type of stillbirth are not mandatory (Android); the
@@ -72,7 +72,7 @@
    is entered for a Live Birth only (a configured minimum must never block recording a small stillbirth), and is a new
    rule, not Android's. A min equal to or above the max
    is a contract fault (`minNotBelowMax`); the app drops only the birth weight range, both bounds, and uses the rest of the
-   document (ADR-0009).
+   document (ADR-0010).
    <!-- Corrected 2026-12-15: the bound applies to a Live Birth only, as the code and the package README already said. Original text kept for reference:
    the new reason `outOfRange` (with the bounds in the error) is enforced whenever a weight is entered, Live Birth or
    Stillbirth, and is a new rule, not Android's.
@@ -81,7 +81,7 @@
 
 ## Consequences
 - **Web admin panel:** must grey out the "mandatory" toggle for the 24 locked Stage 3 inputs and the hide toggle for all
-  26, from the same lists (`LOCKED_MANDATORY_FIELDS`, `FIELD_PATHS`), or phones skip those flags (the field stays as the app has it; ADR-0009).
+  26, from the same lists (`LOCKED_MANDATORY_FIELDS`, `FIELD_PATHS`), or phones skip those flags (the field stays as the app has it; ADR-0010).
   Option `value` strings are not editable; only labels.
 - **Web code and Dockerfile:** unchanged. The package set is the same; `@ezazi/services` gained one export, no new package.
 - **Screen phase:** the screen must apply `required` on top of the package rule (an admin may make the two optional inputs

@@ -158,7 +158,7 @@ function handleNull(merged: unknown, fallback: unknown, path: readonly PropertyK
 
 /**
  * Validates the merged document. A `null` the schema doesn't allow is replaced or left out (see
- * `handleNull`); any other fault puts back only the unit it sits in (`dropFaultyUnits`, ADR-0009) and validation
+ * `handleNull`); any other fault puts back only the unit it sits in (`dropFaultyUnits`, ADR-0010) and validation
  * runs again. Only a document-level fault (or one the fallback itself has) rejects.
  */
 function parse(merged: unknown, fallback: unknown, issues: ConfigIssue[]): PublishedConfig | null {
@@ -222,7 +222,7 @@ export function resolveConfig(sent: unknown, options: ResolveOptions): ResolveRe
   const original = sent === null ? null : parsedFallback(fallback, options.fallbackIsParsed === true);
   const faults = [...checkDocumentRules(document), ...checkLockedFields(document)];
   if (original) {
-    // Field-level tolerance (ADR-0009): put back only what each broken rule points at, then check again.
+    // Field-level tolerance (ADR-0010): put back only what each broken rule points at, then check again.
     for (const fault of faults) {
       if (fault.kind !== 'invariant' || !repairRule(document, original, fault.rule, fault.path, issues)) issues.push(fault);
     }

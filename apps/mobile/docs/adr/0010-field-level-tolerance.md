@@ -1,9 +1,9 @@
-# ADR-0009: A bad field in a server config is skipped on its own; only a document-level fault rejects the document
+# ADR-0010: A bad field in a server config is skipped on its own; only a document-level fault rejects the document
 
 - **Status:** Proposed (Eng Lead sign-off pending; it changes ADR-0001 / 0007 / 0008 wording, not the contract)
 - **Date:** 2026-12-09
 - **Decided by:** Mobile module owner
-- **Supersedes:** the "reject the whole document" rule of ADR-0001 (read path), the rule wording in ADR-0007 (`lockedMandatory`, `minNotBelowMax`) and ADR-0008 items 3 to 5 and 8, and IMPLEMENTATION_PLAN §6.2. Those ADRs are not edited in meaning; each carries a pointer to this one.
+- **Supersedes:** the "reject the whole document" rule of ADR-0001 (read path), the rule wording in ADR-0007 (`lockedMandatory`, `minNotBelowMax`) and ADR-0009 items 3 to 5 and 8, and IMPLEMENTATION_PLAN §6.2. Those ADRs are not edited in meaning; each carries a pointer to this one.
 
 ## Context
 - Until now any shape fault or broken rule anywhere in a server document rejected the whole document and the phone kept its
@@ -34,7 +34,7 @@
    contract: the admin panel and backend can still refuse such a document before publishing. The tolerance lives in
    `@ezazi/services` (`resolveConfig`: `tolerate.ts`, `jsonPath.ts`), so the phones accept what the backend would refuse and
    web needs no change. The exported JSON Schema is byte-identical.
-5. **Birth weight** (ADR-0008 item 8): a min equal to or above the max drops only the birth weight range (both bounds):
+5. **Birth weight** (ADR-0009 item 8): a min equal to or above the max drops only the birth weight range (both bounds):
    no limit applies, the rest of the document is used.
 
 ## Consequences
