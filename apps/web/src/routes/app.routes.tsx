@@ -12,6 +12,7 @@ import { env } from '../config/env';
 import { ROUTES } from './paths';
 import { ProtectedRoute } from './protected.route';
 import { NurseRedirect } from './nurse-redirect.route';
+import { AdminRoute, NonAdminRoute } from './admin.route';
 
 const RouteLoader = () => (
   <div className="flex min-h-screen items-center justify-center">Loading…</div>
@@ -46,6 +47,12 @@ const HwProfilePage = lazy(
 const ElcgPage = lazy(() => import('../pages/dashboard/elcg/elcg.page'));
 const PostpartumReportPage = lazy(
   () => import('../pages/dashboard/postpartum-report/postpartum-report.page')
+);
+const AdminActionsPage = lazy(
+  () => import('../pages/admin-actions/admin-actions.page')
+);
+const AdminSectionPage = lazy(
+  () => import('../pages/admin-actions/admin-section.page')
 );
 const NotFoundPage = lazy(() => import('../pages/not-found/not-found.page'));
 
@@ -115,53 +122,59 @@ const router = createBrowserRouter(
       </Route>
 
       <Route element={<ProtectedRoute />}>
-        {/* ProtectedRoute already bounces unauthenticated visitors to
-            /auth/login, so this only ever runs for a signed-in user — send
-            them on to the real dashboard rather than rendering anything at "/". */}
-        <Route
-          path={ROUTES.ROOT}
-          element={<Navigate to={ROUTES.DASHBOARD} replace />}
-        />
-        <Route
-          path={ROUTES.DASHBOARD}
-          element={
-            <Suspense fallback={<RouteLoader />}>
-              <DashboardPage />
-            </Suspense>
-          }
-        />
-        <Route
-          path={ROUTES.DASHBOARD_HW_PROFILE}
-          element={
-            <Suspense fallback={<RouteLoader />}>
-              <HwProfilePage />
-            </Suspense>
-          }
-        />
-        <Route
-          path={ROUTES.DASHBOARD_CHANGE_PASSWORD}
-          element={
-            <Suspense fallback={<RouteLoader />}>
-              <ChangePasswordPage />
-            </Suspense>
-          }
-        />
-        <Route
-          path={`${ROUTES.DASHBOARD_ELCG}/:visitUuid`}
-          element={
-            <Suspense fallback={<RouteLoader />}>
-              <ElcgPage />
-            </Suspense>
-          }
-        />
-        <Route
-          path={`${ROUTES.DASHBOARD_POSTPARTUM_REPORT}/:visitUuid`}
-          element={
-            <Suspense fallback={<RouteLoader />}>
-              <PostpartumReportPage />
-            </Suspense>
-          }
-        />
+        {/* Doctors and nurses only: a system administrator is sent to Admin Actions. */}
+        <Route element={<NonAdminRoute />}>
+          {/* ProtectedRoute already bounces unauthenticated visitors to
+              /auth/login, so this only ever runs for a signed-in user — send
+              them on to the real dashboard rather than rendering anything at "/". */}
+          <Route
+            path={ROUTES.ROOT}
+            element={<Navigate to={ROUTES.DASHBOARD} replace />}
+          />
+          <Route
+            path={ROUTES.DASHBOARD}
+            element={
+              <Suspense fallback={<RouteLoader />}>
+                <DashboardPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path={ROUTES.DASHBOARD_HW_PROFILE}
+            element={
+              <Suspense fallback={<RouteLoader />}>
+                <HwProfilePage />
+              </Suspense>
+            }
+          />
+          <Route
+            path={ROUTES.DASHBOARD_CHANGE_PASSWORD}
+            element={
+              <Suspense fallback={<RouteLoader />}>
+                <ChangePasswordPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path={`${ROUTES.DASHBOARD_ELCG}/:visitUuid`}
+            element={
+              <Suspense fallback={<RouteLoader />}>
+                <ElcgPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path={`${ROUTES.DASHBOARD_POSTPARTUM_REPORT}/:visitUuid`}
+            element={
+              <Suspense fallback={<RouteLoader />}>
+                <PostpartumReportPage />
+              </Suspense>
+            }
+          />
+        </Route>
+
+        {/* Everyone signed in, system administrators included: the header's
+            avatar and greeting link here, as in the Angular app. */}
         <Route
           path={ROUTES.DASHBOARD_PROFILE}
           element={
@@ -172,6 +185,26 @@ const router = createBrowserRouter(
             </NurseRedirect>
           }
         />
+
+        {/* System administrators only (routes/admin.route.tsx). */}
+        <Route element={<AdminRoute />}>
+          <Route
+            path={ROUTES.ADMIN_ACTIONS}
+            element={
+              <Suspense fallback={<RouteLoader />}>
+                <AdminActionsPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path={`${ROUTES.ADMIN_ACTIONS}/:sectionId`}
+            element={
+              <Suspense fallback={<RouteLoader />}>
+                <AdminSectionPage />
+              </Suspense>
+            }
+          />
+        </Route>
       </Route>
 
       <Route

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { useIsAdmin } from '../../../hooks/useIsAdmin';
 import { useIsNurse } from '../../../hooks/useIsNurse';
 import { AppHeaderComponent } from '../../../components/layout/app-header.component';
 
@@ -20,6 +21,9 @@ vi.mock('../../../components/layout/patient-search.component', () => ({
 }));
 
 vi.mock('../../../hooks/useIsNurse', () => ({ useIsNurse: vi.fn() }));
+vi.mock('../../../hooks/useIsAdmin', () => ({
+  useIsAdmin: vi.fn(() => false),
+}));
 
 beforeEach(() => {
   vi.mocked(useIsNurse).mockReturnValue(false);
@@ -116,6 +120,59 @@ describe('AppHeaderComponent', () => {
 
     expect(
       screen.getByRole('link', { name: /hello, demo doctor/i })
+    ).toHaveAttribute('href', '/dashboard/profile');
+  });
+
+  it("shows a page's own title instead of the breadcrumb on the top page", () => {
+    render(
+      <MemoryRouter initialEntries={['/admin-actions']}>
+        <AppHeaderComponent
+          userName="System Admin"
+          pageTitle={{ icon: 'icon.svg', text: 'Admin Actions' }}
+        />
+      </MemoryRouter>
+    );
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Admin Actions' })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('navigation', { name: 'breadcrumb' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('puts a small trail above the page title below the top page', () => {
+    render(
+      <MemoryRouter initialEntries={['/admin-actions/stage-3']}>
+        <AppHeaderComponent
+          userName="System Admin"
+          pageTitle={{ icon: 'icon.svg', text: 'Admin Actions' }}
+        />
+      </MemoryRouter>
+    );
+    const trail = screen.getByRole('navigation', { name: 'breadcrumb' });
+    expect(trail).toHaveTextContent('Admin Actions');
+    expect(trail).toHaveTextContent('Stage 3 - Delivery Details');
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Admin Actions' })
+    ).toBeInTheDocument();
+  });
+
+  it("starts a system administrator's profile trail at Admin Actions, still linking the greeting to the profile", () => {
+    vi.mocked(useIsAdmin).mockReturnValueOnce(true);
+    render(
+      <MemoryRouter initialEntries={['/dashboard/profile']}>
+        <AppHeaderComponent userName="Super v User" />
+      </MemoryRouter>
+    );
+
+    const trail = screen.getByRole('navigation', { name: 'breadcrumb' });
+    expect(
+      within(trail).getByRole('link', { name: 'Admin Actions' })
+    ).toHaveAttribute('href', '/admin-actions');
+    expect(trail).toHaveTextContent('Profile');
+    expect(trail).not.toHaveTextContent('Dashboard');
+    expect(
+      screen.getByRole('link', { name: /hello, super v user/i })
     ).toHaveAttribute('href', '/dashboard/profile');
   });
 

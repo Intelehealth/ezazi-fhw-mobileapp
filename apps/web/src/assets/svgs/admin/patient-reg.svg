@@ -1,0 +1,14 @@
+<svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M48 24C48 10.7452 37.2548 0 24 0C10.7452 0 0 10.7452 0 24C0 37.2548 10.7452 48 24 48C37.2548 48 48 37.2548 48 24Z" fill="#EFE8FF"/>
+<mask id="mask0_596_2819" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="12" y="12" width="24" height="24">
+<path d="M36 12H12V36H36V12Z" fill="white"/>
+</mask>
+<g mask="url(#mask0_596_2819)">
+<path d="M21 14H27C27.5523 14 28 14.4477 28 15V17C28 17.5523 27.5523 18 27 18H21C20.4477 18 20 17.5523 20 17V15C20 14.4477 20.4477 14 21 14Z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#2E1E91"/>
+<path d="M28 16H30C30.5304 16 31.0391 16.2107 31.4142 16.5858C31.7893 16.9609 32 17.4696 32 18V32C32 32.5304 31.7893 33.0391 31.4142 33.4142C31.0391 33.7893 30.5304 34 30 34H18C17.4696 34 16.9609 33.7893 16.5858 33.4142C16.2107 33.0391 16 32.5304 16 32V18C16 17.4696 16.2107 16.9609 16.5858 16.5858C16.9609 16.2107 17.4696 16 18 16H20" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#2E1E91"/>
+<path d="M24 23H28" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#2E1E91"/>
+<path d="M24 28H28" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#2E1E91"/>
+<path d="M20 23H20.01" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#2E1E91"/>
+<path d="M20 28H20.01" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#2E1E91"/>
+</g>
+</svg>

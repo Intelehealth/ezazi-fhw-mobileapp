@@ -76,6 +76,20 @@ export function formatYearMonthNameDay(
   return `${date.getFullYear()} ${MONTH_NAMES[date.getMonth()]} ${pad(date.getDate())}`;
 }
 
+/**
+ * `DD Mon, YYYY` (e.g. `04 Feb, 2026`) in local time, or null — the Admin
+ * Actions tables' Last Updated column. Without the comma (`28 Oct 2026`) for
+ * the section cards' publish line.
+ */
+export function formatDayShortMonthYear(
+  value: string | null | undefined,
+  { comma = true }: { comma?: boolean } = {}
+): string | null {
+  const date = parseDate(value);
+  if (!date) return null;
+  return `${pad(date.getDate())} ${MONTH_NAMES[date.getMonth()].slice(0, 3)}${comma ? ',' : ''} ${date.getFullYear()}`;
+}
+
 /** 24-hour `HH:mm` in local time (Angular's `date:'HH:mm'`), or null. */
 export function formatTime(value: string | null | undefined): string | null {
   const date = parseDate(value);

@@ -20,6 +20,9 @@ vi.mock('../../../components/layout/patient-search.component', () => ({
 }));
 
 vi.mock('../../../hooks/useIsNurse', () => ({ useIsNurse: vi.fn() }));
+vi.mock('../../../hooks/useIsAdmin', () => ({
+  useIsAdmin: vi.fn(() => false),
+}));
 
 beforeEach(() => {
   vi.mocked(useIsNurse).mockReturnValue(false);

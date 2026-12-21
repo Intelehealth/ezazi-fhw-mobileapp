@@ -6,6 +6,8 @@ import lockBlue from '../assets/svgs/lock-blue.svg';
 import lockWhite from '../assets/svgs/lock-white.svg';
 import infoBlue from '../assets/svgs/info-blue.svg';
 import infoWhite from '../assets/svgs/info-white.svg';
+import adminActionsBlue from '../assets/svgs/admin/admin-actions-nav-blue.svg';
+import adminActionsWhite from '../assets/svgs/admin/admin-actions-nav-white.svg';
 import { ROUTES } from './paths';
 
 export interface SidebarNavItem {
@@ -13,8 +15,12 @@ export interface SidebarNavItem {
   path: string;
   iconDefault: string;
   iconActive: string;
-  /** Restricts the row to one role, like the Angular sidebar's `*ngxPermissionsOnly/Except` — omitted means everyone. */
-  role?: 'doctor' | 'nurse';
+  /**
+   * Restricts the row to one role, like the Angular sidebar's
+   * `*ngxPermissionsOnly/Except` — omitted means every doctor and nurse. A
+   * system administrator sees only the 'admin' rows (Admin Actions).
+   */
+  role?: 'doctor' | 'nurse' | 'admin';
 }
 
 /**
@@ -28,6 +34,13 @@ export interface SidebarNavItem {
  * pages are migrated.
  */
 export const SIDEBAR_NAV_ITEMS: SidebarNavItem[] = [
+  {
+    label: 'Admin Actions',
+    path: ROUTES.ADMIN_ACTIONS,
+    iconDefault: adminActionsBlue,
+    iconActive: adminActionsWhite,
+    role: 'admin',
+  },
   {
     label: 'Dashboard',
     path: ROUTES.DASHBOARD,

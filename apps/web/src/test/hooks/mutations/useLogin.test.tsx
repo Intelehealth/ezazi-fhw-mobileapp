@@ -181,6 +181,34 @@ describe('useLogin', () => {
     expect(result.current.data?.user.roles).toContain('ORGANIZATIONAL: NURSE');
   });
 
+  it('logs in a system administrator with no provider record and sends them to Admin Actions', async () => {
+    vi.mocked(authService.login).mockResolvedValue(
+      success(
+        gatewayResponse({
+          user: {
+            uuid: 'u-3',
+            username: 'admin',
+            display: 'System Admin',
+            roles: ['Organizational: System Administrator'],
+          },
+          provider: null,
+        })
+      )
+    );
+
+    const { result } = renderHook(() => useLogin(), { wrapper });
+    act(() => result.current.mutate({ username: 'admin', password: 'secret' }));
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data?.user).toMatchObject({
+      displayName: 'System Admin',
+      roles: ['ORGANIZATIONAL: SYSTEM ADMINISTRATOR'],
+      providerUuid: '',
+      personUuid: '',
+    });
+    expect(screen.getByTestId('location')).toHaveTextContent('/admin-actions');
+  });
+
   it('surfaces the real backend error message on wrong credentials (401)', async () => {
     const { ApiError } = await import('@ezazi/api-client');
     vi.mocked(authService.login).mockResolvedValue({

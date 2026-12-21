@@ -17,7 +17,9 @@ export interface AuthUser {
    * OpenMRS provider/person uuids, carried straight through from the login
    * response's `provider` object (see AuthGatewayLoginResponse below) — the
    * profile feature's OPENMRS_URL calls (services/profile.service.ts) key
-   * off these, not the auth-gateway's own `user.uuid`.
+   * off these, not the auth-gateway's own `user.uuid`. Empty for an account
+   * with no provider record, as a system administrator's usually is: they
+   * never reach the profile screens (routes/admin.route.tsx).
    */
   providerUuid: string;
   personUuid: string;
@@ -69,7 +71,8 @@ export interface AuthGatewayLoginResponse {
   refreshToken: string;
   authenticated: boolean;
   user: AuthGatewayUser;
-  provider: AuthGatewayProvider;
+  /** null for an account with no OpenMRS provider, e.g. a system administrator. */
+  provider: AuthGatewayProvider | null;
 }
 
 /**

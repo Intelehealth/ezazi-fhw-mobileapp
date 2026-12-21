@@ -15,6 +15,7 @@ import type {
 } from '../../types/auth.types';
 import { takeReturnPath } from '../../utils/session-snapshot';
 import { storage } from '../../utils/storage';
+import { isAdminRoles } from '../useIsAdmin';
 import { NURSE_ROLE } from '../useIsNurse';
 
 interface LoginResult {
@@ -25,14 +26,19 @@ interface LoginResult {
   user: AuthUser;
 }
 
+/*
+ * An account without a provider record (a system administrator, usually) still
+ * logs in: it is named after the user instead, and has no provider/person uuids.
+ */
 function toAuthUser(response: AuthGatewayLoginResponse): AuthUser {
+  const { user, provider } = response;
   return {
-    uuid: response.user.uuid,
-    username: response.user.username,
-    displayName: response.provider.display,
-    roles: response.user.roles.map(role => role.toUpperCase()),
-    providerUuid: response.provider.uuid,
-    personUuid: response.provider.person.uuid,
+    uuid: user.uuid,
+    username: user.username,
+    displayName: provider?.display ?? user.display ?? user.username,
+    roles: user.roles.map(role => role.toUpperCase()),
+    providerUuid: provider?.uuid ?? '',
+    personUuid: provider?.person.uuid ?? '',
   };
 }
 
@@ -131,7 +137,9 @@ export function useLogin() {
        */
       const returnTo = takeReturnPath(user.uuid);
       const isNurse = user.roles.includes(NURSE_ROLE);
-      navigate(returnTo ?? resolvePostLoginPath(isNurse));
+      navigate(
+        returnTo ?? resolvePostLoginPath(isNurse, isAdminRoles(user.roles))
+      );
     },
     // Copy matches login.component.ts's toastr.error(msg, "Login Failed!")
     // (ezazi_dev_master) for the wrong-credentials case; a real 401 surfaces

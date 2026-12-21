@@ -1,0 +1,179 @@
+import { type ReactNode } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { ApiError, failure, success } from '@ezazi/api-client';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  usePublishSection,
+  useUpdateAdminField,
+} from '../../../hooks/mutations/useAdminConfigMutations';
+import { adminConfigKeys } from '../../../hooks/queries/useAdminConfig';
+import {
+  findAdminSection,
+  type AdminFieldSection,
+} from '../../../modules/admin-actions/admin-sections';
+import { adminConfigService } from '../../../services/admin-config.service';
+import { showToast } from '../../../services/toast';
+import { fieldRow } from '../../fixtures/admin-config';
+import type { AdminFieldTab } from '../../../types/admin-config.types';
+
+vi.mock('../../../services/admin-config.service', () => ({
+  adminConfigService: {
+    updateFlag: vi.fn(),
+    updateLabel: vi.fn(),
+    publish: vi.fn(),
+  },
+}));
+vi.mock('../../../services/toast', () => ({ showToast: vi.fn() }));
+
+const section = findAdminSection('patient-registration') as AdminFieldSection;
+const row = fieldRow();
+const tabs: AdminFieldTab[] = [
+  { key: 'personal', label: 'Personal', fields: [row] },
+];
+
+let queryClient: QueryClient;
+function wrapper({ children }: { children: ReactNode }) {
+  return (
+    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  );
+}
+
+function cachedRow() {
+  return queryClient.getQueryData<AdminFieldTab[]>(
+    adminConfigKeys.fields(section.id)
+  )?.[0].fields[0];
+}
+
+beforeEach(() => {
+  queryClient = new QueryClient({
+    defaultOptions: { mutations: { retry: false } },
+  });
+  /* No query function here: invalidations must not refetch over the cache under test. */
+  queryClient.setQueryDefaults(adminConfigKeys.all, { enabled: false });
+  queryClient.setQueryData(adminConfigKeys.fields(section.id), tabs);
+  vi.mocked(adminConfigService.updateFlag).mockReset();
+  vi.mocked(adminConfigService.updateLabel).mockReset();
+  vi.mocked(adminConfigService.publish).mockReset();
+  vi.mocked(showToast).mockReset();
+});
+
+describe('useUpdateAdminField', () => {
+  it('saves a switch at once and shows it straight away, without a toast', async () => {
+    let resolve!: (value: unknown) => void;
+    vi.mocked(adminConfigService.updateFlag).mockReturnValue(
+      new Promise(r => (resolve = r)) as never
+    );
+    const { result } = renderHook(() => useUpdateAdminField(section), {
+      wrapper,
+    });
+
+    act(() =>
+      result.current.mutate({
+        row,
+        change: { kind: 'flag', flag: 'isMandatory', value: true },
+      })
+    );
+    await waitFor(() => expect(cachedRow()?.isMandatory).toBe(true));
+    expect(adminConfigService.updateFlag).toHaveBeenCalledWith(
+      '/api/pr',
+      1,
+      'isMandatory',
+      true
+    );
+
+    act(() => resolve(success({ success: true })));
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(showToast).not.toHaveBeenCalled();
+  });
+
+  it('puts the switch back and says why when the save fails', async () => {
+    vi.mocked(adminConfigService.updateFlag).mockResolvedValue(
+      failure(
+        new ApiError(
+          'api',
+          'Can not update enable status for default compulsory field',
+          { status: 400 }
+        )
+      )
+    );
+    const { result } = renderHook(() => useUpdateAdminField(section), {
+      wrapper,
+    });
+
+    act(() =>
+      result.current.mutate({
+        row,
+        change: { kind: 'flag', flag: 'isEnabled', value: false },
+      })
+    );
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(cachedRow()?.isEnabled).toBe(true);
+    expect(showToast).toHaveBeenCalledWith(
+      'Update failed',
+      'Can not update enable status for default compulsory field',
+      'error'
+    );
+  });
+
+  it('renames a field, keeping its other languages', async () => {
+    vi.mocked(adminConfigService.updateLabel).mockResolvedValue(
+      success({ success: true })
+    );
+    const { result } = renderHook(() => useUpdateAdminField(section), {
+      wrapper,
+    });
+
+    const label = { ...row.label, en: 'Second Name' };
+    act(() => result.current.mutate({ row, change: { kind: 'label', label } }));
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(adminConfigService.updateLabel).toHaveBeenCalledWith('/api/pr', 1, {
+      en: 'Second Name',
+      hi: 'मध्य नाम',
+    });
+    expect(cachedRow()?.title).toBe('Second Name');
+  });
+});
+
+describe('usePublishSection', () => {
+  it("publishes only the section's key and shows the design's toast", async () => {
+    vi.mocked(adminConfigService.publish).mockResolvedValue(
+      success({ success: true, version: 4, keys: ['screens.registration'] })
+    );
+    const { result } = renderHook(() => usePublishSection(section), {
+      wrapper,
+    });
+
+    act(() => result.current.mutate());
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(adminConfigService.publish).toHaveBeenCalledWith([
+      'screens.registration',
+    ]);
+    expect(showToast).toHaveBeenCalledWith(
+      'Changes published!',
+      'Patient Registration changes published successfully!',
+      'success'
+    );
+  });
+
+  it("shows the service's message when publishing fails", async () => {
+    vi.mocked(adminConfigService.publish).mockResolvedValue(
+      failure(
+        new ApiError('api', 'There are no any changes to publish', {
+          status: 400,
+        })
+      )
+    );
+    const { result } = renderHook(() => usePublishSection(section), {
+      wrapper,
+    });
+
+    act(() => result.current.mutate());
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(showToast).toHaveBeenCalledWith(
+      'Publish failed',
+      'There are no any changes to publish',
+      'error'
+    );
+  });
+});
