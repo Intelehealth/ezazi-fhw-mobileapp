@@ -187,7 +187,10 @@ describe('labour repository', () => {
 
     it('rewrites VISIT_RISK and marks it for sync even when the score is unchanged, as Android upsertVisitAttribute', () => {
       save('150');
-      visitAttributeRepo.markSynced(DEV_VISIT_UUID, db);
+      visitAttributeRepo.markSyncedByUuid(
+        visitAttributeRepo.listByVisit(DEV_VISIT_UUID, db).map((row) => row.uuid),
+        db,
+      );
 
       save('150');
 
