@@ -59,7 +59,6 @@ describe('form-screen fields the admin may not hide (HIDEABLE_FIELDS)', () => {
 
   it('lists only form-screen fields, as the matrix sheet gives them', () => {
     expect([...HIDEABLE_FIELDS]).toEqual([
-      'setup.location',
       'registration.personal.middleName',
       'registration.address.addressLine2',
       'registration.address.postalCode',

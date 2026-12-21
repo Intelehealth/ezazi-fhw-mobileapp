@@ -177,9 +177,21 @@ describe('rejecting a document', () => {
   });
 
   it('treats a hidden mandatory field as not mandatory, and says so (never rejects for it)', () => {
+    const result = resolved(
+      serverDoc((doc) => {
+        const bed = field(doc, 'visitDetails', 'bedNumber');
+        bed.isMandatory = true;
+        bed.isEnabled = false;
+      }),
+    );
+    expect(result.issues).toEqual([{ kind: 'normalised', path: 'visitDetails.bedNumber', reason: 'hiddenNotMandatory' }]);
+    expect(result.config.fields['visitDetails.bedNumber']).toMatchObject({ isEnabled: false, isMandatory: false });
+  });
+
+  it('keeps Setup LOCATION shown and mandatory when a document hides it: the setup key and every sync hang on it', () => {
     const result = resolved(serverDoc((doc) => (field(doc, 'setup', 'location').isEnabled = false)));
-    expect(result.issues).toEqual([{ kind: 'normalised', path: 'setup.location', reason: 'hiddenNotMandatory' }]);
-    expect(result.config.fields['setup.location']).toMatchObject({ isEnabled: false, isMandatory: false });
+    expect(result.issues).toContainEqual({ kind: 'normalised', path: 'setup.location', reason: 'notHideable' });
+    expect(result.config.fields['setup.location']).toMatchObject({ isEnabled: true, isMandatory: true });
   });
 
   it('hiding a locked Stage 1/2 field, or disabling its option, is ignored for that flag only', () => {

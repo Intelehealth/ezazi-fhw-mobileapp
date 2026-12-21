@@ -7,13 +7,15 @@ export type FormScreenName = (typeof FORM_SCREENS)[number];
 
 /**
  * The only form-screen fields an admin may hide: the Configurability Matrix rows marked
- * "Yes - toggle" or listing "Visibility" (Address Line 2: "number of lines shown"). Every other field
+ * "Yes - toggle" or listing "Visibility" (Address Line 2: "number of lines shown"), except Setup LOCATION: the app
+ * decides "this device has been set up" from the `locationUuid` it saves, and every sync call is keyed on it, so a
+ * hidden LOCATION completes Setup, never syncs, and sends the next cold start back to Setup with no error
+ * (decided 2026-12-21; the Matrix row still says toggle and must follow). Every other field
  * and every section of a form screen is always shown; `isMandatory` applies only while a field is
  * shown. The admin panel greys out the show/hide toggle for the rest; the app keeps them shown if a
  * document hides one (`normalised`, reason `notHideable`).
  */
 export const HIDEABLE_FIELDS = [
-  'setup.location',
   'registration.personal.middleName',
   'registration.address.addressLine2',
   'registration.address.postalCode',

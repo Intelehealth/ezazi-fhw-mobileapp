@@ -32,7 +32,11 @@ describe('checkDocumentRules', () => {
 
   it('rejects a mandatory field that is hidden', () => {
     const issues = broken((doc) => (doc.screens.setup.fields[0].isEnabled = false));
-    expect(issues).toEqual([{ kind: 'invariant', rule: 'mandatoryMustBeEnabled', path: 'setup.location' }]);
+    // LOCATION is not hideable either (2026-12-21): the device's setup and every sync hang on it.
+    expect(issues).toEqual([
+      { kind: 'invariant', rule: 'mandatoryMustBeEnabled', path: 'setup.location' },
+      { kind: 'invariant', rule: 'notHideable', path: 'setup.location' },
+    ]);
   });
 
   it('lets an admin hide only the form-screen fields in HIDEABLE_FIELDS', () => {

@@ -125,19 +125,19 @@ describe('SetupScreen', () => {
       expect(screen.queryByText('Location')).toBeNull();
     });
 
-    it('hides LOCATION and lets Setup go through without it', async () => {
+    // LOCATION cannot be hidden (2026-12-21): the device's setup key and every sync hang on `locationUuid`, so a
+    // document that hides it is put back to shown, and Setup does not go through without one.
+    it('keeps LOCATION shown when a config hides it, and refuses to set up without one', async () => {
       setupField({ isEnabled: false });
-      login.mockResolvedValue({ ok: true });
       render(<SetupScreen />);
 
-      expect(screen.queryByPlaceholderText('Select Location')).toBeNull();
+      expect(screen.getByPlaceholderText('Select Location')).toBeTruthy();
       fireEvent.changeText(screen.getByPlaceholderText('Username'), 'nurse');
       fireEvent.changeText(screen.getByPlaceholderText('Password'), 'test-pass-1');
       fireEvent.press(screen.getByRole('button', { name: 'Setup' }));
 
-      // No LOCATION field on this config, so the third argument is undefined.
-      await waitFor(() => expect(login).toHaveBeenCalledWith('nurse', 'test-pass-1', undefined));
-      expect(screen.queryByText('Please select a location')).toBeNull();
+      await waitFor(() => expect(screen.getByText('Please select a location')).toBeTruthy());
+      expect(login).not.toHaveBeenCalled();
     });
 
     it('keeps a config change from reaching a screen that is already open', () => {
