@@ -98,10 +98,10 @@ This applies to the package code too.
 | `EncounterDAO.getEncounterByVisitUUIDLimit1` (latest card) | `encounter.findLatestClinicalByVisit(visitUuid, on)` | Same deny-list (`NON_CLINICAL_ENCOUNTER_TYPES`): the G-1 gap still exists here |
 | `EncounterDAO.findCurrentStage` | `encounter.findCurrentStageName` | Same text sort |
 | `getEncountersByVisitUUID` (Timeline) | `encounter.findTimelineByVisit` | Ascending; includes SOS |
-| `createEncountersToDB` (dedupe by type) | `encounter.upsert` | **Changed:** when a card of that type exists, it now **updates that row, including its time** (Android's version silently did nothing) |
-| `createBulkEncountersToDB` (engine bulk insert) | `encounter.insertManyReplacing` | No dedupe, like Android |
+| `createEncountersToDB` (dedupe by type) | `encounter.upsert` | **Changed (2026-12-02):** writes exactly the uuid it is given and never looks for another row; the caller dedupes with `encounter.findUuidByVisitAndType` first (Android's version silently did nothing on a uuid mismatch) |
+| `createBulkEncountersToDB` (engine bulk insert) | `core/db/card.writeCard` → `encounter.insertCard` | No dedupe, like Android (`insertManyReplacing` removed 2026-12-18, ADR-0008) |
 | SOS encounter | `encounter.insertSos` | Never deduped |
-| Delivery outcome encounter | `encounter.insertDeliveryOutcomeStage3` | Deduped by type |
+| Delivery outcome encounter | `encounter.insertDeliveryOutcomeStage3` | Never deduped: replaces by uuid, as Android `CONFLICT_REPLACE` (2026-12-14) |
 | `isStage3Started` | `encounter.isStage3Started` | |
 | `ObsDAO.createObs` / `createEncounterType` (`NORMAL`) | `obs.insertEncounterType({ encounterUuid, value, creator, creatorUuid }, on)` | |
 | `checkObsAndCreateMissedObs` (write part) | `obs.insertMissedEncounterMarker` | Deciding **whether** to write it is the caller's job, so it belongs to the package's card-status rule |
@@ -112,6 +112,11 @@ This applies to the package code too.
 | Risk-score inputs | `obs.getLatestObsByVisitAndConcepts`, `obs.listObsByVisitAndConcept` (cervix trend) | Stage-aware, using `STAGE_1_2_TYPES` / `STAGE_3_TYPES` |
 | eLCG badge score (R=2, Y=1) | `obs.getEncounterAlertScore` | |
 | Close visit | `visit.closeVisit` + `encounter.insertVisitComplete` | |
+<!-- 2026-12-22: rows replaced after the 2026-12-18 development_master merge (ADR-0008 decision 7: upsert writes the uuid it is given, insertManyReplacing removed, cards go through writeCard -> encounter.insertCard). Original text kept for reference:
+| `createEncountersToDB` (dedupe by type) | `encounter.upsert` | **Changed:** when a card of that type exists, it now **updates that row, including its time** (Android's version silently did nothing) |
+| `createBulkEncountersToDB` (engine bulk insert) | `encounter.insertManyReplacing` | No dedupe, like Android |
+| Delivery outcome encounter | `encounter.insertDeliveryOutcomeStage3` | Deduped by type |
+-->
 
 **Conclusion:** the DB side of card generation, SOS, missed cards and decision pending already exists. What is missing is exactly the **domain logic**: which card comes next, when, the limits, card status, the SOS label, field sets, validation and alerts. That is the clinical-rules package.
 
@@ -132,11 +137,14 @@ This applies to the package code too.
 | A1 | **`obs.comment` values.** DB_CONVENTIONS and the schema say `'R'`, `'Y'`, `''`. Android writes **`'G'` for every normal value** (`PartogramAlertEngine.java:204`, 61 places) and `''` only when the field is empty. `listObsByVisitAndConcept` **skips rows with a blank comment**, so writing `''` for a normal reading would hide it from the trend read | Server data and the risk read depend on it | Keep Android's `'G'`/`'R'`/`''`; ask Arpan to add `'G'` to the docs |
 | A2 | **Creator uuid.** Android obs `creator` = **user** uuid (`LoginActivity.java:388`); `provider_uuid` = provider uuid (`:392`). RN stores only `provider.uuid` (as `userUuid`), and the comment in `auth.store.ts` says it is also the obs creator | Every card obs and partogram obs carries a creator | Store `user.uuid` as well (plan D9), in agreement with Arpan, because `auth.store.ts` is shared |
 | A3 | **34 concepts missing from `constants/obs.ts`** (checked uuid by uuid): **2** for Stages 1/2 (Urine Acetone `968f9bc2…`, Supervisor Doctor `7a9cb7bc…`); **17** for Stage 4 (blood loss, uterus contracted, urine passed, hematoma, mother plan, and 12 newborn fields; pulse, BP, temperature, respiratory, assessment and both complications already exist); **15** for the delivery form (only sex, Apgar 1/5 and birth weight exist) | The field configs need them; eslint forbids inline uuids | Add them to `constants/obs.ts` (Arpan's file); agree who adds them |
-| A4 | **Card write.** `encounter.upsert` now updates an existing card of the same type, **including its time**. If the engine ever ran twice, a card's time would move | Card times drive the whole schedule | The engine uses `insertManyReplacing` (Android parity), with a "card already exists" check before writing |
+| A4 | **Card write.** Resolved 2026-12-18: `encounter.upsert` no longer dedupes, so it cannot move an existing card's time | Card times drive the whole schedule | Cards go through `writeCard` → `encounter.insertCard` (no dedupe, Android parity), with a "card already exists" check (`findUuidByVisitAndType`) before writing |
 | A5 | **Partogram edit model.** Android EDIT mode updates obs by uuid and voids stale ones. DB_CONVENTIONS says "editing = write a new obs; reads take the newest". Also, `obs.findObsUuid` returns the **earliest** row (ported trap) | Field population and edit behaviour | Field population reads newest-per-concept per encounter; edits write new obs. Needs a small read (latest per concept for one encounter) in the obs repository |
 | A6 | **Uuids for web.** All uuids are in `apps/mobile`. Web cannot import them | Web's partogram view will need them | Later: move `constants/` into a shared package (ARCHITECTURE_RULES §7). Not blocking for the package (section 3.1) |
 | A7 | **Two deviations Arpan already made** from Android: the active-visit check ignores a voided `VISIT_COMPLETE`, and matches only `VISIT_HOLDER` | Both are fixes, but they change which visits get cards | Accept; record them in the card plan as Phase 0 decisions |
 | A8 | **`findLatestClinicalByVisit` uses Android's deny-list** (our gap G-1) | A newer non-card encounter stops card generation | The engine filters with `STAGE_TYPES` (the 58 cards), using a new repository read or a filter in code; agree with Arpan |
+<!-- 2026-12-22: rows replaced after the 2026-12-18 development_master merge (ADR-0008 decision 7: upsert writes the uuid it is given, insertManyReplacing removed, cards go through writeCard -> encounter.insertCard). Original text kept for reference:
+| A4 | **Card write.** `encounter.upsert` now updates an existing card of the same type, **including its time**. If the engine ever ran twice, a card's time would move | Card times drive the whole schedule | The engine uses `insertManyReplacing` (Android parity), with a "card already exists" check before writing |
+-->
 
 ---
 

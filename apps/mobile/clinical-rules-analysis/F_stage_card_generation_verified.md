@@ -298,7 +298,7 @@ Re-checked 2026-10-14 against Android `8185b00` (unchanged) and RN `development_
 | Card name from uuid | `constants/encounter.encounterTypeName(uuid)` | — |
 | Next card name → uuid | — | Reverse lookup of `ENCOUNTER_TYPE_NAMES` (Arpan's file) |
 | Minutes, gap, next name, last card, pre-sync minute | — | **Package**: `decide(latestName, latestTime, now)` |
-| Write the card (`createBulkEncountersToDB`, no dedupe) | `repositories/encounter.insertManyReplacing(rows, on)` + `uuid.newUuid()` + `utils/datetime.utcIsoTimestamp()` | Check before writing that the card does not exist yet (`encounter.existsByVisitAndType`). Do **not** use `encounter.upsert`: it would move an existing card's time |
+| Write the card (`createBulkEncountersToDB`, no dedupe) | `core/db/card.writeCard` → `repositories/encounter.insertCard` (the shared local writer: the uuid it is given, marked for sync, never deduped) + `uuid.newUuid()` + `utils/datetime.utcIsoTimestamp()` | Check before writing that the card does not exist yet (`encounter.findUuidByVisitAndType`, as `cardGeneration/scan.ts` does). `encounter.upsert` does not look a card up either: it writes the uuid it is given |
 | `NORMAL` obs on the card | `repositories/obs.insertEncounterType({ encounterUuid, value: 'NORMAL', creator, creatorUuid }, on)` | Creator = **user** uuid, which the session does not store yet (question A2) |
 | Decision Pending already `'true'`? | `repositories/visitAttribute.findValue(visitUuid, DECISION_PENDING, on)` | — |
 | Set Decision Pending `'true'` | `visitAttribute.updateValue` (update only, as in Android) **or** `visitAttribute.upsertLocal` (also creates a missing row; fixes S1-3) | Decision |
@@ -306,14 +306,20 @@ Re-checked 2026-10-14 against Android `8185b00` (unchanged) and RN `development_
 | Pre-sync | — | Hook only; the sync engine is not built |
 | Notification and `al_1` sound | — | Monitor service (app side) |
 | 1-minute timer | `core/services/monitor` alarm chain (already 1 minute) | Call the scan on each tick, behind the session check |
+<!-- 2026-12-22: rows replaced after the 2026-12-18 development_master merge (ADR-0008 decision 7: upsert writes the uuid it is given, insertManyReplacing removed, cards go through writeCard -> encounter.insertCard). Original text kept for reference:
+| Write the card (`createBulkEncountersToDB`, no dedupe) | `repositories/encounter.insertManyReplacing(rows, on)` + `uuid.newUuid()` + `utils/datetime.utcIsoTimestamp()` | Check before writing that the card does not exist yet (`encounter.existsByVisitAndType`). Do **not** use `encounter.upsert`: it would move an existing card's time |
+-->
 
 ### Stage starts
 
 | Stage | Android writes | Reuse, in this order inside one `transact` | New |
 |---|---|---|---|
-| 1 | Visit + 4 attributes + admission encounter and obs + `Stage1_Hour1_1` | `visit.create` → `visitAttribute.insertLocal` ×4 → `encounter.insertAdmission` → `obs.writeAdmissionValues` → card via `encounter.insertManyReplacing` (Android: no `NORMAL` obs) | The admission feature. One path for India and Nepal (DB_CONVENTIONS §3: no region branch) |
+| 1 | Visit + 4 attributes + admission encounter and obs + `Stage1_Hour1_1` | `visit.create` → `visitAttribute.insertLocal` ×4 → `encounter.insertAdmission` → `obs.writeAdmissionValues` → card via `writeCard` (`encounter.insertCard`) (Android: no `NORMAL` obs) | The admission feature. One path for India and Nepal (DB_CONVENTIONS §3: no region branch) |
 | 2 | `NORMAL` obs, then `Stage2_Hour1_1`; Decision Pending `'false'`; visit unsynced | `encounter.existsByVisitAndType` (stop if started) → card → `obs.insertEncounterType` (card **before** obs) → `visitAttribute.upsertLocal(DECISION_PENDING, 'false')` → `visit.markDirty` | "End Stage 1" action |
 | 4 | Delivery encounter and obs → `Stage3_Hour1_1` and `NORMAL` obs → Decision Pending `'false'` → `VISIT_RISK = '0'` | `encounter.isStage3Started` (stop if started) → `encounter.insertDeliveryOutcomeStage3` → `obs.insertMany` (delivery obs) → card → `obs.insertEncounterType` → `visitAttribute.upsertLocal` ×2 → `visit.markDirty`. All or nothing, which fixes S4-1 and S4-3 | Delivery form feature. 15 delivery concepts are missing from `constants/obs.ts` (question A3) |
+<!-- 2026-12-22: rows replaced after the 2026-12-18 development_master merge (ADR-0008 decision 7: upsert writes the uuid it is given, insertManyReplacing removed, cards go through writeCard -> encounter.insertCard). Original text kept for reference:
+| 1 | Visit + 4 attributes + admission encounter and obs + `Stage1_Hour1_1` | `visit.create` → `visitAttribute.insertLocal` ×4 → `encounter.insertAdmission` → `obs.writeAdmissionValues` → card via `encounter.insertManyReplacing` (Android: no `NORMAL` obs) | The admission feature. One path for India and Nepal (DB_CONVENTIONS §3: no region branch) |
+-->
 
 ## 5. What this means for `@ezazi/clinical-rules`
 
