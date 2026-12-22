@@ -63,10 +63,53 @@ describe('adminConfigService', () => {
     );
   });
 
+  it('reads the branding keys out of the themeConfig envelope', async () => {
+    vi.mocked(configHttpClient.get).mockResolvedValue({
+      data: { themeConfig: [{ key: 'appName', value: 'Ezazi' }] },
+    });
+    expect(await adminConfigService.getThemeConfig()).toEqual({
+      ok: true,
+      data: [{ key: 'appName', value: 'Ezazi' }],
+    });
+    expect(configHttpClient.get).toHaveBeenCalledWith('/api/themeConfig/all');
+  });
+
+  it('saves the changed branding keys and logos in one multipart request', async () => {
+    vi.mocked(configHttpClient.put).mockResolvedValue({
+      data: { success: true },
+    });
+    const logo = new File(['png'], 'logo.png', { type: 'image/png' });
+    await adminConfigService.saveTheme({
+      primaryColor: '#450094',
+      helpTourConfig: '[]',
+      logo,
+    });
+    const [url, form] = vi.mocked(configHttpClient.put).mock.calls[0];
+    expect(url).toBe('/api/themeConfig/save');
+    expect([...(form as FormData).keys()]).toEqual([
+      'primaryColor',
+      'helpTourConfig',
+      'logo',
+    ]);
+    expect((form as FormData).get('primaryColor')).toBe('#450094');
+    expect((form as FormData).get('logo')).toBeInstanceOf(File);
+  });
+
+  it('discards the unpublished branding changes', async () => {
+    vi.mocked(configHttpClient.post).mockResolvedValue({
+      data: { success: true },
+    });
+    expect((await adminConfigService.discardThemeChanges()).ok).toBe(true);
+    expect(configHttpClient.post).toHaveBeenCalledWith(
+      '/api/themeConfig/discardChanges'
+    );
+  });
+
   it.each([
     ['status', () => adminConfigService.getStatus(), 'get'],
     ['publish', () => adminConfigService.publish(['themeConfig']), 'post'],
     ['fields', () => adminConfigService.getFields('/api/pr'), 'get'],
+    ['theme', () => adminConfigService.getThemeConfig(), 'get'],
   ] as const)(
     "fails, rather than crashing a screen, when %s answers with the web app's own HTML",
     async (_name, request, method) => {

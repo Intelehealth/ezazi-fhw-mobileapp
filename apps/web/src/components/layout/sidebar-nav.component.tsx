@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ConfirmDialogComponent } from '../common/confirm-dialog.component';
+import { HelpTourComponent } from '../help-tour/help-tour.component';
+import { useHelpTour } from '../../hooks/queries/useHelpTour';
 import { clientConfig } from '../../config/clients';
 import { useIsAdmin } from '../../hooks/useIsAdmin';
 import { useIsNurse } from '../../hooks/useIsNurse';
@@ -33,11 +35,17 @@ export function SidebarNavComponent({
   const isNurse = useIsNurse();
   const isAdmin = useIsAdmin();
   /* A system administrator gets only the admin rows (the design: Admin Actions, then a Logout button). */
-  const navItems = SIDEBAR_NAV_ITEMS.filter(item =>
-    isAdmin
-      ? item.role === 'admin'
-      : !item.role || item.role === (isNurse ? 'nurse' : 'doctor')
+  const navItems = SIDEBAR_NAV_ITEMS.filter(
+    item =>
+      (isAdmin
+        ? item.role === 'admin'
+        : !item.role || item.role === (isNurse ? 'nurse' : 'doctor')) &&
+      /* An action row (Help) only on its own page. */
+      (!item.action || location.pathname === item.path)
   );
+  const hasHelpRow = navItems.some(item => item.action === 'helpTour');
+  const { data: tourSteps = [] } = useHelpTour({ enabled: hasHelpRow });
+  const [touring, setTouring] = useState(false);
 
   return (
     <div
@@ -89,6 +97,40 @@ export function SidebarNavComponent({
             location.pathname === item.path ||
             (item.role === 'admin' &&
               location.pathname.startsWith(`${item.path}/`));
+          if (item.action === 'helpTour') {
+            const hasTour = tourSteps.length > 0;
+            return (
+              <li key={item.action} className="mb-1 h-[52px] w-full">
+                <button
+                  type="button"
+                  onClick={() => setTouring(true)}
+                  disabled={!hasTour}
+                  title={
+                    hasTour ? undefined : 'No help tour has been published'
+                  }
+                  className={`group flex h-full w-full cursor-pointer items-center rounded-lg hover:bg-[#4B39B7] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent ${
+                    collapsed ? 'justify-center px-2' : 'px-5'
+                  }`}
+                >
+                  <img
+                    src={item.iconDefault}
+                    alt=""
+                    className="block group-enabled:group-hover:hidden"
+                  />
+                  <img
+                    src={item.iconActive}
+                    alt=""
+                    className="hidden group-enabled:group-hover:block"
+                  />
+                  {!collapsed && (
+                    <span className="px-5 text-base font-bold text-[#2E1E91] group-enabled:group-hover:text-white">
+                      {item.label}
+                    </span>
+                  )}
+                </button>
+              </li>
+            );
+          }
           return (
             <li key={item.path} className="mb-1 h-[52px] w-full">
               <Link
@@ -184,6 +226,13 @@ export function SidebarNavComponent({
        * main-container.component.ts's logout(): asks first, and only a "Yes"
        * signs the user out (closing the dialog any other way stays put).
        */}
+      {touring && (
+        <HelpTourComponent
+          steps={tourSteps}
+          onClose={() => setTouring(false)}
+        />
+      )}
+
       {confirmingLogout && (
         <ConfirmDialogComponent
           message="Are you sure you want to logout?"

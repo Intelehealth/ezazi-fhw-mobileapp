@@ -73,11 +73,11 @@ describe('AdminActionsComponent', () => {
     expect(screen.getByText('No section matches "zzz".')).toBeInTheDocument();
   });
 
-  it("opens a section on Modify; White Labelling's screen is not built yet", () => {
+  it('opens a section on Modify, White Labelling included', () => {
     renderCards();
     expect(
       screen.getByRole('button', { name: 'Modify White Labelling' })
-    ).toBeDisabled();
+    ).toBeEnabled();
     fireEvent.click(
       screen.getByRole('button', { name: 'Modify Stage 3 - Delivery Details' })
     );

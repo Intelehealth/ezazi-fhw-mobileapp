@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import searchIcon from '../../assets/svgs/search-icon.svg';
+import { ADMIN_CARD } from '../../components/admin-actions/admin-styles';
 import { SectionCardComponent } from '../../components/admin-actions/section-card.component';
 import { useConfigStatus } from '../../hooks/queries/useAdminConfig';
 import { adminSectionPath } from '../../routes/paths';
@@ -24,7 +25,7 @@ export function AdminActionsComponent() {
   );
 
   return (
-    <section className="rounded-xl bg-white p-6 shadow-[0_0_24px_rgba(69,0,148,0.08)]">
+    <section className={`${ADMIN_CARD} p-6`}>
       <label className="mb-6 flex h-10 w-full max-w-[216px] items-center gap-2 rounded-md border border-[#EFE2FD] px-3">
         <img src={searchIcon} alt="" className="h-4 w-4 shrink-0" />
         <input
@@ -56,7 +57,6 @@ export function AdminActionsComponent() {
               description={section.description}
               icon={section.icon}
               status={status?.keys.find(key => key.key === section.configKey)}
-              available={section.kind === 'fields'}
               onModify={() => navigate(adminSectionPath(section.id))}
             />
           ))}

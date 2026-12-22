@@ -18,6 +18,10 @@ vi.mock('../../../components/layout/patient-search.component', () => ({
     <input placeholder="Search by patient name or ID" />
   ),
 }));
+/* The sidebar's Help row reads the published help tour. */
+vi.mock('../../../hooks/queries/useHelpTour', () => ({
+  useHelpTour: () => ({ data: [] }),
+}));
 
 vi.mock('../../../hooks/useIsNurse', () => ({ useIsNurse: vi.fn() }));
 vi.mock('../../../hooks/useIsAdmin', () => ({

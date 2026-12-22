@@ -6,8 +6,6 @@ interface SectionCardComponentProps {
   description: string;
   icon: string;
   status: ConfigKeyStatus | undefined;
-  /** false while the section's screen is not built yet: Modify is disabled. */
-  available: boolean;
   onModify: () => void;
 }
 
@@ -21,7 +19,6 @@ export function SectionCardComponent({
   description,
   icon,
   status,
-  available,
   onModify,
 }: SectionCardComponentProps) {
   return (
@@ -42,12 +39,10 @@ export function SectionCardComponent({
         <button
           type="button"
           onClick={onModify}
-          disabled={!available}
-          title={available ? undefined : 'Coming soon'}
           aria-label={`Modify ${title}`}
-          className="h-[46px] min-w-[106px] shrink-0 cursor-pointer rounded-lg bg-[#450094] px-5 text-base font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+          className="h-[46px] min-w-[106px] shrink-0 cursor-pointer rounded-lg bg-[#450094] px-5 text-base font-semibold text-white"
         >
-          {available ? 'Modify' : 'Coming soon'}
+          Modify
         </button>
       </div>
     </article>

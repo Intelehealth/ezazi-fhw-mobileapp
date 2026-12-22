@@ -12,6 +12,7 @@ import type {
   AdminFieldRow,
   AdminFieldTab,
   PublishResult,
+  ThemeSave,
 } from '../../types/admin-config.types';
 
 export interface UpdateAdminFieldInput {
@@ -96,6 +97,52 @@ export function useUpdateAdminField(section: AdminFieldSection) {
         queryKey: adminConfigKeys.status(),
       });
     },
+  });
+}
+
+/**
+ * The branding and its publish status, read again after a save or discard.
+ * Awaited, so the mutation stays pending until the screen has the new
+ * values (the form then starts over from them, with nothing unsaved).
+ */
+function refreshTheme(queryClient: ReturnType<typeof useQueryClient>) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: adminConfigKeys.theme() }),
+    queryClient.invalidateQueries({ queryKey: adminConfigKeys.status() }),
+  ]);
+}
+
+/**
+ * The White Labelling Save: every changed key in one request, stored all or
+ * none. A failure keeps the edits and gets an error toast; success is
+ * silent (the footer turns to unpublished changes), as for the fields.
+ */
+export function useSaveTheme() {
+  const queryClient = useQueryClient();
+
+  return useMutation<unknown, ApiError, ThemeSave>({
+    mutationFn: async changes => {
+      const result = await adminConfigService.saveTheme(changes);
+      if (!result.ok) throw result.error;
+      return result.data;
+    },
+    onSuccess: () => refreshTheme(queryClient),
+    onError: error => showToast('Save failed', error.message, 'error'),
+  });
+}
+
+/** Discard Changes: the branding goes back to its last published version. */
+export function useDiscardThemeChanges() {
+  const queryClient = useQueryClient();
+
+  return useMutation<unknown, ApiError, void>({
+    mutationFn: async () => {
+      const result = await adminConfigService.discardThemeChanges();
+      if (!result.ok) throw result.error;
+      return result.data;
+    },
+    onSuccess: () => refreshTheme(queryClient),
+    onError: error => showToast('Discard failed', error.message, 'error'),
   });
 }
 

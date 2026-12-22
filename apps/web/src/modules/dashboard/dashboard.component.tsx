@@ -15,6 +15,8 @@ import chevronIcon from '../../assets/svgs/chevron-down.svg';
 
 interface SectionConfig {
   key: CaseSectionKey;
+  /** dashboard.component.html's panel id, which the help tour points at. */
+  id: string;
   icon: string;
   tone: 'red' | 'blue' | 'outline';
   title: string;
@@ -28,6 +30,7 @@ interface SectionConfig {
 const SECTIONS: SectionConfig[] = [
   {
     key: 'priority',
+    id: 'priority-cases',
     icon: prioritySquare,
     tone: 'red',
     title: 'Priority cases',
@@ -38,6 +41,7 @@ const SECTIONS: SectionConfig[] = [
   },
   {
     key: 'in-progress',
+    id: 'normal-cases',
     icon: prescriptionSquare,
     tone: 'blue',
     title: 'In-progress cases',
@@ -48,6 +52,7 @@ const SECTIONS: SectionConfig[] = [
   },
   {
     key: 'completed',
+    id: 'completed-cases',
     icon: prescriptionCompletedSquare,
     tone: 'outline',
     title: 'Completed cases',
@@ -147,6 +152,7 @@ export function DashboardComponent() {
         return (
           <CaseSectionComponent
             key={section.key}
+            id={section.id}
             icon={sectionIcon(section.icon)}
             title={section.title}
             helpText={section.helpText}

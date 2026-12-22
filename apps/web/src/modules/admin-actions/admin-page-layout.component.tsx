@@ -6,14 +6,18 @@ import { useProviderProfile } from '../../hooks/queries/useProviderProfile';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 
 /**
- * The app shell around every Admin Actions screen, with the design's
- * "Admin Actions" title in the header (a small breadcrumb above it on a
- * section's page). The header is the app's own: the avatar (the provider's
- * photo, when the account has a provider) and greeting link to My Profile.
+ * The app shell around every Admin Actions screen. The landing page has the
+ * design's "Admin Actions" title in the header; a section's page has only
+ * the breadcrumb (Admin Actions / White Labelling), as other untitled pages
+ * do. The header is the app's own: the avatar (the provider's photo, when
+ * the account has a provider) and greeting link to My Profile.
  */
 export function AdminPageLayoutComponent({
+  withTitle = true,
   children,
 }: {
+  /** False on a section's page: the header shows the breadcrumb instead. */
+  withTitle?: boolean;
   children: ReactNode;
 }) {
   const user = useAppSelector(state => state.auth.user);
@@ -26,7 +30,11 @@ export function AdminPageLayoutComponent({
       userName={user?.displayName ?? user?.username ?? 'unknown user'}
       avatarUrl={providerProfile?.profile.photoUrl ?? undefined}
       onLogout={() => dispatch(logout())}
-      pageTitle={{ icon: adminActionsIcon, text: 'Admin Actions' }}
+      pageTitle={
+        withTitle
+          ? { icon: adminActionsIcon, text: 'Admin Actions' }
+          : undefined
+      }
     >
       {children}
     </DashboardLayoutComponent>

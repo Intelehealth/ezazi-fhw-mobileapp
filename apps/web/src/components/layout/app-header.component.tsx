@@ -80,7 +80,11 @@ export function AppHeaderComponent({
             behavior — the avatar + "Hello, {name}" both route to My Profile,
             same destination as the sidebar's own profile row. The same for a
             system administrator, as in the Angular app. */}
-        <Link to={ROUTES.DASHBOARD_PROFILE} className="flex items-center gap-3">
+        {/* user-info-wrap: the Angular class the help tour points at. */}
+        <Link
+          to={ROUTES.DASHBOARD_PROFILE}
+          className="user-info-wrap flex items-center gap-3"
+        >
           {greeting}
         </Link>
       </div>

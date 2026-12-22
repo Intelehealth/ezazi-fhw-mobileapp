@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ModalOverlayComponent } from '../common/modal-overlay.component';
+import { PRIMARY_BUTTON } from './admin-styles';
 
 /** The configuration service's label limit. */
 const MAX_LENGTH = 100;
@@ -70,11 +71,7 @@ export function RenameFieldDialogComponent({
           >
             Cancel
           </button>
-          <button
-            type="submit"
-            disabled={!canSave}
-            className="min-h-10 min-w-[100px] cursor-pointer rounded-lg bg-[#450094] px-5 py-2 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50"
-          >
+          <button type="submit" disabled={!canSave} className={PRIMARY_BUTTON}>
             Save
           </button>
         </div>

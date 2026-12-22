@@ -115,3 +115,38 @@ export interface AdminFieldTab {
 export type AdminFieldChange =
   | { kind: 'flag'; flag: FieldFlag; value: boolean }
   | { kind: 'label'; label: FieldLabel };
+
+/** One theme key as GET /api/themeConfig/all returns it (`imagesWithText` comes parsed). */
+export interface ThemeConfigItem {
+  key: string;
+  value: unknown;
+}
+
+/**
+ * The White Labelling screen's keys, read out of GET /api/themeConfig/all.
+ * Images are paths relative to the configuration service (`assets/images/…`);
+ * the help tour is the JSON text as the service stores it.
+ */
+export interface ThemeSettings {
+  appName: string;
+  logo: string;
+  thumbnailLogo: string;
+  primaryColor: string;
+  secondaryColor: string;
+  helpTourConfig: string;
+}
+
+export type ThemeImageKey = 'logo' | 'thumbnailLogo';
+
+/**
+ * One White Labelling Save, for PUT /api/themeConfig/save: only the keys that
+ * changed. The help tour is its JSON text; a logo is the picked file.
+ */
+export interface ThemeSave {
+  appName?: string;
+  primaryColor?: string;
+  secondaryColor?: string;
+  helpTourConfig?: string;
+  logo?: File;
+  thumbnailLogo?: File;
+}

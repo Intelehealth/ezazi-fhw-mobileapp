@@ -2,10 +2,12 @@ import { useQuery } from '@tanstack/react-query';
 import type { ApiError } from '@ezazi/api-client';
 import { adminConfigService } from '../../services/admin-config.service';
 import { toAdminFieldTabs } from '../../utils/admin-fields';
+import { toThemeSettings } from '../../utils/theme-config';
 import type { AdminFieldSection } from '../../modules/admin-actions/admin-sections';
 import type {
   AdminFieldTab,
   ConfigStatus,
+  ThemeSettings,
 } from '../../types/admin-config.types';
 
 /** Query keys of the Admin Actions screens. */
@@ -14,6 +16,7 @@ export const adminConfigKeys = {
   status: () => [...adminConfigKeys.all, 'status'] as const,
   fields: (sectionId: string) =>
     [...adminConfigKeys.all, 'fields', sectionId] as const,
+  theme: () => [...adminConfigKeys.all, 'theme'] as const,
 };
 
 /** Every section's publish status: the cards and the Publish buttons read it. */
@@ -36,6 +39,18 @@ export function useAdminFields(section: AdminFieldSection) {
       const result = await adminConfigService.getFields(section.apiBase);
       if (!result.ok) throw result.error;
       return toAdminFieldTabs(section.source, result.data);
+    },
+  });
+}
+
+/** The White Labelling screen's branding keys (utils/theme-config.ts). */
+export function useThemeConfig() {
+  return useQuery<ThemeSettings, ApiError>({
+    queryKey: adminConfigKeys.theme(),
+    queryFn: async () => {
+      const result = await adminConfigService.getThemeConfig();
+      if (!result.ok) throw result.error;
+      return toThemeSettings(result.data);
     },
   });
 }

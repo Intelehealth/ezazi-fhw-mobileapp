@@ -14,6 +14,10 @@ vi.mock('../../../../store/hooks', () => ({
   useAppSelector: vi.fn(),
   useAppDispatch: vi.fn(),
 }));
+/* The sidebar's Help row reads the published help tour. */
+vi.mock('../../../../hooks/queries/useHelpTour', () => ({
+  useHelpTour: () => ({ data: [] }),
+}));
 
 /* The header avatar reads the profile query; its own suite covers the hook. */
 const providerProfile = vi.hoisted(() => ({

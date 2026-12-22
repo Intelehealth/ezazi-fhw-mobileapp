@@ -4,7 +4,9 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { ApiError, failure, success } from '@ezazi/api-client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  useDiscardThemeChanges,
   usePublishSection,
+  useSaveTheme,
   useUpdateAdminField,
 } from '../../../hooks/mutations/useAdminConfigMutations';
 import { adminConfigKeys } from '../../../hooks/queries/useAdminConfig';
@@ -22,6 +24,8 @@ vi.mock('../../../services/admin-config.service', () => ({
     updateFlag: vi.fn(),
     updateLabel: vi.fn(),
     publish: vi.fn(),
+    saveTheme: vi.fn(),
+    discardThemeChanges: vi.fn(),
   },
 }));
 vi.mock('../../../services/toast', () => ({ showToast: vi.fn() }));
@@ -55,6 +59,8 @@ beforeEach(() => {
   vi.mocked(adminConfigService.updateFlag).mockReset();
   vi.mocked(adminConfigService.updateLabel).mockReset();
   vi.mocked(adminConfigService.publish).mockReset();
+  vi.mocked(adminConfigService.saveTheme).mockReset();
+  vi.mocked(adminConfigService.discardThemeChanges).mockReset();
   vi.mocked(showToast).mockReset();
 });
 
@@ -173,6 +179,77 @@ describe('usePublishSection', () => {
     expect(showToast).toHaveBeenCalledWith(
       'Publish failed',
       'There are no any changes to publish',
+      'error'
+    );
+  });
+});
+
+describe('useSaveTheme', () => {
+  it('saves the changes in one call, then reads the branding and status again, without a toast', async () => {
+    vi.mocked(adminConfigService.saveTheme).mockResolvedValue(
+      success({ success: true })
+    );
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+    const { result } = renderHook(() => useSaveTheme(), { wrapper });
+
+    const logo = new File(['png'], 'logo.png', { type: 'image/png' });
+    act(() => result.current.mutate({ primaryColor: '#450094', logo }));
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(adminConfigService.saveTheme).toHaveBeenCalledWith({
+      primaryColor: '#450094',
+      logo,
+    });
+    expect(invalidate).toHaveBeenCalledWith({
+      queryKey: adminConfigKeys.theme(),
+    });
+    expect(invalidate).toHaveBeenCalledWith({
+      queryKey: adminConfigKeys.status(),
+    });
+    expect(showToast).not.toHaveBeenCalled();
+  });
+
+  it('says why when the save fails', async () => {
+    vi.mocked(adminConfigService.saveTheme).mockResolvedValue(
+      failure(new ApiError('api', 'Forbidden', { status: 403 }))
+    );
+    const { result } = renderHook(() => useSaveTheme(), { wrapper });
+
+    act(() => result.current.mutate({ appName: 'Mamta' }));
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(showToast).toHaveBeenCalledWith('Save failed', 'Forbidden', 'error');
+  });
+});
+
+describe('useDiscardThemeChanges', () => {
+  it('discards, then reads the branding and status again', async () => {
+    vi.mocked(adminConfigService.discardThemeChanges).mockResolvedValue(
+      success({ success: true })
+    );
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+    const { result } = renderHook(() => useDiscardThemeChanges(), { wrapper });
+
+    act(() => result.current.mutate());
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(invalidate).toHaveBeenCalledWith({
+      queryKey: adminConfigKeys.theme(),
+    });
+  });
+
+  it('says why when the discard fails', async () => {
+    vi.mocked(adminConfigService.discardThemeChanges).mockResolvedValue(
+      failure(
+        new ApiError('api', 'There are no unpublished changes to discard', {
+          status: 400,
+        })
+      )
+    );
+    const { result } = renderHook(() => useDiscardThemeChanges(), { wrapper });
+
+    act(() => result.current.mutate());
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(showToast).toHaveBeenCalledWith(
+      'Discard failed',
+      'There are no unpublished changes to discard',
       'error'
     );
   });

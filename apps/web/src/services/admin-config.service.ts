@@ -11,6 +11,8 @@ import type {
   FieldFlag,
   FieldLabel,
   PublishResult,
+  ThemeConfigItem,
+  ThemeSave,
 } from '../types/admin-config.types';
 
 /** Each switch's endpoint under a section's API base (`/api/pr`, `/api/stage3`, …). */
@@ -114,5 +116,37 @@ export const adminConfigService = {
     return call(() =>
       configHttpClient.put(`${apiBase}/updateLabel/${id}`, { label })
     );
+  },
+
+  /** GET /api/themeConfig/all — every branding key with its stored value. */
+  async getThemeConfig(): Promise<ApiResult<ThemeConfigItem[]>> {
+    const result = await call(() =>
+      configHttpClient.get<{ themeConfig: ThemeConfigItem[] }>(
+        '/api/themeConfig/all'
+      )
+    );
+    if (!result.ok) return result;
+    if (!(isObject(result.data) && Array.isArray(result.data.themeConfig))) {
+      return failure(unexpectedResponse());
+    }
+    return success(result.data.themeConfig);
+  },
+
+  /**
+   * PUT /api/themeConfig/save, multipart — the White Labelling Save: each
+   * changed key as a part named after it, a logo as a file. The service
+   * stores them all or none.
+   */
+  saveTheme(changes: ThemeSave): Promise<ApiResult<unknown>> {
+    const form = new FormData();
+    for (const [key, value] of Object.entries(changes)) {
+      if (value !== undefined) form.append(key, value);
+    }
+    return call(() => configHttpClient.put('/api/themeConfig/save', form));
+  },
+
+  /** POST /api/themeConfig/discardChanges — back to the last published branding. */
+  discardThemeChanges(): Promise<ApiResult<unknown>> {
+    return call(() => configHttpClient.post('/api/themeConfig/discardChanges'));
   },
 };

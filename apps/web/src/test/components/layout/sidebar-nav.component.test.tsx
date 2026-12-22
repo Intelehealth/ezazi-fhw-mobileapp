@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useIsAdmin } from '../../../hooks/useIsAdmin';
 import { useIsNurse } from '../../../hooks/useIsNurse';
+import { useHelpTour } from '../../../hooks/queries/useHelpTour';
 import { SidebarNavComponent } from '../../../components/layout/sidebar-nav.component';
 
 function renderSidebar(pathname = '/dashboard', collapsed = false) {
@@ -25,11 +26,16 @@ function renderSidebar(pathname = '/dashboard', collapsed = false) {
  * reason as dashboard.page.test.tsx.
  */
 vi.mock('../../../hooks/useIsNurse', () => ({ useIsNurse: vi.fn() }));
+/* The sidebar's Help row reads the published help tour. */
+vi.mock('../../../hooks/queries/useHelpTour', () => ({
+  useHelpTour: vi.fn(() => ({ data: [] })),
+}));
 vi.mock('../../../hooks/useIsAdmin', () => ({
   useIsAdmin: vi.fn(() => false),
 }));
 
 beforeEach(() => {
+  vi.mocked(useHelpTour).mockReturnValue({ data: [] } as never);
   vi.mocked(useIsNurse).mockReturnValue(false);
   vi.mocked(useIsAdmin).mockReturnValue(false);
 });
@@ -150,5 +156,37 @@ describe('SidebarNavComponent', () => {
       screen.getByRole('button', { name: 'Expand sidebar' })
     ).toBeInTheDocument();
     expect(screen.queryByText('My Profile')).not.toBeInTheDocument();
+  });
+
+  describe('Help', () => {
+    const steps = [
+      { content: 'Welcome to the Doctor portal.' },
+      { target: '#priority-cases', content: 'These are priority visits.' },
+    ];
+
+    it('is shown on the dashboard only, as in the eZazi Angular sidebar', () => {
+      renderSidebar('/dashboard/profile');
+      expect(screen.queryByText('Help')).not.toBeInTheDocument();
+      expect(useHelpTour).toHaveBeenLastCalledWith({ enabled: false });
+    });
+
+    it('is disabled until a help tour has been published', () => {
+      renderSidebar('/dashboard');
+      expect(useHelpTour).toHaveBeenLastCalledWith({ enabled: true });
+      expect(screen.getByRole('button', { name: 'Help' })).toBeDisabled();
+    });
+
+    it('starts the published help tour', () => {
+      vi.mocked(useHelpTour).mockReturnValue({ data: steps } as never);
+      renderSidebar('/dashboard');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Help' }));
+      const tour = screen.getByRole('dialog', { name: 'Help tour' });
+      expect(tour).toHaveTextContent('1/2');
+      expect(tour).toHaveTextContent('Welcome to the Doctor portal.');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Close help tour' }));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
   });
 });

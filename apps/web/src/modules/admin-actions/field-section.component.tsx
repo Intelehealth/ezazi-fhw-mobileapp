@@ -1,7 +1,10 @@
 import { useState } from 'react';
-import { ConfirmDialogComponent } from '../../components/common/confirm-dialog.component';
+import { ADMIN_CARD } from '../../components/admin-actions/admin-styles';
 import { FieldTableComponent } from '../../components/admin-actions/field-table.component';
+import { LoadStateComponent } from '../../components/admin-actions/load-state.component';
+import { PublishButtonComponent } from '../../components/admin-actions/publish-button.component';
 import { RenameFieldDialogComponent } from '../../components/admin-actions/rename-field-dialog.component';
+import { SectionHeaderComponent } from '../../components/admin-actions/section-header.component';
 import { SectionStatusComponent } from '../../components/admin-actions/section-status.component';
 import {
   useAdminFields,
@@ -24,73 +27,40 @@ export function FieldSectionComponent({
 }: {
   section: AdminFieldSection;
 }) {
-  const {
-    data: tabs,
-    isPending,
-    isError,
-    error,
-    refetch,
-  } = useAdminFields(section);
+  const { data: tabs, isPending, error, refetch } = useAdminFields(section);
   const { data: status, isError: statusFailed } = useConfigStatus();
   const updateField = useUpdateAdminField(section);
   const publish = usePublishSection(section);
 
   const [activeTab, setActiveTab] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<AdminFieldRow | null>(null);
-  const [confirmingPublish, setConfirmingPublish] = useState(false);
 
   const sectionStatus = status?.keys.find(key => key.key === section.configKey);
-  /* Nothing to publish once the section's changes are out (the service would refuse). */
-  const canPublish = sectionStatus ? !sectionStatus.published : false;
   const tab = tabs?.find(t => t.key === activeTab) ?? tabs?.[0];
 
   return (
-    <section className="rounded-xl bg-white p-6 shadow-[0_0_24px_rgba(69,0,148,0.08)]">
-      <header className="mb-4 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <img src={section.icon} alt="" className="h-10 w-10" />
-          <div>
-            <h2 className="text-base font-bold text-[#1B163A]">
-              {section.title}
-            </h2>
-            <SectionStatusComponent status={sectionStatus} />
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => setConfirmingPublish(true)}
-          disabled={!canPublish || publish.isPending}
-          title={
-            canPublish
-              ? undefined
-              : statusFailed
-                ? "Couldn't load the publish status"
-                : 'No changes to publish'
-          }
-          className="min-h-10 min-w-[100px] cursor-pointer rounded-lg bg-[#450094] px-5 py-2 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {publish.isPending ? 'Publishing…' : 'Publish'}
-        </button>
-      </header>
+    <section className={`${ADMIN_CARD} p-6`}>
+      <SectionHeaderComponent
+        icon={section.icon}
+        title={section.title}
+        subtitle={<SectionStatusComponent status={sectionStatus} />}
+        action={
+          <PublishButtonComponent
+            sectionTitle={section.title}
+            status={sectionStatus}
+            statusFailed={statusFailed}
+            publishing={publish.isPending}
+            onPublish={() => publish.mutate()}
+          />
+        }
+      />
 
-      {isPending && (
-        <p className="py-8 text-center text-sm text-[#7F7B92]">
-          Loading fields…
-        </p>
-      )}
-
-      {isError && (
-        <div role="alert" className="py-8 text-center text-sm text-[#C4122F]">
-          <p>Couldn't load the fields: {error.message}</p>
-          <button
-            type="button"
-            onClick={() => void refetch()}
-            className="mt-2 cursor-pointer font-bold text-[#450094] underline"
-          >
-            Try again
-          </button>
-        </div>
-      )}
+      <LoadStateComponent
+        what="fields"
+        isPending={isPending}
+        error={error}
+        onRetry={() => void refetch()}
+      />
 
       {tabs && tab && (
         <>
@@ -142,18 +112,6 @@ export function FieldSectionComponent({
               change: { kind: 'label', label: { ...renaming.label, en: name } },
             });
             setRenaming(null);
-          }}
-        />
-      )}
-
-      {confirmingPublish && (
-        <ConfirmDialogComponent
-          message={`Publish the ${section.title} changes? The apps get them on their next config download.`}
-          cancelText="Cancel"
-          confirmText="Publish"
-          onClose={confirmed => {
-            setConfirmingPublish(false);
-            if (confirmed) publish.mutate();
           }}
         />
       )}

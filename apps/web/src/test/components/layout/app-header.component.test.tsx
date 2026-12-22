@@ -157,6 +157,35 @@ describe('AppHeaderComponent', () => {
     ).toBeInTheDocument();
   });
 
+  it("shows an admin section's trail as the doctor's pages show theirs", () => {
+    const { unmount } = render(
+      <MemoryRouter initialEntries={['/dashboard/profile']}>
+        <AppHeaderComponent userName="Demo Doctor" />
+      </MemoryRouter>
+    );
+    const doctorList = screen.getByRole('list');
+    const doctorClasses = doctorList.className;
+    expect(doctorList).toHaveTextContent('DashboardProfile');
+    unmount();
+
+    vi.mocked(useIsAdmin).mockReturnValueOnce(true);
+    render(
+      <MemoryRouter initialEntries={['/admin-actions/white-labelling']}>
+        <AppHeaderComponent userName="System Admin" />
+      </MemoryRouter>
+    );
+    const adminList = screen.getByRole('list');
+    expect(adminList.className).toBe(doctorClasses);
+    expect(
+      within(adminList).getByRole('link', { name: 'Admin Actions' })
+    ).toHaveAttribute('href', '/admin-actions');
+    expect(within(adminList).getByText('White Labelling')).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+  });
+
   it("starts a system administrator's profile trail at Admin Actions, still linking the greeting to the profile", () => {
     vi.mocked(useIsAdmin).mockReturnValueOnce(true);
     render(

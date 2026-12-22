@@ -42,7 +42,8 @@ export function PatientSearchComponent() {
 
   return (
     <>
-      <div className="flex h-[52px] w-[25vw] items-center rounded-lg border-2 border-[rgba(178,175,190,0.2)] bg-[#FAF9FF] px-4">
+      {/* search-bar: the Angular class the help tour points at. */}
+      <div className="search-bar flex h-[52px] w-[25vw] items-center rounded-lg border-2 border-[rgba(178,175,190,0.2)] bg-[#FAF9FF] px-4">
         <input
           type="text"
           value={keyword}
