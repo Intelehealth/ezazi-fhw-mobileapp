@@ -64,8 +64,8 @@ describe('icons', () => {
     expect(svg().props).toMatchObject({ width: 16, height: 16 });
   });
 
-  it('has the picker icons the Stage 3 form needs (search, calendar, clock, check square)', () => {
-    for (const name of ['search', 'calendar', 'clock', 'checkSquare'] as const) {
+  it('has the picker icons the Stage 3 form needs (magnifier, calendar, clock, check square)', () => {
+    for (const name of ['magnifier', 'calendar', 'clock', 'checkSquare'] as const) {
       const icon = iconPaths[name];
       expect(typeof (typeof icon === 'string' ? icon : icon.d)).toBe('string');
     }

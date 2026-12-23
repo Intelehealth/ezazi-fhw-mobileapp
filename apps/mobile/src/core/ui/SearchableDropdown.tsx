@@ -159,7 +159,7 @@ export const SearchableDropdown: React.FC<SearchableDropdownProps> = (props) => 
           },
         ]}
       >
-        {showSearchIcon && <AppIcon name="search" color={delivery ? colors.primary : sizes.iconColor} size={sizes.icon} />}
+        {showSearchIcon && <AppIcon name="magnifier" color={delivery ? colors.primary : sizes.iconColor} size={sizes.icon} />}
         <Text numberOfLines={1} style={[styles.value, { fontSize: sizes.text, color: picked ? look.text : sizes.placeholderColor }]}>
           {picked?.label ?? placeholder}
         </Text>
@@ -248,7 +248,7 @@ export const SearchableDropdown: React.FC<SearchableDropdownProps> = (props) => 
                 },
               ]}
             >
-              <AppIcon name="search" color={delivery ? colors.primary : sizes.iconColor} size={sizes.icon} />
+              <AppIcon name="magnifier" color={delivery ? colors.primary : sizes.iconColor} size={sizes.icon} />
               <TextInput
                 testID={testID ? `${testID}-search` : undefined}
                 accessibilityLabel={t('common.a11y.search', { label })}
