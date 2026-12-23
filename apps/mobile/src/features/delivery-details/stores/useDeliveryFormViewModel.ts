@@ -93,7 +93,7 @@ const fieldsOf = (tab: DeliverySectionId): DeliveryFieldId[] => getDeliverySecti
 
 /**
  * The delivery form's ViewModel: three tabs over one react-hook-form, the package's Save rules through zod, and ONE
- * save at the end (no draft, ADR-0007; Android has one form and one Save). It holds the visit's Stage 1/2 cards while
+ * save at the end (no draft, labour ADR-0007; Android has one form and one Save). It holds the visit's Stage 1/2 cards while
  * the form is open (`openDeliveryFormSession`) and releases them when it goes away, saved or not. Next checks only its
  * own tab; the last tab's button runs every rule and saves, or jumps to the first tab in error.
  */

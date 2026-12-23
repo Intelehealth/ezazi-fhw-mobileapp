@@ -198,7 +198,7 @@ const SRC_SYNTAX = [ONE_BACKGROUND_EVENT, ...DB_RULES, NO_RAW_UUID, ...ONE_CARD_
 /** @type {import("eslint").Linter.Config} */
 // Rejected dependencies; composed into the no-restricted-imports rule and its date-utils override.
 // 2026-12-01: the date-library rule (dayjs / nepali-date-converter only in core/utils/datetime.ts and calendar.ts,
-// added 2026-10-28) was removed, to be checked again later. The helpers stay; using them is guidance (ADR-0010).
+// added 2026-10-28) was removed, to be checked again later. The helpers stay; using them is guidance (labour ADR-0010).
 
 module.exports = {
   root: true,

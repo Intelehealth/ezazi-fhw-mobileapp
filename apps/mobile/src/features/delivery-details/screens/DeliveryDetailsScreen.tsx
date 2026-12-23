@@ -151,7 +151,7 @@ const DeliveryDetailsForm: React.FC<Props> = ({ route, navigation }) => {
 
           {!buttonsInCard && !keyboardVisible && actionBar('bar')}
 
-          {/* A failed save: say so and keep the form as it is (ADR-0007); Android shows a toast and stays open. */}
+          {/* A failed save: say so and keep the form as it is (labour ADR-0007); Android shows a toast and stays open. */}
           <ConfirmDialog
             variant="figmaModal"
             visible={form.saveState === 'failed'}

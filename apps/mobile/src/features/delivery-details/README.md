@@ -9,7 +9,7 @@ This README describes what is here and why; it holds **no status** (status lives
 `apps/mobile/LABOUR_OPEN_POINTS.md`). Decisions: `docs/adr/0011-stage3-delivery-save.md` (save, pause, first card only) and
 `docs/adr/0009-stage3-delivery-form-config.md` (config).
 
-## Layers (MVVM, ADR-0002)
+## Layers (MVVM, labour ADR-0002)
 
 | Layer | Where | Holds | Built |
 |---|---|---|---|
@@ -46,7 +46,7 @@ Stage 4.
   fields in a card, and the bottom bar: Next alone on the first tab, Back + Continue on the second, Back + Save on the third.
 - **One form, one save.** Next / Continue check only that tab (`form.trigger` on its inputs, a failed try shows the tab's
   errors as "Women Delivery Details (4)" and scrolls to the first); the last tab runs every rule and saves, or opens the
-  first tab in error. Nothing is saved per tab and there is no draft (ADR-0007).
+  first tab in error. Nothing is saved per tab and there is no draft (labour ADR-0007).
 - **Android's rules, from the package.** What an input is, its options, when it shows (`isDeliveryFieldVisible`) and
   `validateDelivery` are `@ezazi/clinical-rules`; the screen holds none of it. An answer whose input stops showing is cleared
   (`withoutHiddenAnswers`), as Android hides and clears them, so a stale tear degree is never saved.
@@ -128,7 +128,7 @@ card scan then writes nothing for that visit and arms no alarm for it. `close()`
 form returns to the Timeline with the running stage carrying on. After a save the Stage 3 card exists and the engine leaves
 Stage 3 cards alone (Stage 4 is not built), so Stage 1/2 never write another card.
 
-## Deviations from Android (also ADR-0011)
+## Deviations from Android (also app ADR-0011)
 
 | Android | Here | Why |
 |---|---|---|

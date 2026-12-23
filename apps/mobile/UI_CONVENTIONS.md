@@ -239,5 +239,5 @@ screen were checked against live Figma reads on 2026-12-10/11/12; only the items
 `npm run lint` also runs `eslint-rules.test.cjs`, which checks the `Text`, `Modal` and `ToastAndroid` rules fire where they should.
 -->
 
-Date handling is not a UI convention: dates go through `core/utils/datetime.ts` and `calendar.ts` (ADR-0010,
+Date handling is not a UI convention: dates go through `core/utils/datetime.ts` and `calendar.ts` (labour ADR-0010,
 `LABOUR_CONVENTIONS.md`).

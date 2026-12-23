@@ -5,13 +5,13 @@
  * (`features/delivery-details/data/deliveryFormSession.ts`) and the running stage carries on; once the delivery is
  * saved, the Stage 3 card exists and the engine leaves Stage 3 cards alone for good.
  *
- * Deviation from Android, where Stage 2 keeps running while the form is open (decided 2026-12-09, ADR-0011).
+ * Deviation from Android, where Stage 2 keeps running while the form is open (decided 2026-12-09, app ADR-0011).
  * In memory on purpose: an app kill or crash clears it and the visit resumes, exactly like a cancelled form.
  *
  * Counted per visit: two forms opened for the same visit (a remount, a double navigation) hold it twice, and the
  * visit is released only when BOTH have ended, so one form closing never frees a visit another still holds. A form
- * that never ends (a leaked session) keeps its visit paused until the app restarts or `resetDeliveryFormGate()`
- * runs (logout); there is no timeout, because a form can legitimately stay open for a long time.
+ * that never ends (a leaked session) keeps its visit paused until the app restarts (nothing outside tests calls
+ * `resetDeliveryFormGate()`; a form that unmounts releases its own hold); there is no timeout, because a form can legitimately stay open for a long time.
  */
 const open = new Map<string, number>();
 // Bumped by every reset: a hold taken before a reset (a previous user's form) must not release one taken after it.
@@ -35,7 +35,7 @@ export function isDeliveryFormOpen(visitUuid: string): boolean {
   return open.has(visitUuid);
 }
 
-/** For tests and for a logout: forgets every open form. */
+/** For tests: forgets every open form. Not called at logout; a form that unmounts releases its own hold. */
 export function resetDeliveryFormGate(): void {
   epoch += 1;
   open.clear();

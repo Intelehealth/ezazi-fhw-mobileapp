@@ -35,7 +35,8 @@
    moment as Android does for any late card. After a save the Stage 3 card exists, so Stage 1/2 never write again.
    In memory on purpose: an app kill clears it, which behaves like a cancel. Holds are counted per visit, so a second form
    (remount, double navigation) is not released by the first one closing; a session that never closes keeps its visit
-   paused until the app restarts or the gate is reset at logout (no timeout).
+   paused until the app restarts (no timeout; logout does not reset the gate, a form that unmounts releases its own hold).
+   <!-- 2026-12-23: said "or the gate is reset at logout", but nothing calls the reset at logout. -->
 5. **The delivery encounter is not a timeline card** (as Android): `findTimelineByVisit` leaves out `DELIVERY_OUTCOME_STAGE3`.
    Latest-card reads are unchanged.
 6. **The HLD §10 analytics columns** (`captured_at_stage`, `deployment_variant`) are **not added**: Android and the repo have

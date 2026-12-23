@@ -20,7 +20,7 @@ export interface SaveDeliveryInput {
  * - `saved`: everything was written in one transaction.
  * - `alreadySaved`: this visit already has a delivery (or its first postpartum card); nothing was written.
  * - `invalid`: the package refused the answers; nothing was written. Errors are in Android's order.
- * - `failed`: the write threw and was rolled back; nothing was written. The form keeps its input (ADR-0007).
+ * - `failed`: the write threw and was rolled back; nothing was written. The form keeps its input (labour ADR-0007).
  */
 export type SaveDeliveryResult =
   | {
