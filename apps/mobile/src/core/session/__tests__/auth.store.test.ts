@@ -276,6 +276,14 @@ describe('useAuthStore', () => {
       );
     });
 
+    it('mints the sync credential with the same trimmed username the login sent', async () => {
+      succeeds();
+
+      await useAuthStore.getState().login(' nurse1  ', 'fixture-pw1');
+
+      expect(secureStorage.set).toHaveBeenCalledWith('basicCredential', 'Basic nurse1:fixture-pw1');
+    });
+
     it('leaves the whole credentials row for Home, hashed', async () => {
       // The database does not exist yet, so the row cannot be written here.
       succeeds();
