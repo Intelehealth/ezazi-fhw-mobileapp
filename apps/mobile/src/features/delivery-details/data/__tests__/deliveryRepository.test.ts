@@ -129,8 +129,9 @@ describe('delivery repository', () => {
 
     expect(visitAttributeRepo.findValue(DEV_VISIT_UUID, DECISION_PENDING, db)).toBe('false');
     expect(visitAttributeRepo.findValue(DEV_VISIT_UUID, VISIT_RISK, db)).toBe('0');
-    // Decision Pending was already 'false' when saved: Android's updateVisitDecisionPendingFlag returns early, no row changes, the visit is not unsynced.
-    expect(visitRepo.findDirty(db).map((v) => v.uuid)).not.toContain(DEV_VISIT_UUID);
+    // Decision Pending was already 'false', so Android's updateVisitDecisionPendingFlag returns early and leaves it; but
+    // VISIT_RISK is always rewritten, and the visit is marked with it so the push carries the risk (2026-12-23).
+    expect(visitRepo.findDirty(db).map((v) => v.uuid)).toContain(DEV_VISIT_UUID);
   });
 
   it('a Stillbirth writes only the Stillbirth obs: no APGAR, resuscitation, skin-to-skin or breastfeeding', () => {

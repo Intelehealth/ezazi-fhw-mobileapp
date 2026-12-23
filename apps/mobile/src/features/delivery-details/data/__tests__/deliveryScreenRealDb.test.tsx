@@ -281,7 +281,8 @@ describe('screen -> real repository: a FULL Live Birth (all 26 inputs, optional 
     expect(card.sync).toBe(SYNC_DIRTY);
     expect(visitAttributeRepo.findValue(DEV_VISIT_UUID, DECISION_PENDING, db)).toBe('false');
     expect(visitAttributeRepo.findValue(DEV_VISIT_UUID, VISIT_RISK, db)).toBe('0');
-    expect(visitRepo.findDirty(db).map((v) => v.uuid)).not.toContain(DEV_VISIT_UUID);
+    // VISIT_RISK is always rewritten, so the visit is marked and the push carries it (2026-12-23)
+    expect(visitRepo.findDirty(db).map((v) => v.uuid)).toContain(DEV_VISIT_UUID);
   });
 
   it('Decision Pending "true" is updated to "false" and only then the visit is marked for sync', async () => {

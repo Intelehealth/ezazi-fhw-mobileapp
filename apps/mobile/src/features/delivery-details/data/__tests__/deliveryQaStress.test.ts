@@ -318,7 +318,7 @@ describe('delivery save: QA stress', () => {
       ['false', '3'],
       ['false', '0'],
       ['TRUE', 'x'],
-    ])('Decision Pending %s / VISIT_RISK %s before: false / 0 after, both marked dirty, visit dirty unless Decision Pending was already false', (dp, risk) => {
+    ])('Decision Pending %s / VISIT_RISK %s before: false / 0 after, and the visit always marked dirty (VISIT_RISK is always rewritten)', (dp, risk) => {
       visitAttributeRepo.upsertLocal(DEV_VISIT_UUID, DECISION_PENDING, dp, db);
       visitAttributeRepo.upsertLocal(DEV_VISIT_UUID, VISIT_RISK, risk, db);
       visitRepo.markSynced(DEV_VISIT_UUID, db);
@@ -326,16 +326,18 @@ describe('delivery save: QA stress', () => {
       expect(save(LIVE).kind).toBe('saved');
       expect(visitAttributeRepo.findValue(DEV_VISIT_UUID, DECISION_PENDING, db)).toBe('false');
       expect(visitAttributeRepo.findValue(DEV_VISIT_UUID, VISIT_RISK, db)).toBe('0');
-      const dirty = visitRepo.findDirty(db).map((v) => v.uuid);
-      if (dp === 'false') expect(dirty).not.toContain(DEV_VISIT_UUID); // Android returns early: no row changed
-      else expect(dirty).toContain(DEV_VISIT_UUID);
+      // VISIT_RISK is always rewritten and the visit marked with it, so the push carries the risk (2026-12-23)
+      expect(visitRepo.findDirty(db).map((v) => v.uuid)).toContain(DEV_VISIT_UUID);
     });
 
-    it('when Decision Pending is already false the visit is not marked dirty (Android returns early, no row changed)', () => {
+    it('when Decision Pending is already false it is left alone, but the visit is still marked dirty for the rewritten VISIT_RISK', () => {
       visitRepo.markSynced(DEV_VISIT_UUID, db);
       expect(visitAttributeRepo.findValue(DEV_VISIT_UUID, DECISION_PENDING, db)).toBe('false');
+      const decisionRowBefore = db.all(sql`SELECT * FROM tbl_visit_attribute WHERE visit_uuid = ${DEV_VISIT_UUID} AND visit_attribute_type_uuid = ${DECISION_PENDING}`);
       save(LIVE);
-      expect(visitRepo.findDirty(db).map((v) => v.uuid)).not.toContain(DEV_VISIT_UUID);
+      // Android returns early for Decision Pending: its row is untouched
+      expect(db.all(sql`SELECT * FROM tbl_visit_attribute WHERE visit_uuid = ${DEV_VISIT_UUID} AND visit_attribute_type_uuid = ${DECISION_PENDING}`)).toEqual(decisionRowBefore);
+      expect(visitRepo.findDirty(db).map((v) => v.uuid)).toContain(DEV_VISIT_UUID);
     });
 
     it('when Decision Pending was not false the visit is marked dirty (a row changed)', () => {
@@ -345,14 +347,14 @@ describe('delivery save: QA stress', () => {
       expect(visitRepo.findDirty(db).map((v) => v.uuid)).toContain(DEV_VISIT_UUID);
     });
 
-    it('a visit with no Decision Pending row gets none (Android updates an existing row only) and is not marked dirty', () => {
+    it('a visit with no Decision Pending row gets none (Android updates an existing row only); the visit is marked for VISIT_RISK', () => {
       db.run(sql`DELETE FROM tbl_visit_attribute WHERE visit_uuid = ${DEV_VISIT_UUID} AND visit_attribute_type_uuid = ${DECISION_PENDING}`);
       expect(visitAttributeRepo.findValue(DEV_VISIT_UUID, DECISION_PENDING, db)).toBeNull();
       visitRepo.markSynced(DEV_VISIT_UUID, db);
       expect(save(LIVE).kind).toBe('saved');
       expect(visitAttributeRepo.findValue(DEV_VISIT_UUID, DECISION_PENDING, db)).toBeNull();
       expect(visitAttributeRepo.findValue(DEV_VISIT_UUID, VISIT_RISK, db)).toBe('0');
-      expect(visitRepo.findDirty(db).map((v) => v.uuid)).not.toContain(DEV_VISIT_UUID);
+      expect(visitRepo.findDirty(db).map((v) => v.uuid)).toContain(DEV_VISIT_UUID);
     });
 
     it('an invalid or failed save leaves the visit clean', () => {

@@ -4,10 +4,11 @@ import type { DeliveryConceptKey } from '@ezazi/clinical-rules';
 import { writeCard } from '@/core/db/card';
 import * as obsConcepts from '@/core/db/constants/obs';
 import { DECISION_PENDING, VISIT_RISK } from '@/core/db/constants/visit';
-import { encounterRepo, obsRepo, visitAttributeRepo, visitRepo } from '@/core/db/repositories';
+import { encounterRepo, visitAttributeRepo, visitRepo } from '@/core/db/repositories';
 import { SYNC_DIRTY, VOIDED_NO } from '@/core/db/syncFlags';
 import { transact, type DbHandle } from '@/core/db/tx';
 import { newUuid } from '@/core/db/uuid';
+import { obsWrites, visitAttributeWrites } from '@/core/useCases';
 import { logger } from '@/core/utils/logger';
 import { utcIsoTimestamp, utcOffsetMinutesAt } from '@/core/utils/datetime';
 
@@ -24,8 +25,10 @@ const CONCEPTS: Readonly<Record<DeliveryConceptKey, string>> = obsConcepts;
  *   1. the DELIVERY_OUTCOME_STAGE3 encounter, timed when the form was opened;
  *   2. one obs per non-empty answer (the package decides which, hidden inputs never);
  *   3. the first postpartum card `Stage3_Hour1_1` with its NORMAL marker, timed now;
- *   4. Decision Pending 'false' and the visit marked for sync;
- *   5. VISIT_RISK '0', only because the first card was created.
+ *   4. Decision Pending 'false', only when it differs (Android returns early otherwise);
+ *   5. VISIT_RISK '0', only because the first card was created, and the visit marked for sync.
+ * Child rows (obs, visit attributes) go through `core/useCases`, which marks their parent in the same transaction
+ * (DB_CONVENTIONS: the push collects a child only through its parent).
  * Nothing is written when the answers are invalid or the visit already has a delivery. No clock is read: the
  * caller passes `now` and `openedAtMs`.
  */
@@ -63,7 +66,7 @@ export function saveDelivery(input: SaveDeliveryInput, on: DbHandle): SaveDelive
         tx,
       );
       const createdDate = utcIsoTimestamp(input.now);
-      obsRepo.insertMany(
+      obsWrites.recordObsMany(
         drafts.map((draft) => {
           const conceptuuid = CONCEPTS[draft.conceptKey];
           if (!conceptuuid) throw new Error(`No concept uuid for ${draft.conceptKey}`);
@@ -97,13 +100,13 @@ export function saveDelivery(input: SaveDeliveryInput, on: DbHandle): SaveDelive
       // Android (VisitsDAO.updateVisitDecisionPendingFlag 646-657) returns early when Decision Pending already has this
       // value, UPDATES an existing row only (never inserts one) and unsyncs the visit only when a row changed.
       const currentDecision = visitAttributeRepo.findValue(input.visitUuid, DECISION_PENDING, tx);
-      const decisionChanged =
-        currentDecision !== start.decisionPending &&
-        visitAttributeRepo.updateValue(input.visitUuid, DECISION_PENDING, start.decisionPending, tx);
-      if (decisionChanged) visitRepo.markDirty(input.visitUuid, tx);
+      if (currentDecision !== start.decisionPending) {
+        visitAttributeWrites.updateVisitAttribute(input.visitUuid, DECISION_PENDING, start.decisionPending, tx);
+      }
       // Android DeliveryDetailsRepository 39: upsertVisitAttribute always rewrites VISIT_RISK "0" and marks it for sync,
-      // even when it is already "0" (decided 2026-12-15).
-      visitAttributeRepo.upsertAlways(input.visitUuid, VISIT_RISK, start.visitRisk, tx);
+      // even when it is already "0" (decided 2026-12-15). The visit is marked with it: the push sends a visit's
+      // attributes only with a dirty visit, so a risk written under a clean visit would never reach the server.
+      visitAttributeWrites.rewriteVisitAttribute(input.visitUuid, VISIT_RISK, start.visitRisk, tx);
 
       return { kind: 'saved', encounterUuid, firstCardUuid, warnings: validation.warnings };
     }, on);
