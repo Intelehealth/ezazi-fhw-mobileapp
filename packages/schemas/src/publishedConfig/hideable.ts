@@ -34,6 +34,10 @@ export const HIDEABLE_FIELDS = [
  * left out until the sheet settles whether they may be optional.
  */
 export const LOCKED_MANDATORY_FIELDS = [
+  // Setup LOCATION: always shown (see HIDEABLE_FIELDS) and always required, for the same reason: an optional LOCATION
+  // left blank completes Setup without a locationUuid, so nothing syncs and the next cold start returns to Setup
+  // (decided 2026-12-23).
+  'setup.location',
   'registration.personal.firstName',
   'registration.personal.gender',
   'visitDetails.admissionDate',

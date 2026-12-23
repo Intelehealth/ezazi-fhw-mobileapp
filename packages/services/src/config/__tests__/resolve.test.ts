@@ -17,7 +17,7 @@ function serverDoc(change: (doc: PublishedConfig) => void = () => {}): Published
   return doc;
 }
 
-const field = (doc: PublishedConfig, screen: 'stage1' | 'stage2' | 'setup', key: string) =>
+const field = (doc: PublishedConfig, screen: 'stage1' | 'stage2' | 'setup' | 'visitDetails', key: string) =>
   doc.screens[screen].fields.find((entry) => entry.key === key)!;
 
 function resolved(sent: unknown) {
@@ -192,6 +192,20 @@ describe('rejecting a document', () => {
     const result = resolved(serverDoc((doc) => (field(doc, 'setup', 'location').isEnabled = false)));
     expect(result.issues).toContainEqual({ kind: 'normalised', path: 'setup.location', reason: 'notHideable' });
     expect(result.config.fields['setup.location']).toMatchObject({ isEnabled: true, isMandatory: true });
+  });
+
+  it('keeps Setup LOCATION mandatory when a document hides it the usual way, or leaves it shown but optional', () => {
+    const hiddenOptional = resolved(
+      serverDoc((doc) => {
+        const location = field(doc, 'setup', 'location');
+        location.isEnabled = false;
+        location.isMandatory = false;
+      }),
+    );
+    expect(hiddenOptional.config.fields['setup.location']).toMatchObject({ isEnabled: true, isMandatory: true });
+    const shownOptional = resolved(serverDoc((doc) => (field(doc, 'setup', 'location').isMandatory = false)));
+    expect(shownOptional.issues).toContainEqual({ kind: 'normalised', path: 'setup.location', reason: 'lockedMandatory' });
+    expect(shownOptional.config.fields['setup.location']).toMatchObject({ isEnabled: true, isMandatory: true });
   });
 
   it('hiding a locked Stage 1/2 field, or disabling its option, is ignored for that flag only', () => {

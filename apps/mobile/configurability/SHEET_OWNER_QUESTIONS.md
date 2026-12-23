@@ -25,7 +25,7 @@ Source: the "eZazi_Configurability_Matrix" sheet, audited against the response d
 - **Ruptured membranes date.** The Visit Details tab gives its minimum as "NA", but Cross-field Rules row 7 and Android both use EDD − 4 weeks.
 
 8. **Stage 3 switch dropped (2026-12-01, module owner).** Config Key T6 lists Stage 3 as a module switch. Stage 3 is where the birth is recorded, so the app keeps it always on: only its fields are configurable. The response has no `features.stage3`; the sheet's row should say so.
-9. **Which fields may be hidden (2026-12-02, module owner).** Config Key T2 lists "Visibility" for field presentation in general, but on the Setup, Registration and Visit Details tabs only six rows allow it: Setup Location, Middle Name, Address Line 2 ("number of lines shown"), Postal code, Hospital ID and Bed number. The app follows the rows (`HIDEABLE_FIELDS`); every other field stays shown. Please confirm the rows are the rule, and add "Visibility" to any row that should be hideable.
+9. **Which fields may be hidden (2026-12-02, module owner).** Config Key T2 lists "Visibility" for field presentation in general, but on the Setup, Registration and Visit Details tabs only six rows allow it: Setup Location, Middle Name, Address Line 2 ("number of lines shown"), Postal code, Hospital ID and Bed number. The app follows the rows (`HIDEABLE_FIELDS`); every other field stays shown. Please confirm the rows are the rule, and add "Visibility" to any row that should be hideable. *(2026-12-23: Setup Location is no longer hideable or optional in the app, because the device's setup key and every sync depend on it; its Matrix row must follow.)*
 
 ## Asks for the sheet
 

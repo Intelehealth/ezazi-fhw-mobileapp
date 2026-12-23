@@ -125,10 +125,15 @@ describe('SetupScreen', () => {
       expect(screen.queryByText('Location')).toBeNull();
     });
 
-    // LOCATION cannot be hidden (2026-12-21): the device's setup key and every sync hang on `locationUuid`, so a
-    // document that hides it is put back to shown, and Setup does not go through without one.
-    it('keeps LOCATION shown when a config hides it, and refuses to set up without one', async () => {
-      setupField({ isEnabled: false });
+    // LOCATION cannot be hidden (2026-12-21) or made optional (2026-12-23): the device's setup key and every sync
+    // hang on `locationUuid`, so a document that hides it, or leaves it optional, is put back to shown and required,
+    // and Setup does not go through without one.
+    it.each([
+      ['hides it', { isEnabled: false }],
+      ['hides it and makes it optional', { isEnabled: false, isMandatory: false }],
+      ['leaves it shown but optional', { isMandatory: false }],
+    ])('keeps LOCATION shown and required when a config %s, and refuses to set up without one', async (_case, change) => {
+      setupField(change);
       render(<SetupScreen />);
 
       expect(screen.getByPlaceholderText('Select Location')).toBeTruthy();
