@@ -18,11 +18,13 @@ import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { getDb } from '@/core/db';
 import { appState, PULL_EPOCH } from '@/core/db/schema';
 import { useDbBootstrapStore } from '@/core/session/dbBootstrap.store';
+import { useAuthStore } from '@/core/session/auth.store';
 
 /**
  * The app bar — client wordmark, "Last Refreshed", the green sync icon and the menu
  * button. Mounted by the navigator (`brandAppBar` in navigation/screenOptions), never
  * by a screen.
+ * Drawn only while someone is logged in.
  * Tablet sizes are the design's (600dp reference); phone sizes are theme tokens.
  */
 
@@ -75,7 +77,15 @@ export const BrandAppBar: React.FC<BrandAppBarProps> = ({ onMenuPress, onSyncPre
   // login there is no database to open (CLAUDE.md tripwire 11).
   const dbReady = useDbBootstrapStore((s) => s.phase === 'ready');
 
+  const loggedIn = useAuthStore((s) => s.status === 'authenticated');
+
   const statusBarH = Platform.OS === 'android' ? (StatusBar.currentHeight ?? dimens.statusBarFallback) : 0;
+
+  // Logged out, the bar is not shown, but it keeps the status bar's height
+  // (like Android's View.INVISIBLE, not GONE): the bar is what holds the screen
+  // below the status bar, and ScreenLayout counts on that.
+  if (!loggedIn) return <View testID="brand-app-bar-hidden" style={{ height: statusBarH }} />;
+
   const barHeight  = isTablet ? fromFigma(64) : dimens.appBarHeight;
   const logoH      = isTablet ? scale(28) : dimens.appBarLogoHeight;
   const textSize   = isTablet ? scale(13) : fontSizes.appBarRefreshed.phone;

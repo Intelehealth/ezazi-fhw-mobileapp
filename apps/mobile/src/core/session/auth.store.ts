@@ -37,6 +37,9 @@ export const SPLASH_MIN_MS = 3_000;
 interface AuthState {
   status: AuthStatus;
   userUuid: string | null;
+  /** The logged-in user's display name, from the login reply. Null before login,
+   *  and on a device logged in before this was added until its next login. */
+  userName: string | null;
   role: string | null;
   /** A device not yet set up could not reach the config server: Splash offers Retry. */
   configUnreachable: boolean;
@@ -62,6 +65,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   status: 'unknown',
   configUnreachable: false,
   userUuid: null,
+  userName: null,
   role: null,
 
   /** Called from SplashScreen — decides where to route based on token state.
@@ -79,9 +83,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     // server's config before Setup (`openSetupWhenConfigReady`). It never throws.
     void startConfigSync();
     try {
-      const [accessToken, userUuid, locationUuid, basicCredential] = await Promise.all([
+      const [accessToken, userUuid, userName, locationUuid, basicCredential] = await Promise.all([
         secureStorage.get('accessToken'),
         secureStorage.get('userUuid'),
+        secureStorage.get('userName'),
         secureStorage.get('locationUuid'),
         secureStorage.get('basicCredential'),
         new Promise<void>((resolve) => setTimeout(resolve, SPLASH_MIN_MS)),
@@ -90,7 +95,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       const isValid = !!accessToken && !!userUuid && !isJwtExpired(accessToken);
       if (isValid) {
-        set({ status: 'authenticated', userUuid });
+        set({ status: 'authenticated', userUuid, userName });
         return;
       }
 
@@ -127,6 +132,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       await secureStorage.set('accessToken', accessToken);
       await secureStorage.set('refreshToken', refreshToken);
 
+      // The name the greeting shows. Kept in the session so it is there before
+      // the database exists.
+      await secureStorage.set('userName', user.display);
+
       // This is the only moment the password exists, so everything derived
       // from it is minted here or not at all. The credential is what every
       // sync call authenticates with.
@@ -157,6 +166,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       // provider.uuid (not the auth-gateway's own user.uuid) — matches Android's ProviderDAO
       // identity and the offline DB schema's creatoruuid/provideruuid record-attribution fields.
       // No role is stored: Android doesn't persist one from login either.
+      set({ userName: user.display });
       await get().setAuthenticated(provider.uuid, '');
 
       // Console-only — never shown on screen. Tokens intentionally omitted.
@@ -213,7 +223,7 @@ async function endSession(): Promise<void> {
   // guard: App.tsx gates useMonitorService and useBatteryGuard on this value,
   // and the monitor's effect calls stopMonitor() -> cardAlarm.stop(). Both
   // reasons land on Login: the setup keys were not touched.
-  useAuthStore.setState({ status: 'needsLogin', userUuid: null, role: null });
+  useAuthStore.setState({ status: 'needsLogin', userUuid: null, userName: null, role: null });
 }
 
 // `client.ts` cannot import this store without closing a cycle through

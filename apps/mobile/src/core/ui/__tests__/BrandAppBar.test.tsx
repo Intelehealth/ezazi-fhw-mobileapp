@@ -1,4 +1,5 @@
 import '@/core/i18n';
+import { StyleSheet } from 'react-native';
 import { render, screen, fireEvent } from '@testing-library/react-native';
 import type { ReactTestRendererJSON } from 'react-test-renderer';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
@@ -22,6 +23,10 @@ let mockPhase = 'idle';
 jest.mock('@/core/session/dbBootstrap.store', () => ({
   useDbBootstrapStore: (select: (s: { phase: string }) => unknown) => select({ phase: mockPhase }),
 }));
+let mockStatus = 'authenticated';
+jest.mock('@/core/session/auth.store', () => ({
+  useAuthStore: (select: (s: { status: string }) => unknown) => select({ status: mockStatus }),
+}));
 jest.mock('drizzle-orm/expo-sqlite', () => ({ useLiveQuery: jest.fn() }));
 jest.mock('@/core/db', () => ({
   getDb: jest.fn(() => ({ select: () => ({ from: () => ({}) }) })),
@@ -31,6 +36,7 @@ describe('BrandAppBar', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockPhase = 'idle';
+    mockStatus = 'authenticated';
   });
 
   it('renders a static menu icon when no menu handler is given', () => {
@@ -133,5 +139,41 @@ describe('BrandAppBar', () => {
     render(<BrandAppBar />);
 
     expect(screen.getByText('02 Dec 2026 09:05')).toBeTruthy();
+  });
+
+  // The bar belongs to a logged-in session. PrivacyNotice is also reachable before
+  // login, and there it must show nothing at all.
+  describe('before login', () => {
+    it.each(['unknown', 'needsSetup', 'needsLogin'])('draws nothing at all when the status is %s', (status) => {
+      mockStatus = status;
+
+      render(<BrandAppBar onMenuPress={jest.fn()} onSyncPress={jest.fn()} />);
+
+      expect(screen.queryByTestId('brand-app-bar')).toBeNull();
+      expect(screen.queryByText('Last Refreshed')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Sync now' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Open menu' })).toBeNull();
+      expect(paths()).toHaveLength(0);
+    });
+
+    it.each(['unknown', 'needsSetup', 'needsLogin'])(
+      'keeps the status bar height, see-through, when the status is %s',
+      (status) => {
+        mockStatus = status;
+
+        render(<BrandAppBar />);
+
+        const style = StyleSheet.flatten(screen.getByTestId('brand-app-bar-hidden').props.style);
+        expect(style.height).toBeDefined();
+        expect(style.backgroundColor).toBeUndefined();
+      },
+    );
+
+    it('draws the bar once someone is logged in', () => {
+      render(<BrandAppBar />);
+
+      expect(screen.getByTestId('brand-app-bar')).toBeTruthy();
+      expect(screen.queryByTestId('brand-app-bar-hidden')).toBeNull();
+    });
   });
 });

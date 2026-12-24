@@ -51,7 +51,7 @@ describe('useAuthStore', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    useAuthStore.setState({ status: 'unknown', userUuid: null, role: null, configUnreachable: false });
+    useAuthStore.setState({ status: 'unknown', userUuid: null, userName: null, role: null, configUnreachable: false });
   });
 
   // ── bootstrap ────────────────────────────────────────────────────────────
@@ -78,6 +78,36 @@ describe('useAuthStore', () => {
 
       expect(useAuthStore.getState().status).toBe('authenticated');
       expect(useAuthStore.getState().userUuid).toBe('user-1');
+      jest.useRealTimers();
+    });
+
+    it('brings back the stored user name, so the greeting has it before the database', async () => {
+      jest.useFakeTimers();
+      const token = fakeJwt(Math.floor(Date.now() / 1000) + 3600);
+      stored({ accessToken: token, userUuid: 'user-1', userName: 'Nurse One', ...SET_UP });
+
+      const bootstrapping = useAuthStore.getState().bootstrap();
+      await jest.advanceTimersByTimeAsync(SPLASH_MIN_MS);
+      await bootstrapping;
+
+      expect(useAuthStore.getState()).toMatchObject({
+        status: 'authenticated',
+        userName: 'Nurse One',
+      });
+      jest.useRealTimers();
+    });
+
+    it('leaves the name null on a device logged in before the name was stored', async () => {
+      jest.useFakeTimers();
+      const token = fakeJwt(Math.floor(Date.now() / 1000) + 3600);
+      stored({ accessToken: token, userUuid: 'user-1', ...SET_UP });
+
+      const bootstrapping = useAuthStore.getState().bootstrap();
+      await jest.advanceTimersByTimeAsync(SPLASH_MIN_MS);
+      await bootstrapping;
+
+      expect(useAuthStore.getState().status).toBe('authenticated');
+      expect(useAuthStore.getState().userName).toBeNull();
       jest.useRealTimers();
     });
 
@@ -257,6 +287,15 @@ describe('useAuthStore', () => {
       });
     });
 
+    it('keeps the display name in the session, for the greeting', async () => {
+      succeeds();
+
+      await useAuthStore.getState().login('nurse1', 'fixture-pw1');
+
+      expect(secureStorage.set).toHaveBeenCalledWith('userName', 'Nurse One');
+      expect(useAuthStore.getState().userName).toBe('Nurse One');
+    });
+
     it('mints the basic credential, because this is the only moment the password exists', async () => {
       succeeds();
 
@@ -321,6 +360,15 @@ describe('useAuthStore', () => {
       expect(secureStorage.set).not.toHaveBeenCalled();
     });
 
+    it('keeps the user name null when the login fails', async () => {
+      (sessionApi.login as jest.Mock).mockResolvedValue({ ok: false, error: { kind: 'unauthorized' } });
+
+      await useAuthStore.getState().login('nurse1', 'wrong');
+
+      expect(useAuthStore.getState().userName).toBeNull();
+      expect(written('userName')).toBeUndefined();
+    });
+
     it('returns the failed result and logs it without changing auth state', async () => {
       const apiError = {
         kind: 'unauthorized',
@@ -374,6 +422,15 @@ describe('useAuthStore', () => {
         userUuid: null,
         role: null,
       });
+    });
+
+    it('drops the user name, so the next user never sees the last one', async () => {
+      (sessionApi.logout as jest.Mock).mockResolvedValue({ ok: true, data: undefined });
+      useAuthStore.setState({ status: 'authenticated', userUuid: 'user-1', userName: 'Nurse One', role: 'fhw' });
+
+      await useAuthStore.getState().logout();
+
+      expect(useAuthStore.getState().userName).toBeNull();
     });
 
     it('calls syncBackground once, before the server logout call', async () => {

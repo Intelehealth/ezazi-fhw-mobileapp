@@ -41,8 +41,10 @@ Figma sections: Style guide & Components `1:441` · Sign Up `1:478` · Forgot pa
 `spacing`, `radii`, `fontSizes` (through `fs()`), `typography`. A hex value or a bare number in a style is a value that
 drifts from every other screen. A missing value is added to `theme.ts` with the Figma name it comes from, then used.
 
-**Draw text with `core/ui/Text`**, which sets Lato (React Native's own `Text` shows the system font). Lato has two weights: 400 and 700; any weight from 500 up
-renders as 700.
+**Draw text with `core/ui/Text`**, which sets Lato (React Native's own `Text` shows the system font). The app loads Lato 400, 700 and 900: weight 900 renders as Lato
+Black, any weight from 500 to 800 renders as 700 (Bold), lower renders as 400. DM Sans 400 and 500 are loaded too, used through
+an explicit `fontFamily` (`DMSans_400Regular`, `DMSans_500Medium`), which `Text` keeps. *(Until 2026-12-24 this said Lato had only
+400 and 700.)*
 
 **The main call to action is the gradient button** (`ctaGradientStart` → `ctaGradientEnd`, left to right): Next / Save,
 Record Now, End Stage, a dialog's primary button. Its colours come **from the client** (`theme.ctaGradient` in
