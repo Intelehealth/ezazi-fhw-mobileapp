@@ -24,6 +24,16 @@ const fills = (): unknown[] => {
   walk(svg());
   return found;
 };
+// Every <Path>'s own props, for the stroke entries.
+const paths = (): Record<string, unknown>[] => {
+  const found: Record<string, unknown>[] = [];
+  const walk = (node: ReactTestRendererJSON) => {
+    if (node.type === 'RNSVGPath') found.push(node.props as Record<string, unknown>);
+    for (const child of node.children ?? []) if (typeof child !== 'string') walk(child);
+  };
+  walk(svg());
+  return found;
+};
 
 const FIGMA_ICONS: [string, React.FC<{ size?: number; color?: string }>][] = [
   ['DangerTriangleIcon', DangerTriangleIcon],
@@ -62,5 +72,16 @@ describe('icons', () => {
 
     render(<AppIcon name="close" color="#2E1E91" size={16} />);
     expect(svg().props).toMatchObject({ width: 16, height: 16 });
+  });
+
+  it('AppIcon draws a stroke entry with the colour on the stroke and no fill', () => {
+    render(<AppIcon name="arrowRight" color="#FFFFFF" />);
+
+    const drawn = paths();
+    expect(drawn).toHaveLength(1);
+    // react-native-svg turns a colour into { type: 0, payload: <argb> }; white is 0xFFFFFFFF.
+    expect(drawn[0].stroke).toEqual({ type: 0, payload: 0xffffffff });
+    expect(drawn[0].strokeWidth).toBe(iconPaths.arrowRight.strokeWidth);
+    expect(drawn[0].fill).toBeNull();
   });
 });

@@ -235,6 +235,19 @@ const palette = {
   controlErrorText: '#FB0077',
   tabUnselectedText: '#9B97AA',
   tabIndicator: '#460092',
+
+  // ── Home Screen ────────────────────────────────────────────────────────────
+  // Figma 1:23472 (Home) and 1:23792 (menu card), 2026-12-24. SVG exports in
+  // `.notes/home-screen-assets/`.
+  statCareBg: '#F2F0FE', // "Patients in care" card tint
+  statPendingBg: '#FDF3EC', // "Outcome Pending" card tint
+  statPendingAccent: '#C0642F', // its icon and chevron
+  statCompletedBg: '#EEF7F2', // "Completed Visit" card tint
+  statCompletedIcon: '#1E7A55', // its icon (its chevron is #2E1E91, the primary colour)
+  alertTintFigma: '#FEF0F4', // the "due" observations banner, and the menu's End Shift row
+  observationsEmptyBg: '#F7F6FB', // the "No observations scheduled" banner (grey-lilac)
+  addPatientIconBg: '#4F46B8', // circle behind the Add patient icon
+  addPatientArrowBg: '#25186F', // circle behind the Add patient arrow
 } as const;
 
 export const colors = {
@@ -305,6 +318,24 @@ export const colors = {
   patientListMeta: palette.registrationSuffix, // #615D75 — "ID-123 · 28 yrs · Bed 4"
   patientListDue: palette.registrationSubtitle, // #7B7690 — "Due at 2:30 PM"
   patientListAvatarBg: palette.successSectionHeaderBg, // #EFEDF9 — list initials circle
+
+  // Home Screen — Figma 1:23472 (Home) and 1:23792 (menu card). The Add patient
+  // banner's gradient is `ctaGradientStart` → `ctaGradientEnd` (#2E1E91 → #3922CF),
+  // left to right, so it gets no name of its own.
+  statCareBg: palette.statCareBg, // card tint; its icon and chevron are `primary`
+  statPendingBg: palette.statPendingBg, // card tint
+  statPendingAccent: palette.statPendingAccent, // its icon and chevron
+  statCompletedBg: palette.statCompletedBg, // card tint; its chevron is `primary`
+  statCompletedIcon: palette.statCompletedIcon, // its icon
+  observationsDueBg: palette.alertTintFigma, // the "due" banner
+  observationsDueAccent: palette.alertFigma, // its bell, title, "View alerts" and chevron
+  observationsEmptyBg: palette.observationsEmptyBg, // the "nothing scheduled" banner
+  observationsEmptyText: palette.secondaryTextFigma, // its bell and title
+  homeMutedText: palette.darkGray, // stat labels and the "N Patients" lines
+  addPatientIconBg: palette.addPatientIconBg, // circle behind the user-plus icon
+  addPatientArrowBg: palette.addPatientArrowBg, // circle behind the arrow
+  menuDangerRowBg: palette.alertTintFigma, // menu End Shift row tint
+  menuDangerAccent: palette.alertFigma, // menu End Shift icon and title
 } as const;
 
 // ── dimens.xml equivalent — structural sizes shared across screens ───────────
@@ -472,6 +503,57 @@ export const dimens = {
   splashTaglineTop: 12, // tagline under the wordmark
   splashDividerLine: 32, // each line beside the heart
   splashHeartIcon: 12, // heart between the divider lines, phone and tablet
+
+  // ── Home Screen ── Figma 1:23472, 800dp, same ÷1.3333 rule. SVG exports in .notes/home-screen-assets/.
+  homeSectionGap: { phone: 16, tablet: 18 }, // search box, stat row, banners, cards (Figma 24)
+  homeSearchHeight: { phone: 60, tablet: 60 }, // search box height (Figma 80)
+  homeSearchRadius: { phone: 12, tablet: 12 }, // search box corners (Figma 16)
+  homeSearchIcon: { phone: 18, tablet: 18 }, // magnifier (Figma 24)
+  homeSearchPadX: { phone: 14, tablet: 14.5 }, // search box left edge to the magnifier (Figma 19.4)
+  homeSearchIconGap: { phone: 9, tablet: 9.5 }, // magnifier to the placeholder text (Figma 12.6)
+  statCardHeight: { phone: 126, tablet: 126 }, // stat card height (Figma 168)
+  statCardGap: { phone: 12, tablet: 18 }, // gap between the three stat cards (Figma 24)
+  statCardRadius: { phone: 6, tablet: 6 }, // stat card corners (Figma 8)
+  homeCardInset: { phone: 13, tablet: 13.5 }, // card edge to its icon circle (Figma 18)
+  homeIconCircle: { phone: 38, tablet: 38 }, // white icon circle, cards and banners (Figma 51)
+  statCardIcon: { phone: 24, tablet: 25 }, // stat card icon (Figma 33)
+  homeChevron: { phone: 15, tablet: 15 }, // every chevron on Home and in the menu (Figma 20)
+  addPatientBannerHeight: { phone: 60, tablet: 60 }, // Add patient banner height (Figma 80)
+  addPatientBannerRadius: { phone: 12, tablet: 12 }, // its corners (Figma 16)
+  addPatientBannerPadX: { phone: 30, tablet: 30 }, // its left and right padding (Figma 40)
+  addPatientIconCircle: { phone: 36, tablet: 36 }, // circle behind the user-plus icon (Figma 48)
+  addPatientIcon: { phone: 18, tablet: 19 }, // user-plus icon (Figma 25.1)
+  addPatientIconGap: { phone: 9, tablet: 9.5 }, // icon circle to "Add patient" (Figma 12.7)
+  addPatientArrowCircle: { phone: 31, tablet: 31.5 }, // circle behind the arrow (Figma 42)
+  addPatientArrowIcon: { phone: 18, tablet: 18 }, // arrow-right icon (Figma 24)
+  observationsBannerHeight: { phone: 71, tablet: 71 }, // both observations banners (Figma 95)
+  observationsBannerRadius: { phone: 6, tablet: 6 }, // their corners (Figma 8)
+  observationsBannerIcon: { phone: 25, tablet: 25 }, // bell on both banners (Figma 33.5)
+  homeIconTextGap: { phone: 12, tablet: 12.5 }, // icon circle to title, both banners (Figma 17)
+  patientCardHeight: { phone: 95, tablet: 95 }, // Home patient card, smallest (Figma 126.3)
+  patientCardRadius: { phone: 15, tablet: 15 }, // its corners (Figma 20)
+  patientCardPadX: { phone: 15, tablet: 15.5 }, // card edge to the initials box (Figma 20.7)
+  // The initials box itself reuses `patientListAvatar` (Figma 52); only its corners are new.
+  homeAvatarRadius: { phone: 12, tablet: 12 }, // initials box corners (Figma 16)
+  patientCardAvatarGap: { phone: 13, tablet: 13 }, // initials box to the name (Figma 17.6)
+  bottomBarHeight: { phone: 82, tablet: 82.5 }, // bar height; corners are half of it (Figma 110)
+  bottomBarInset: { phone: 12, tablet: 12 }, // screen edge to the bar, left and right (Figma 16)
+  bottomBarIcon: { phone: 30, tablet: 30 }, // the four item icons (Figma 40)
+  bottomBarLabelGap: { phone: 4, tablet: 4.5 }, // icon to label (Figma 6)
+  bottomBarIndicatorWidth: { phone: 45, tablet: 45 }, // line under the active item (Figma 60)
+  bottomBarIndicatorHeight: { phone: 3, tablet: 3.5 }, // its thickness (Figma 5)
+  bottomBarIndicatorGap: { phone: 6, tablet: 6 }, // label to line (Figma 8)
+  bottomBarFab: { phone: 64, tablet: 64 }, // raised round (+) button (Figma 85)
+  bottomBarFabBorder: { phone: 5, tablet: 5 }, // its white ring (Figma 6.5)
+  bottomBarFabIcon: { phone: 29, tablet: 29 }, // its plus icon (Figma 39)
+  bottomBarFabRise: { phone: 11, tablet: 11.5 }, // (+) centre, below the bar's top edge (Figma 15)
+  menuCardWidth: { phone: 320, tablet: 420 }, // menu card width (Figma 560)
+  menuCardRadius: { phone: 12, tablet: 12 }, // its corners (Figma 16)
+  menuRowHeight: { phone: 105, tablet: 105 }, // one menu row (Figma 140)
+  menuRowPadX: { phone: 18, tablet: 18 }, // card edge to icon, chevron to card edge (Figma 24)
+  menuIconCircle: { phone: 42, tablet: 42 }, // tinted circle behind a menu icon (Figma 56)
+  menuRowIcon: { phone: 22, tablet: 22.5 }, // refresh, login and power in the menu (Figma 30)
+  menuIconTextGap: { phone: 13, tablet: 13.5 }, // icon circle to title (Figma 17.8)
 } as const;
 
 export const spacing = {

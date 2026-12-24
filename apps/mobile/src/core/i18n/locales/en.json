@@ -257,7 +257,8 @@
   "appBar": {
     "lastRefreshed": "Last Refreshed",
     "a11y": {
-      "menu": "Open menu"
+      "menu": "Open menu",
+      "sync": "Sync now"
     }
   },
   "home": {
@@ -270,7 +271,29 @@
     "logoutConfirm": "Are you sure you want to Logout?",
     "yes": "Yes",
     "devTimeline": "Open test patient timeline (dev)",
-    "devStartVisit": "Start live test patient visit (dev)"
+    "devStartVisit": "Start live test patient visit (dev)",
+    "greetingMorning": "Good morning, {{name}}",
+    "greetingAfternoon": "Good afternoon, {{name}}",
+    "greetingEvening": "Good evening, {{name}}",
+    "searchPlaceholder": "Search patient by name or patient ID",
+    "statPatientsInCare": "Patients in care",
+    "statOutcomePending": "Outcome Pending",
+    "statCompletedVisit": "Completed Visit",
+    "addPatientBanner": "Add patient",
+    "observationsDue_one": "{{count}} Observation due now",
+    "observationsDue_other": "{{count}} Observations due now",
+    "patientsCount_one": "{{count}} Patient",
+    "patientsCount_other": "{{count}} Patients",
+    "viewAlerts": "View alerts",
+    "noObservations": "No observations scheduled",
+    "patientsSection": "PATIENTS (in care)",
+    "viewAll": "View all",
+    "patientIdAge": "{{id}} · Age : {{age}}",
+    "bedNumber": "Bed No : {{bed}}",
+    "stage": "Stage {{stage}}",
+    "observationDue": "Observation due",
+    "dueNow": "DUE NOW",
+    "dueInMinutes": "IN {{minutes}} MIN"
   },
   "resetApp": {
     "menuItem": "Reset app",
@@ -284,6 +307,42 @@
     "ok": "OK",
     "resetting": "Resetting App",
     "done": "App Reset is done!"
+  },
+  "menu": {
+    "resetAppDescription": "clear local data and restart the app",
+    "logoutTitle": "Logout",
+    "logoutDescription": "Sign out from your account",
+    "endShiftTitle": "End Shift",
+    "endShiftDescription": "Complete your current shift"
+  },
+  "bottomBar": {
+    "home": "Home",
+    "patients": "Patients",
+    "alerts": "Alerts",
+    "profile": "Profile",
+    "a11y": {
+      "addPatient": "Add patient"
+    }
+  },
+  "endShift": {
+    "title": "End Shift",
+    "subtitle": "Select the active patients you want to hand over to another Health Worker before ending your shift.",
+    "activePatients_one": "{{count}} active patient",
+    "activePatients_other": "{{count}} active patients",
+    "selected": "{{count}} selected",
+    "transferTitle": "Transfer Patients To",
+    "transferSubtitle": "Select the Health Worker who will take responsibility for the selected patients.",
+    "confirmTitle": "Confirm Patient Handover",
+    "confirmMessage": "Please review the selected patients and receiving Health Worker before confirming the handover.",
+    "receivingHeading": "Receiving Health Worker",
+    "patientsHeading": "Patients to be Transferred",
+    "goBack": "Go Back",
+    "confirmHandover": "Confirm Handover",
+    "transferringTitle": "Transferring Patients",
+    "transferringMessage": "Please wait while the selected patients are transferred.",
+    "successTitle": "Handover Successful",
+    "successMessage": "Selected patients have been successfully transferred to {{name}}.",
+    "logout": "Logout"
   },
   "biometric": {
     "prompt": "Authenticate to unlock eZAZI"
