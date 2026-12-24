@@ -144,7 +144,7 @@ Android shares a toolbar by having activities extend `BaseActivity`. In React Na
 
 | Preset | Gives |
 |---|---|
-| `brandAppBar` | `core/ui/BrandAppBar` (Ezazi logo · "Last Refreshed" · hamburger menu) |
+| `brandAppBar` | `core/ui/BrandAppBar` (Ezazi logo · "Last Refreshed" · green sync icon · menu button; Figma `653:2700`) |
 | `noHeader` | no header — the root navigator's default |
 | `patientAppBar` | labour `PatientAppBar` for the route's `visitUuid`: patient line, View LCG / Postpartum Report, close (Timeline) |
 | `patientCaptureAppBar` | the same bar with back first instead of close (card capture) |
@@ -167,7 +167,8 @@ Rules:
 
 - **The app bar is mounted by the navigator only.** Never import `BrandAppBar` in a screen, and never build a screen-local top bar, logo row or "Last Refreshed" label.
 - **Defaults live on the group, exceptions on the screen.** A group's `screenOptions` is whatever most of its screens need; a screen that differs sets `options={brandAppBar}` / `options={noHeader}` where it is registered. A header that must toggle at runtime (e.g. full-screen mode) uses `navigation.setOptions({ headerShown })`.
-- **"Last Refreshed" shows the pull cursor.** `BrandAppBar` reads `tbl_app_state.last_successful_pull_time` with `useLiveQuery`, and only once `dbBootstrap.store` says the database is `ready`; before that, and before login, it shows a dash. The value is the server's `pullexecutedtime` from the last pull that landed (Arpan, 2026-12-11), shown as `DD MMM YYYY HH:mm`, and a dash while the cursor is still at the epoch. There is no `syncStatus.store` and no phone-clock time. The menu will call `navigation.openDrawer()` once the drawer navigator exists — put the `header` option on that drawer navigator then.
+- **"Last Refreshed" shows the pull cursor.** `BrandAppBar` reads `tbl_app_state.last_successful_pull_time` with `useLiveQuery`, and only once `dbBootstrap.store` says the database is `ready`; before that, and before login, it shows a dash. The value is the server's `pullexecutedtime` from the last pull that landed (Arpan, 2026-12-11), shown as `DD MMM YYYY HH:mm`, and a dash while the cursor is still at the epoch. There is no `syncStatus.store` and no phone-clock time.
+- **The sync icon and the menu button work the same on every screen with the bar** (Arpan, 2026-12-24). Both take an optional tap prop; with none, the icon is drawn but is not a button. The bar gets its handlers from inside `core`, never from a screen or the navigator: sync runs the manual sync, and the menu opens a card under the bar (Reset app, Logout, End Shift), not a drawer. *The design is built (2026-12-24); the handlers are not wired yet. Until 2026-12-24 this said the menu would call `navigation.openDrawer()` once a drawer navigator exists.*
 - **App-bar changes go in `core/ui/BrandAppBar` only**, so every screen picks them up at once.
 
 **Screen body shells** (`core/ui/`, body only — no app bar inside):

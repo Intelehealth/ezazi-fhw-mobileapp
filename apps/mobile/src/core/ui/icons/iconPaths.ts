@@ -48,8 +48,9 @@ export const iconPaths = {
   // Checkbox tick (✓)
   check: 'M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
 
-  // PLACEHOLDER — hand-authored, no Figma export provided yet (BrandAppBar).
-  menu: 'M3 6h18v1.5H3V6zm0 5.25h18v1.5H3v-1.5zm0 5.25h18V18H3v-1.5z',
+  // Figma export .notes/home-screen-assets/app-bar_653-2700.svg (node 653:2700), the app bar's
+  // menu button; the 24 × 24 box is the whole 40 × 40 button, so draw it at the button's size.
+  menu: { d: 'M6.6 12H13.8M6.6 8.4H17.4M6.6 15.6H17.4', strokeWidth: 1.2 },
 
   // Filled heart — splash-screen divider accent
   heart:

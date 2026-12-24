@@ -10,7 +10,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { AppIcon } from '@/core/ui/icons';
 import { Text } from './Text';
-import { colors, dimens, fontSizes, spacing } from '@/core/config/theme';
+import { colors, dimens, fontSizes } from '@/core/config/theme';
 import { clientConfig } from '@/core/config/clients';
 import { format24HourTime, formatDate } from '@/core/utils/calendar';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
@@ -20,17 +20,30 @@ import { appState, PULL_EPOCH } from '@/core/db/schema';
 import { useDbBootstrapStore } from '@/core/session/dbBootstrap.store';
 
 /**
- * The app bar — client wordmark, "Last Refreshed" + hamburger menu. Mounted by
- * the navigator (`brandAppBar` in navigation/screenOptions), never by a screen.
+ * The app bar — client wordmark, "Last Refreshed", the green sync icon and the menu
+ * button. Mounted by the navigator (`brandAppBar` in navigation/screenOptions), never
+ * by a screen.
  * Tablet sizes are the design's (600dp reference); phone sizes are theme tokens.
  */
 
 // setup_logo.png is pre-cropped (no padding) — same aspect as authFormScreen.styles
 const LOGO_ASPECT = 364 / 144;
 
+// Each button reaches only 4 toward the other, so the two tap areas never overlap.
+const SYNC_HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 4 };
+const MENU_HIT_SLOP = { top: 8, bottom: 8, left: 4, right: 8 };
+
 interface BrandAppBarProps {
-  /** Omit while there's no menu to open — the icon then renders static. */
+  /**
+   * Left out, the icon is drawn but is not a button. The bar wires its own taps
+   * from inside core, never from a screen.
+   */
   onMenuPress?: () => void;
+  /**
+   * Left out, the icon is drawn but is not a button. The bar wires its own taps
+   * from inside core, never from a screen.
+   */
+  onSyncPress?: () => void;
 }
 
 /**
@@ -54,23 +67,30 @@ function LastRefreshedTime(): string {
   return formatLastRefreshed(cursor.trim());
 }
 
-export const BrandAppBar: React.FC<BrandAppBarProps> = ({ onMenuPress }) => {
+export const BrandAppBar: React.FC<BrandAppBarProps> = ({ onMenuPress, onSyncPress }) => {
   const { t } = useTranslation();
-  const { isTablet, scale } = useResponsive();
+  const { isTablet, scale, fromFigma } = useResponsive();
 
   // Read only once the schema is in: before that there is no table, and before
   // login there is no database to open (CLAUDE.md tripwire 11).
   const dbReady = useDbBootstrapStore((s) => s.phase === 'ready');
 
   const statusBarH = Platform.OS === 'android' ? (StatusBar.currentHeight ?? dimens.statusBarFallback) : 0;
-  const barHeight  = isTablet ? scale(56) : dimens.appBarHeight;
+  const barHeight  = isTablet ? fromFigma(64) : dimens.appBarHeight;
   const logoH      = isTablet ? scale(28) : dimens.appBarLogoHeight;
   const textSize   = isTablet ? scale(13) : fontSizes.appBarRefreshed.phone;
   const textLineH  = isTablet ? scale(17) : dimens.appBarTextLineHeight;
-  const menuSize   = isTablet ? scale(24) : dimens.appBarMenuIcon;
+  const menuButton = isTablet ? fromFigma(40) : dimens.appBarMenuButton;
+  const menuRadius = isTablet ? fromFigma(8) : dimens.appBarMenuButtonRadius;
+  const syncSize   = isTablet ? fromFigma(35) : dimens.appBarSyncIcon;
+  const syncGap    = isTablet ? fromFigma(16) : dimens.appBarSyncGap;
+  const menuGap    = isTablet ? fromFigma(14.5) : dimens.appBarMenuGap;
   const hPad       = isTablet ? scale(30) : dimens.appBarHPad;
 
-  const menuIcon = <AppIcon name="menu" size={menuSize} color={colors.secondaryTextFigma} />;
+  const syncIcon = <AppIcon name="refresh" size={syncSize} color={colors.appBarSync} />;
+  // The glyph fills the button: its 24 × 24 box is the whole 40 × 40 Figma button.
+  const menuIcon = <AppIcon name="menu" size={menuButton} color={colors.appBarText} />;
+  const menuBox  = [styles.menuBox, { width: menuButton, height: menuButton, borderRadius: menuRadius }];
 
   return (
     <View testID="brand-app-bar" style={[styles.container, { paddingTop: statusBarH }]}>
@@ -83,7 +103,7 @@ export const BrandAppBar: React.FC<BrandAppBarProps> = ({ onMenuPress }) => {
         />
 
         <View style={styles.right}>
-          <View>
+          <View style={{ marginRight: syncGap }}>
             <Text style={[styles.refreshTxt, { fontSize: textSize, lineHeight: textLineH }]}>
               {t('appBar.lastRefreshed')}
             </Text>
@@ -92,18 +112,34 @@ export const BrandAppBar: React.FC<BrandAppBarProps> = ({ onMenuPress }) => {
             </Text>
           </View>
 
+          {onSyncPress ? (
+            <TouchableOpacity
+              onPress={onSyncPress}
+              accessibilityRole="button"
+              accessibilityLabel={t('appBar.a11y.sync')}
+              hitSlop={SYNC_HIT_SLOP}
+              activeOpacity={0.7}
+              style={{ marginRight: menuGap }}
+            >
+              {syncIcon}
+            </TouchableOpacity>
+          ) : (
+            <View style={{ marginRight: menuGap }}>{syncIcon}</View>
+          )}
+
           {onMenuPress ? (
             <TouchableOpacity
               onPress={onMenuPress}
               accessibilityRole="button"
               accessibilityLabel={t('appBar.a11y.menu')}
-              hitSlop={8}
+              hitSlop={MENU_HIT_SLOP}
               activeOpacity={0.7}
+              style={menuBox}
             >
               {menuIcon}
             </TouchableOpacity>
           ) : (
-            menuIcon
+            <View style={menuBox}>{menuIcon}</View>
           )}
         </View>
       </View>
@@ -127,10 +163,16 @@ const styles = StyleSheet.create({
   right: {
     flexDirection: 'row',
     alignItems:    'center',
-    gap:           spacing.lg,
+  },
+
+  // The white 40 × 40 button around the ☰.
+  menuBox: {
+    backgroundColor: colors.white,
+    alignItems:      'center',
+    justifyContent:  'center',
   },
 
   refreshTxt: {
-    color: colors.secondaryTextFigma,
+    color: colors.appBarText,
   },
 });

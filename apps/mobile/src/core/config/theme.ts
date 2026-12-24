@@ -136,7 +136,7 @@ const palette = {
   buttonDisabledFigma: '#C5C2D0', // Figma Component 1 / "disbaled" button fill
   buttonSecondaryBorderFigma: '#D5D7DA', // Figma Component 1 / "secondary button" stroke
   buttonSecondaryTextFigma: '#414651', // Figma "Gray/700" — secondary button label
-  appBarBorder: '#F3F4F4', // BrandAppBar bottom hairline (Privacy Notice design)
+  appBarBorder: '#E9EAEB', // BrandAppBar bottom border, Figma 653:2700 (Gray/200)
 
   // ── Patient registration ───────────────────────────────────────────────────
   // Figma "Backend Developer file" → Add patient flow, 1:23095, measured
@@ -336,6 +336,10 @@ export const colors = {
   addPatientArrowBg: palette.addPatientArrowBg, // circle behind the arrow
   menuDangerRowBg: palette.alertTintFigma, // menu End Shift row tint
   menuDangerAccent: palette.alertFigma, // menu End Shift icon and title
+
+  // BrandAppBar — Figma 653:2700.
+  appBarText: palette.primaryTextDarkFigma, // "Last Refreshed" lines and the menu glyph
+  appBarSync: palette.stepperGreen, // the green sync icon
 } as const;
 
 // ── dimens.xml equivalent — structural sizes shared across screens ───────────
@@ -432,7 +436,11 @@ export const dimens = {
   appBarHeight: 52,
   appBarLogoHeight: 24,
   appBarTextLineHeight: 14, // "Last Refreshed" lines
-  appBarMenuIcon: 22,
+  appBarMenuButton: 30, // the 40 × 40 Figma box
+  appBarMenuButtonRadius: 6, // its corners, Figma 8
+  appBarSyncIcon: 26, // Figma 35
+  appBarSyncGap: 12, // text to sync icon, Figma 16
+  appBarMenuGap: 10, // sync icon to menu button, Figma 14.5
   appBarHPad: 20,
   // ScreenHeader, phone
   screenHeaderButton: 42, // back button
