@@ -252,6 +252,8 @@ const palette = {
   menuIconFigma: '#323B47', // their icons (Figma 1:23792)
   textGray900Figma: '#181D27', // Gray/900 — menu row title (Figma 1:23792)
   textGray600Figma: '#535862', // menu row description (Figma 1:23792)
+  bottomBarBorderFigma: '#E5E5E580', // the bar's 1px outline, #E5E5E5 at 50% (Figma 1:23472)
+  bottomBarFabIconFigma: '#E3E3E3', // the plus inside the raised (+) button (Figma 1:23472)
 } as const;
 
 export const colors = {
@@ -344,6 +346,10 @@ export const colors = {
   menuIcon: palette.menuIconFigma, // the icon inside it
   menuTitle: palette.textGray900Figma, // menu row title
   menuDescription: palette.textGray600Figma, // menu row description
+  bottomBarBorder: palette.bottomBarBorderFigma, // the bottom bar's outline
+  bottomBarActive: palette.primaryTextFigma, // icon and label of the screen you are on
+  bottomBarInactive: palette.hintGray, // icon and label of the other items
+  bottomBarFabIcon: palette.bottomBarFabIconFigma, // the plus in the (+) button
 
   // BrandAppBar — Figma 653:2700.
   appBarText: palette.primaryTextDarkFigma, // "Last Refreshed" lines and the menu glyph
@@ -563,6 +569,9 @@ export const dimens = {
   bottomBarFabBorder: { phone: 5, tablet: 5 }, // its white ring (Figma 6.5)
   bottomBarFabIcon: { phone: 29, tablet: 29 }, // its plus icon (Figma 39)
   bottomBarFabRise: { phone: 11, tablet: 11.5 }, // (+) centre, below the bar's top edge (Figma 15)
+  bottomBarPadTop: { phone: 12, tablet: 12.5 }, // bar's top edge to the item icons (Figma 16.5)
+  bottomBarPadX: { phone: 8, tablet: 8 }, // bar's left and right padding (Figma 10.5)
+  bottomBarLabelLineHeight: { phone: 16, tablet: 17 }, // item label (Figma 22.5)
   menuCardGap: { phone: 29, tablet: 29 }, // app bar's bottom edge to the menu card (Figma 39)
   menuCardWidth: { phone: 320, tablet: 420 }, // menu card width (Figma 560)
   menuCardRadius: { phone: 12, tablet: 12 }, // its corners (Figma 16)
@@ -651,6 +660,9 @@ export const fontSizes = {
   menuRowTitle: { phone: 16, tablet: 18 }, // Reset app / Logout / End Shift
   menuRowDescription: { phone: 16, tablet: 18 }, // the line under each title
 
+  // Bottom bar item label — Figma 1:23472, Lato SemiBold 18.
+  bottomBarLabel: { phone: 13, tablet: 13.5 },
+
   // CardCaptureScreen title (Figma 251:581); tablet follows the frame via fromFigma
   captureKicker: { phone: 10, tablet: 13 }, // "SCHEDULED OBSERVATION · STAGE 1"
   captureTitle: { phone: 18, tablet: 24 }, // "Observation 9:30 AM"
@@ -688,6 +700,7 @@ export const letterSpacing = {
   button: 0.5, // AppButton label
   splashTagline: 1.2, // SplashScreen tagline
   menuRowTitle: -0.5, // menu card row title (Figma -0.68)
+  bottomBarLabel: 0.27, // bottom bar item label (Figma 0.36)
 } as const;
 
 export const typography = {

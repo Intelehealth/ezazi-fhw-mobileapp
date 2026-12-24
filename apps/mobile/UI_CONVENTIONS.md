@@ -144,7 +144,7 @@ design. A toast is only for a note the person can safely miss, and never carries
 | Stepper | Baseline FHR, Pulse | A number with − and + (`StepperInput`) |
 | Status chip | DUE NOW (`1:476`), OBSERVATION DUE, ALERT | A short state label on a card |
 | Step indicator | Add patient ("Step 1 of 2") | Progress through a multi-step form |
-| Bottom navigation | Add patient (`1:21202`) | Top-level sections |
+| Bottom navigation | Add patient (`1:21202`), Home (`1:23472`) | Top-level sections (`BottomBar` in `core/ui`; an item with no handler is greyed out and cannot be tapped; a screen leaves `useBottomBarSpace()` at the bottom of its scroll content) |
 | Success header | "Patient Registered Successfully" (`1:22983`) | An in-screen confirmation with ✕ |
 | Inline panel | End First Stage on the Timeline (`1:8661`) | An action panel inside a screen, one button |
 | Values legend | "Values in red meet the existing postpartum alert…" | Explains red values on a report |
@@ -158,6 +158,13 @@ possible is disabled, not hidden.
 
 **Every touch target is at least 48 dp** (Android guidance), through `minHeight` or `hitSlop` where the drawn control is
 smaller.
+
+**Two Android traps when a control overlaps another view** (found building the bottom bar, 2026-12-24):
+- Android does not deliver a tap on the part of a view drawn outside its parent's box. A control that sticks out (the
+  bottom bar's raised (+)) needs a parent that covers it, with `pointerEvents="box-none"` so the see-through part lets
+  taps through.
+- Android draws siblings by `elevation` first, not by their order in the code. A view that must show over an elevated
+  sibling needs a higher `elevation`; on a wrapper with no background it casts no shadow.
 
 ## 12. Wording and languages
 
