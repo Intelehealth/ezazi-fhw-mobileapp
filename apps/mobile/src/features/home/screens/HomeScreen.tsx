@@ -7,10 +7,10 @@ import { useAuthStore } from '@/core/session/auth.store';
 import { useDbBootstrapStore } from '@/core/session/dbBootstrap.store';
 import { useCardWakeLog } from '@/core/services/monitor';
 import { AppButton } from '@/core/ui/AppButton';
+import { LogoutDialog } from '@/core/ui/LogoutDialog';
 import { Text } from '@/core/ui/Text';
 import { colors, radii, spacing, typography } from '@/core/config/theme';
 import { useHomeStore } from '../stores/home.store';
-import { LogoutDialog } from '../components/LogoutDialog';
 
 /**
  * Placeholder Home until the Home sprint. Its mount effect is the database

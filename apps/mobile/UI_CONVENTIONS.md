@@ -78,6 +78,7 @@ tokens rather than a screen's own gradient colours or `primary` as a stop, so th
 | A sign-in request failed (credentials, network, server) | Error banner above the main button (§7) | Figma | `ApiErrorBanner` |
 | One field is missing, wrong or out of range | Field error (§8) | Figma | `AppTextField`, the capture form fields |
 | A short note after a successful action ("Login successful") | Android toast (§9) | Android | `showToast` (`core/utils/toast.ts`) |
+| A step the person must wait out and cannot cancel (Reset app's sync and its wipe) | Progress dialog: the confirm dialog's card with a spinner and one line, no buttons; Back does not close it | Android (the legacy's non-cancelable spinners) | `ProgressDialog` |
 | Waiting for a request | Full-screen progress | App decision (Figma has only the splash "Loading") | `ApiProgressOverlay` |
 | Picking from a longer list | Dropdown card under the field (§6) | Figma | `PickerField` (today a bottom sheet; see §14) |
 
