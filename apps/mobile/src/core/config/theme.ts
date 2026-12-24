@@ -338,6 +338,7 @@ export const colors = {
   observationsEmptyBg: palette.observationsEmptyBg, // the "nothing scheduled" banner
   observationsEmptyText: palette.secondaryTextFigma, // its bell and title
   homeMutedText: palette.darkGray, // stat labels and the "N Patients" lines
+  homeGreeting: palette.primaryTextDarkFigma, // "Good afternoon, Payal" (Figma #171334)
   addPatientIconBg: palette.addPatientIconBg, // circle behind the user-plus icon
   addPatientArrowBg: palette.addPatientArrowBg, // circle behind the arrow
   menuDangerRowBg: palette.alertTintFigma, // menu End Shift row tint
@@ -534,11 +535,14 @@ export const dimens = {
   homeSearchPadX: { phone: 14, tablet: 14.5 }, // search box left edge to the magnifier (Figma 19.4)
   homeSearchIconGap: { phone: 9, tablet: 9.5 }, // magnifier to the placeholder text (Figma 12.6)
   statCardHeight: { phone: 126, tablet: 126 }, // stat card height (Figma 168)
-  statCardGap: { phone: 12, tablet: 18 }, // gap between the three stat cards (Figma 24)
+  statCardGap: { phone: 8, tablet: 18 }, // gap between the three stat cards (Figma 24)
   statCardRadius: { phone: 6, tablet: 6 }, // stat card corners (Figma 8)
   homeCardInset: { phone: 13, tablet: 13.5 }, // card edge to its icon circle (Figma 18)
   homeIconCircle: { phone: 38, tablet: 38 }, // white icon circle, cards and banners (Figma 51)
   statCardIcon: { phone: 24, tablet: 25 }, // stat card icon (Figma 33)
+  statCardPadding: { phone: 8, tablet: 13.5 }, // stat card padding (Figma 18; tighter on phone so the label fits)
+  statCardChevron: { phone: 12, tablet: 15 }, // stat card chevron (Figma 20)
+  statCardChevronGap: { phone: 4, tablet: 9.5 }, // label column to chevron
   homeChevron: { phone: 15, tablet: 15 }, // every chevron on Home and in the menu (Figma 20)
   addPatientBannerHeight: { phone: 60, tablet: 60 }, // Add patient banner height (Figma 80)
   addPatientBannerRadius: { phone: 12, tablet: 12 }, // its corners (Figma 16)
@@ -582,6 +586,9 @@ export const dimens = {
   menuIconTextGap: { phone: 13, tablet: 13.5 }, // icon circle to title (Figma 17.8)
   menuRowTitleLineHeight: { phone: 16, tablet: 18 }, // menu row title (Figma 24, 100%)
   menuRowDescriptionLineHeight: { phone: 17, tablet: 19.5 }, // menu row description (Figma 26)
+  homeGreetingLineHeight: { phone: 26, tablet: 30 }, // greeting line (Figma 40, 100%)
+  statCardLabelLineHeight: { phone: 15, tablet: 18.5 }, // stat card label (Figma 24.8, 124%)
+  statCardNumberLineHeight: { phone: 27, tablet: 27 }, // stat card number (Figma 36, 150%)
 } as const;
 
 export const spacing = {
@@ -663,6 +670,13 @@ export const fontSizes = {
   // Bottom bar item label — Figma 1:23472, Lato SemiBold 18.
   bottomBarLabel: { phone: 13, tablet: 13.5 },
 
+  // Home top section — Figma 1:23472. There is no phone frame, so the phone
+  // values are our own: 26 keeps the greeting on one line at 360dp wide.
+  homeGreeting: { phone: 26, tablet: 30 }, // "Good afternoon, Payal" (Figma 40)
+  homeSearchPlaceholder: { phone: 13, tablet: 13.5 }, // search box hint (Figma 18)
+  statCardLabel: { phone: 12, tablet: 15 }, // stat card label, DM Sans (Figma 20)
+  statCardNumber: { phone: 18, tablet: 18 }, // stat card number (Figma 24)
+
   // CardCaptureScreen title (Figma 251:581); tablet follows the frame via fromFigma
   captureKicker: { phone: 10, tablet: 13 }, // "SCHEDULED OBSERVATION · STAGE 1"
   captureTitle: { phone: 18, tablet: 24 }, // "Observation 9:30 AM"
@@ -701,6 +715,7 @@ export const letterSpacing = {
   splashTagline: 1.2, // SplashScreen tagline
   menuRowTitle: -0.5, // menu card row title (Figma -0.68)
   bottomBarLabel: 0.27, // bottom bar item label (Figma 0.36)
+  homeGreeting: -0.5, // Home greeting line (Figma -0.68)
 } as const;
 
 export const typography = {

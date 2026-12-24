@@ -194,6 +194,7 @@ smaller.
 | `PickerField` opens a bottom sheet; Figma draws a dropdown card | `core/ui/PickerField.tsx` |
 | Choice and form dialogs are drawn as centred dialogs; Figma draws bottom sheets with a ✕ | `EndStageDialogs.tsx` |
 | Placeholder and unselected-tab text, the Completed and Missed chips and the field-error red are below 4.5:1 | `theme.ts` |
+| The Home stat card label (`homeMutedText` #7F7B92 on the card tints) is about 3.7:1, below 4.5:1; it is Figma's colour (2026-12-24) | `features/home/components/StatCard.tsx` |
 | Controls 44, header buttons 40, compact buttons 40 and the timeline dot 28 are below 48 dp | `theme.ts` `dimens` |
 | Lato has no Devanagari letters | `core/ui/Text` |
 | Patient registration and its pickers were built before this guidance and draw their own `Modal`s (2026-12-01) | `AppDatePicker`, `AppDropdown`, `PhotoSourceDialog`, `DiscardRegistrationDialog` |

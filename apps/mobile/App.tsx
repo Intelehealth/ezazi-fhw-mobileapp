@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { useFonts, Lato_400Regular, Lato_700Bold, Lato_900Black } from '@expo-google-fonts/lato';
-import { DMSans_500Medium } from '@expo-google-fonts/dm-sans';
+import { DMSans_400Regular, DMSans_500Medium } from '@expo-google-fonts/dm-sans';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { RootNavigator } from '@/navigation/RootNavigator';
@@ -28,6 +28,7 @@ export default function App() {
     Lato_400Regular,
     Lato_700Bold,
     Lato_900Black,
+    DMSans_400Regular,
     DMSans_500Medium,
   });
   const authStatus = useAuthStore((s) => s.status);
