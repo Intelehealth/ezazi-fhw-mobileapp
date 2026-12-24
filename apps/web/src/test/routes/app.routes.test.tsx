@@ -39,6 +39,10 @@ vi.mock('../../components/layout/patient-search.component', () => ({
     <input placeholder="Search by patient name or ID" />
   ),
 }));
+/* The sidebar's Help row reads the published help tour. */
+vi.mock('../../hooks/queries/useHelpTour', () => ({
+  useHelpTour: () => ({ data: [] }),
+}));
 
 vi.mock('../../store/hooks', () => ({
   useAppSelector: vi.fn(),
@@ -93,6 +97,11 @@ vi.mock('../../hooks/mutations/useSaveDecisions', () => ({
 /* The change-password form's mutation needs a QueryClient; its own suite covers it. */
 vi.mock('../../hooks/mutations/useChangePassword', () => ({
   useChangePassword: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+
+/* The Admin Actions cards read the publish status (a QueryClient); their own suite covers it. */
+vi.mock('../../hooks/queries/useAdminConfig', () => ({
+  useConfigStatus: () => ({ data: undefined, isError: false }),
 }));
 
 vi.mock('../../hooks/mutations/useLogin', () => ({
@@ -224,6 +233,34 @@ describe('AppRoutes', () => {
 
     expect(await screen.findByText('Loading profile…')).toBeInTheDocument();
     expect(window.location.pathname).toBe('/dashboard/profile');
+  });
+
+  it('lets a system administrator open /dashboard/profile from the header', async () => {
+    mockIsAuthenticated(true, ['ORGANIZATIONAL: SYSTEM ADMINISTRATOR']);
+
+    await renderAtPath('/dashboard/profile');
+
+    await waitFor(() =>
+      expect(window.location.pathname).toBe('/dashboard/profile')
+    );
+  });
+
+  it('sends a system administrator who opens /dashboard to Admin Actions', async () => {
+    mockIsAuthenticated(true, ['ORGANIZATIONAL: SYSTEM ADMINISTRATOR']);
+
+    await renderAtPath('/dashboard');
+
+    await waitFor(() =>
+      expect(window.location.pathname).toBe('/admin-actions')
+    );
+  });
+
+  it('sends a doctor who opens /admin-actions to the dashboard', async () => {
+    mockIsAuthenticated(true, ['ORGANIZATIONAL: DOCTOR']);
+
+    await renderAtPath('/admin-actions');
+
+    await waitFor(() => expect(window.location.pathname).toBe('/dashboard'));
   });
 
   it("renders a visit's WHO Labour Care Guide at /dashboard/elcg/:visitUuid", async () => {

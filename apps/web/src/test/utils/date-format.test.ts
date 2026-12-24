@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  formatDayShortMonthYear,
   formatDate,
   formatDateTime,
   formatDateTime24h,
@@ -155,5 +156,26 @@ describe('parseClinicalDate', () => {
     '11-02-2026',
   ])('returns null for %j', value => {
     expect(parseClinicalDate(value)).toBeNull();
+  });
+});
+
+describe('formatDayShortMonthYear', () => {
+  it("formats as 'DD Mon, YYYY' in local time", () => {
+    expect(
+      formatDayShortMonthYear(new Date(2026, 1, 4, 23, 59).toISOString())
+    ).toBe('04 Feb, 2026');
+  });
+
+  it('leaves the comma out when asked', () => {
+    expect(
+      formatDayShortMonthYear(new Date(2026, 9, 28, 9).toISOString(), {
+        comma: false,
+      })
+    ).toBe('28 Oct 2026');
+  });
+
+  it('returns null for a blank or unparseable value', () => {
+    expect(formatDayShortMonthYear(null)).toBeNull();
+    expect(formatDayShortMonthYear('not a date')).toBeNull();
   });
 });

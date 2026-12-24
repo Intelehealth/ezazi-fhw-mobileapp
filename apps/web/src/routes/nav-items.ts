@@ -6,6 +6,8 @@ import lockBlue from '../assets/svgs/lock-blue.svg';
 import lockWhite from '../assets/svgs/lock-white.svg';
 import infoBlue from '../assets/svgs/info-blue.svg';
 import infoWhite from '../assets/svgs/info-white.svg';
+import adminActionsBlue from '../assets/svgs/admin/admin-actions-nav-blue.svg';
+import adminActionsWhite from '../assets/svgs/admin/admin-actions-nav-white.svg';
 import { ROUTES } from './paths';
 
 export interface SidebarNavItem {
@@ -13,8 +15,18 @@ export interface SidebarNavItem {
   path: string;
   iconDefault: string;
   iconActive: string;
-  /** Restricts the row to one role, like the Angular sidebar's `*ngxPermissionsOnly/Except` — omitted means everyone. */
-  role?: 'doctor' | 'nurse';
+  /**
+   * Restricts the row to one role, like the Angular sidebar's
+   * `*ngxPermissionsOnly/Except` — omitted means every doctor and nurse. A
+   * system administrator sees only the 'admin' rows (Admin Actions).
+   */
+  role?: 'doctor' | 'nurse' | 'admin';
+  /**
+   * The row runs an action instead of opening `path`, and is shown only on
+   * `path`: Help starts the dashboard's help tour, on the dashboard only, as
+   * the eZazi Angular sidebar's Help row does.
+   */
+  action?: 'helpTour';
 }
 
 /**
@@ -23,11 +35,18 @@ export interface SidebarNavItem {
  * since those admin pages don't exist in this app yet. Like the Angular
  * sidebar, nurses (see `role`) don't get Dashboard or Help and have their own
  * My Profile row pointing at /dashboard/hw-profile. Dashboard and the profile
- * rows route to real pages; Change Password/Help are kept as real nav
- * rows (matching the reference UI) but point nowhere until their own
- * pages are migrated.
+ * rows route to real pages; Change Password is kept as a real nav row
+ * (matching the reference UI) but points nowhere until its page is
+ * migrated. Help starts the dashboard's help tour (see `action`).
  */
 export const SIDEBAR_NAV_ITEMS: SidebarNavItem[] = [
+  {
+    label: 'Admin Actions',
+    path: ROUTES.ADMIN_ACTIONS,
+    iconDefault: adminActionsBlue,
+    iconActive: adminActionsWhite,
+    role: 'admin',
+  },
   {
     label: 'Dashboard',
     path: ROUTES.DASHBOARD,
@@ -57,7 +76,8 @@ export const SIDEBAR_NAV_ITEMS: SidebarNavItem[] = [
   },
   {
     label: 'Help',
-    path: `${ROUTES.DASHBOARD}/help`,
+    path: ROUTES.DASHBOARD,
+    action: 'helpTour',
     iconDefault: infoBlue,
     iconActive: infoWhite,
     role: 'doctor',

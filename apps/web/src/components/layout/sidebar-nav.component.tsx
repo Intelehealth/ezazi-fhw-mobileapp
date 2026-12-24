@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ConfirmDialogComponent } from '../common/confirm-dialog.component';
+import { HelpTourComponent } from '../help-tour/help-tour.component';
+import { useHelpTour } from '../../hooks/queries/useHelpTour';
 import { clientConfig } from '../../config/clients';
+import { useIsAdmin } from '../../hooks/useIsAdmin';
 import { useIsNurse } from '../../hooks/useIsNurse';
 import { SIDEBAR_NAV_ITEMS } from '../../routes/nav-items';
 import ezaziSmallLogo from '../../assets/ezazi/ezazi-sm-logo.svg';
@@ -30,9 +33,19 @@ export function SidebarNavComponent({
   const location = useLocation();
   const [confirmingLogout, setConfirmingLogout] = useState(false);
   const isNurse = useIsNurse();
+  const isAdmin = useIsAdmin();
+  /* A system administrator gets only the admin rows (the design: Admin Actions, then a Logout button). */
   const navItems = SIDEBAR_NAV_ITEMS.filter(
-    item => !item.role || item.role === (isNurse ? 'nurse' : 'doctor')
+    item =>
+      (isAdmin
+        ? item.role === 'admin'
+        : !item.role || item.role === (isNurse ? 'nurse' : 'doctor')) &&
+      /* An action row (Help) only on its own page. */
+      (!item.action || location.pathname === item.path)
   );
+  const hasHelpRow = navItems.some(item => item.action === 'helpTour');
+  const { data: tourSteps = [] } = useHelpTour({ enabled: hasHelpRow });
+  const [touring, setTouring] = useState(false);
 
   return (
     <div
@@ -79,14 +92,61 @@ export function SidebarNavComponent({
 
       <ul className="flex h-full flex-col overflow-auto px-4 pb-5">
         {navItems.map(item => {
-          const isActive = location.pathname === item.path;
+          /* Admin Actions stays highlighted on its section pages too. */
+          const isActive =
+            location.pathname === item.path ||
+            (item.role === 'admin' &&
+              location.pathname.startsWith(`${item.path}/`));
+          if (item.action === 'helpTour') {
+            const hasTour = tourSteps.length > 0;
+            return (
+              <li key={item.action} className="mb-1 h-[52px] w-full">
+                <button
+                  type="button"
+                  onClick={() => setTouring(true)}
+                  disabled={!hasTour}
+                  title={
+                    hasTour ? undefined : 'No help tour has been published'
+                  }
+                  className={`group flex h-full w-full cursor-pointer items-center rounded-lg hover:bg-[#4B39B7] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent ${
+                    collapsed ? 'justify-center px-2' : 'px-5'
+                  }`}
+                >
+                  <img
+                    src={item.iconDefault}
+                    alt=""
+                    className="block group-enabled:group-hover:hidden"
+                  />
+                  <img
+                    src={item.iconActive}
+                    alt=""
+                    className="hidden group-enabled:group-hover:block"
+                  />
+                  {!collapsed && (
+                    <span className="px-5 text-base font-bold text-[#2E1E91] group-enabled:group-hover:text-white">
+                      {item.label}
+                    </span>
+                  )}
+                </button>
+              </li>
+            );
+          }
           return (
             <li key={item.path} className="mb-1 h-[52px] w-full">
               <Link
                 to={item.path}
                 className={`group flex h-full w-full cursor-pointer items-center rounded-lg ${
                   collapsed ? 'justify-center px-2' : 'px-5'
-                } ${isActive ? 'bg-[#4B39B7]' : 'hover:bg-[#4B39B7]'}`}
+                } ${
+                  /* The Admin Actions design's deeper purple for the administrator's sidebar. */
+                  isAdmin
+                    ? isActive
+                      ? 'bg-[#450094]'
+                      : 'hover:bg-[#450094]'
+                    : isActive
+                      ? 'bg-[#4B39B7]'
+                      : 'hover:bg-[#4B39B7]'
+                }`}
               >
                 <img
                   src={item.iconDefault}
@@ -114,29 +174,65 @@ export function SidebarNavComponent({
           );
         })}
 
-        <li className="mt-auto h-[52px] w-full border-t-2 border-[#EFE8FF]/48 pt-3">
-          <button
-            type="button"
-            onClick={() => setConfirmingLogout(true)}
-            className={`group flex h-full w-full cursor-pointer items-center rounded-lg hover:bg-[#4B39B7] ${
-              collapsed ? 'justify-center px-2' : 'px-5'
-            }`}
-          >
-            <img src={powerBlue} alt="" className="block group-hover:hidden" />
-            <img src={powerWhite} alt="" className="hidden group-hover:block" />
-            {!collapsed && (
-              <span className="px-5 text-base font-bold text-[#2E1E91] group-hover:text-white">
-                Log-out
-              </span>
-            )}
-          </button>
-        </li>
+        {isAdmin ? (
+          /* The Admin Actions design: Logout as a filled button. */
+          <li className="mt-auto h-[52px] w-full">
+            <button
+              type="button"
+              onClick={() => setConfirmingLogout(true)}
+              aria-label="Logout"
+              className={`flex h-full w-full cursor-pointer items-center rounded-lg bg-[#450094] hover:opacity-90 ${
+                collapsed ? 'justify-center px-2' : 'px-5'
+              }`}
+            >
+              <img src={powerWhite} alt="" />
+              {!collapsed && (
+                <span className="px-5 text-base font-bold text-white">
+                  Logout
+                </span>
+              )}
+            </button>
+          </li>
+        ) : (
+          <li className="mt-auto h-[52px] w-full border-t-2 border-[#EFE8FF]/48 pt-3">
+            <button
+              type="button"
+              onClick={() => setConfirmingLogout(true)}
+              className={`group flex h-full w-full cursor-pointer items-center rounded-lg hover:bg-[#4B39B7] ${
+                collapsed ? 'justify-center px-2' : 'px-5'
+              }`}
+            >
+              <img
+                src={powerBlue}
+                alt=""
+                className="block group-hover:hidden"
+              />
+              <img
+                src={powerWhite}
+                alt=""
+                className="hidden group-hover:block"
+              />
+              {!collapsed && (
+                <span className="px-5 text-base font-bold text-[#2E1E91] group-hover:text-white">
+                  Log-out
+                </span>
+              )}
+            </button>
+          </li>
+        )}
       </ul>
 
       {/*
        * main-container.component.ts's logout(): asks first, and only a "Yes"
        * signs the user out (closing the dialog any other way stays put).
        */}
+      {touring && (
+        <HelpTourComponent
+          steps={tourSteps}
+          onClose={() => setTouring(false)}
+        />
+      )}
+
       {confirmingLogout && (
         <ConfirmDialogComponent
           message="Are you sure you want to logout?"

@@ -42,6 +42,18 @@ export const portalHttpClient: AxiosInstance = createApiClient({
   onUnauthorized: failedToken => refreshAccessToken(failedToken),
 });
 
+/**
+ * Authenticated client for the configuration service (env.CONFIG_URL) — the
+ * Admin Actions screens' reads and writes (services/admin-config.service.ts).
+ * Same token plumbing as portalHttpClient; the service itself refuses every
+ * write from a non-administrator.
+ */
+export const configHttpClient: AxiosInstance = createApiClient({
+  baseURL: env.CONFIG_URL,
+  getAuthToken: () => getValidAccessToken(),
+  onUnauthorized: failedToken => refreshAccessToken(failedToken),
+});
+
 /** Unauthenticated client — public endpoints such as app config. */
 export const publicHttpClient: AxiosInstance = createApiClient({
   baseURL: env.CONFIG_URL,

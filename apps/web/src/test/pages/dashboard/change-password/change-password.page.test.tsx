@@ -13,6 +13,10 @@ const providerProfile = vi.hoisted(() => ({
 vi.mock('../../../../hooks/queries/useProviderProfile', () => ({
   useProviderProfile: () => providerProfile,
 }));
+/* The sidebar's Help row reads the published help tour. */
+vi.mock('../../../../hooks/queries/useHelpTour', () => ({
+  useHelpTour: () => ({ data: [] }),
+}));
 
 /*
  * The form itself has its own suite (change-password.component.test.tsx) and

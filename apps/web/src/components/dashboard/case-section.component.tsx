@@ -9,6 +9,8 @@ import searchIcon from '../../assets/svgs/search-icon.svg';
 import chevronIcon from '../../assets/svgs/chevron-down.svg';
 
 interface CaseSectionComponentProps {
+  /** The panel's id; the help tour points at it (`#priority-cases`). */
+  id?: string;
   icon: ReactNode;
   title: string;
   helpText: string;
@@ -84,6 +86,7 @@ function SectionMessage({
  * Angular table's filterPredicate.
  */
 export function CaseSectionComponent({
+  id,
   icon,
   title,
   helpText,
@@ -187,7 +190,10 @@ export function CaseSectionComponent({
   }
 
   return (
-    <div className="mb-6 rounded-[20px] bg-white shadow-[0px_4px_24px_rgba(31,28,58,0.08)]">
+    <div
+      id={id}
+      className="mb-6 rounded-[20px] bg-white shadow-[0px_4px_24px_rgba(31,28,58,0.08)]"
+    >
       {/* A <button> here would put the search box's own <button>/<input>
           (rendered inline below, once expanded) illegally inside a <button> —
           role="button" + a key handler keeps this keyboard-accessible without

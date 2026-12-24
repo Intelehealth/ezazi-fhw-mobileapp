@@ -1,11 +1,13 @@
 import { useState, type ReactNode } from 'react';
-import { AppHeaderComponent } from './app-header.component';
+import { AppHeaderComponent, type PageTitle } from './app-header.component';
 import { SidebarNavComponent } from './sidebar-nav.component';
 
 interface DashboardLayoutComponentProps {
   userName: string;
   avatarUrl?: string;
   onLogout: () => void;
+  /** The header's own page title (Admin Actions); without it, the search box or breadcrumb. */
+  pageTitle?: PageTitle;
   children: ReactNode;
 }
 
@@ -20,6 +22,7 @@ export function DashboardLayoutComponent({
   userName,
   avatarUrl,
   onLogout,
+  pageTitle,
   children,
 }: DashboardLayoutComponentProps) {
   const [collapsed, setCollapsed] = useState(false);
@@ -32,7 +35,11 @@ export function DashboardLayoutComponent({
         onLogout={onLogout}
       />
       <div className="flex-1 overflow-y-auto">
-        <AppHeaderComponent userName={userName} avatarUrl={avatarUrl} />
+        <AppHeaderComponent
+          userName={userName}
+          avatarUrl={avatarUrl}
+          pageTitle={pageTitle}
+        />
         <div className="p-5 pb-24">{children}</div>
       </div>
     </div>

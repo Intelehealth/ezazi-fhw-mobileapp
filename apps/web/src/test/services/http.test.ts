@@ -74,14 +74,42 @@ describe('http', () => {
     const { env } = await import('../../config/env');
     await import('../../services/http');
 
-    const publicCall = createApiClient.mock.calls.find(
+    /* CONFIG_URL has two clients: this public one and the admin screens' configHttpClient. */
+    const configCalls = createApiClient.mock.calls.filter(
       ([opts]) => (opts as { baseURL: string }).baseURL === env.CONFIG_URL
+    );
+    expect(configCalls).toHaveLength(2);
+    const publicCall = configCalls.find(
+      ([opts]) => !(opts as Record<string, unknown>).getAuthToken
     );
     expect(publicCall).toBeDefined();
 
     const options = publicCall![0] as Record<string, unknown>;
     expect(options.getAuthToken).toBeUndefined();
     expect(options.onUnauthorized).toBeUndefined();
+  });
+
+  it('builds the admin config client against CONFIG_URL with the same token provider and 401 handler as httpClient', async () => {
+    const { env } = await import('../../config/env');
+    await import('../../services/http');
+
+    const adminCall = createApiClient.mock.calls.find(
+      ([opts]) =>
+        (opts as { baseURL: string }).baseURL === env.CONFIG_URL &&
+        Boolean((opts as Record<string, unknown>).getAuthToken)
+    );
+    expect(adminCall).toBeDefined();
+
+    const options = adminCall![0] as {
+      getAuthToken: () => Promise<string | null>;
+      onUnauthorized: (failedToken?: string) => Promise<string | null>;
+    };
+    getValidAccessToken.mockResolvedValue('fresh-token');
+    await expect(options.getAuthToken()).resolves.toBe('fresh-token');
+    refreshAccessToken.mockResolvedValue('replacement-token');
+    await expect(options.onUnauthorized('stale-token')).resolves.toBe(
+      'replacement-token'
+    );
   });
 
   it('builds the OpenMRS client against OPENMRS_URL with no Bearer auth, riding a session cookie instead', async () => {

@@ -48,7 +48,8 @@ export function VisitTableComponent({
     <div className="w-full overflow-x-auto">
       <table className="w-full border-separate border-spacing-y-1 text-left">
         <thead>
-          <tr className="text-sm font-bold text-[#7F7B92]">
+          {/* header-row / table-record: the Angular classes the help tour points at. */}
+          <tr className="header-row text-sm font-bold text-[#7F7B92]">
             <th className={HEADER_CELL_CLASS}>Patient Name & ID</th>
             <th className={HEADER_CELL_CLASS}>Age</th>
             <th className={HEADER_CELL_CLASS}>
@@ -79,7 +80,7 @@ export function VisitTableComponent({
                * Angular's `tr.mat-row:nth-child(odd)` stripe: the 1st, 3rd,
                * 5th… row (even index) is grey; unseen visits override it.
                */
-              className={`h-[88px] cursor-pointer text-sm ${
+              className={`table-record h-[88px] cursor-pointer text-sm ${
                 row.isUnseen
                   ? 'bg-[#E6FFF3]'
                   : index % 2 === 0
