@@ -111,7 +111,7 @@ dialog is best built on `ConfirmDialog` rather than a new `Modal`.
 |---|---|---|
 | Choice sheet | "Complete Stage 2" (`1:11811`), End First Stage frames (`1:13619`, `1:13856`) | A full-width sheet anchored to the bottom of the screen; ✕ at the top right; title and message; a highlighted card for the option that continues the visit; a section label ("OTHER OUTCOMES - THESE END THE VISIT"); outcome cards in a grid, the clinical-risk outcome in a red outline; an optional comment box; a notice card when an outcome that ends the visit is chosen ("Saved observations will be retained."); Cancel / Yes |
 | Form sheet | Monitor Mother / Monitor Baby (`1:10410`, `1:10473`, in sheet `1:10398`) | A full-width sheet anchored to the bottom; ✕; form sections as on a screen; Cancel / Yes where the form is submitted |
-| Menu | Reset app / Logout / End Shift (`1:23792`) | A card dropped down under the app bar, aligned right; rows of icon, title, one-line description, chevron; the ending row in the danger colours; no ✕ |
+| Menu | Reset app / Logout / End Shift (`1:23792`) | A card dropped down under the app bar, aligned right; rows of icon, title, one-line description, chevron; the ending row in the danger colours; no ✕. Built as `MenuCard` and `MenuRow` in `core/ui` (2026-12-24); it closes on a tap outside and on Back |
 | Dropdown card | Location (`1:479`), AMNIOTIC FLUID (`1:7344`), Route (`1:7693`) | A card under the field with one row per option, rows divided by lines, no title |
 
 Every dialog and sheet closes on the device Back button the same way its ✕ or Cancel does (app decision).

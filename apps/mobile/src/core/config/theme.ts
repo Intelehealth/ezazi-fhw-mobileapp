@@ -248,6 +248,10 @@ const palette = {
   observationsEmptyBg: '#F7F6FB', // the "No observations scheduled" banner (grey-lilac)
   addPatientIconBg: '#4F46B8', // circle behind the Add patient icon
   addPatientArrowBg: '#25186F', // circle behind the Add patient arrow
+  menuIconTint: '#F0ECFF', // menu card circle behind Reset app and Logout (Figma 1:23792)
+  menuIconFigma: '#323B47', // their icons (Figma 1:23792)
+  textGray900Figma: '#181D27', // Gray/900 — menu row title (Figma 1:23792)
+  textGray600Figma: '#535862', // menu row description (Figma 1:23792)
 } as const;
 
 export const colors = {
@@ -336,6 +340,10 @@ export const colors = {
   addPatientArrowBg: palette.addPatientArrowBg, // circle behind the arrow
   menuDangerRowBg: palette.alertTintFigma, // menu End Shift row tint
   menuDangerAccent: palette.alertFigma, // menu End Shift icon and title
+  menuIconBg: palette.menuIconTint, // circle behind a menu icon
+  menuIcon: palette.menuIconFigma, // the icon inside it
+  menuTitle: palette.textGray900Figma, // menu row title
+  menuDescription: palette.textGray600Figma, // menu row description
 
   // BrandAppBar — Figma 653:2700.
   appBarText: palette.primaryTextDarkFigma, // "Last Refreshed" lines and the menu glyph
@@ -555,6 +563,7 @@ export const dimens = {
   bottomBarFabBorder: { phone: 5, tablet: 5 }, // its white ring (Figma 6.5)
   bottomBarFabIcon: { phone: 29, tablet: 29 }, // its plus icon (Figma 39)
   bottomBarFabRise: { phone: 11, tablet: 11.5 }, // (+) centre, below the bar's top edge (Figma 15)
+  menuCardGap: { phone: 29, tablet: 29 }, // app bar's bottom edge to the menu card (Figma 39)
   menuCardWidth: { phone: 320, tablet: 420 }, // menu card width (Figma 560)
   menuCardRadius: { phone: 12, tablet: 12 }, // its corners (Figma 16)
   menuRowHeight: { phone: 105, tablet: 105 }, // one menu row (Figma 140)
@@ -562,6 +571,8 @@ export const dimens = {
   menuIconCircle: { phone: 42, tablet: 42 }, // tinted circle behind a menu icon (Figma 56)
   menuRowIcon: { phone: 22, tablet: 22.5 }, // refresh, login and power in the menu (Figma 30)
   menuIconTextGap: { phone: 13, tablet: 13.5 }, // icon circle to title (Figma 17.8)
+  menuRowTitleLineHeight: { phone: 16, tablet: 18 }, // menu row title (Figma 24, 100%)
+  menuRowDescriptionLineHeight: { phone: 17, tablet: 19.5 }, // menu row description (Figma 26)
 } as const;
 
 export const spacing = {
@@ -636,6 +647,10 @@ export const fontSizes = {
   patientListInitials: { phone: 15, tablet: 16 }, // avatar letters (Figma 21.3)
   compactButton: { phone: 14, tablet: 14 }, // AppButton size 'compact' ("Record Now")
 
+  // Menu card rows — Figma 1:23792; both are Figma 24.
+  menuRowTitle: { phone: 16, tablet: 18 }, // Reset app / Logout / End Shift
+  menuRowDescription: { phone: 16, tablet: 18 }, // the line under each title
+
   // CardCaptureScreen title (Figma 251:581); tablet follows the frame via fromFigma
   captureKicker: { phone: 10, tablet: 13 }, // "SCHEDULED OBSERVATION · STAGE 1"
   captureTitle: { phone: 18, tablet: 24 }, // "Observation 9:30 AM"
@@ -672,6 +687,7 @@ export const letterSpacing = {
   timelineChip: 1.1, // COMPLETED / MISSED / DUE NOW / UPCOMING (Figma 1:2272)
   button: 0.5, // AppButton label
   splashTagline: 1.2, // SplashScreen tagline
+  menuRowTitle: -0.5, // menu card row title (Figma -0.68)
 } as const;
 
 export const typography = {
