@@ -19,12 +19,12 @@ interface AdminSectionBase {
   icon: string;
   /** The config key the section publishes (POST /api/config/publish `{ keys }`). */
   configKey: string;
+  /** The module's API base in the configuration service (`{apiBase}/discardChanges`, …). */
+  apiBase: string;
 }
 
 export interface AdminFieldSection extends AdminSectionBase {
   kind: 'fields';
-  /** The module's API base in the configuration service. */
-  apiBase: string;
   source: AdminFieldSource;
 }
 
@@ -56,6 +56,7 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
     description: 'Manage the eZazi app logo, branding and colors.',
     icon: whiteLabellingIcon,
     configKey: 'themeConfig',
+    apiBase: '/api/themeConfig',
   },
   {
     id: 'pregnancy-details',

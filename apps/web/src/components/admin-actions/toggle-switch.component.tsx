@@ -5,7 +5,11 @@ interface ToggleSwitchComponentProps {
   onChange: (checked: boolean) => void;
 }
 
-/** The table's Active switch: a button with role="switch". */
+/**
+ * The table's Active switch: a button with role="switch". On is the brand
+ * purple; a switch that cannot be changed shows its state in a lighter
+ * purple (or grey when off), as the design does.
+ */
 export function ToggleSwitchComponent({
   checked,
   disabled = false,
@@ -21,8 +25,14 @@ export function ToggleSwitchComponent({
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors disabled:cursor-not-allowed ${
-        checked ? 'bg-[#450094]' : 'bg-[#D9D6E5]'
-      } ${disabled ? 'opacity-50' : ''}`}
+        checked
+          ? disabled
+            ? 'bg-[#A48BD6]'
+            : 'bg-[#450094]'
+          : disabled
+            ? 'bg-[#ECEAF2]'
+            : 'bg-[#D9D6E5]'
+      }`}
     >
       <span
         aria-hidden="true"

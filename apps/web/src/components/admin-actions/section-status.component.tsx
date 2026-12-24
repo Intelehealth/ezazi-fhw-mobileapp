@@ -2,23 +2,34 @@ import { formatDayShortMonthYear } from '../../utils/date-format';
 import type { ConfigKeyStatus } from '../../types/admin-config.types';
 
 /**
- * The publish state as a small chip: Published, or Unpublished changes /
- * Not published yet in the same style.
+ * Whether the section has changes the apps do not have. Before its first
+ * publish that is whether it differs from the seeded default; a server older
+ * than `hasChanges` only says so once the section has been published.
+ */
+export function hasUnpublishedChanges(status: ConfigKeyStatus): boolean {
+  return (
+    status.hasChanges ?? (!status.published && status.lastPublish !== null)
+  );
+}
+
+/**
+ * The publish state as a small chip: Unpublished changes whenever the section
+ * has some (before its first publish too), else Published, or Not published
+ * yet in the same style.
  */
 export function SectionStatusChipComponent({
   status,
 }: {
   status: ConfigKeyStatus;
 }) {
-  const { published, lastPublish } = status;
-  const chip = !lastPublish
-    ? { text: 'Not published yet', className: 'bg-[#F2F2F5] text-[#757889]' }
-    : published
-      ? { text: 'Published', className: 'bg-[#E5F8F0] text-[#007850]' }
-      : {
-          text: 'Unpublished changes',
-          className: 'bg-[#FFF4E0] text-[#A15C00]',
-        };
+  const chip = hasUnpublishedChanges(status)
+    ? {
+        text: 'Unpublished changes',
+        className: 'bg-[#FFF4E0] text-[#A15C00]',
+      }
+    : !status.lastPublish
+      ? { text: 'Not published yet', className: 'bg-[#F2F2F5] text-[#757889]' }
+      : { text: 'Published', className: 'bg-[#E5F8F0] text-[#007850]' };
 
   return (
     <span

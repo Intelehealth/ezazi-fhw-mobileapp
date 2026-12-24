@@ -10,6 +10,7 @@ import {
   useConfigStatus,
 } from '../../../hooks/queries/useAdminConfig';
 import {
+  useDiscardChanges,
   usePublishSection,
   useUpdateAdminField,
 } from '../../../hooks/mutations/useAdminConfigMutations';
@@ -22,11 +23,13 @@ vi.mock('../../../hooks/queries/useAdminConfig', () => ({
 vi.mock('../../../hooks/mutations/useAdminConfigMutations', () => ({
   useUpdateAdminField: vi.fn(),
   usePublishSection: vi.fn(),
+  useDiscardChanges: vi.fn(),
 }));
 
 const section = findAdminSection('patient-registration') as AdminFieldSection;
 const update = vi.fn();
 const publish = vi.fn();
+const discard = vi.fn();
 
 const tabs = [
   {
@@ -78,6 +81,7 @@ function setStatus(published: boolean) {
 beforeEach(() => {
   update.mockReset();
   publish.mockReset();
+  discard.mockReset();
   vi.mocked(useAdminFields).mockReturnValue({
     data: tabs,
     isPending: false,
@@ -86,6 +90,10 @@ beforeEach(() => {
   vi.mocked(useUpdateAdminField).mockReturnValue({ mutate: update } as never);
   vi.mocked(usePublishSection).mockReturnValue({
     mutate: publish,
+    isPending: false,
+  } as never);
+  vi.mocked(useDiscardChanges).mockReturnValue({
+    mutate: discard,
     isPending: false,
   } as never);
   setStatus(false);
@@ -130,6 +138,30 @@ describe('FieldSectionComponent', () => {
     });
   });
 
+  it('greys out Mandatory and Edit for a field switched off, keeping Active on', () => {
+    vi.mocked(useAdminFields).mockReturnValue({
+      data: [
+        {
+          key: 'personal',
+          label: 'Personal',
+          fields: [fieldRow({ isEnabled: false, isEditable: true })],
+        },
+      ],
+      isPending: false,
+      isError: false,
+    } as never);
+    render(<FieldSectionComponent section={section} />);
+    expect(
+      screen.getByRole('checkbox', { name: 'Mandatory: Middle Name' })
+    ).toBeDisabled();
+    expect(
+      screen.getByRole('checkbox', { name: 'Editable: Middle Name' })
+    ).toBeDisabled();
+    expect(
+      screen.getByRole('switch', { name: 'Active: Middle Name' })
+    ).toBeEnabled();
+  });
+
   it('renames a field in its popup, keeping the other languages', () => {
     render(<FieldSectionComponent section={section} />);
     fireEvent.click(screen.getByRole('button', { name: 'Rename Middle Name' }));
@@ -172,7 +204,66 @@ describe('FieldSectionComponent', () => {
     setStatus(true);
     render(<FieldSectionComponent section={section} />);
     expect(screen.getByRole('button', { name: 'Publish' })).toBeDisabled();
-    expect(screen.getByText('Published')).toBeInTheDocument();
+    /* The header's status and the footer's chip. */
+    expect(screen.getAllByText('Published')).toHaveLength(2);
+    expect(
+      screen.getByRole('button', { name: 'Discard Changes' })
+    ).toBeDisabled();
+  });
+
+  it('asks before discarding, then goes back to the published version', () => {
+    render(<FieldSectionComponent section={section} />);
+    expect(
+      screen.getByText('Changes saved, not yet published')
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Discard Changes' }));
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent(
+      'Discard the unpublished Patient Registration changes? The fields go back to version 3, published on 28 Oct 2026.'
+    );
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(discard).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Discard Changes' }));
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: 'Discard',
+      })
+    );
+    expect(discard).toHaveBeenCalledTimes(1);
+  });
+
+  it('before the first publish, shows the changes and discards to the defaults', () => {
+    vi.mocked(useConfigStatus).mockReturnValue({
+      data: configStatus([
+        {
+          key: 'screens.registration',
+          published: false,
+          hasChanges: true,
+          lastPublish: null,
+        },
+      ]),
+    } as never);
+    render(<FieldSectionComponent section={section} />);
+    expect(screen.getAllByText('Unpublished changes')).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Discard Changes' }));
+    expect(screen.getByRole('dialog')).toHaveTextContent(
+      'The fields go back to the default setup.'
+    );
+  });
+
+  it('keeps Discard off while a click is still saving, and Publish off while discarding', () => {
+    vi.mocked(useUpdateAdminField).mockReturnValue({
+      mutate: update,
+      isPending: true,
+    } as never);
+    vi.mocked(useDiscardChanges).mockReturnValue({
+      mutate: discard,
+      isPending: true,
+    } as never);
+    render(<FieldSectionComponent section={section} />);
+    expect(screen.getByRole('button', { name: 'Discarding…' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Publish' })).toBeDisabled();
   });
 
   it('offers a retry when the fields do not load', () => {

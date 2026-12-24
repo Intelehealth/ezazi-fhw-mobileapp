@@ -7,6 +7,8 @@ interface SectionHeaderComponentProps {
   subtitle?: ReactNode;
   /** On the right: the Publish button. */
   action: ReactNode;
+  /** A faint line under the header, as the field sections' design has. */
+  divider?: boolean;
 }
 
 /** The top of an Admin Actions section's card: its icon and title, and Publish. */
@@ -15,9 +17,14 @@ export function SectionHeaderComponent({
   title,
   subtitle,
   action,
+  divider = false,
 }: SectionHeaderComponentProps) {
   return (
-    <header className="mb-4 flex items-center justify-between gap-4">
+    <header
+      className={`mb-4 flex items-center justify-between gap-4 ${
+        divider ? 'border-b border-[#EFE8FF] pb-4' : ''
+      }`}
+    >
       <div className="flex items-center gap-3">
         <img src={icon} alt="" className="h-10 w-10" />
         <div className="flex flex-col items-start">

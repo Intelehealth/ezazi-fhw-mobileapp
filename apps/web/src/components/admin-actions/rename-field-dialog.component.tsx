@@ -67,7 +67,7 @@ export function RenameFieldDialogComponent({
           <button
             type="button"
             onClick={onCancel}
-            className="min-h-10 min-w-[100px] cursor-pointer rounded-lg px-5 py-2 text-sm font-bold text-[#450094]"
+            className="min-h-10 min-w-[100px] cursor-pointer rounded-lg border-[0.77px] border-[#EFE8FF] bg-white px-5 py-2 text-sm font-bold text-[#450094]"
           >
             Cancel
           </button>

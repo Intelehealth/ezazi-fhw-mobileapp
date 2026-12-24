@@ -15,7 +15,7 @@ import {
   useThemeConfig,
 } from '../../hooks/queries/useAdminConfig';
 import {
-  useDiscardThemeChanges,
+  useDiscardChanges,
   usePublishSection,
   useSaveTheme,
 } from '../../hooks/mutations/useAdminConfigMutations';
@@ -220,8 +220,8 @@ function WhiteLabellingForm({
   status: ConfigKeyStatus | undefined;
   statusFailed: boolean;
 }) {
-  const save = useSaveTheme();
-  const discard = useDiscardThemeChanges();
+  const save = useSaveTheme(section);
+  const discard = useDiscardChanges(section);
   const publish = usePublishSection(section);
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
 
@@ -255,7 +255,7 @@ function WhiteLabellingForm({
   const pick = async (key: ThemeImageKey, file: File) => {
     const problem = await checkLogoFile(file);
     if (problem) {
-      showToast('Upload failed', problem, 'error');
+      showToast('Upload Failed', problem, 'error');
       return;
     }
     edit({ [key]: { file, url: URL.createObjectURL(file) } });
@@ -357,11 +357,13 @@ function WhiteLabellingForm({
           status={status}
           dirty={dirty}
           canDiscard={canDiscard}
-          canSave={dirty && valid}
-          saving={save.isPending}
           discarding={discard.isPending}
           onDiscard={() => setConfirmingDiscard(true)}
-          onSave={() => save.mutate(changes)}
+          save={{
+            canSave: dirty && valid,
+            saving: save.isPending,
+            onSave: () => save.mutate(changes),
+          }}
         />
       </section>
 

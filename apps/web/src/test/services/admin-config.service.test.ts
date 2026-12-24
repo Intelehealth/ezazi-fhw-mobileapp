@@ -99,9 +99,23 @@ describe('adminConfigService', () => {
     vi.mocked(configHttpClient.post).mockResolvedValue({
       data: { success: true },
     });
-    expect((await adminConfigService.discardThemeChanges()).ok).toBe(true);
+    expect(
+      (await adminConfigService.discardChanges('/api/themeConfig')).ok
+    ).toBe(true);
     expect(configHttpClient.post).toHaveBeenCalledWith(
       '/api/themeConfig/discardChanges'
+    );
+  });
+
+  it("discards a field section's changes at its own API", async () => {
+    vi.mocked(configHttpClient.post).mockResolvedValue({
+      data: { success: true },
+    });
+    expect((await adminConfigService.discardChanges('/api/stage3')).ok).toBe(
+      true
+    );
+    expect(configHttpClient.post).toHaveBeenCalledWith(
+      '/api/stage3/discardChanges'
     );
   });
 

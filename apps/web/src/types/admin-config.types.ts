@@ -18,7 +18,14 @@ export interface PublishInfo {
 /** One config key: false `published` means it has changes not yet published. */
 export interface ConfigKeyStatus {
   key: string;
+  /** False until first published, and after every change since the last publish. */
   published: boolean;
+  /**
+   * Changes the apps do not have: `!published` once published; before that,
+   * whether the section differs from its seeded default. Absent from a
+   * server older than Discard Changes.
+   */
+  hasChanges?: boolean;
   /** The publish that shipped the key's current published value; null until first published. */
   lastPublish: PublishInfo | null;
 }

@@ -10,7 +10,7 @@ import {
   useThemeConfig,
 } from '../../../hooks/queries/useAdminConfig';
 import {
-  useDiscardThemeChanges,
+  useDiscardChanges,
   usePublishSection,
   useSaveTheme,
 } from '../../../hooks/mutations/useAdminConfigMutations';
@@ -28,7 +28,7 @@ vi.mock('../../../hooks/queries/useAdminConfig', () => ({
 }));
 vi.mock('../../../hooks/mutations/useAdminConfigMutations', () => ({
   useSaveTheme: vi.fn(),
-  useDiscardThemeChanges: vi.fn(),
+  useDiscardChanges: vi.fn(),
   usePublishSection: vi.fn(),
 }));
 vi.mock('../../../services/toast', () => ({ showToast: vi.fn() }));
@@ -88,7 +88,7 @@ beforeEach(() => {
     mutate: save,
     isPending: false,
   } as never);
-  vi.mocked(useDiscardThemeChanges).mockReturnValue({
+  vi.mocked(useDiscardChanges).mockReturnValue({
     mutate: discard,
     isPending: false,
   } as never);
@@ -216,7 +216,7 @@ describe('WhiteLabellingComponent', () => {
     fireEvent.change(logoInput, { target: { files: [logo] } });
     await waitFor(() =>
       expect(showToast).toHaveBeenCalledWith(
-        'Upload failed',
+        'Upload Failed',
         'The image must be 1 MB or smaller.',
         'error'
       )

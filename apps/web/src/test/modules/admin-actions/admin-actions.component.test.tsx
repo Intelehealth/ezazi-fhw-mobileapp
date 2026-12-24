@@ -60,6 +60,29 @@ describe('AdminActionsComponent', () => {
     expect(screen.getByText('Not published yet')).toBeInTheDocument();
   });
 
+  it('shows changes made before the first publish as unpublished changes', () => {
+    vi.mocked(useConfigStatus).mockReturnValue({
+      data: configStatus([
+        {
+          key: 'screens.registration',
+          published: false,
+          hasChanges: true,
+          lastPublish: null,
+        },
+        {
+          key: 'screens.stage4',
+          published: false,
+          hasChanges: false,
+          lastPublish: null,
+        },
+      ]),
+      isError: false,
+    } as never);
+    renderCards();
+    expect(screen.getByText('Unpublished changes')).toBeInTheDocument();
+    expect(screen.getByText('Not published yet')).toBeInTheDocument();
+  });
+
   it('filters the cards by title or description', () => {
     renderCards();
     fireEvent.change(screen.getByLabelText('Search sections'), {

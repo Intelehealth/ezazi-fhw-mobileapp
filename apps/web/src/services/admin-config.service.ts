@@ -145,8 +145,11 @@ export const adminConfigService = {
     return call(() => configHttpClient.put('/api/themeConfig/save', form));
   },
 
-  /** POST /api/themeConfig/discardChanges — back to the last published branding. */
-  discardThemeChanges(): Promise<ApiResult<unknown>> {
-    return call(() => configHttpClient.post('/api/themeConfig/discardChanges'));
+  /**
+   * POST {apiBase}/discardChanges — a section back to its last published
+   * version; a field section before its first publish, to the seeded one.
+   */
+  discardChanges(apiBase: string): Promise<ApiResult<unknown>> {
+    return call(() => configHttpClient.post(`${apiBase}/discardChanges`));
   },
 };
