@@ -223,8 +223,8 @@ export const BottomBar: React.FC<BottomBarProps> = ({
         {renderItem(ITEMS[3])}
       </View>
 
-      {/* The (+) button sits in the frame, not in the bar: Android does not
-          deliver a tap on the part of a view drawn outside its parent's box. */}
+      {/* The (+) button sits in the frame, not in the bar, so its raised part is
+          inside a parent's box and still works if a parent ever clips. */}
       <View testID="bottom-bar-add-row" pointerEvents="box-none" style={styles.fabRow}>
         <TouchableOpacity
           testID="bottom-bar-add"

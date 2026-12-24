@@ -162,9 +162,12 @@ possible is disabled, not hidden.
 smaller.
 
 **Two Android traps when a control overlaps another view** (found building the bottom bar, 2026-12-24):
-- Android does not deliver a tap on the part of a view drawn outside its parent's box. A control that sticks out (the
-  bottom bar's raised (+)) needs a parent that covers it, with `pointerEvents="box-none"` so the see-through part lets
-  taps through.
+- A tap on the part of a view (or of its `hitSlop`) that lies outside its parent's box is lost only if an ancestor clips:
+  `overflow: 'hidden'` or `'scroll'` (for example a card with rounded corners that clips its content). With the default
+  `overflow: 'visible'`, React Native 0.86 on Android still delivers it. A control that sticks out (the bottom bar's
+  raised (+)) is safest in a parent that covers it, with `pointerEvents="box-none"` so the see-through part lets taps
+  through. *(Corrected 2026-12-24 by the module audit's fix round, checked against the installed React Native source:
+  until then this said such a tap is never delivered.)*
 - Android draws siblings by `elevation` first, not by their order in the code. A view that must show over an elevated
   sibling needs a higher `elevation`; on a wrapper with no background it casts no shadow.
 

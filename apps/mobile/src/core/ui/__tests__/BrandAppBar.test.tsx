@@ -1,11 +1,12 @@
 import '@/core/i18n';
-import { StyleSheet } from 'react-native';
-import { render, screen, fireEvent } from '@testing-library/react-native';
+import { StyleSheet, useWindowDimensions } from 'react-native';
+import { render, screen, fireEvent, within } from '@testing-library/react-native';
 import type { ReactTestRendererJSON } from 'react-test-renderer';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { getDb } from '@/core/db';
 import { PULL_EPOCH } from '@/core/db/schema';
 import { iconPaths } from '@/core/ui/icons/iconPaths';
+import { AppIcon } from '@/core/ui/icons';
 import { BrandAppBar } from '../BrandAppBar';
 
 // Every <Path> the bar draws, read off the host tree — as icons.test.tsx does.
@@ -27,6 +28,14 @@ let mockStatus = 'authenticated';
 jest.mock('@/core/session/auth.store', () => ({
   useAuthStore: (select: (s: { status: string }) => unknown) => select({ status: mockStatus }),
 }));
+// Left on the real jest window (750 wide, the tablet branch) for every test but the
+// phone block at the bottom, which sets its own size and puts this back afterwards.
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => {
+  const actual = jest.requireActual<{ default: () => unknown }>(
+    'react-native/Libraries/Utilities/useWindowDimensions',
+  );
+  return { __esModule: true, default: jest.fn(actual.default) };
+});
 jest.mock('drizzle-orm/expo-sqlite', () => ({ useLiveQuery: jest.fn() }));
 jest.mock('@/core/db', () => ({
   getDb: jest.fn(() => ({ select: () => ({ from: () => ({}) }) })),
@@ -174,6 +183,112 @@ describe('BrandAppBar', () => {
 
       expect(screen.getByTestId('brand-app-bar')).toBeTruthy();
       expect(screen.queryByTestId('brand-app-bar-hidden')).toBeNull();
+    });
+  });
+  // The jest window is 750 wide, so these run the TABLET branch (scale 1.25):
+  // sync icon 33, menu box 38, gap 14. The sums below hold on the phone branch too.
+  describe('touch areas', () => {
+    const MIN_TOUCH = 48;
+
+    const renderBar = () => render(<BrandAppBar onSyncPress={jest.fn()} onMenuPress={jest.fn()} />);
+
+    it('gives the sync button a 48 x 48 touch area', () => {
+      renderBar();
+
+      const button = screen.getByRole('button', { name: 'Sync now' });
+      const slop = button.props.hitSlop as { top: number; bottom: number; left: number; right: number };
+      const size = within(button).UNSAFE_getByType(AppIcon).props.size as number;
+
+      expect(size + slop.top + slop.bottom).toBeGreaterThanOrEqual(MIN_TOUCH);
+      expect(size + slop.left + slop.right).toBeGreaterThanOrEqual(MIN_TOUCH);
+    });
+
+    it('gives the menu button a 48 x 48 touch area', () => {
+      renderBar();
+
+      const button = screen.getByRole('button', { name: 'Open menu' });
+      const slop = button.props.hitSlop as { top: number; bottom: number; left: number; right: number };
+      const box = StyleSheet.flatten(button.props.style) as { width: number; height: number };
+
+      expect(box.height + slop.top + slop.bottom).toBeGreaterThanOrEqual(MIN_TOUCH);
+      expect(box.width + slop.left + slop.right).toBeGreaterThanOrEqual(MIN_TOUCH);
+    });
+
+    it('keeps the two touch areas apart, inside the gap between the buttons', () => {
+      renderBar();
+
+      const sync = screen.getByRole('button', { name: 'Sync now' });
+      const menu = screen.getByRole('button', { name: 'Open menu' });
+      const gap = (StyleSheet.flatten(sync.props.style) as { marginRight: number }).marginRight;
+      const syncRight = (sync.props.hitSlop as { right: number }).right;
+      const menuLeft = (menu.props.hitSlop as { left: number }).left;
+
+      expect(syncRight + menuLeft).toBeLessThanOrEqual(gap);
+    });
+
+    // The container holding both buttons fills the row's height and reaches the screen
+    // edge, so their reach areas stay inside it and survive a parent that clips.
+    it('stretches the container that holds the buttons to the row height', () => {
+      renderBar();
+
+      const actions = StyleSheet.flatten(screen.getByTestId('brand-app-bar-actions').props.style);
+      expect(actions.alignSelf).toBe('stretch');
+    });
+  });
+  // The block above runs the tablet branch, where the old fixed slops would also have
+  // passed. These are the phone numbers, worked out from the phone tokens.
+  describe('touch areas on a phone', () => {
+    const MIN_TOUCH = 48;
+    const window = useWindowDimensions as unknown as jest.Mock;
+    const realWindow = window.getMockImplementation();
+
+    beforeEach(() => {
+      window.mockReturnValue({ width: 360, height: 800, scale: 2, fontScale: 1 });
+    });
+
+    afterAll(() => {
+      window.mockImplementation(realWindow);
+    });
+
+    const renderBar = () => render(<BrandAppBar onSyncPress={jest.fn()} onMenuPress={jest.fn()} />);
+
+    it('gives the sync button a 26 icon in a 48 x 48 touch area', () => {
+      renderBar();
+
+      const button = screen.getByRole('button', { name: 'Sync now' });
+      const slop = button.props.hitSlop as { top: number; bottom: number; left: number; right: number };
+      const size = within(button).UNSAFE_getByType(AppIcon).props.size as number;
+
+      expect(size).toBe(26);
+      expect(slop).toEqual({ top: 11, bottom: 11, left: 18, right: 4 });
+      expect(size + slop.top + slop.bottom).toBeGreaterThanOrEqual(MIN_TOUCH);
+      expect(size + slop.left + slop.right).toBeGreaterThanOrEqual(MIN_TOUCH);
+    });
+
+    it('gives the menu button a 30 x 30 box in a 48 x 48 touch area', () => {
+      renderBar();
+
+      const button = screen.getByRole('button', { name: 'Open menu' });
+      const slop = button.props.hitSlop as { top: number; bottom: number; left: number; right: number };
+      const box = StyleSheet.flatten(button.props.style) as { width: number; height: number };
+
+      expect(box.width).toBe(30);
+      expect(box.height).toBe(30);
+      expect(slop).toEqual({ top: 9, bottom: 9, left: 4, right: 14 });
+      expect(box.height + slop.top + slop.bottom).toBeGreaterThanOrEqual(MIN_TOUCH);
+      expect(box.width + slop.left + slop.right).toBeGreaterThanOrEqual(MIN_TOUCH);
+    });
+
+    it('keeps the two touch areas apart, inside the gap between the buttons', () => {
+      renderBar();
+
+      const sync = screen.getByRole('button', { name: 'Sync now' });
+      const menu = screen.getByRole('button', { name: 'Open menu' });
+      const gap = (StyleSheet.flatten(sync.props.style) as { marginRight: number }).marginRight;
+      const syncRight = (sync.props.hitSlop as { right: number }).right;
+      const menuLeft = (menu.props.hitSlop as { left: number }).left;
+
+      expect(syncRight + menuLeft).toBeLessThanOrEqual(gap);
     });
   });
 });

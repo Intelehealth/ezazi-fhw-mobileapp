@@ -31,9 +31,8 @@ import { useAuthStore } from '@/core/session/auth.store';
 // setup_logo.png is pre-cropped (no padding) — same aspect as authFormScreen.styles
 const LOGO_ASPECT = 364 / 144;
 
-// Each button reaches only 4 toward the other, so the two tap areas never overlap.
-const SYNC_HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 4 };
-const MENU_HIT_SLOP = { top: 8, bottom: 8, left: 4, right: 8 };
+const MIN_TOUCH = 48; // Android guidance: no touch target smaller than this (UI_CONVENTIONS §11)
+const TOWARD = 4;     // each button reaches only this far toward the other, so they never overlap
 
 interface BrandAppBarProps {
   /**
@@ -97,6 +96,22 @@ export const BrandAppBar: React.FC<BrandAppBarProps> = ({ onMenuPress, onSyncPre
   const menuGap    = isTablet ? fromFigma(14.5) : dimens.appBarMenuGap;
   const hPad       = isTablet ? scale(30) : dimens.appBarHPad;
 
+  // Worked out from the sizes, so every screen gets a 48 x 48 touch area.
+  // Sync reaches left toward the text, menu reaches right toward the screen edge:
+  // neither is a button, so there is nothing to overlap on that side.
+  const syncSlop = {
+    top:    Math.max(0, (MIN_TOUCH - syncSize) / 2),
+    bottom: Math.max(0, (MIN_TOUCH - syncSize) / 2),
+    left:   Math.max(0, MIN_TOUCH - syncSize - TOWARD),
+    right:  TOWARD,
+  };
+  const menuSlop = {
+    top:    Math.max(0, (MIN_TOUCH - menuButton) / 2),
+    bottom: Math.max(0, (MIN_TOUCH - menuButton) / 2),
+    left:   TOWARD,
+    right:  Math.max(0, MIN_TOUCH - menuButton - TOWARD),
+  };
+
   const syncIcon = <AppIcon name="refresh" size={syncSize} color={colors.appBarSync} />;
   // The glyph fills the button: its 24 × 24 box is the whole 40 × 40 Figma button.
   const menuIcon = <AppIcon name="menu" size={menuButton} color={colors.appBarText} />;
@@ -104,7 +119,7 @@ export const BrandAppBar: React.FC<BrandAppBarProps> = ({ onMenuPress, onSyncPre
 
   return (
     <View testID="brand-app-bar" style={[styles.container, { paddingTop: statusBarH }]}>
-      <View style={[styles.row, { height: barHeight, paddingHorizontal: hPad }]}>
+      <View style={[styles.row, { height: barHeight, paddingLeft: hPad }]}>
         <Image
           source={clientConfig.assets.setupLogo ?? clientConfig.assets.logo}
           style={{ height: logoH, width: logoH * LOGO_ASPECT }}
@@ -112,7 +127,9 @@ export const BrandAppBar: React.FC<BrandAppBarProps> = ({ onMenuPress, onSyncPre
           accessibilityIgnoresInvertColors
         />
 
-        <View style={styles.right}>
+        {/* This container fills the row's height and reaches the screen edge, so both
+            buttons' reach areas stay inside it and keep working if a parent ever clips. */}
+        <View testID="brand-app-bar-actions" style={[styles.right, { paddingRight: hPad }]}>
           <View style={{ marginRight: syncGap }}>
             <Text style={[styles.refreshTxt, { fontSize: textSize, lineHeight: textLineH }]}>
               {t('appBar.lastRefreshed')}
@@ -127,7 +144,7 @@ export const BrandAppBar: React.FC<BrandAppBarProps> = ({ onMenuPress, onSyncPre
               onPress={onSyncPress}
               accessibilityRole="button"
               accessibilityLabel={t('appBar.a11y.sync')}
-              hitSlop={SYNC_HIT_SLOP}
+              hitSlop={syncSlop}
               activeOpacity={0.7}
               style={{ marginRight: menuGap }}
             >
@@ -142,7 +159,7 @@ export const BrandAppBar: React.FC<BrandAppBarProps> = ({ onMenuPress, onSyncPre
               onPress={onMenuPress}
               accessibilityRole="button"
               accessibilityLabel={t('appBar.a11y.menu')}
-              hitSlop={MENU_HIT_SLOP}
+              hitSlop={menuSlop}
               activeOpacity={0.7}
               style={menuBox}
             >
@@ -173,6 +190,7 @@ const styles = StyleSheet.create({
   right: {
     flexDirection: 'row',
     alignItems:    'center',
+    alignSelf:     'stretch',
   },
 
   // The white 40 × 40 button around the ☰.
