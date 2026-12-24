@@ -80,7 +80,7 @@ Pins live in `apps/mobile/package.json`. **Two classes — do not confuse them.*
 |---|---|---|
 | `drizzle-orm` | `^0.45.2` | ORM + `useLiveQuery` reactivity. Pre-1.0 — bump only per §8. |
 | `@livekit/react-native` · `-webrtc` · `livekit-client` · `-expo-plugin` · `@config-plugins/react-native-webrtc` | `^2.12` / `144.1.2` / `^2.22` / `^1.0.2` / latest | Video; **two** config plugins; dev client. |
-| `socket.io-client` | `^4.8.3` | Chat/signaling (`transports:['websocket']`). |
+| `socket.io-client` | `^2.5.0` | Chat/signaling, and End Shift's `shiftChanged` event (`transports:['websocket']`). **2.x for now** (Arpan, 2026-12-22): the server is unchanged from the legacy app, which talks to it with the Java client 1.0.0, the same protocol as the JS 2.x line. A 4.x client connects only to a 3.x or newer server. *(Until 2026-12-22 this said `^4.8.3`. To be looked at again later.)* |
 | `@react-native-firebase/{app,messaging,database,remote-config,crashlytics}` | `26.4.0` | Push + RTDB + Remote Config + Crashlytics (New-Arch; modular API). |
 | `@react-navigation/{native,native-stack,bottom-tabs}` | `^7.x` | Navigation. |
 | `zustand` | `^5.0.0` | Session/UI state. |
