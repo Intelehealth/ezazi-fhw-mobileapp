@@ -180,6 +180,29 @@ describe('FieldSectionComponent', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('closes the rename popup on Cancel, starting from the title when there is no English name', () => {
+    vi.mocked(useAdminFields).mockReturnValue({
+      data: [
+        {
+          key: 'personal',
+          label: 'Personal',
+          fields: [fieldRow({ label: { hi: 'मध्य नाम' } })],
+        },
+      ],
+      isPending: false,
+      isError: false,
+    } as never);
+    render(<FieldSectionComponent section={section} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Rename Middle Name' }));
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByLabelText('Field Name')).toHaveValue(
+      'Middle Name'
+    );
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(update).not.toHaveBeenCalled();
+  });
+
   it('asks before publishing, and publishes only on confirm', () => {
     render(<FieldSectionComponent section={section} />);
     fireEvent.click(screen.getByRole('button', { name: 'Publish' }));

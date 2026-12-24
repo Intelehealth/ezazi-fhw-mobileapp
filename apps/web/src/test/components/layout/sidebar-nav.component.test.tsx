@@ -68,6 +68,18 @@ describe('SidebarNavComponent', () => {
     );
   });
 
+  it("collapses an administrator's sidebar to icons, Admin Actions only on hover elsewhere", () => {
+    vi.mocked(useIsAdmin).mockReturnValue(true);
+    renderSidebar('/my-profile', true);
+    const adminActions = screen.getByRole('link');
+    expect(adminActions).toHaveClass('hover:bg-[#450094]', 'justify-center');
+    expect(adminActions).not.toHaveClass('bg-[#450094]');
+    expect(screen.queryByText('Admin Actions')).not.toBeInTheDocument();
+    const logout = screen.getByRole('button', { name: 'Logout' });
+    expect(logout).toHaveClass('justify-center');
+    expect(logout).not.toHaveTextContent('Logout');
+  });
+
   it('does not show Admin Actions to doctors', () => {
     renderSidebar();
     expect(screen.queryByText('Admin Actions')).not.toBeInTheDocument();

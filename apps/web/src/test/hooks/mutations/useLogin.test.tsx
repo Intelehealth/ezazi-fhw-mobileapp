@@ -209,6 +209,30 @@ describe('useLogin', () => {
     expect(screen.getByTestId('location')).toHaveTextContent('/admin-actions');
   });
 
+  it('names an account with neither a provider nor a display name by its username', async () => {
+    vi.mocked(authService.login).mockResolvedValue(
+      success(
+        gatewayResponse({
+          user: {
+            uuid: 'u-4',
+            username: 'sysadmin',
+            display: undefined as never,
+            roles: ['Organizational: System Administrator'],
+          },
+          provider: null,
+        })
+      )
+    );
+
+    const { result } = renderHook(() => useLogin(), { wrapper });
+    act(() =>
+      result.current.mutate({ username: 'sysadmin', password: 'secret' })
+    );
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data?.user.displayName).toBe('sysadmin');
+  });
+
   it('surfaces the real backend error message on wrong credentials (401)', async () => {
     const { ApiError } = await import('@ezazi/api-client');
     vi.mocked(authService.login).mockResolvedValue({

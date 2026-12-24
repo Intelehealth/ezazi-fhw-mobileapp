@@ -214,15 +214,16 @@ function WhiteLabellingForm({
   theme,
   status,
   statusFailed,
+  publish,
 }: {
   section: AdminBrandingSection;
   theme: ThemeSettings;
   status: ConfigKeyStatus | undefined;
   statusFailed: boolean;
+  publish: ReturnType<typeof usePublishSection>;
 }) {
   const save = useSaveTheme(section);
   const discard = useDiscardChanges(section);
-  const publish = usePublishSection(section);
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
 
   /* The form starts over whenever the saved branding changes: after a Save or Discard. */
@@ -420,6 +421,7 @@ export function WhiteLabellingComponent({
 }) {
   const { data: theme, isPending, error, refetch } = useThemeConfig();
   const { data: status, isError: statusFailed } = useConfigStatus();
+  const publish = usePublishSection(section);
   const sectionStatus = status?.keys.find(key => key.key === section.configKey);
 
   if (theme) {
@@ -429,6 +431,7 @@ export function WhiteLabellingComponent({
         theme={theme}
         status={sectionStatus}
         statusFailed={statusFailed}
+        publish={publish}
       />
     );
   }
@@ -443,7 +446,7 @@ export function WhiteLabellingComponent({
             status={undefined}
             statusFailed={false}
             publishing={false}
-            onPublish={() => undefined}
+            onPublish={publish.mutate}
           />
         }
       />

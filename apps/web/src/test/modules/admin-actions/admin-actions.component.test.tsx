@@ -83,6 +83,18 @@ describe('AdminActionsComponent', () => {
     expect(screen.getByText('Not published yet')).toBeInTheDocument();
   });
 
+  it("says when the publish status can't be loaded, still showing the cards", () => {
+    vi.mocked(useConfigStatus).mockReturnValue({
+      data: undefined,
+      isError: true,
+    } as never);
+    renderCards();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      "Couldn't load the publish status. The sections can still be modified."
+    );
+    expect(screen.getAllByRole('article')).toHaveLength(5);
+  });
+
   it('filters the cards by title or description', () => {
     renderCards();
     fireEvent.change(screen.getByLabelText('Search sections'), {

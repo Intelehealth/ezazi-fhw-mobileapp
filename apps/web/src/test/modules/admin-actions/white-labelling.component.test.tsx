@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { WhiteLabellingComponent } from '../../../modules/admin-actions/white-labelling.component';
 import {
@@ -241,6 +247,76 @@ describe('WhiteLabellingComponent', () => {
     expect(save).toHaveBeenCalledWith({ logo });
   });
 
+  it('names custom and default logos, and saves a picked thumbnail', async () => {
+    vi.mocked(useThemeConfig).mockReturnValue({
+      data: {
+        ...theme,
+        logo: 'uploads/logo-1733.png',
+        thumbnailLogo: 'assets/images/default-thumbnail.png',
+      },
+      isPending: false,
+      isError: false,
+    } as never);
+    const { container } = render(<WhiteLabellingComponent section={section} />);
+    expect(screen.getByText('Custom logo')).toBeInTheDocument();
+    expect(screen.getByText('Default eZazi thumbnail')).toBeInTheDocument();
+
+    const [, thumbnailInput] = container.querySelectorAll('input[type="file"]');
+    const thumbnail = new File(['png'], 'thumb.png', { type: 'image/png' });
+    vi.mocked(checkLogoFile).mockResolvedValue(null);
+    fireEvent.change(thumbnailInput, { target: { files: [thumbnail] } });
+    await waitFor(() =>
+      expect(screen.getByText('thumb.png')).toBeInTheDocument()
+    );
+    fireEvent.click(button('Save Draft'));
+    expect(save).toHaveBeenCalledWith({ thumbnailLogo: thumbnail });
+  });
+
+  it('shows the picked logos uploading while the draft saves', async () => {
+    const { container, rerender } = render(
+      <WhiteLabellingComponent section={section} />
+    );
+    vi.mocked(checkLogoFile).mockResolvedValue(null);
+    const [logoInput, thumbnailInput] =
+      container.querySelectorAll('input[type="file"]');
+    const file = new File(['png'], 'pick.png', { type: 'image/png' });
+    fireEvent.change(logoInput, { target: { files: [file] } });
+    fireEvent.change(thumbnailInput, { target: { files: [file] } });
+    await waitFor(() =>
+      expect(screen.getAllByText('pick.png')).toHaveLength(2)
+    );
+
+    vi.mocked(useSaveTheme).mockReturnValue({
+      mutate: save,
+      isPending: true,
+    } as never);
+    rerender(<WhiteLabellingComponent section={section} />);
+    expect(screen.getAllByText('Uploading…')).toHaveLength(2);
+  });
+
+  it('starts the form over when the saved branding changes', () => {
+    const { rerender } = render(<WhiteLabellingComponent section={section} />);
+    fireEvent.change(screen.getByLabelText('Application name'), {
+      target: { value: 'Draft name' },
+    });
+    vi.mocked(useThemeConfig).mockReturnValue({
+      data: { ...theme, appName: 'Mamta' },
+      isPending: false,
+      isError: false,
+    } as never);
+    rerender(<WhiteLabellingComponent section={section} />);
+    expect(screen.getByLabelText('Application name')).toHaveValue('Mamta');
+    expect(button('Save Draft')).toBeDisabled();
+  });
+
+  it('shows no publish state until the status loads', () => {
+    vi.mocked(useConfigStatus).mockReturnValue({ data: undefined } as never);
+    render(<WhiteLabellingComponent section={section} />);
+    expect(screen.getByText('No Published Changes')).toBeInTheDocument();
+    expect(button('Discard Changes')).toBeDisabled();
+    expect(button('Publish')).toBeDisabled();
+  });
+
   it('shows colours in the live preview as they are edited', () => {
     render(<WhiteLabellingComponent section={section} />);
     const primary = screen.getByTestId('live-preview-primary');
@@ -292,6 +368,30 @@ describe('WhiteLabellingComponent', () => {
     ).toBeInTheDocument();
     fireEvent.click(button('Discard'));
     expect(discard).toHaveBeenCalled();
+  });
+
+  it('discards a saved draft with unsaved edits too, only once confirmed', () => {
+    setStatus({ published: false });
+    render(<WhiteLabellingComponent section={section} />);
+    fireEvent.change(screen.getByLabelText('Application name'), {
+      target: { value: 'Draft name' },
+    });
+
+    fireEvent.click(button('Discard Changes'));
+    expect(
+      screen.getByText(
+        'Discard the White Labelling draft and your unsaved edits? The branding goes back to version 3, published on 28 Oct 2026.'
+      )
+    ).toBeInTheDocument();
+    fireEvent.click(button('Cancel'));
+    expect(discard).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Application name')).toHaveValue('Draft name');
+
+    fireEvent.click(button('Discard Changes'));
+    fireEvent.click(button('Discard'));
+    expect(discard).toHaveBeenCalledTimes(1);
+    act(() => discard.mock.calls[0][1].onSuccess());
+    expect(screen.getByLabelText('Application name')).toHaveValue('Ezazi');
   });
 
   it('has nothing to discard before the first publish', () => {

@@ -67,6 +67,33 @@ beforeEach(() => {
 });
 
 describe('useUpdateAdminField', () => {
+  it('renames only the row changed, keeping its title when the new label has no English', async () => {
+    const other = fieldRow({ id: 2, key: 'lastName', title: 'Last Name' });
+    queryClient.setQueryData(adminConfigKeys.fields(section.id), [
+      { key: 'personal', label: 'Personal', fields: [row, other] },
+    ]);
+    vi.mocked(adminConfigService.updateLabel).mockReturnValue(
+      new Promise(() => {}) as never
+    );
+    const { result } = renderHook(() => useUpdateAdminField(section), {
+      wrapper,
+    });
+
+    act(() =>
+      result.current.mutate({
+        row,
+        change: { kind: 'label', label: { hi: 'मध्य' } },
+      })
+    );
+    await waitFor(() => expect(cachedRow()?.label).toEqual({ hi: 'मध्य' }));
+    expect(cachedRow()?.title).toBe('Middle Name');
+    expect(
+      queryClient.getQueryData<AdminFieldTab[]>(
+        adminConfigKeys.fields(section.id)
+      )?.[0].fields[1]
+    ).toBe(other);
+  });
+
   it('saves a switch at once and shows it straight away, without a toast', async () => {
     let resolve!: (value: unknown) => void;
     vi.mocked(adminConfigService.updateFlag).mockReturnValue(

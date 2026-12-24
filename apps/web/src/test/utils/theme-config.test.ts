@@ -64,6 +64,15 @@ describe('toThemeSettings', () => {
       helpTourConfig: '[{"title":"Welcome"}]',
     });
   });
+
+  it('gives a stored JSON value as its text, and a null as empty', () => {
+    expect(
+      toThemeSettings([
+        { key: 'helpTourConfig', value: [{ title: 'Welcome' }] },
+        { key: 'appName', value: null },
+      ])
+    ).toMatchObject({ helpTourConfig: '[{"title":"Welcome"}]', appName: '' });
+  });
 });
 
 describe('contrastWithWhite', () => {
@@ -102,6 +111,8 @@ describe('images', () => {
   it("tells the seeded images from uploads by their 'default' name", () => {
     expect(isDefaultImage('assets/images/default-logo.png')).toBe(true);
     expect(isDefaultImage('assets/images/logo-1733.png')).toBe(false);
+    expect(isDefaultImage('default-logo.png')).toBe(true);
+    expect(isDefaultImage('assets/default/logo.png')).toBe(false);
   });
 });
 

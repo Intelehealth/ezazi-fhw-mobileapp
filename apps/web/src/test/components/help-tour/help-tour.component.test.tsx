@@ -86,4 +86,41 @@ describe('HelpTourComponent', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Next →' }));
     expect(screen.getByRole('dialog')).toHaveTextContent('Invalid');
   });
+
+  it('shows a step title, and puts the card above an element too low for it', () => {
+    vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(800);
+    const rect = (top: number) =>
+      ({ top, left: 40, width: 200, height: 50 }) as DOMRect;
+    const target = vi
+      .spyOn(Element.prototype, 'getBoundingClientRect')
+      .mockReturnValue(rect(100));
+    render(
+      <>
+        <section id="low">Low section</section>
+        <HelpTourComponent
+          steps={[{ target: '#low', title: 'Low down', content: 'Here' }]}
+          onClose={vi.fn()}
+        />
+      </>
+    );
+    const dialog = screen.getByRole('dialog', { name: 'Help tour' });
+    expect(
+      screen.getByRole('heading', { name: 'Low down' })
+    ).toBeInTheDocument();
+    const card = () => dialog.parentElement as HTMLElement;
+    expect(card().style.top).toBe('176px');
+
+    /* The page scrolled: the element now sits near the bottom. */
+    target.mockReturnValue(rect(700));
+    fireEvent(window, new Event('resize'));
+    expect(card().style.top).toBe('');
+    expect(card().style.bottom).toBe('126px');
+  });
+
+  it('shows nothing without steps', () => {
+    const { container } = render(
+      <HelpTourComponent steps={[]} onClose={vi.fn()} />
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
 });

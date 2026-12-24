@@ -21,7 +21,7 @@ export const LOGO_MIN_HEIGHT = 60;
 
 /** The service's seeded images are named `default-….png`; uploads never are. */
 export function isDefaultImage(path: string): boolean {
-  return (path.split('/').pop() ?? '').includes('default');
+  return path.slice(path.lastIndexOf('/') + 1).includes('default');
 }
 
 /** An image path as the service stores it, as a URL the browser can load. */

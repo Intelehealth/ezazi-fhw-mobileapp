@@ -120,6 +120,20 @@ describe('adminConfigService', () => {
   });
 
   it.each([
+    ['fields', () => adminConfigService.getFields('/api/pr')],
+    ['theme', () => adminConfigService.getThemeConfig()],
+  ] as const)(
+    'passes on the error when reading the %s fails',
+    async (_name, request) => {
+      vi.mocked(configHttpClient.get).mockRejectedValue(
+        new Error('Network Error')
+      );
+      const result = await request();
+      expect(result.ok).toBe(false);
+    }
+  );
+
+  it.each([
     ['status', () => adminConfigService.getStatus(), 'get'],
     ['publish', () => adminConfigService.publish(['themeConfig']), 'post'],
     ['fields', () => adminConfigService.getFields('/api/pr'), 'get'],
