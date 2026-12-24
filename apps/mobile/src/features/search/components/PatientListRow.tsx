@@ -2,11 +2,11 @@ import React from 'react';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { colors, dimens } from '@/core/config/theme';
 import { AppIcon } from '@/core/ui/icons';
+import { InitialsAvatar } from '@/core/ui/InitialsAvatar';
 import { Text } from '@/core/ui/Text';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
 import type { ObservationPillKind } from '../domain/searchPatient.types';
 import { ObservationPill } from './ObservationPill';
-import { PatientAvatar } from './PatientAvatar';
 
 /**
  * One patient card: initials circle, name, lines and chevron. NO accessibilityLabel:
@@ -58,7 +58,7 @@ export const PatientListRow: React.FC<PatientListRowProps> = ({
       onPress={onPress}
       style={[styles.card, { borderRadius: cornerRadius, padding, gap: padding }]}
     >
-      <PatientAvatar name={name} />
+      <InitialsAvatar name={name} />
 
       {/* Figma 3. */}
       <View style={[styles.textColumn, { gap: isTablet ? scale(2.25) : 2 }]}>

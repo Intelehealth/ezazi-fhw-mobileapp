@@ -7,25 +7,36 @@ import { useResponsive } from '@/core/ui/hooks/useResponsive';
 import { initialsOf } from '@/core/utils/initials';
 
 /**
- * The round initials circle at the left of a patient card, like
- * PatientIdentityCard's avatar in the list's own size and fill: letters when the
- * name gives any, the person glyph when not. Translates and reads nothing.
+ * The initials box at the left of a patient or nurse card: a circle by default
+ * (the Search list), a rounded square when a corner radius is given. Letters
+ * when the name gives any, the person glyph when not. Translates and reads nothing.
  */
 const EMPTY_GLYPH_RATIO = 0.4;
 
-export const PatientAvatar: React.FC<{ name: string }> = ({ name }) => {
+export interface InitialsAvatarProps {
+  name: string;
+  /** Side in dp, already worked out for phone or tablet. Left out: the Search list size. */
+  size?: number;
+  /** Corner radius in dp. Left out: half the size, so a circle. */
+  cornerRadius?: number;
+}
+
+export const InitialsAvatar: React.FC<InitialsAvatarProps> = ({ name, size, cornerRadius }) => {
   const { fs, isTablet, scale } = useResponsive();
 
-  const size = isTablet ? scale(dimens.patientListAvatar.tablet) : dimens.patientListAvatar.phone;
+  const side =
+    size ?? (isTablet ? scale(dimens.patientListAvatar.tablet) : dimens.patientListAvatar.phone);
+
+  const radius = cornerRadius ?? side / 2;
 
   const initials = initialsOf(name);
 
   return (
-    <View style={[styles.circle, { width: size, height: size, borderRadius: size / 2 }]}>
+    <View style={[styles.box, { width: side, height: side, borderRadius: radius }]}>
       {initials === '' ? (
         <AppIcon
           name="person"
-          size={Math.round(size * EMPTY_GLYPH_RATIO)}
+          size={Math.round(side * EMPTY_GLYPH_RATIO)}
           color={colors.icon}
         />
       ) : (
@@ -36,7 +47,7 @@ export const PatientAvatar: React.FC<{ name: string }> = ({ name }) => {
 };
 
 const styles = StyleSheet.create({
-  circle: {
+  box: {
     backgroundColor: colors.patientListAvatarBg,
     alignItems: 'center',
     justifyContent: 'center',
