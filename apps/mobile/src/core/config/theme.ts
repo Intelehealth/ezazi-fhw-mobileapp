@@ -589,6 +589,9 @@ export const dimens = {
   homeGreetingLineHeight: { phone: 26, tablet: 30 }, // greeting line (Figma 40, 100%)
   statCardLabelLineHeight: { phone: 15, tablet: 18.5 }, // stat card label (Figma 24.8, 124%)
   statCardNumberLineHeight: { phone: 27, tablet: 27 }, // stat card number (Figma 36, 150%)
+  addPatientLabelLineHeight: { phone: 24, tablet: 27 }, // "Add patient" (Figma 36, 150%)
+  observationsTitleLineHeight: { phone: 21, tablet: 22.5 }, // observations banner title (Figma 30, 150%)
+  observationsLineLineHeight: { phone: 17, tablet: 18.5 }, // "N Patients" and "View alerts" (Figma 24.8, 124%)
 } as const;
 
 export const spacing = {
@@ -676,6 +679,12 @@ export const fontSizes = {
   homeSearchPlaceholder: { phone: 13, tablet: 13.5 }, // search box hint (Figma 18)
   statCardLabel: { phone: 12, tablet: 15 }, // stat card label, DM Sans (Figma 20)
   statCardNumber: { phone: 18, tablet: 18 }, // stat card number (Figma 24)
+
+  // Home banners — Figma 1:23472 and 183:3129. No phone frame, so the phone
+  // values are our own.
+  addPatientLabel: { phone: 16, tablet: 18 }, // "Add patient", DM Sans Medium (Figma 24)
+  observationsTitle: { phone: 14, tablet: 15 }, // banner title, Lato (Figma 20)
+  observationsLine: { phone: 14, tablet: 15 }, // "N Patients" and "View alerts", DM Sans (Figma 20)
 
   // CardCaptureScreen title (Figma 251:581); tablet follows the frame via fromFigma
   captureKicker: { phone: 10, tablet: 13 }, // "SCHEDULED OBSERVATION · STAGE 1"
