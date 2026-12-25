@@ -254,6 +254,11 @@ const palette = {
   textGray600Figma: '#535862', // menu row description (Figma 1:23792)
   bottomBarBorderFigma: '#E5E5E580', // the bar's 1px outline, #E5E5E5 at 50% (Figma 1:23472)
   bottomBarFabIconFigma: '#E3E3E3', // the plus inside the raised (+) button (Figma 1:23472)
+  ringDueTrack: '#FD89AB', // patient card ring, "due" track (Figma 1:23472)
+  ringSoonTrack: '#FFEBBF', // patient card ring, "soon" track (Figma 1:23472)
+  ringSoonArc: '#FDC648', // patient card ring, "soon" arc (Figma 1:23472)
+  ringSoonNumber: '#FBAF00', // patient card ring, "soon" number (Figma 1:23472)
+  observationPillBg: '#EBE6FF', // patient card "DUE NOW" pill (Figma 1:23472)
 } as const;
 
 export const colors = {
@@ -351,6 +356,15 @@ export const colors = {
   bottomBarActive: palette.primaryTextFigma, // icon and label of the screen you are on
   bottomBarInactive: palette.hintGray, // icon and label of the other items
   bottomBarFabIcon: palette.bottomBarFabIconFigma, // the plus in the (+) button
+  homeSectionTitle: palette.registrationSubtitle, // "PATIENTS (in care)" (#7B7690)
+  patientCardName: palette.primaryTextDarkFigma, // card name and "Observation due" (#171334)
+  ringDueTrack: palette.ringDueTrack, // ring track, "due"
+  ringDueArc: palette.alertFigma, // ring arc and number, "due" (#D4154A)
+  ringSoonTrack: palette.ringSoonTrack, // ring track, "soon"
+  ringSoonArc: palette.ringSoonArc, // ring arc, "soon"
+  ringSoonNumber: palette.ringSoonNumber, // ring number, "soon"
+  observationPillBg: palette.observationPillBg, // "DUE NOW" pill
+  observationTime: palette.secondaryTextFigma, // "IN 15 MIN" (#4A4665)
 
   // BrandAppBar — Figma 653:2700.
   appBarText: palette.primaryTextDarkFigma, // "Last Refreshed" lines and the menu glyph
@@ -558,10 +572,22 @@ export const dimens = {
   homeIconTextGap: { phone: 12, tablet: 12.5 }, // icon circle to title, both banners (Figma 17)
   patientCardHeight: { phone: 95, tablet: 95 }, // Home patient card, smallest (Figma 126.3)
   patientCardRadius: { phone: 15, tablet: 15 }, // its corners (Figma 20)
-  patientCardPadX: { phone: 15, tablet: 15.5 }, // card edge to the initials box (Figma 20.7)
-  // The initials box itself reuses `patientListAvatar` (Figma 52); only its corners are new.
-  homeAvatarRadius: { phone: 12, tablet: 12 }, // initials box corners (Figma 16)
-  patientCardAvatarGap: { phone: 13, tablet: 13 }, // initials box to the name (Figma 17.6)
+  // Tighter on phone so the row fits: these three phone values are smaller than tablet.
+  patientCardPadX: { phone: 8, tablet: 15.5 }, // card edge to the initials box (Figma 20.7)
+  homeAvatarRadius: { phone: 10, tablet: 12 }, // initials box corners (Figma 16)
+  patientCardAvatarGap: { phone: 8, tablet: 13 }, // initials box to the name (Figma 17.6)
+  patientCardAvatar: { phone: 32, tablet: 39 }, // initials box (Figma 52)
+  patientCardTextGap: { phone: 3, tablet: 6 }, // name, details and stage, between each (Figma 8)
+  patientCardObsGap: { phone: 4, tablet: 6 }, // "Observation due" to the pill (Figma 8)
+  patientCardPillHeight: { phone: 20, tablet: 20 }, // pill, and the slot that holds the pill or the time (Figma 27)
+  patientCardPillPadX: { phone: 7, tablet: 8 }, // pill left and right padding (Figma 10.7)
+  patientCardRing: { phone: 32, tablet: 43.5 }, // ring outer diameter (Figma 58)
+  patientCardRingStroke: { phone: 3, tablet: 3.3 }, // ring thickness (Figma 4.4)
+  patientCardRingGap: { phone: 8, tablet: 21 }, // right block to the ring (Figma 28)
+  patientCardChevronGap: { phone: 6, tablet: 21 }, // ring to the chevron (Figma 28)
+  patientCardColumnGap: { phone: 8, tablet: 9 }, // smallest gap, text column to the right block
+  patientCardChevron: { phone: 12, tablet: 15 }, // card chevron (Figma 20)
+  homeViewAllGap: { phone: 3, tablet: 3 }, // "View all" to its chevron (Figma 4)
   bottomBarHeight: { phone: 82, tablet: 82.5 }, // bar height; corners are half of it (Figma 110)
   bottomBarInset: { phone: 12, tablet: 12 }, // screen edge to the bar, left and right (Figma 16)
   bottomBarIcon: { phone: 30, tablet: 30 }, // the four item icons (Figma 40)
@@ -686,6 +712,17 @@ export const fontSizes = {
   observationsTitle: { phone: 14, tablet: 15 }, // banner title, Lato (Figma 20)
   observationsLine: { phone: 14, tablet: 15 }, // "N Patients" and "View alerts", DM Sans (Figma 20)
 
+  // Home patients section — Figma 1:23472. Line heights are 100%, so each line
+  // height is the font size itself.
+  homeSectionTitle: { phone: 12, tablet: 12 }, // "PATIENTS (in care)" (Figma 16)
+  homeViewAll: { phone: 11.5, tablet: 11.5 }, // "View all" (Figma 15)
+  patientCardName: { phone: 13, tablet: 15 }, // card name (Figma 20)
+  patientCardMeta: { phone: 10.5, tablet: 11.5 }, // "ID · Age" and "Bed No" (Figma 15)
+  patientCardStage: { phone: 11, tablet: 12 }, // "Stage 1" (Figma 16)
+  patientCardObsTitle: { phone: 12, tablet: 15 }, // "Observation due" (Figma 20)
+  patientCardTag: { phone: 10, tablet: 10.5 }, // "DUE NOW" pill and "IN 15 MIN" (Figma 14)
+  patientCardRingNumber: { phone: 13, tablet: 15 }, // number in the ring (Figma 20)
+
   // CardCaptureScreen title (Figma 251:581); tablet follows the frame via fromFigma
   captureKicker: { phone: 10, tablet: 13 }, // "SCHEDULED OBSERVATION · STAGE 1"
   captureTitle: { phone: 18, tablet: 24 }, // "Observation 9:30 AM"
@@ -725,6 +762,10 @@ export const letterSpacing = {
   menuRowTitle: -0.5, // menu card row title (Figma -0.68)
   bottomBarLabel: 0.27, // bottom bar item label (Figma 0.36)
   homeGreeting: -0.5, // Home greeting line (Figma -0.68)
+  homeSectionTitle: 1.5, // "PATIENTS" (Figma 2.08)
+  homeSectionNote: 0.75, // "(in care)" (Figma 1)
+  patientCardTag: 0.8, // "DUE NOW" and "IN 15 MIN" (Figma 1.1)
+  patientCardRingNumber: 0.8, // number in the ring (Figma 1.1)
 } as const;
 
 export const typography = {

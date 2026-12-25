@@ -1,0 +1,123 @@
+import '@/core/i18n';
+import { render, screen, fireEvent, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+import { Circle, Path } from 'react-native-svg';
+import { colors, dimens } from '@/core/config/theme';
+import { HomePatientCard, type HomePatientCardProps } from '../HomePatientCard';
+
+const FULL: HomePatientCardProps = {
+  name: 'Priya Jadhav',
+  openmrsId: 'ID-987653',
+  age: 28,
+  bedNumber: '52',
+  stage: 1,
+  observation: { kind: 'dueNow' },
+  ring: { value: 5, tone: 'due' },
+  testID: 'card',
+};
+
+// The chevron is an svg Path too, so look only inside the ring.
+function inRing() {
+  return within(screen.getByTestId('patient-card-ring'));
+}
+
+function colorOfText(text: string): string | undefined {
+  const style = StyleSheet.flatten(screen.getByText(text).props.style) as { color?: string };
+  return style.color;
+}
+
+describe('HomePatientCard', () => {
+  it('shows every field when every field is given', () => {
+    render(<HomePatientCard {...FULL} />);
+
+    expect(screen.getByText('Priya Jadhav')).toBeTruthy();
+    expect(screen.getByText('ID-987653 · Age : 28')).toBeTruthy();
+    expect(screen.getByText('Bed No : 52')).toBeTruthy();
+    expect(screen.getByText('Stage 1')).toBeTruthy();
+    expect(screen.getByText('Observation due')).toBeTruthy();
+    expect(screen.getByTestId('patient-card-due-now')).toBeTruthy();
+    expect(screen.getByText('DUE NOW')).toBeTruthy();
+  });
+
+  it('shows the time and no pill when the observation is in 15 minutes', () => {
+    render(<HomePatientCard {...FULL} observation={{ kind: 'inMinutes', minutes: 15 }} />);
+
+    expect(screen.getByText('IN 15 MIN')).toBeTruthy();
+    expect(screen.getByTestId('patient-card-due-in')).toBeTruthy();
+    expect(screen.queryByTestId('patient-card-due-now')).toBeNull();
+    expect(screen.queryByText('DUE NOW')).toBeNull();
+  });
+
+  it('draws only the name when only the name is given', () => {
+    render(<HomePatientCard name="Priya Jadhav" />);
+
+    expect(screen.getByText('Priya Jadhav')).toBeTruthy();
+    expect(screen.queryByText(/ID-/)).toBeNull();
+    expect(screen.queryByText(/Bed No/)).toBeNull();
+    expect(screen.queryByText(/Stage/)).toBeNull();
+    expect(screen.queryByText('Observation due')).toBeNull();
+    expect(screen.queryByTestId('patient-card-due-now')).toBeNull();
+    expect(screen.queryByTestId('patient-card-due-in')).toBeNull();
+    expect(screen.queryByTestId('patient-card-ring')).toBeNull();
+  });
+
+  it('shows the id alone when no age is given', () => {
+    render(<HomePatientCard name="Priya Jadhav" openmrsId="ID-987653" />);
+
+    expect(screen.getByText('ID-987653')).toBeTruthy();
+    expect(screen.queryByText(/Age/)).toBeNull();
+  });
+
+  it('keeps the name to one line with an ellipsis', () => {
+    render(<HomePatientCard {...FULL} />);
+
+    const nameText = screen.getByText('Priya Jadhav');
+    expect(nameText.props.numberOfLines).toBe(1);
+    expect(nameText.props.ellipsizeMode).toBe('tail');
+  });
+
+  it('draws the "due" ring in the due colours', () => {
+    render(<HomePatientCard {...FULL} ring={{ value: 5, tone: 'due' }} />);
+
+    expect(screen.getByTestId('patient-card-ring')).toBeTruthy();
+    expect(inRing().UNSAFE_getByType(Circle).props.stroke).toBe(colors.ringDueTrack);
+    expect(inRing().UNSAFE_getByType(Path).props.stroke).toBe(colors.ringDueArc);
+    expect(colorOfText('5')).toBe(colors.ringDueArc);
+  });
+
+  it('draws the "soon" ring in the soon colours', () => {
+    render(<HomePatientCard {...FULL} ring={{ value: 3, tone: 'soon' }} />);
+
+    expect(inRing().UNSAFE_getByType(Circle).props.stroke).toBe(colors.ringSoonTrack);
+    expect(inRing().UNSAFE_getByType(Path).props.stroke).toBe(colors.ringSoonArc);
+    expect(colorOfText('3')).toBe(colors.ringSoonNumber);
+  });
+
+  it('draws the arc from -54° clockwise to 178°, as the Figma ring', () => {
+    render(<HomePatientCard {...FULL} />);
+
+    // The jest window is 750 wide, so the tablet branch with scale 750 / 600 = 1.25,
+    // rounded as useResponsive's scale() does.
+    const TABLET_SCALE = 1.25;
+    const size = Math.round(dimens.patientCardRing.tablet * TABLET_SCALE);
+    const stroke = Math.round(dimens.patientCardRingStroke.tablet * TABLET_SCALE);
+    const c = size / 2;
+    const r = (size - stroke) / 2;
+    const start = (-54 * Math.PI) / 180;
+    const end = (178 * Math.PI) / 180;
+    const expected =
+      `M ${c + r * Math.cos(start)} ${c + r * Math.sin(start)} ` +
+      `A ${r} ${r} 0 1 1 ${c + r * Math.cos(end)} ${c + r * Math.sin(end)}`;
+
+    expect(inRing().UNSAFE_getByType(Path).props.d).toBe(expected);
+  });
+
+  it('calls onPress once when pressed', () => {
+    const onPress = jest.fn();
+    render(<HomePatientCard {...FULL} onPress={onPress} />);
+
+    fireEvent.press(screen.getByTestId('card'));
+
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+});
