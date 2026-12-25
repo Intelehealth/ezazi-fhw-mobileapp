@@ -10,6 +10,8 @@ import { PickCheckbox } from './PickCheckbox';
  * One card on the End Shift screens: initials, a name, two lines under it and
  * a checkbox. Figma 172:4964 (patients) and 172:5014 (nurses). The whole card
  * is the button: tapping it picks or unpicks. The texts arrive ready.
+ * With no `checked` the card is a picture (the Confirm Handover modal,
+ * Figma 172:4650): a plain View, no checkbox, no role.
  */
 export interface ShiftPickCardProps {
   name: string;
@@ -17,9 +19,12 @@ export interface ShiftPickCardProps {
   detail?: string;
   /** Drawn in the purple stage line style. Left out, its line is not drawn. */
   tag?: string;
-  checked: boolean;
-  /** "checkbox" when many can be picked, "radio" when only one can. */
-  accessibilityRole: 'checkbox' | 'radio';
+  /** Left out, the card is a picture: not a button, no checkbox, no role. */
+  checked?: boolean;
+  /** "checkbox" when many can be picked, "radio" when only one can. Not needed without `checked`. */
+  accessibilityRole?: 'checkbox' | 'radio';
+  /** The Confirm Handover modal's nurse card: chip fill, no border. Default: white with the outline. */
+  filled?: boolean;
   onToggle?: () => void;
   testID?: string;
 }
@@ -30,6 +35,7 @@ export const ShiftPickCard: React.FC<ShiftPickCardProps> = ({
   tag,
   checked,
   accessibilityRole,
+  filled = false,
   onToggle,
   testID,
 }) => {
@@ -48,22 +54,21 @@ export const ShiftPickCard: React.FC<ShiftPickCardProps> = ({
   const textGap = pick(dimens.shiftTextGap);
   const checkboxGap = pick(dimens.shiftCheckboxGap);
 
-  return (
-    <TouchableOpacity
-      testID={testID}
-      accessibilityRole={accessibilityRole}
-      accessibilityState={{ checked }}
-      accessibilityLabel={name}
-      onPress={onToggle}
-      activeOpacity={0.7}
-      style={[
-        styles.card,
-        { borderRadius: radius, borderWidth, paddingHorizontal: padX, paddingVertical: padY },
-      ]}
-    >
+  const picture = checked === undefined;
+
+  const cardStyle = [
+    styles.card,
+    { borderRadius: radius, borderWidth, paddingHorizontal: padX, paddingVertical: padY },
+    filled && styles.filled,
+  ];
+
+  const content = (
+    <>
       <InitialsAvatar name={name} size={avatar} cornerRadius={avatarRadius} />
 
-      <View style={[styles.column, { marginLeft: avatarGap, marginRight: checkboxGap }]}>
+      <View
+        style={[styles.column, { marginLeft: avatarGap, marginRight: picture ? 0 : checkboxGap }]}
+      >
         <Text
           numberOfLines={1}
           style={[
@@ -107,7 +112,29 @@ export const ShiftPickCard: React.FC<ShiftPickCardProps> = ({
         ) : null}
       </View>
 
-      <PickCheckbox checked={checked} />
+      {picture ? null : <PickCheckbox checked={checked} />}
+    </>
+  );
+
+  if (picture) {
+    return (
+      <View testID={testID} style={cardStyle}>
+        {content}
+      </View>
+    );
+  }
+
+  return (
+    <TouchableOpacity
+      testID={testID}
+      accessibilityRole={accessibilityRole}
+      accessibilityState={{ checked }}
+      accessibilityLabel={name}
+      onPress={onToggle}
+      activeOpacity={0.7}
+      style={cardStyle}
+    >
+      {content}
     </TouchableOpacity>
   );
 };
@@ -119,6 +146,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.white,
     borderColor: colors.shiftCardBorder,
+  },
+
+  // The Confirm Handover modal's nurse card (Figma 172:4650): #EFEDF9 fill, no outline.
+  filled: {
+    backgroundColor: colors.shiftChipBg,
+    borderWidth: 0,
   },
 
   column: {

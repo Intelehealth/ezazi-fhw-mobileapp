@@ -94,6 +94,7 @@ Figma "Modal": 26 dialogs share one anatomy (for example `1:7100`, `1:7140`, `1:
    - **Warning** (orange): the default, used by most confirms, including leaving and discarding.
    - **Danger** (red): SOS in Figma. Any other use is an app decision.
    - **Success** (green): an action completed.
+   - **Info** (purple `refresh` icon on a lavender badge, #F0ECFF / #3721C2): the End Shift handover and transfer (Figma `172:4650`, `172:4750`; added 2026-12-25, Home Screen U13).
 2. **✕** at the top right, on every Figma dialog. It does what the cancel button does; so does the device Back button.
    A gate has no ✕ (app decision).
 3. **Title**: a question for a confirm ("Close patient registration?"), the result for a success ("Successful").
@@ -103,8 +104,10 @@ Figma "Modal": 26 dialogs share one anatomy (for example `1:7100`, `1:7140`, `1:
    An acknowledgement has one full-width primary button. A success dialog that shows a summary card stacks two
    full-width buttons (`1:8490`).
 
-`ConfirmDialog` draws this in all three tones. Content such as a list goes in its `children`, under the message; a
-gate sets `hideClose`; a short button label ("OK") can carry a fuller screen-reader name. Dialogs Figma does not
+`ConfirmDialog` draws this in all four tones. Content such as a list goes in its `children`, under the message; a
+gate sets `hideClose`; a step the person waits out (End Shift's "Transferring Patients", with its progress bar)
+leaves out `confirmLabel` and `onConfirm` and gets no buttons, and with no `onClose` no ✕ and a Back button that does
+nothing (2026-12-25, U13); a short button label ("OK") can carry a fuller screen-reader name. Dialogs Figma does not
 draw (low battery, permissions) use it too, in the warning tone, so every dialog in the app looks the same. A new
 dialog is best built on `ConfirmDialog` rather than a new `Modal`.
 

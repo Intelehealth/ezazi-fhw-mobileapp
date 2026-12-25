@@ -1,7 +1,8 @@
 import '@/core/i18n';
-import { render, screen } from '@testing-library/react-native';
-import { useWindowDimensions } from 'react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet, useWindowDimensions } from 'react-native';
 import type { ReactTestRendererJSON } from 'react-test-renderer';
+import { colors } from '@/core/config/theme';
 import { Text } from '@/core/ui/Text';
 import { ShiftPickCard } from '../ShiftPickCard';
 
@@ -86,5 +87,34 @@ describe('ShiftPickCard', () => {
 
     expect(screen.getByTestId('pick-checkbox-empty')).toBeTruthy();
     expect(screen.queryByTestId('pick-checkbox-checked')).toBeNull();
+  });
+
+  it('with no checked it is a picture: no checkbox and no role', () => {
+    const onToggle = jest.fn();
+    render(
+      <ShiftPickCard name="Asha Thapa" detail="Staff Nurse" onToggle={onToggle} testID="card" />,
+    );
+
+    expect(screen.queryByTestId('pick-checkbox-checked')).toBeNull();
+    expect(screen.queryByTestId('pick-checkbox-empty')).toBeNull();
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
+    expect(screen.queryAllByRole('radio')).toHaveLength(0);
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+
+    // Not a touchable at all: no press handler, no checked state, not one focusable element.
+    const card = screen.getByTestId('card');
+    expect(card.props.onPress).toBeUndefined();
+    expect(card.props.accessibilityState).toBeUndefined();
+    expect(card.props.accessible).not.toBe(true);
+    fireEvent.press(card);
+    expect(onToggle).not.toHaveBeenCalled();
+  });
+
+  it('filled: the chip fill and no outline', () => {
+    render(<ShiftPickCard name="Asha Thapa" filled testID="card" />);
+
+    const style = StyleSheet.flatten(screen.getByTestId('card').props.style);
+    expect(style.backgroundColor).toBe(colors.shiftChipBg);
+    expect(style.borderWidth).toBe(0);
   });
 });

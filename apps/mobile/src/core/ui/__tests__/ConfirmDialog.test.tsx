@@ -1,7 +1,10 @@
 import '@/core/i18n';
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Modal, Text } from 'react-native';
+import { Modal, StyleSheet, Text } from 'react-native';
+import type { ReactTestInstance } from 'react-test-renderer';
+import { colors } from '@/core/config/theme';
 import { ConfirmDialog } from '../ConfirmDialog';
+import { AppIcon } from '../icons';
 
 const setup = (overrides: Partial<React.ComponentProps<typeof ConfirmDialog>> = {}) => {
   const handlers = { onCancel: jest.fn(), onConfirm: jest.fn() };
@@ -18,6 +21,17 @@ const setup = (overrides: Partial<React.ComponentProps<typeof ConfirmDialog>> = 
     />,
   );
   return handlers;
+};
+
+/** The nearest element above `node` that has a background colour: the tone badge, for a badge icon. */
+const backgroundAbove = (node: ReactTestInstance): string | undefined => {
+  let current = node.parent;
+  while (current) {
+    const bg = StyleSheet.flatten(current.props.style)?.backgroundColor;
+    if (bg !== undefined) return bg as string;
+    current = current.parent;
+  }
+  return undefined;
 };
 
 describe('ConfirmDialog', () => {
@@ -128,6 +142,67 @@ describe('ConfirmDialog', () => {
     expect(screen.getByRole('button', { name: 'Close app' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Retry permission request' })).toBeTruthy();
     screen.UNSAFE_getByType(Modal).props.onRequestClose();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('info tone draws the refresh icon on the lavender badge', () => {
+    render(
+      <ConfirmDialog visible tone="info" title="Transferring Patients" message="Please wait." />,
+    );
+
+    const icon = screen.UNSAFE_getAllByType(AppIcon).find((node) => node.props.name === 'refresh');
+    expect(icon).toBeTruthy();
+    expect(backgroundAbove(icon!)).toBe(colors.dialogInfoBg);
+  });
+
+  it('with no buttons and no close handler: no button at all, and Back has a handler', () => {
+    render(
+      <ConfirmDialog visible tone="info" title="Transferring Patients" message="Please wait." />,
+    );
+
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    const onRequestClose = screen.UNSAFE_getByType(Modal).props.onRequestClose;
+    expect(typeof onRequestClose).toBe('function');
+  });
+
+  it('draws no buttons when only one of confirmLabel and onConfirm is given', () => {
+    const { rerender } = render(
+      <ConfirmDialog
+        visible
+        tone="info"
+        title="Transferring Patients"
+        message="Please wait."
+        confirmLabel="Continue"
+      />,
+    );
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+
+    rerender(
+      <ConfirmDialog
+        visible
+        tone="info"
+        title="Transferring Patients"
+        message="Please wait."
+        onConfirm={jest.fn()}
+      />,
+    );
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+  });
+
+  it('with only a close handler: no buttons row, but the ✕ shows and closes', () => {
+    const onClose = jest.fn();
+    render(
+      <ConfirmDialog
+        visible
+        tone="info"
+        title="Transferring Patients"
+        message="Please wait."
+        onClose={onClose}
+      />,
+    );
+
+    expect(screen.queryAllByRole('button')).toHaveLength(1);
+    fireEvent.press(screen.getByRole('button', { name: 'Close dialog' }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

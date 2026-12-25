@@ -220,6 +220,9 @@ const palette = {
   // Success tone (Figma "Successful" modal): mint badge, green check-circle, as the password-reset dialog drew them.
   dialogSuccessBg: '#CDFFE6',
   dialogSuccessIcon: '#00A254',
+  // Info tone (End Shift modals 172:4650 / 172:4750): lavender badge, purple refresh icon.
+  dialogInfoBgFigma: '#F0ECFF',
+  dialogInfoIconFigma: '#3721C2',
 
   // ── Capture controls, Figma Observation flow tabs (251:556), 2026-10-28 ──
   // Read off Kaveri's frame screenshots (rate limit). Alert has no frame yet: provisional, the
@@ -385,6 +388,10 @@ export const colors = {
   shiftChipBg: palette.successSectionHeaderBg, // "N selected" chip fill (#EFEDF9)
   shiftCardBorder: palette.shiftCardBorderFigma, // patient card outline and the line over Continue
   checkboxBorder: palette.checkboxBorderFigma, // the empty checkbox outline
+
+  // ConfirmDialog info tone — End Shift modals 172:4650 / 172:4750.
+  dialogInfoBg: palette.dialogInfoBgFigma, // the badge (#F0ECFF)
+  dialogInfoIcon: palette.dialogInfoIconFigma, // the refresh icon (#3721C2)
 } as const;
 
 // ── dimens.xml equivalent — structural sizes shared across screens ───────────
@@ -669,6 +676,10 @@ export const dimens = {
   shiftNameLineHeight: { phone: 19, tablet: 23.25 }, // patient name (Figma 31)
   shiftIdLineHeight: { phone: 17, tablet: 19.5 }, // patient ID (Figma 26)
   shiftStageLineHeight: { phone: 15, tablet: 17.25 }, // "Stage 1" (Figma 23)
+  // End Shift modals — Figma 172:4650 (Confirm) and 172:4750 (Transferring), same ÷1.3333 rule.
+  handoverHeadingGap: { phone: 6, tablet: 7.5 }, // heading to the nurse card (Figma 10)
+  handoverSectionGap: { phone: 16, tablet: 18 }, // nurse card to the patients heading, and that heading to the first card (Figma 24)
+  transferBarHeight: { phone: 8, tablet: 9 }, // the transfer progress bar's track (Figma 12)
 } as const;
 
 export const spacing = {

@@ -7,8 +7,11 @@ import { AppIcon, CheckCircleIcon, DangerTriangleIcon } from './icons';
 import { colors, dimens, radii, spacing } from '@/core/config/theme';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
 
-/** `danger`: red triangle (Capture SOS); `warning`: orange circle (Save & Exit); `success`: green check-circle. */
-export type ConfirmDialogTone = 'danger' | 'warning' | 'success';
+/**
+ * `danger`: red triangle (Capture SOS); `warning`: orange circle (Save & Exit); `success`: green check-circle;
+ * `info`: purple refresh icon on a lavender badge (End Shift handover and transfer).
+ */
+export type ConfirmDialogTone = 'danger' | 'warning' | 'success' | 'info';
 
 interface ConfirmDialogProps {
   visible: boolean;
@@ -21,9 +24,13 @@ interface ConfirmDialogProps {
   note?: string;
   /** Without a cancel label and handler the dialog has one button and no ✕ (a blocking gate). */
   cancelLabel?: string;
-  confirmLabel: string;
+  /**
+   * The buttons row is drawn only when both confirmLabel and onConfirm are given. Leave out both for a step
+   * the person waits out: no buttons; with no onClose either, there is no ✕ and Back does nothing.
+   */
+  confirmLabel?: string;
   onCancel?: () => void;
-  onConfirm: () => void;
+  onConfirm?: () => void;
   /** The ✕ and the device Back button; defaults to onCancel. */
   onClose?: () => void;
   /** A gate: no ✕; the device Back button still calls onClose. */
@@ -39,6 +46,7 @@ const TONE = {
   danger: { bg: colors.dialogDangerBg, icon: colors.timelineSos },
   warning: { bg: colors.dialogWarningBg, icon: colors.dialogWarningIcon },
   success: { bg: colors.dialogSuccessBg, icon: colors.dialogSuccessIcon },
+  info: { bg: colors.dialogInfoBg, icon: colors.dialogInfoIcon },
 } as const;
 
 // Figma's rings around the badge: diameter as a multiple of the badge's, and colour.
@@ -51,7 +59,8 @@ const RINGS = [
 
 /**
  * Every app dialog (Figma "Modal", UI_CONVENTIONS §5) on React Native `Modal`: tone badge with its rings, ✕,
- * title, message, optional content and note, then Cancel and the gradient Confirm side by side, or Confirm alone.
+ * title, message, optional content and note, then Cancel and the gradient Confirm side by side, or Confirm alone,
+ * or no buttons at all for a step the person waits out (no confirmLabel / onConfirm).
  * Dialogs Figma does not draw (low battery, permissions) use it too, so every dialog looks the same.
  */
 export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
@@ -97,6 +106,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
               {tone === 'danger' && <DangerTriangleIcon size={iconSize} color={look.icon} />}
               {tone === 'warning' && <AppIcon name="dangerCircle" size={iconSize} color={look.icon} />}
               {tone === 'success' && <CheckCircleIcon size={iconSize} color={look.icon} />}
+              {tone === 'info' && <AppIcon name="refresh" size={iconSize} color={look.icon} />}
             </View>
             {onClose && !hideClose && (
               <TouchableOpacity
@@ -122,30 +132,32 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             </View>
           )}
 
-          <View style={styles.actions}>
-            {cancelLabel && onCancel && (
+          {confirmLabel && onConfirm && (
+            <View style={styles.actions}>
+              {cancelLabel && onCancel && (
+                <View style={styles.flex1}>
+                  <AppButton
+                    label={cancelLabel}
+                    onPress={onCancel}
+                    variant="secondary"
+                    size="compact"
+                    accessibilityLabel={cancelAccessibilityLabel}
+                    testID={testID && `${testID}-cancel`}
+                  />
+                </View>
+              )}
               <View style={styles.flex1}>
                 <AppButton
-                  label={cancelLabel}
-                  onPress={onCancel}
-                  variant="secondary"
+                  label={confirmLabel}
+                  onPress={onConfirm}
                   size="compact"
-                  accessibilityLabel={cancelAccessibilityLabel}
-                  testID={testID && `${testID}-cancel`}
+                  gradient
+                  accessibilityLabel={confirmAccessibilityLabel}
+                  testID={testID && `${testID}-confirm`}
                 />
               </View>
-            )}
-            <View style={styles.flex1}>
-              <AppButton
-                label={confirmLabel}
-                onPress={onConfirm}
-                size="compact"
-                gradient
-                accessibilityLabel={confirmAccessibilityLabel}
-                testID={testID && `${testID}-confirm`}
-              />
             </View>
-          </View>
+          )}
         </View>
       </View>
     </Modal>
