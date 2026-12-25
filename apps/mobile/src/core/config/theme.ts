@@ -259,6 +259,12 @@ const palette = {
   ringSoonArc: '#FDC648', // patient card ring, "soon" arc (Figma 1:23472)
   ringSoonNumber: '#FBAF00', // patient card ring, "soon" number (Figma 1:23472)
   observationPillBg: '#EBE6FF', // patient card "DUE NOW" pill (Figma 1:23472)
+
+  // ── End Shift ──────────────────────────────────────────────────────────────
+  // Figma 172:4964 (the End Shift patient list).
+  shiftTextFigma: '#19163C', // "N active patients" and the patient name
+  shiftCardBorderFigma: '#E6E1F2', // patient card outline, and the line over Continue
+  checkboxBorderFigma: '#B2AACB', // the empty checkbox outline
 } as const;
 
 export const colors = {
@@ -369,6 +375,16 @@ export const colors = {
   // BrandAppBar — Figma 653:2700.
   appBarText: palette.primaryTextDarkFigma, // "Last Refreshed" lines and the menu glyph
   appBarSync: palette.stepperGreen, // the green sync icon
+
+  // End Shift — Figma 172:4964. The back arrow, the stage line, the chip text and
+  // the ticked checkbox are `primary`; the back button outline is `borderFigma`.
+  shiftTitle: palette.primaryTextDarkFigma, // "End Shift" (#171334)
+  shiftSubtitle: palette.secondaryTextFigma, // the line under the title (#4A4665)
+  shiftText: palette.shiftTextFigma, // "N active patients" and the patient name (#19163C)
+  shiftPatientId: palette.textGray600Figma, // the patient's OpenMRS ID (#535862)
+  shiftChipBg: palette.successSectionHeaderBg, // "N selected" chip fill (#EFEDF9)
+  shiftCardBorder: palette.shiftCardBorderFigma, // patient card outline and the line over Continue
+  checkboxBorder: palette.checkboxBorderFigma, // the empty checkbox outline
 } as const;
 
 // ── dimens.xml equivalent — structural sizes shared across screens ───────────
@@ -622,6 +638,37 @@ export const dimens = {
   addPatientLabelLineHeight: { phone: 24, tablet: 27 }, // "Add patient" (Figma 36, 150%)
   observationsTitleLineHeight: { phone: 21, tablet: 22.5 }, // observations banner title (Figma 30, 150%)
   observationsLineLineHeight: { phone: 17, tablet: 18.5 }, // "N Patients" and "View alerts" (Figma 24.8, 124%)
+
+  // ── End Shift ── Figma 172:4964, 800dp, same ÷1.3333 rule.
+  shiftPadX: { phone: 24, tablet: 30 }, // screen edge to the content, left and right (Figma 40)
+  shiftHeaderTop: { phone: 24, tablet: 27 }, // status bar to the header column (Figma 36)
+  shiftHeaderGap: { phone: 12, tablet: 13.5 }, // back button to the title column (Figma 18)
+  shiftTitleGap: { phone: 6, tablet: 6 }, // title to the line under it (Figma 8)
+  shiftSyncGap: { phone: 12, tablet: 48.75 }, // title column to the sync icon (Figma 65)
+  shiftSearchTop: { phone: 27, tablet: 30 }, // header to the search box (Figma 40)
+  shiftRowGap: { phone: 11, tablet: 12 }, // search to count row, count row to first card, card to card (Figma 16)
+  shiftChipPadX: { phone: 10, tablet: 12 }, // "N selected" chip left and right padding (Figma 16)
+  shiftChipPadY: { phone: 4, tablet: 6 }, // its top and bottom padding (Figma 8)
+  shiftChipRadius: { phone: 11, tablet: 13.5 }, // its corners (Figma 18)
+  shiftCardRadius: { phone: 12, tablet: 15 }, // patient card corners (Figma 20)
+  shiftCardBorder: { phone: 1, tablet: 1.125 }, // patient card outline (Figma 1.5)
+  shiftCardPadX: { phone: 12, tablet: 15 }, // patient card left and right padding (Figma 20)
+  shiftCardPadY: { phone: 12, tablet: 14.25 }, // patient card top and bottom padding (Figma 19)
+  shiftAvatar: { phone: 38, tablet: 43.5 }, // initials box (Figma 58)
+  shiftAvatarRadius: { phone: 10, tablet: 12 }, // initials box corners (Figma 16)
+  shiftAvatarGap: { phone: 10, tablet: 13.5 }, // initials box to the text column (Figma 18)
+  shiftTextGap: { phone: 3, tablet: 3 }, // name, ID and stage, between each (Figma 4)
+  shiftCheckboxGap: { phone: 10, tablet: 14.25 }, // text column to the checkbox (Figma 19)
+  shiftCheckbox: { phone: 24, tablet: 27 }, // checkbox, outer size (Figma 36)
+  shiftCheckboxBorder: { phone: 1.5, tablet: 1.5 }, // empty checkbox outline (Figma 2)
+  shiftCheckboxRadius: { phone: 6, tablet: 6 }, // empty checkbox corners (Figma 8)
+  shiftBarLine: { phone: 1, tablet: 1.5 }, // line across the top of the Continue bar (Figma 2)
+  shiftBarPadY: { phone: 16, tablet: 21 }, // space above and below Continue (Figma 28)
+  shiftCountLineHeight: { phone: 18, tablet: 22.5 }, // "N active patients" (Figma 30)
+  shiftChipLineHeight: { phone: 16, tablet: 19.5 }, // "N selected" (Figma 26)
+  shiftNameLineHeight: { phone: 19, tablet: 23.25 }, // patient name (Figma 31)
+  shiftIdLineHeight: { phone: 17, tablet: 19.5 }, // patient ID (Figma 26)
+  shiftStageLineHeight: { phone: 15, tablet: 17.25 }, // "Stage 1" (Figma 23)
 } as const;
 
 export const spacing = {
@@ -726,6 +773,14 @@ export const fontSizes = {
   patientCardObsTitle: { phone: 12, tablet: 15 }, // "Observation due" (Figma 20)
   patientCardTag: { phone: 10, tablet: 10.5 }, // "DUE NOW" pill and "IN 15 MIN" (Figma 14)
   patientCardRingNumber: { phone: 13, tablet: 15 }, // number in the ring (Figma 20)
+
+  // End Shift — Figma 172:4964. No phone frame, so the phone values are our own:
+  // at 360dp, "99 active patients" (111) and "99 selected" (61) fit in 312.
+  shiftCount: { phone: 14, tablet: 17.25 }, // "N active patients", Lato Bold (Figma 23)
+  shiftChip: { phone: 12, tablet: 15 }, // "N selected", Lato Bold (Figma 20)
+  shiftPatientName: { phone: 15, tablet: 18 }, // patient name, Lato Bold (Figma 24)
+  shiftPatientId: { phone: 13, tablet: 15 }, // patient ID, Lato Regular (Figma 20)
+  shiftPatientStage: { phone: 12, tablet: 13.5 }, // "Stage 1", Lato Bold (Figma 18)
 
   // CardCaptureScreen title (Figma 251:581); tablet follows the frame via fromFigma
   captureKicker: { phone: 10, tablet: 13 }, // "SCHEDULED OBSERVATION · STAGE 1"

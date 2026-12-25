@@ -50,6 +50,8 @@ export type RootStackParamList = {
   // Search Patient, two tabs. No params. Opened from Home's temporary button;
   // a bottom navigation bar replaces that button later.
   SearchPatient: undefined;
+  // End Shift: pick the patients to hand over. Opened from the menu's End Shift row (wired in C3).
+  EndShift: undefined;
   /** The visit whose labour timeline is shown, read from the database. */
   Timeline: VisitRouteParams;
   /** One card of that visit, opened from Record Now to capture its observations. */

@@ -5,7 +5,7 @@ import { RootStackParamList } from './types';
 import { useAuthStore } from '@/core/session/auth.store';
 import { ApiProgressOverlay } from '@/core/ui/ApiProgressOverlay';
 import { LowBatteryDialog } from '@/core/ui/LowBatteryDialog';
-import { brandAppBar, noHeader, patientAppBar, patientCaptureAppBar } from './screenOptions';
+import { brandAppBar, noHeader, ownHeader, patientAppBar, patientCaptureAppBar } from './screenOptions';
 
 import { SplashScreen } from '@/features/auth/screens/SplashScreen';
 import { SetupScreen } from '@/features/auth/screens/SetupScreen';
@@ -23,6 +23,7 @@ import { SearchPatientScreen } from '@/features/search/screens/SearchPatientScre
 import { PregnancyDetailsScreen } from '@/features/pregnancy-details/screens/PregnancyDetailsScreen';
 import { CardCaptureScreen } from '@/features/labour-care-guide/screens/CardCaptureScreen';
 import { TimelineScreen } from '@/features/labour-care-guide/screens/TimelineScreen';
+import { EndShiftScreen } from '@/features/shift/screens/EndShiftScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -111,6 +112,8 @@ export const RootNavigator: React.FC = () => {
             <Stack.Screen name="SearchPatient" component={SearchPatientScreen} />
             {/* Pregnancy Details, opened by Start Visit. In the group, so it gets the app bar. */}
             <Stack.Screen name="PregnancyDetails" component={PregnancyDetailsScreen} />
+            {/* End Shift. It draws its own header on white, so no app bar: ownHeader overrides the group. */}
+            <Stack.Screen name="EndShift" component={EndShiftScreen} options={ownHeader} />
             <Stack.Screen name="Timeline" component={TimelineScreen} options={patientAppBar} />
             <Stack.Screen name="CardCapture" component={CardCaptureScreen} options={patientCaptureAppBar} />
           </Stack.Group>

@@ -15,7 +15,7 @@
 
 ## 2. Folder structure (in the monorepo)
 
-> This is the **live** layout. Built today: `auth/`, `home/`, `patient/`, `search/`, `labour-care-guide/`, `pregnancy-details/`. The rest (`visit/`, `postpartum/`, `prescription/`, `teleconsult/`) are still to be built — they follow the same shape (§9).
+> This is the **live** layout. Built today: `auth/`, `home/`, `patient/`, `search/`, `labour-care-guide/`, `pregnancy-details/`, `shift/` (End Shift, 2026-12-25). The rest (`visit/`, `postpartum/`, `prescription/`, `teleconsult/`) are still to be built — they follow the same shape (§9).
 
 ```
 ezazi-monorepo/
@@ -59,7 +59,7 @@ ezazi-monorepo/
 │           │   ├── auth/
 │           │   │   ├── screens/ components/ data/   ( + stores/ domain/ as needed )
 │           │   ├── home/             #   post-login landing (legacy HomeActivity)
-│           │   ├── patient/ · search/ · visit/ · labour-care-guide/ · pregnancy-details/ · postpartum/ · prescription/ · teleconsult/
+│           │   ├── patient/ · search/ · visit/ · labour-care-guide/ · pregnancy-details/ · shift/ · postpartum/ · prescription/ · teleconsult/
 │           ├── navigation/           # auth-gated root navigator + the two header presets (no per-feature navigators yet)
 │           └── types/                # ambient declarations only (process.d.ts)
 ```
@@ -140,12 +140,13 @@ package (ARCHITECTURE.md, commit 3083a9e), so web and mobile use one copy. Origi
 
 Android shares a toolbar by having activities extend `BaseActivity`. In React Navigation the standard equivalent is the **navigator's `header` option**: set once on a navigator or group, every screen in it gets the app bar, and a screen that doesn't want it opts out with one line. Screens never render the app bar themselves.
 
-**Header presets** — `src/navigation/screenOptions.tsx` (the only four; the labour pair added 2026-10-27):
+**Header presets** — `src/navigation/screenOptions.tsx` (the only five; the labour pair added 2026-10-27, `ownHeader` 2026-12-25):
 
 | Preset | Gives |
 |---|---|
 | `brandAppBar` | `core/ui/BrandAppBar` (Ezazi logo · "Last Refreshed" · green sync icon · menu button; Figma `653:2700`) |
 | `noHeader` | no header — the root navigator's default |
+| `ownHeader` | no header, for a screen that draws its own header on white (End Shift; Transfer Patients To in U12) |
 | `patientAppBar` | labour `PatientAppBar` for the route's `visitUuid`: patient line, View LCG / Postpartum Report, close (Timeline) |
 | `patientCaptureAppBar` | the same bar with back first instead of close (card capture) |
 
@@ -166,6 +167,7 @@ Android shares a toolbar by having activities extend `BaseActivity`. In React Na
 Rules:
 
 - **The app bar is mounted by the navigator only.** Never import `BrandAppBar` in a screen, and never build a screen-local top bar, logo row or "Last Refreshed" label.
+- **Every preset sets `statusBarStyle: 'dark'`** (2026-12-25, Home Screen U11 audit). In react-native-screens 4.26 (Android), once any screen sets a status bar style, every later screen change applies one, and a screen that sets none gets white icons — white on the white app bar. `'dark'` is the dark icons `App.tsx`'s `StatusBar style="auto"` gives in light mode. A new preset must set it too (`navigation/__tests__/screenOptions.test.tsx` checks the three plain presets).
 - **Defaults live on the group, exceptions on the screen.** A group's `screenOptions` is whatever most of its screens need; a screen that differs sets `options={brandAppBar}` / `options={noHeader}` where it is registered. A header that must toggle at runtime (e.g. full-screen mode) uses `navigation.setOptions({ headerShown })`.
 - **"Last Refreshed" shows the pull cursor.** `BrandAppBar` reads `tbl_app_state.last_successful_pull_time` with `useLiveQuery`, and only once `dbBootstrap.store` says the database is `ready`; before that, and before login, it shows a dash. The value is the server's `pullexecutedtime` from the last pull that landed (Arpan, 2026-12-11), shown as `DD MMM YYYY HH:mm`, and a dash while the cursor is still at the epoch. There is no `syncStatus.store` and no phone-clock time.
 - **The bar is drawn only while someone is logged in** (Arpan, 2026-12-24). `BrandAppBar` reads the session's login status itself; logged out (the pre-login PrivacyNotice route), it draws only a see-through view as tall as the status bar, so the screen stays below the status bar and nothing on the bar can run before login.

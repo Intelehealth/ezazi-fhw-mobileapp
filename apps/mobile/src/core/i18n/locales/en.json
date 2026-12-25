@@ -327,6 +327,7 @@
     "activePatients_one": "{{count}} active patient",
     "activePatients_other": "{{count}} active patients",
     "selected": "{{count}} selected",
+    "stage": "Stage {{stage}}",
     "transferTitle": "Transfer Patients To",
     "transferSubtitle": "Select the Health Worker who will take responsibility for the selected patients.",
     "confirmTitle": "Confirm Patient Handover",
