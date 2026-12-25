@@ -52,6 +52,8 @@ export type RootStackParamList = {
   SearchPatient: undefined;
   // End Shift: pick the patients to hand over. Opened from the menu's End Shift row (wired in C3).
   EndShift: undefined;
+  // Transfer Patients To: pick the nurse. Opened from End Shift's Continue; which patients go is the code track's (C10/C11).
+  TransferPatients: undefined;
   /** The visit whose labour timeline is shown, read from the database. */
   Timeline: VisitRouteParams;
   /** One card of that visit, opened from Record Now to capture its observations. */

@@ -96,6 +96,15 @@ describe('EndShiftScreen', () => {
     expect(screen.getByText('2 selected')).toBeTruthy();
   });
 
+  it('opens Transfer Patients To when Continue is pressed', () => {
+    renderScreen();
+
+    fireEvent.press(screen.getByTestId('shift-patient-sample-1'));
+    fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+
+    expect(mockNavigate).toHaveBeenCalledWith('TransferPatients');
+  });
+
   it('has a search field with no placeholder, no autocorrect and a search return key', () => {
     renderScreen();
 

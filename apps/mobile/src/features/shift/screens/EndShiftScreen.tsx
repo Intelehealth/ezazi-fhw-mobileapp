@@ -114,8 +114,8 @@ export const EndShiftScreen: React.FC<Props> = ({ navigation }) => {
       />
 
       {pickedIds.length > 0 ? (
-        // Does nothing yet: U12 points Continue at the Transfer Patients To screen.
-        <ContinueBar onPress={() => {}} />
+        // Opens Transfer Patients To, where the nurse picks who takes them.
+        <ContinueBar onPress={() => navigation.navigate('TransferPatients')} />
       ) : null}
     </View>
   );

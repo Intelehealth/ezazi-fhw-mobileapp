@@ -24,6 +24,7 @@ import { PregnancyDetailsScreen } from '@/features/pregnancy-details/screens/Pre
 import { CardCaptureScreen } from '@/features/labour-care-guide/screens/CardCaptureScreen';
 import { TimelineScreen } from '@/features/labour-care-guide/screens/TimelineScreen';
 import { EndShiftScreen } from '@/features/shift/screens/EndShiftScreen';
+import { TransferPatientsScreen } from '@/features/shift/screens/TransferPatientsScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -114,6 +115,8 @@ export const RootNavigator: React.FC = () => {
             <Stack.Screen name="PregnancyDetails" component={PregnancyDetailsScreen} />
             {/* End Shift. It draws its own header on white, so no app bar: ownHeader overrides the group. */}
             <Stack.Screen name="EndShift" component={EndShiftScreen} options={ownHeader} />
+            {/* Transfer Patients To, opened by End Shift's Continue. Its own header too, so ownHeader. */}
+            <Stack.Screen name="TransferPatients" component={TransferPatientsScreen} options={ownHeader} />
             <Stack.Screen name="Timeline" component={TimelineScreen} options={patientAppBar} />
             <Stack.Screen name="CardCapture" component={CardCaptureScreen} options={patientCaptureAppBar} />
           </Stack.Group>
