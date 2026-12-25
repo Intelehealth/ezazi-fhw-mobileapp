@@ -543,6 +543,10 @@ export const dimens = {
 
   // ── Home Screen ── Figma 1:23472, 800dp, same ÷1.3333 rule. SVG exports in .notes/home-screen-assets/.
   homeSectionGap: { phone: 16, tablet: 18 }, // search box, stat row, banners, cards (Figma 24)
+  homeScreenPadX: { phone: 24, tablet: 30 }, // screen edge to the content, left and right (Figma 40)
+  homeGreetingTop: { phone: 29, tablet: 33 }, // app bar's bottom edge to the greeting (Figma 44)
+  homeGreetingGap: { phone: 29, tablet: 33 }, // greeting to the search box (Figma 44)
+  homePatientsTop: { phone: 27, tablet: 30 }, // observations banner to the "PATIENTS (in care)" header (Figma 40)
   homeSearchHeight: { phone: 60, tablet: 60 }, // search box height (Figma 80)
   homeSearchRadius: { phone: 12, tablet: 12 }, // search box corners (Figma 16)
   homeSearchIcon: { phone: 18, tablet: 18 }, // magnifier (Figma 24)

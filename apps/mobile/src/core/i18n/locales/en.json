@@ -262,16 +262,12 @@
     }
   },
   "home": {
-    "title": "Home",
-    "note": "Logged in. Active cases will appear here.",
     "logout": "Log-out",
     "addPatient": "Add Patient",
     "searchPatients": "Search Patients",
     "sync": "Refresh",
     "logoutConfirm": "Are you sure you want to Logout?",
     "yes": "Yes",
-    "devTimeline": "Open test patient timeline (dev)",
-    "devStartVisit": "Start live test patient visit (dev)",
     "greetingMorning": "Good morning, {{name}}",
     "greetingAfternoon": "Good afternoon, {{name}}",
     "greetingEvening": "Good evening, {{name}}",
