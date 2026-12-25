@@ -24,7 +24,7 @@ export const noHeader: NativeStackNavigationOptions = {
   statusBarStyle: 'dark',
 };
 
-/** A screen that draws its own header on white (End Shift, and Transfer Patients To in U12). */
+/** A screen that draws its own header on white (End Shift and Transfer Patients To). */
 export const ownHeader: NativeStackNavigationOptions = {
   headerShown: false,
   statusBarStyle: 'dark', // the screen is white; light icons vanish on it

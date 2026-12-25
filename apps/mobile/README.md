@@ -69,7 +69,8 @@ src/
 │   ├── patient/         #   registration, profile, Start Visit
 │   ├── search/          #   patient search
 │   ├── labour-care-guide/ # labour care guide
-│   └── pregnancy-details/ # admission form, opened by Start Visit
+│   ├── pregnancy-details/ # admission form, opened by Start Visit
+│   └── shift/           #   End Shift: pick patients, pick a nurse, the handover dialogs
 ├── navigation/          # RootNavigator — the only layer that may import a screen
 └── types/               # ambient declarations only (process.d.ts)
 ```

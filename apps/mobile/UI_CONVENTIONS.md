@@ -81,6 +81,7 @@ tokens rather than a screen's own gradient colours or `primary` as a stop, so th
 | One field is missing, wrong or out of range | Field error (§8) | Figma | `AppTextField`, the capture form fields |
 | A short note after a successful action ("Login successful") | Android toast (§9) | Android | `showToast` (`core/utils/toast.ts`) |
 | A step the person must wait out and cannot cancel (Reset app's sync and its wipe) | Progress dialog: the confirm dialog's card with a spinner and one line, no buttons; Back does not close it | Android (the legacy's non-cancelable spinners) | `ProgressDialog` |
+| A step to wait out that Figma draws as a dialog, with a badge, title, message and progress bar (End Shift's "Transferring Patients") | Confirm dialog with no buttons (§5); no ✕ and Back does nothing unless the caller passes `onClose` | Figma (`172:4750`) | `ConfirmDialog` without `confirmLabel` / `onConfirm` |
 | Waiting for a request | Full-screen progress | App decision (Figma has only the splash "Loading") | `ApiProgressOverlay` |
 | Picking from a longer list | Dropdown card under the field (§6) | Figma | `PickerField` (today a bottom sheet; see §14) |
 
@@ -149,7 +150,7 @@ design. A toast is only for a note the person can safely miss, and never carries
 | Stepper | Baseline FHR, Pulse | A number with − and + (`StepperInput`) |
 | Status chip | DUE NOW (`1:476`), OBSERVATION DUE, ALERT | A short state label on a card |
 | Step indicator | Add patient ("Step 1 of 2") | Progress through a multi-step form |
-| Bottom navigation | Add patient (`1:21202`), Home (`1:23472`) | Top-level sections (`BottomBar` in `core/ui`; an item with no handler is greyed out and cannot be tapped; a screen leaves `useBottomBarSpace()` at the bottom of its scroll content) |
+| Bottom navigation | Add patient (`1:21202`), Home (`1:23472`) | Top-level sections (`BottomBar` in `core/ui`; an item with no handler is greyed out and cannot be tapped, except the item for the screen you are on, which stays drawn active and does nothing; a screen leaves `useBottomBarSpace()` at the bottom of its scroll content) |
 | Success header | "Patient Registered Successfully" (`1:22983`) | An in-screen confirmation with ✕ |
 | Inline panel | End First Stage on the Timeline (`1:8661`) | An action panel inside a screen, one button |
 | Values legend | "Values in red meet the existing postpartum alert…" | Explains red values on a report |
@@ -191,7 +192,7 @@ smaller.
 - Every icon-only button (✕, back, eye, edit) has an `accessibilityLabel` from `en.json` and `accessibilityRole="button"`.
 - Choices carry their role (`radio`, `checkbox`) and state (`selected`, `checked`, `disabled`).
 - An error or an SOS result is announced to the screen reader; a dialog's title is read first when it opens.
-- Every screen sits in `ScreenLayout` or `FormScreenLayout`, so content stays clear of the system bars and the keyboard.
+- Every screen sits in `ScreenLayout` or `FormScreenLayout`, so content stays clear of the system bars and the keyboard. A screen that draws its own header (the `ownHeader` preset: End Shift, Transfer Patients To) may use its own root View instead, and then pads the status bar and the bottom inset itself and wraps its body in `KeyboardSafeView` when it has a text field (2026-12-25).
 - Elements QA automates carry a `testID`, kept in one registry per feature (sign-in: `src/features/auth/testIds.ts`; labour: `src/features/labour-care-guide/testIds.ts`). The shared button, choice, text box and dialog accept a `testID`; a dialog names its parts `<id>-close`, `<id>-cancel`, `<id>-confirm`; a password
   field's eye toggle is `<id>-toggle`.
 
@@ -203,6 +204,9 @@ smaller.
 | Choice and form dialogs are drawn as centred dialogs; Figma draws bottom sheets with a ✕ | `EndStageDialogs.tsx` |
 | Placeholder and unselected-tab text, the Completed and Missed chips and the field-error red are below 4.5:1 | `theme.ts` |
 | The Home stat card label (`homeMutedText` #7F7B92 on the card tints) is about 3.7:1, below 4.5:1; it is Figma's colour (2026-12-24) | `features/home/components/StatCard.tsx` |
+| The observations banner's "N Patients" line (`homeMutedText` #7F7B92) is about 3.7:1 on the due card and 3.8:1 on the nothing-due card; Figma's colour (2026-12-25) | `features/home/components/ObservationsBanner.tsx` |
+| The patient card ring number in the "soon" tone (`ringSoonNumber` #FBAF00 on white) is about 1.9:1; Figma's colour (2026-12-25) | `features/home/components/HomePatientCard.tsx` |
+| "PATIENTS (in care)" (`homeSectionTitle` #7B7690 on white) is about 4.3:1; Figma's colour (2026-12-25) | `features/home/components/HomePatientsHeader.tsx` |
 | Controls 44, header buttons 40, compact buttons 40 and the timeline dot 28 are below 48 dp | `theme.ts` `dimens` |
 | Lato has no Devanagari letters | `core/ui/Text` |
 | Patient registration and its pickers were built before this guidance and draw their own `Modal`s (2026-12-01) | `AppDatePicker`, `AppDropdown`, `PhotoSourceDialog`, `DiscardRegistrationDialog` |
