@@ -88,8 +88,23 @@ export const HomePatientCard: React.FC<HomePatientCardProps> = ({
     idLine = t('home.patientIdAge', { id: openmrsId, age });
   } else if (openmrsId !== undefined) {
     idLine = openmrsId;
+  } else if (age !== undefined) {
+    idLine = t('home.patientAge', { age });
   }
   const bedLine = bedNumber !== undefined ? t('home.bedNumber', { bed: bedNumber }) : undefined;
+  const stageLine = stage !== undefined ? t('home.stage', { stage }) : undefined;
+  const obsTitle = observation ? t('home.observationDue') : undefined;
+  let obsTag: string | undefined;
+  if (observation?.kind === 'dueNow') {
+    obsTag = t('home.dueNow');
+  } else if (observation?.kind === 'inMinutes') {
+    obsTag = t('home.dueInMinutes', { minutes: observation.minutes });
+  }
+  // A screen reader hears the lines that are drawn, in order. The ring number is
+  // left out: its meaning comes from the labour module and is not shown as words.
+  const a11yLabel = [name, idLine, bedLine, stageLine, obsTitle, obsTag]
+    .filter((line): line is string => line !== undefined)
+    .join(', ');
 
   const metaStyle = [styles.meta, { fontSize: metaSize, lineHeight: metaSize }];
   const tagStyle = {
@@ -105,12 +120,13 @@ export const HomePatientCard: React.FC<HomePatientCardProps> = ({
       disabled={!onPress}
       activeOpacity={0.7}
       accessibilityRole="button"
-      accessibilityLabel={name}
+      accessibilityLabel={a11yLabel}
       style={[styles.card, { minHeight, borderRadius: radius, paddingHorizontal: padX }]}
     >
       <InitialsAvatar name={name} size={avatar} cornerRadius={avatarRadius} />
 
-      {/* minWidth 0 lets the text shrink in the row, so the ellipsis shows. */}
+      {/* In React Native, flex: 1 already gives the column a zero basis: it takes only
+          the space left in the row, so a long name ends in the ellipsis. */}
       <View style={[styles.textColumn, { marginLeft: avatarGap }]}>
         <Text
           numberOfLines={1}
@@ -134,7 +150,7 @@ export const HomePatientCard: React.FC<HomePatientCardProps> = ({
             {bedLine}
           </Text>
         )}
-        {stage !== undefined && (
+        {stageLine !== undefined && (
           <Text
             numberOfLines={1}
             style={[
@@ -142,7 +158,7 @@ export const HomePatientCard: React.FC<HomePatientCardProps> = ({
               { fontSize: stageSize, lineHeight: stageSize, marginTop: textGap },
             ]}
           >
-            {t('home.stage', { stage })}
+            {stageLine}
           </Text>
         )}
       </View>
@@ -153,7 +169,7 @@ export const HomePatientCard: React.FC<HomePatientCardProps> = ({
             numberOfLines={1}
             style={[styles.obsTitle, { fontSize: obsTitleSize, lineHeight: obsTitleSize }]}
           >
-            {t('home.observationDue')}
+            {obsTitle}
           </Text>
           <View style={[styles.slot, { marginTop: obsGap, minHeight: pillHeight }]}>
             {observation.kind === 'dueNow' ? (
@@ -168,11 +184,11 @@ export const HomePatientCard: React.FC<HomePatientCardProps> = ({
                   },
                 ]}
               >
-                <Text style={[styles.tag, styles.pillText, tagStyle]}>{t('home.dueNow')}</Text>
+                <Text style={[styles.tag, styles.pillText, tagStyle]}>{obsTag}</Text>
               </View>
             ) : (
               <Text testID="patient-card-due-in" style={[styles.tag, styles.timeText, tagStyle]}>
-                {t('home.dueInMinutes', { minutes: observation.minutes })}
+                {obsTag}
               </Text>
             )}
           </View>
@@ -208,7 +224,7 @@ export const HomePatientCard: React.FC<HomePatientCardProps> = ({
 
 /**
  * A light full-circle track and a strong arc of about 232°, from just past
- * 1 o'clock (−54°) clockwise round the bottom to just above 9 o'clock (178°),
+ * 1 o'clock (−54°) clockwise round the bottom to just below 9 o'clock (178°),
  * as the Figma ring. A fixed look, not progress.
  */
 const RingArc: React.FC<{ size: number; stroke: number; tone: HomePatientRing['tone'] }> = ({

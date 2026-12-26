@@ -1,10 +1,11 @@
 import React from 'react';
-import { Platform, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { colors, dimens } from '@/core/config/theme';
 import { AppIcon } from '@/core/ui/icons';
 import { Text } from '@/core/ui/Text';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
+import { CARD_SHADOW } from './cardShadow';
 
 /**
  * The observations banner on Home. Figma 1:23472 (due) and 183:3129 (nothing due).
@@ -19,17 +20,6 @@ const MIN_TOUCH = 48; // Android guidance: no touch target smaller than this (UI
 // The link gets there through a reach area, not a taller box, so the row keeps its
 // Figma height; in React Native 0.86 a tap in that area still arrives past the card's
 // edge, because nothing here clips.
-
-// Close to the Figma shadow: y 4, blur 16, #1B163A at 6%.
-const CARD_SHADOW = Platform.select({
-  ios: {
-    shadowColor: colors.successTextDark,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-  },
-  default: { elevation: 3 },
-});
 
 export interface ObservationsBannerProps {
   /** Observations due now, as read from the labour module. 0 shows the "nothing due" look. */
@@ -52,6 +42,7 @@ export const ObservationsBanner: React.FC<ObservationsBannerProps> = ({
   const accent = isDue ? colors.observationsDueAccent : colors.observationsEmptyText;
   const background = isDue ? colors.observationsDueBg : colors.observationsEmptyBg;
 
+  // minHeight, never height: on a phone the due title wraps to two lines.
   const minHeight = isTablet
     ? scale(dimens.observationsBannerHeight.tablet)
     : dimens.observationsBannerHeight.phone;
@@ -88,7 +79,6 @@ export const ObservationsBanner: React.FC<ObservationsBannerProps> = ({
     <View
       testID="observations-banner"
       style={[
-        styles.card,
         CARD_SHADOW,
         { minHeight, borderRadius: radius, padding: inset, backgroundColor: background },
       ]}
@@ -148,9 +138,6 @@ export const ObservationsBanner: React.FC<ObservationsBannerProps> = ({
 
 // --- Styles -----------------------------------------------------------------
 const styles = StyleSheet.create({
-  // minHeight, never height: on a phone the due title wraps to two lines.
-  card: {},
-
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -182,6 +169,5 @@ const styles = StyleSheet.create({
 
   linkText: {
     fontFamily: 'DMSans_400Regular',
-    textAlign: 'right',
   },
 });

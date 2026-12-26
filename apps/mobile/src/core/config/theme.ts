@@ -585,7 +585,7 @@ export const dimens = {
   statCardPadding: { phone: 8, tablet: 13.5 }, // stat card padding (Figma 18; tighter on phone so the label fits)
   statCardChevron: { phone: 12, tablet: 15 }, // stat card chevron (Figma 20)
   statCardChevronGap: { phone: 4, tablet: 9.5 }, // label column to chevron
-  homeChevron: { phone: 15, tablet: 15 }, // every chevron on Home and in the menu (Figma 20)
+  homeChevron: { phone: 15, tablet: 15 }, // View all, View alerts and menu row chevrons (Figma 20)
   addPatientBannerHeight: { phone: 60, tablet: 60 }, // Add patient banner height (Figma 80)
   addPatientBannerRadius: { phone: 12, tablet: 12 }, // its corners (Figma 16)
   addPatientBannerPadX: { phone: 30, tablet: 30 }, // its left and right padding (Figma 40)

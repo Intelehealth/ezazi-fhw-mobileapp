@@ -1,6 +1,7 @@
 import '@/core/i18n';
 import { render, screen, fireEvent } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
+import { LinearGradient, Rect } from 'react-native-svg';
 import { colors } from '@/core/config/theme';
 import { AddPatientBanner } from '../AddPatientBanner';
 
@@ -45,5 +46,22 @@ describe('AddPatientBanner', () => {
       fontFamily?: string;
     };
     expect(style.fontFamily).toBe('DMSans_500Medium');
+  });
+
+  it('fills the Rect with its own gradient', () => {
+    render(<AddPatientBanner onPress={jest.fn()} />);
+
+    const gradientId = screen.UNSAFE_getByType(LinearGradient).props.id as string;
+    expect(gradientId).toBeTruthy();
+    expect(screen.UNSAFE_getByType(Rect).props.fill).toBe(`url(#${gradientId})`);
+  });
+
+  it('clips its content, so the square gradient takes the round corners', () => {
+    render(<AddPatientBanner onPress={jest.fn()} />);
+
+    const style = StyleSheet.flatten(screen.getByTestId('add-patient-banner').props.style) as {
+      overflow?: string;
+    };
+    expect(style.overflow).toBe('hidden');
   });
 });

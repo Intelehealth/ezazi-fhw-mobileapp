@@ -1,9 +1,10 @@
 import React from 'react';
-import { Platform, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { colors, dimens } from '@/core/config/theme';
 import { AppIcon, type IconName } from '@/core/ui/icons';
 import { Text } from '@/core/ui/Text';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
+import { CARD_SHADOW } from './cardShadow';
 
 /**
  * One stat card on Home - a tinted box with a white icon circle at the top and,
@@ -53,17 +54,6 @@ const LOOKS: Record<StatCardVariant, VariantLook> = {
     chevronColor: colors.primary,
   },
 };
-
-// Close to the Figma shadow: y 4, blur 16, #1B163A at 6%.
-const CARD_SHADOW = Platform.select({
-  ios: {
-    shadowColor: colors.successTextDark,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-  },
-  default: { elevation: 3 },
-});
 
 export const StatCard: React.FC<StatCardProps> = ({
   variant,
@@ -121,7 +111,10 @@ export const StatCard: React.FC<StatCardProps> = ({
       <View style={styles.bottom}>
         <View style={styles.text}>
           {/* core/ui/Text keeps a caller's own fontFamily. */}
+          {/* On a phone the label stays at 12 dp: its column fits "Completed" only up to
+              1.07×, and larger text breaks the word in two. Tablets have room, so they scale. */}
           <Text
+            allowFontScaling={isTablet ? undefined : false}
             style={[
               styles.label,
               { fontSize: fs('statCardLabel'), lineHeight: labelLineH },

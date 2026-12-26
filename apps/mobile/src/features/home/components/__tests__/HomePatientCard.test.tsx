@@ -1,9 +1,26 @@
 import '@/core/i18n';
 import { render, screen, fireEvent, within } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, useWindowDimensions } from 'react-native';
 import { Circle, Path } from 'react-native-svg';
 import { colors, dimens } from '@/core/config/theme';
+import { InitialsAvatar } from '@/core/ui/InitialsAvatar';
 import { HomePatientCard, type HomePatientCardProps } from '../HomePatientCard';
+
+// The real window by default, so the tests that set no size see the jest window as before.
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => {
+  const actual = jest.requireActual('react-native/Libraries/Utilities/useWindowDimensions');
+  return { __esModule: true, default: jest.fn(actual.default) };
+});
+
+const windowMock = useWindowDimensions as unknown as jest.Mock;
+const realWindow = windowMock.getMockImplementation();
+
+afterEach(() => {
+  windowMock.mockImplementation(realWindow);
+});
+
+const setWindow = (width: number, fontScale = 1) =>
+  windowMock.mockReturnValue({ width, height: 640, scale: 2, fontScale });
 
 const FULL: HomePatientCardProps = {
   name: 'Priya Jadhav',
@@ -24,6 +41,11 @@ function inRing() {
 function colorOfText(text: string): string | undefined {
   const style = StyleSheet.flatten(screen.getByText(text).props.style) as { color?: string };
   return style.color;
+}
+
+function marginTopOfText(text: string): number | undefined {
+  const style = StyleSheet.flatten(screen.getByText(text).props.style) as { marginTop?: number };
+  return style.marginTop;
 }
 
 describe('HomePatientCard', () => {
@@ -66,6 +88,12 @@ describe('HomePatientCard', () => {
 
     expect(screen.getByText('ID-987653')).toBeTruthy();
     expect(screen.queryByText(/Age/)).toBeNull();
+  });
+
+  it('shows the age alone when no id is given', () => {
+    render(<HomePatientCard name="Priya Jadhav" age={28} />);
+
+    expect(screen.getByText('Age : 28')).toBeTruthy();
   });
 
   it('keeps the name to one line with an ellipsis', () => {
@@ -112,6 +140,20 @@ describe('HomePatientCard', () => {
     expect(inRing().UNSAFE_getByType(Path).props.d).toBe(expected);
   });
 
+  it('reads every drawn line to a screen reader, in order, without the ring number', () => {
+    render(<HomePatientCard {...FULL} />);
+
+    expect(screen.getByTestId('card').props.accessibilityLabel).toBe(
+      'Priya Jadhav, ID-987653 · Age : 28, Bed No : 52, Stage 1, Observation due, DUE NOW',
+    );
+  });
+
+  it('reads only the name when only the name is given', () => {
+    render(<HomePatientCard name="Priya Jadhav" testID="card" />);
+
+    expect(screen.getByTestId('card').props.accessibilityLabel).toBe('Priya Jadhav');
+  });
+
   it('calls onPress once when pressed', () => {
     const onPress = jest.fn();
     render(<HomePatientCard {...FULL} onPress={onPress} />);
@@ -119,5 +161,60 @@ describe('HomePatientCard', () => {
     fireEvent.press(screen.getByTestId('card'));
 
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses the phone avatar and padding on a 360 dp phone', () => {
+    setWindow(360);
+    render(<HomePatientCard {...FULL} />);
+
+    expect(screen.UNSAFE_getByType(InitialsAvatar).props.size).toBe(dimens.patientCardAvatar.phone);
+    const style = StyleSheet.flatten(screen.getByTestId('card').props.style) as {
+      paddingHorizontal?: number;
+    };
+    expect(style.paddingHorizontal).toBe(dimens.patientCardPadX.phone);
+  });
+
+  it('puts the text gap before the bed line when there is no id line', () => {
+    setWindow(360);
+    render(<HomePatientCard name="Priya Jadhav" bedNumber="52" />);
+
+    expect(marginTopOfText('Bed No : 52')).toBe(dimens.patientCardTextGap.phone);
+  });
+
+  it('keeps the id line to one line', () => {
+    render(<HomePatientCard {...FULL} />);
+
+    expect(screen.getByText('ID-987653 · Age : 28').props.numberOfLines).toBe(1);
+  });
+
+  it('puts the text gap before the stage line', () => {
+    setWindow(360);
+    render(<HomePatientCard {...FULL} />);
+
+    expect(marginTopOfText('Stage 1')).toBe(dimens.patientCardTextGap.phone);
+  });
+
+  it('reports disabled when it has no handler', () => {
+    render(<HomePatientCard {...FULL} />);
+
+    expect(screen.getByTestId('card').props.accessibilityState.disabled).toBe(true);
+  });
+
+  it('reports the button role', () => {
+    render(<HomePatientCard {...FULL} />);
+
+    expect(screen.getByTestId('card').props.accessibilityRole).toBe('button');
+  });
+
+  it('draws "IN 15 MIN" in the observation time colour', () => {
+    render(<HomePatientCard {...FULL} observation={{ kind: 'inMinutes', minutes: 15 }} />);
+
+    expect(colorOfText('IN 15 MIN')).toBe(colors.observationTime);
+  });
+
+  it('gives the ring arc round ends', () => {
+    render(<HomePatientCard {...FULL} />);
+
+    expect(inRing().UNSAFE_getByType(Path).props.strokeLinecap).toBe('round');
   });
 });

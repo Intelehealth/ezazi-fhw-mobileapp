@@ -286,6 +286,7 @@
     "patientsSectionNote": "(in care)",
     "viewAll": "View all",
     "patientIdAge": "{{id}} · Age : {{age}}",
+    "patientAge": "Age : {{age}}",
     "bedNumber": "Bed No : {{bed}}",
     "stage": "Stage {{stage}}",
     "observationDue": "Observation due",
