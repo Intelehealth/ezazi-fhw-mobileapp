@@ -1,10 +1,12 @@
 import '@/core/i18n';
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { StyleSheet, useWindowDimensions } from 'react-native';
-import { colors } from '@/core/config/theme';
+import type { ReactTestInstance } from 'react-test-renderer';
+import { colors, dimens } from '@/core/config/theme';
+import { Text } from '@/core/ui/Text';
 import { ConfirmHandoverDialog } from '../ConfirmHandoverDialog';
 
-// A 360 × 640 dp phone, so the list height below is a quarter of 640.
+// A 360 × 640 dp phone, so the list height below is a fifth of 640.
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
   default: jest.fn(),
@@ -25,11 +27,20 @@ const PATIENTS = [
   { id: '2', name: 'Maya Gurung', openmrsId: 'ID-987654', stage: 2 },
 ];
 
-const setup = () => {
+const setup = (props: Partial<React.ComponentProps<typeof ConfirmHandoverDialog>> = {}) => {
   const handlers = { onGoBack: jest.fn(), onConfirm: jest.fn() };
-  render(<ConfirmHandoverDialog visible nurse={NURSE} patients={PATIENTS} {...handlers} />);
+  render(<ConfirmHandoverDialog visible nurse={NURSE} patients={PATIENTS} {...handlers} {...props} />);
   return handlers;
 };
+
+/** The nearest drawn element above `node`: the View that wraps a card. */
+const hostParent = (node: ReactTestInstance): ReactTestInstance => {
+  let current = node.parent;
+  while (current && typeof current.type !== 'string') current = current.parent;
+  return current!;
+};
+
+const marginTopOf = (node: ReactTestInstance) => StyleSheet.flatten(node.props.style)?.marginTop;
 
 describe('ConfirmHandoverDialog', () => {
   it('shows the title, both headings, the nurse and the patients', () => {
@@ -91,10 +102,49 @@ describe('ConfirmHandoverDialog', () => {
     expect(onGoBack).toHaveBeenCalledTimes(2);
   });
 
-  it('caps the patient list at a quarter of the screen height', () => {
+  // Measured at 1.3× text on a 360 × 640 phone: the rest of the dialog leaves the list 153 dp.
+  it('caps the patient list at a fifth of the screen height', () => {
     setup();
 
     const style = StyleSheet.flatten(screen.getByTestId('handover-patients').props.style);
-    expect(style.maxHeight).toBe(160);
+    expect(style.maxHeight).toBe(128);
+  });
+
+  it('renders no dialog content while hidden', () => {
+    setup({ visible: false });
+
+    expect(screen.queryByText('Confirm Patient Handover')).toBeNull();
+    expect(screen.queryByTestId('handover-nurse')).toBeNull();
+    expect(screen.queryByTestId('handover-patients')).toBeNull();
+  });
+
+  it('shows only the name for a patient with no stage and no ID', () => {
+    setup({ patients: [{ id: '3', name: 'Rita Shah' }] });
+
+    const card = within(screen.getByTestId('handover-patient-3'));
+    const texts = card.UNSAFE_getAllByType(Text).map((node) => node.props.children);
+    // The initials and the name, nothing else.
+    expect(texts).toEqual(['RS', 'Rita Shah']);
+  });
+
+  it('spaces the patient cards: none above the first, the row gap above the next', () => {
+    setup();
+
+    expect(marginTopOf(hostParent(screen.getByTestId('handover-patient-1')))).toBeUndefined();
+    expect(marginTopOf(hostParent(screen.getByTestId('handover-patient-2')))).toBe(
+      dimens.shiftRowGap.phone,
+    );
+  });
+
+  it('spaces the nurse card under its heading, and the patients heading and list by the section gap', () => {
+    setup();
+
+    expect(marginTopOf(hostParent(screen.getByTestId('handover-nurse')))).toBe(
+      dimens.handoverHeadingGap.phone,
+    );
+    expect(marginTopOf(screen.getByText('Patients to be Transferred'))).toBe(
+      dimens.handoverSectionGap.phone,
+    );
+    expect(marginTopOf(screen.getByTestId('handover-patients'))).toBe(dimens.handoverSectionGap.phone);
   });
 });

@@ -5,6 +5,7 @@ import { colors, dimens } from '@/core/config/theme';
 import { ConfirmDialog } from '@/core/ui/ConfirmDialog';
 import { Text } from '@/core/ui/Text';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
+import { SHIFT_TEST_IDS } from '../testIds';
 import { ShiftPickCard } from './ShiftPickCard';
 
 /**
@@ -66,16 +67,16 @@ export const ConfirmHandoverDialog: React.FC<ConfirmHandoverDialogProps> = ({
           name={nurse.name}
           detail={nurse.role}
           tag={nurse.unit}
-          testID="handover-nurse"
+          testID={SHIFT_TEST_IDS.confirmHandover.nurse}
         />
       </View>
 
       <Text style={[headingStyle, { marginTop: sectionGap }]}>{t('endShift.patientsHeading')}</Text>
 
-      {/* A quarter of the screen at most, so a long list cannot push the dialog off the screen. */}
+      {/* A fifth of the screen at most, so the whole dialog fits a 360 × 640 phone at 1.3× text. */}
       <ScrollView
-        testID="handover-patients"
-        style={[{ marginTop: sectionGap }, { maxHeight: Math.round(height * 0.25) }]}
+        testID={SHIFT_TEST_IDS.confirmHandover.patients}
+        style={[{ marginTop: sectionGap }, { maxHeight: Math.round(height * 0.2) }]}
       >
         {patients.map((patient, index) => (
           <View key={patient.id} style={index > 0 ? { marginTop: rowGap } : undefined}>
@@ -87,7 +88,7 @@ export const ConfirmHandoverDialog: React.FC<ConfirmHandoverDialogProps> = ({
                   ? t('endShift.stage', { stage: patient.stage })
                   : undefined
               }
-              testID={`handover-patient-${patient.id}`}
+              testID={SHIFT_TEST_IDS.confirmHandover.handoverPatient(patient.id)}
             />
           </View>
         ))}

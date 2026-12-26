@@ -1,9 +1,27 @@
 import '@/core/i18n';
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, useWindowDimensions } from 'react-native';
+import { colors, dimens } from '@/core/config/theme';
 import { TransferringDialog } from '../TransferringDialog';
 
+// The real window by default, so the tests that set no size see the jest window as before.
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => {
+  const actual = jest.requireActual('react-native/Libraries/Utilities/useWindowDimensions');
+  return { __esModule: true, default: jest.fn(actual.default) };
+});
+
+const windowMock = useWindowDimensions as unknown as jest.Mock;
+const realWindow = windowMock.getMockImplementation();
+
+afterEach(() => {
+  windowMock.mockImplementation(realWindow);
+});
+
+const setWidth = (width: number) =>
+  windowMock.mockReturnValue({ width, height: 640, scale: 2, fontScale: 1 });
+
 const fill = () => StyleSheet.flatten(screen.getByTestId('transfer-bar-fill').props.style);
+const track = () => StyleSheet.flatten(screen.getByTestId('transfer-bar').props.style);
 
 describe('TransferringDialog', () => {
   it('shows the title and the message, and no button', () => {
@@ -31,6 +49,33 @@ describe('TransferringDialog', () => {
 
     rerender(<TransferringDialog visible progress={-1} />);
     expect(fill().width).toBe('0%');
+  });
+
+  // Figma's fill is a rounded bar, not square at its leading end.
+  it('rounds the fill as much as the track', () => {
+    render(<TransferringDialog visible progress={0.5} />);
+
+    expect(fill().borderRadius).toBe(track().borderRadius);
+  });
+
+  it('uses the phone bar height at 360 wide', () => {
+    setWidth(360);
+    render(<TransferringDialog visible progress={0.5} />);
+
+    expect(track().height).toBe(dimens.transferBarHeight.phone);
+  });
+
+  it('fills the bar in the brand colour', () => {
+    render(<TransferringDialog visible progress={0.5} />);
+
+    expect(fill().backgroundColor).toBe(colors.primary);
+  });
+
+  it('renders nothing while hidden', () => {
+    render(<TransferringDialog visible={false} progress={0.5} />);
+
+    expect(screen.queryByText('Transferring Patients')).toBeNull();
+    expect(screen.queryByTestId('transfer-bar')).toBeNull();
   });
 
   it('a ✕ only when a close handler is given', () => {

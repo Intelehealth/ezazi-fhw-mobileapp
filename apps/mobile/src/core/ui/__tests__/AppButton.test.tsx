@@ -46,6 +46,15 @@ describe('AppButton', () => {
     }
   });
 
+  // A long label ("Confirm Handover" on a compact dialog button) shrinks; it never wraps.
+  it('keeps the label on one line and shrinks it to fit', () => {
+    render(<AppButton label="Confirm Handover" onPress={jest.fn()} size="compact" />);
+
+    const label = screen.getByText('Confirm Handover');
+    expect(label.props.numberOfLines).toBe(1);
+    expect(label.props.adjustsFontSizeToFit).toBe(true);
+  });
+
   it('draws the Figma Main CTA gradient only when asked, on an enabled primary button', () => {
     const { rerender } = render(<AppButton label="Next" onPress={jest.fn()} gradient />);
     expect(screen.getByTestId('app-button-gradient')).toBeTruthy();

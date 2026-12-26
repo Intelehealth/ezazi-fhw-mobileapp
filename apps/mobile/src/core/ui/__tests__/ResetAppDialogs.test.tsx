@@ -6,6 +6,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react-native
 import type { ResetStatus } from '@/core/session/resetApp.store';
 
 import { ResetAppDialogs } from '../ResetAppDialogs';
+import { AppIcon } from '../icons';
 
 const onConfirm = jest.fn();
 const onDismiss = jest.fn();
@@ -28,6 +29,30 @@ function pressBack() {
 describe('ResetAppDialogs', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  const DIALOG_IDS: [ResetStatus, string][] = [
+    ['offline', 'reset-app-offline'],
+    ['sendFailed', 'reset-app-send-failed'],
+    ['confirming', 'reset-app-confirm'],
+    ['sending', 'reset-app-sending'],
+    ['resetting', 'reset-app-resetting'],
+  ];
+
+  it.each(DIALOG_IDS)('shows only its own dialog while the reset is %s', (status, testID) => {
+    show(status);
+
+    expect(screen.getByTestId(testID)).toBeTruthy();
+    for (const [, other] of DIALOG_IDS) {
+      if (other !== testID) expect(screen.queryByTestId(other)).toBeNull();
+    }
+  });
+
+  it('asks the are-you-sure question in the warning tone', () => {
+    show('confirming');
+
+    const icons = within(screen.getByTestId('reset-app-confirm')).UNSAFE_getAllByType(AppIcon);
+    expect(icons.find((icon) => icon.props.name === 'dangerCircle')).toBeTruthy();
   });
 
   it('draws nothing while the reset is idle', () => {

@@ -1,8 +1,9 @@
 import '@/core/i18n';
-import { render, screen, fireEvent } from '@testing-library/react-native';
+import { render, screen, fireEvent, within } from '@testing-library/react-native';
 import { StyleSheet, useWindowDimensions } from 'react-native';
 import * as SafeAreaContext from 'react-native-safe-area-context';
 import { dimens } from '@/core/config/theme';
+import { KeyboardSafeView } from '@/core/ui/KeyboardSafeView';
 import { EndShiftScreen } from '../EndShiftScreen';
 
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
@@ -115,6 +116,19 @@ describe('EndShiftScreen', () => {
     expect(input.props.returnKeyType).toBe('search');
   });
 
+  it('names the search field for a screen reader', () => {
+    renderScreen();
+
+    expect(screen.getByTestId('shift-search-input').props.accessibilityLabel).toBe('Search patients');
+  });
+
+  // The first tap on a card must work while the keyboard is open.
+  it('lets a card take the first tap while the keyboard is open', () => {
+    renderScreen();
+
+    expect(screen.getByTestId('shift-patient-list').props.keyboardShouldPersistTaps).toBe('handled');
+  });
+
   it('goes back once when the back button is pressed', () => {
     renderScreen();
 
@@ -168,5 +182,16 @@ describe('EndShiftScreen', () => {
 
     const padX = styleOf('end-shift-top').paddingHorizontal ?? 0;
     expect(360 - 2 * padX).toBeGreaterThanOrEqual(312);
+  });
+
+  // Edge-to-edge: the window does not shrink for the keyboard, so these must sit in the keyboard-safe body.
+  it('keeps the list and the Continue bar inside the keyboard-safe body', () => {
+    renderScreen();
+
+    fireEvent.press(screen.getByTestId('shift-patient-sample-1'));
+
+    const body = within(screen.UNSAFE_getByType(KeyboardSafeView));
+    expect(body.getByTestId('shift-continue-bar')).toBeTruthy();
+    expect(body.getByTestId('shift-patient-list')).toBeTruthy();
   });
 });

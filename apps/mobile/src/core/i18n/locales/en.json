@@ -326,7 +326,8 @@
     "subtitle": "Select the active patients you want to hand over to another Health Worker before ending your shift.",
     "activePatients_one": "{{count}} active patient",
     "activePatients_other": "{{count}} active patients",
-    "selected": "{{count}} selected",
+    "selected_one": "{{count}} selected",
+    "selected_other": "{{count}} selected",
     "stage": "Stage {{stage}}",
     "transferTitle": "Transfer Patients To",
     "transferSubtitle": "Select the Health Worker who will take responsibility for the selected patients.",
@@ -340,7 +341,11 @@
     "transferringMessage": "Please wait while the selected patients are transferred.",
     "successTitle": "Handover Successful",
     "successMessage": "Selected patients have been successfully transferred to {{name}}.",
-    "logout": "Logout"
+    "logout": "Logout",
+    "a11y": {
+      "searchPatients": "Search patients",
+      "searchHealthWorkers": "Search health workers"
+    }
   },
   "biometric": {
     "prompt": "Authenticate to unlock eZAZI"

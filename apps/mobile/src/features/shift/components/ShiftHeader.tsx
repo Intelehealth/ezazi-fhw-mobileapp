@@ -1,10 +1,11 @@
 import React from 'react';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { colors, dimens } from '@/core/config/theme';
+import { colors, dimens, letterSpacing } from '@/core/config/theme';
 import { AppIcon } from '@/core/ui/icons';
 import { Text } from '@/core/ui/Text';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
+import { SHIFT_TEST_IDS } from '../testIds';
 
 /**
  * The header of End Shift and Transfer Patients To: outlined back button, title,
@@ -49,7 +50,7 @@ export const ShiftHeader: React.FC<ShiftHeaderProps> = ({ title, subtitle, onBac
   return (
     <View style={styles.row}>
       <TouchableOpacity
-        testID="shift-back"
+        testID={SHIFT_TEST_IDS.header.back}
         accessibilityRole="button"
         accessibilityLabel={t('common.a11y.goBack')}
         onPress={onBack}
@@ -78,7 +79,7 @@ export const ShiftHeader: React.FC<ShiftHeaderProps> = ({ title, subtitle, onBac
 
       {onSyncPress ? (
         <TouchableOpacity
-          testID="shift-sync"
+          testID={SHIFT_TEST_IDS.header.sync}
           accessibilityRole="button"
           accessibilityLabel={t('appBar.a11y.sync')}
           onPress={onSyncPress}
@@ -88,7 +89,7 @@ export const ShiftHeader: React.FC<ShiftHeaderProps> = ({ title, subtitle, onBac
           {syncIcon}
         </TouchableOpacity>
       ) : (
-        <View testID="shift-sync-icon">{syncIcon}</View>
+        <View testID={SHIFT_TEST_IDS.header.syncIcon}>{syncIcon}</View>
       )}
     </View>
   );
@@ -115,7 +116,7 @@ const styles = StyleSheet.create({
   title: {
     color: colors.shiftTitle,
     fontWeight: '900',
-    letterSpacing: -0.68,
+    letterSpacing: letterSpacing.shiftTitle,
   },
 
   subtitle: {

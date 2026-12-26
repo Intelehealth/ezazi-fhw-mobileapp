@@ -4,6 +4,7 @@ import { colors, dimens } from '@/core/config/theme';
 import { MAX_TEXT_SCALE } from '@/core/ui/Text';
 import { AppIcon } from '@/core/ui/icons';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
+import { SHIFT_TEST_IDS } from '../testIds';
 
 /**
  * The End Shift search box: the Home search box's look (same Figma box), with a
@@ -27,7 +28,7 @@ export const ShiftSearchField: React.FC<ShiftSearchFieldProps> = ({ containerSty
 
   return (
     <View
-      testID="shift-search"
+      testID={SHIFT_TEST_IDS.searchField.box}
       style={[styles.box, { minHeight, borderRadius: radius, paddingHorizontal: padX }, containerStyle]}
     >
       <AppIcon name="magnifier" size={iconSize} color={colors.primaryTextFigma} />
@@ -35,7 +36,7 @@ export const ShiftSearchField: React.FC<ShiftSearchFieldProps> = ({ containerSty
       {/* A TextInput does not go through core/ui/Text, so it names the Lato face itself. */}
       <TextInput
         maxFontSizeMultiplier={MAX_TEXT_SCALE}
-        testID="shift-search-input"
+        testID={SHIFT_TEST_IDS.searchField.input}
         style={[styles.input, { marginLeft: iconGap, fontSize: fs('homeSearchPlaceholder') }]}
         returnKeyType="search"
         autoCorrect={false}

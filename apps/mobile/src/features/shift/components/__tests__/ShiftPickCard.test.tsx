@@ -2,7 +2,8 @@ import '@/core/i18n';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet, useWindowDimensions } from 'react-native';
 import type { ReactTestRendererJSON } from 'react-test-renderer';
-import { colors } from '@/core/config/theme';
+import { colors, dimens } from '@/core/config/theme';
+import { InitialsAvatar } from '@/core/ui/InitialsAvatar';
 import { Text } from '@/core/ui/Text';
 import { ShiftPickCard } from '../ShiftPickCard';
 
@@ -51,6 +52,35 @@ describe('ShiftPickCard', () => {
     expect(screen.getByTestId('card').props.accessibilityRole).toBe('radio');
   });
 
+  // Two people with the same name must not sound the same to a screen reader.
+  it('reads out the name, the detail and the tag, joined by commas', () => {
+    render(
+      <ShiftPickCard
+        name="Priya Jadhav"
+        detail="ID-987653"
+        tag="Stage 1"
+        checked={false}
+        accessibilityRole="checkbox"
+        testID="card"
+      />,
+    );
+
+    expect(screen.getByTestId('card').props.accessibilityLabel).toBe('Priya Jadhav, ID-987653, Stage 1');
+  });
+
+  it('reads out only the name when there is no detail and no tag', () => {
+    render(<ShiftPickCard name="Priya Jadhav" checked={false} accessibilityRole="checkbox" testID="card" />);
+
+    expect(screen.getByTestId('card').props.accessibilityLabel).toBe('Priya Jadhav');
+  });
+
+  // A type test: tsc fails here if a pickable card can leave out its role again.
+  it('needs a role when it can be picked', () => {
+    // @ts-expect-error a card with `checked` must say whether it is a checkbox or a radio.
+    const element = <ShiftPickCard name="A" checked />;
+    expect(element).toBeTruthy();
+  });
+
   it('draws only the name (and the initials) when there is no detail and no tag', () => {
     render(<ShiftPickCard name="Asha Thapa" checked={false} accessibilityRole="radio" />);
 
@@ -92,6 +122,7 @@ describe('ShiftPickCard', () => {
   it('with no checked it is a picture: no checkbox and no role', () => {
     const onToggle = jest.fn();
     render(
+      // @ts-expect-error a picture card takes no onToggle; the test checks it still ignores one.
       <ShiftPickCard name="Asha Thapa" detail="Staff Nurse" onToggle={onToggle} testID="card" />,
     );
 
@@ -110,11 +141,31 @@ describe('ShiftPickCard', () => {
     expect(onToggle).not.toHaveBeenCalled();
   });
 
+  it('plain: white with the outline, and the phone avatar and padding at 360 wide', () => {
+    render(<ShiftPickCard name="Asha Thapa" checked={false} accessibilityRole="radio" testID="card" />);
+
+    const style = StyleSheet.flatten(screen.getByTestId('card').props.style);
+    expect(style.backgroundColor).toBe(colors.white);
+    expect(style.borderColor).toBe(colors.shiftCardBorder);
+    expect(style.borderWidth).toBe(dimens.shiftCardBorder.phone);
+    expect(style.paddingHorizontal).toBe(dimens.shiftCardPadX.phone);
+    expect(screen.UNSAFE_getByType(InitialsAvatar).props.size).toBe(dimens.shiftAvatar.phone);
+  });
+
   it('filled: the chip fill and no outline', () => {
     render(<ShiftPickCard name="Asha Thapa" filled testID="card" />);
 
     const style = StyleSheet.flatten(screen.getByTestId('card').props.style);
     expect(style.backgroundColor).toBe(colors.shiftChipBg);
     expect(style.borderWidth).toBe(0);
+  });
+
+  // Figma draws the Confirm Handover nurse card's corners 16, not the list card's 20.
+  it('filled: the nurse card corners at 360 wide', () => {
+    render(<ShiftPickCard name="Asha Thapa" filled testID="card" />);
+
+    expect(StyleSheet.flatten(screen.getByTestId('card').props.style).borderRadius).toBe(
+      dimens.handoverNurseRadius.phone,
+    );
   });
 });

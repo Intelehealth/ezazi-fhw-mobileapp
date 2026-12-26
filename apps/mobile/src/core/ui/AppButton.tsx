@@ -116,8 +116,12 @@ export const AppButton: React.FC<AppButtonProps> = ({
           <Rect width="100%" height="100%" fill={`url(#${gradientId})`} />
         </Svg>
       )}
+      {/* One line, shrunk to fit: the button has a fixed height, so a wrapped label would clip. */}
       <Text
         style={[styles.label, { color: labelColor, fontSize: labelSize }]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.75}
       >
         {label}
       </Text>

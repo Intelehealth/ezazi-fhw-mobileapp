@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, dimens } from '@/core/config/theme';
 import { AppButton } from '@/core/ui/AppButton';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
+import { SHIFT_TEST_IDS } from '../testIds';
 
 /**
  * The white bar at the bottom of End Shift and Transfer Patients To: a line
@@ -26,7 +27,7 @@ export const ContinueBar: React.FC<ContinueBarProps> = ({ onPress }) => {
 
   return (
     <View
-      testID="shift-continue-bar"
+      testID={SHIFT_TEST_IDS.continueBar.bar}
       style={[
         styles.bar,
         {

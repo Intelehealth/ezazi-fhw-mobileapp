@@ -33,6 +33,13 @@ describe('HandoverSuccessDialog', () => {
     expect(StyleSheet.flatten(badge!.props.style).backgroundColor).toBe(colors.dialogSuccessBg);
   });
 
+  it('renders nothing while hidden', () => {
+    render(<HandoverSuccessDialog visible={false} nurseName="Asha Thapa" onLogout={jest.fn()} />);
+
+    expect(screen.queryByText('Handover Successful')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Logout' })).toBeNull();
+  });
+
   it('no ✕ without a close handler', () => {
     render(<HandoverSuccessDialog visible nurseName="Asha Thapa" onLogout={jest.fn()} />);
 

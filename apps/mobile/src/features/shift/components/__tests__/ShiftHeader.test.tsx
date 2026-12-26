@@ -48,6 +48,12 @@ describe('ShiftHeader', () => {
     expect(screen.getByText('Pick the patients.')).toBeTruthy();
   });
 
+  it('names the back button for a screen reader', () => {
+    renderHeader();
+
+    expect(screen.getByTestId('shift-back').props.accessibilityLabel).toBe('Go back');
+  });
+
   it('calls onBack once when the back button is pressed', () => {
     const { onBack } = renderHeader();
 

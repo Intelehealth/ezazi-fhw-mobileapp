@@ -383,9 +383,9 @@ export const colors = {
   // the ticked checkbox are `primary`; the back button outline is `borderFigma`.
   shiftTitle: palette.primaryTextDarkFigma, // "End Shift" (#171334)
   shiftSubtitle: palette.secondaryTextFigma, // the line under the title (#4A4665)
-  shiftText: palette.shiftTextFigma, // "N active patients" and the patient name (#19163C)
-  shiftPatientId: palette.textGray600Figma, // the patient's OpenMRS ID (#535862)
-  shiftChipBg: palette.successSectionHeaderBg, // "N selected" chip fill (#EFEDF9)
+  shiftText: palette.shiftTextFigma, // count line, names, modal headings (#19163C)
+  shiftPatientId: palette.textGray600Figma, // IDs and the nurse's role (#535862)
+  shiftChipBg: palette.successSectionHeaderBg, // chip, nurse card fill and transfer bar track (#EFEDF9)
   shiftCardBorder: palette.shiftCardBorderFigma, // patient card outline and the line over Continue
   checkboxBorder: palette.checkboxBorderFigma, // the empty checkbox outline
 
@@ -681,6 +681,7 @@ export const dimens = {
   handoverHeadingGap: { phone: 6, tablet: 7.5 }, // heading to the nurse card (Figma 10)
   handoverSectionGap: { phone: 16, tablet: 18 }, // nurse card to the patients heading, and that heading to the first card (Figma 24)
   transferBarHeight: { phone: 8, tablet: 9 }, // the transfer progress bar's track (Figma 12)
+  handoverNurseRadius: { phone: 10, tablet: 12 }, // the Confirm Handover nurse card's corners (Figma 16)
 } as const;
 
 export const spacing = {
@@ -837,6 +838,7 @@ export const letterSpacing = {
   homeSectionNote: 0.75, // "(in care)" (Figma 1)
   patientCardTag: 0.8, // "DUE NOW" and "IN 15 MIN" (Figma 1.1)
   patientCardRingNumber: 0.8, // number in the ring (Figma 1.1)
+  shiftTitle: -0.68, // End Shift title, kept at the Figma value
 } as const;
 
 export const typography = {

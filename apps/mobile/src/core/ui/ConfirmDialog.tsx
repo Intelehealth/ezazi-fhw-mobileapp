@@ -22,7 +22,10 @@ interface ConfirmDialogProps {
   children?: React.ReactNode;
   /** Optional highlighted line under the message (Figma's purple info banner). */
   note?: string;
-  /** Without a cancel label and handler the dialog has one button and no ✕ (a blocking gate). */
+  /**
+   * Without a cancel label and handler there is no Cancel button: one button, or none. The ✕ shows whenever
+   * onClose is given (it defaults to onCancel) and hideClose is not set.
+   */
   cancelLabel?: string;
   /**
    * The buttons row is drawn only when both confirmLabel and onConfirm are given. Leave out both for a step
@@ -86,6 +89,10 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   const badge = isTablet ? scale(44) : dimens.confirmDialogBadge;
   const padding = isTablet ? scale(dimens.confirmDialogPadding) : dimens.confirmDialogPadding;
   const iconSize = Math.round(badge * 0.5);
+  const closeSize = isTablet ? scale(22) : dimens.dialogCloseIcon;
+  // A 48 dp touch area around the ✕. It must stay inside the card's padding: the card clips, and a tap
+  // outside a clipping box is lost.
+  const closeSlop = Math.max(0, (48 - closeSize) / 2);
 
   return (
     <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose ?? noop}>
@@ -113,10 +120,10 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
                 onPress={onClose}
                 accessibilityRole="button"
                 accessibilityLabel={t('dialog.a11y.close')}
-                hitSlop={12}
+                hitSlop={closeSlop}
                 testID={testID && `${testID}-close`}
               >
-                <AppIcon name="close" size={isTablet ? scale(22) : dimens.dialogCloseIcon} color={colors.dialogCloseIcon} />
+                <AppIcon name="close" size={closeSize} color={colors.dialogCloseIcon} />
               </TouchableOpacity>
             )}
           </View>

@@ -192,13 +192,16 @@ smaller.
   `allowFontScaling={false}`), because on the New Architecture Android caps the size at `maxFontSizeMultiplier` but
   still grows the line height by the full system scale. Text with no `fontSize`, and every `TextInput`, uses
   `maxFontSizeMultiplier={MAX_TEXT_SCALE}`. A label in a fixed width that is too wide at 1.3× gets `numberOfLines`
-  and `adjustsFontSizeToFit` (bottom bar labels, initials). Controls use `minHeight`, not a fixed `height`, so labels
+  and `adjustsFontSizeToFit` (bottom bar labels, initials, `AppButton` labels). On Android (RN 0.86) `minimumFontScale`
+  is not read (it is iOS-only); Android shrinks such text as far as it must, down to 4 dp. Every label measured so far
+  needs 0.84 or more. Controls use `minHeight`, not a fixed `height`, so labels
   never clip; each screen is checked at 1.3× and at the largest font size (which now draws as 1.3×).
 - Every icon-only button (✕, back, eye, edit) has an `accessibilityLabel` from `en.json` and `accessibilityRole="button"`.
 - Choices carry their role (`radio`, `checkbox`) and state (`selected`, `checked`, `disabled`).
 - An error or an SOS result is announced to the screen reader; a dialog's title is read first when it opens.
 - Every screen sits in `ScreenLayout` or `FormScreenLayout`, so content stays clear of the system bars and the keyboard. A screen that draws its own header (the `ownHeader` preset: End Shift, Transfer Patients To) may use its own root View instead, and then pads the status bar and the bottom inset itself and wraps its body in `KeyboardSafeView` when it has a text field (2026-12-25).
-- Elements QA automates carry a `testID`, kept in one registry per feature (sign-in: `src/features/auth/testIds.ts`; labour: `src/features/labour-care-guide/testIds.ts`). The shared button, choice, text box and dialog accept a `testID`; a dialog names its parts `<id>-close`, `<id>-cancel`, `<id>-confirm`; a password
+- Elements QA automates carry a `testID`, kept in one registry per feature (sign-in: `src/features/auth/testIds.ts`; labour: `src/features/labour-care-guide/testIds.ts`; End Shift:
+  `src/features/shift/testIds.ts`). The shared button, choice, text box and dialog accept a `testID`; a dialog names its parts `<id>-close`, `<id>-cancel`, `<id>-confirm`; a password
   field's eye toggle is `<id>-toggle`.
 
 ## 14. Known differences to close

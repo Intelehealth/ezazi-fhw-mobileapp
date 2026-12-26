@@ -1,10 +1,27 @@
 import '@/core/i18n';
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Modal, StyleSheet, Text } from 'react-native';
+import { Modal, StyleSheet, Text, TouchableOpacity, useWindowDimensions } from 'react-native';
+import type { Insets } from 'react-native';
 import type { ReactTestInstance } from 'react-test-renderer';
-import { colors } from '@/core/config/theme';
+import { colors, dimens } from '@/core/config/theme';
 import { ConfirmDialog } from '../ConfirmDialog';
-import { AppIcon } from '../icons';
+import { AppIcon, CheckCircleIcon, DangerTriangleIcon } from '../icons';
+
+// The real window by default, so the tests that set no size see the jest window as before.
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => {
+  const actual = jest.requireActual('react-native/Libraries/Utilities/useWindowDimensions');
+  return { __esModule: true, default: jest.fn(actual.default) };
+});
+
+const windowMock = useWindowDimensions as unknown as jest.Mock;
+const realWindow = windowMock.getMockImplementation();
+
+afterEach(() => {
+  windowMock.mockImplementation(realWindow);
+});
+
+const setWidth = (width: number) =>
+  windowMock.mockReturnValue({ width, height: 640, scale: 2, fontScale: 1 });
 
 const setup = (overrides: Partial<React.ComponentProps<typeof ConfirmDialog>> = {}) => {
   const handlers = { onCancel: jest.fn(), onConfirm: jest.fn() };
@@ -23,15 +40,36 @@ const setup = (overrides: Partial<React.ComponentProps<typeof ConfirmDialog>> = 
   return handlers;
 };
 
-/** The nearest element above `node` that has a background colour: the tone badge, for a badge icon. */
-const backgroundAbove = (node: ReactTestInstance): string | undefined => {
+/** The style of the nearest element above `node` that has a background colour: the tone badge, for a badge icon. */
+const boxAbove = (node: ReactTestInstance) => {
   let current = node.parent;
   while (current) {
-    const bg = StyleSheet.flatten(current.props.style)?.backgroundColor;
-    if (bg !== undefined) return bg as string;
+    const style = StyleSheet.flatten(current.props.style);
+    if (style?.backgroundColor !== undefined) return style;
     current = current.parent;
   }
   return undefined;
+};
+
+const backgroundAbove = (node: ReactTestInstance) => boxAbove(node)?.backgroundColor as string | undefined;
+
+/** The ✕'s touch area: its icon size, its hitSlop on each side, and the card padding it must stay inside. */
+const closeTouchArea = () => {
+  const close = screen
+    .UNSAFE_getAllByType(TouchableOpacity)
+    .find((node) => node.props.accessibilityLabel === 'Close dialog')!;
+  const slop = close.props.hitSlop as number | Insets;
+  const side = (key: keyof Insets) => (typeof slop === 'number' ? slop : (slop[key] ?? 0));
+  const icon = screen.UNSAFE_getAllByType(AppIcon).find((node) => node.props.name === 'close')!;
+  const padding = StyleSheet.flatten(screen.getByTestId('dlg').props.style).padding as number;
+  return {
+    size: icon.props.size as number,
+    top: side('top'),
+    bottom: side('bottom'),
+    left: side('left'),
+    right: side('right'),
+    padding,
+  };
 };
 
 describe('ConfirmDialog', () => {
@@ -49,6 +87,30 @@ describe('ConfirmDialog', () => {
     setup();
 
     expect(screen.queryByText('Continue only if an SOS assessment is needed.')).toBeNull();
+    // No note box either: its info icon is not drawn.
+    expect(screen.UNSAFE_queryAllByType(AppIcon).find((node) => node.props.name === 'infoCircle')).toBeUndefined();
+  });
+
+  // 48 dp is the smallest touch target. The slop must stay inside the card's padding: the card clips.
+  it.each([360, 800])('gives the ✕ a 48 dp touch area inside the card padding at %i wide', (width) => {
+    setWidth(width);
+    setup({ testID: 'dlg' });
+
+    const area = closeTouchArea();
+    expect(area.size + area.top + area.bottom).toBeGreaterThanOrEqual(48);
+    expect(area.size + area.left + area.right).toBeGreaterThanOrEqual(48);
+    for (const side of [area.top, area.bottom, area.left, area.right]) {
+      expect(side).toBeLessThanOrEqual(area.padding);
+    }
+  });
+
+  it('uses the phone badge and padding at 360 wide', () => {
+    setWidth(360);
+    setup({ testID: 'dlg' });
+
+    const icon = screen.UNSAFE_getByType(DangerTriangleIcon);
+    expect(boxAbove(icon)?.width).toBe(dimens.confirmDialogBadge);
+    expect(StyleSheet.flatten(screen.getByTestId('dlg').props.style).padding).toBe(dimens.confirmDialogPadding);
   });
 
   it('confirms and cancels through their own handlers', () => {
@@ -114,6 +176,7 @@ describe('ConfirmDialog', () => {
     );
 
     expect(screen.getByText('Successful')).toBeTruthy();
+    expect(backgroundAbove(screen.UNSAFE_getByType(CheckCircleIcon))).toBe(colors.dialogSuccessBg);
     expect(screen.getByText('Summary')).toBeTruthy();
     expect(screen.getByTestId('app-button-gradient')).toBeTruthy();
     expect(screen.getByLabelText('Close dialog')).toBeTruthy();

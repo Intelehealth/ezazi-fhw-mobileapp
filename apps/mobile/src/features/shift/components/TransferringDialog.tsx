@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { colors, dimens } from '@/core/config/theme';
 import { ConfirmDialog } from '@/core/ui/ConfirmDialog';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
+import { SHIFT_TEST_IDS } from '../testIds';
 
 /**
  * The Transferring Patients popup while the handover runs. Figma 172:4750:
@@ -43,12 +44,16 @@ export const TransferringDialog: React.FC<TransferringDialogProps> = ({
       testID={testID}
     >
       <View
-        testID="transfer-bar"
+        testID={SHIFT_TEST_IDS.transferring.bar}
         accessibilityRole="progressbar"
         accessibilityValue={{ min: 0, max: 100, now: Math.round(p * 100) }}
         style={[styles.track, { height: barHeight, borderRadius: barHeight / 2 }]}
       >
-        <View testID="transfer-bar-fill" style={[styles.fill, { width: `${p * 100}%` }]} />
+        {/* Rounded at both ends, as Figma draws the fill. */}
+        <View
+          testID={SHIFT_TEST_IDS.transferring.fill}
+          style={[styles.fill, { width: `${p * 100}%`, borderRadius: barHeight / 2 }]}
+        />
       </View>
     </ConfirmDialog>
   );

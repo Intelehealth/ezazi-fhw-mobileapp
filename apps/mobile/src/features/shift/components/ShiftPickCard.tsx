@@ -13,21 +13,33 @@ import { PickCheckbox } from './PickCheckbox';
  * With no `checked` the card is a picture (the Confirm Handover modal,
  * Figma 172:4650): a plain View, no checkbox, no role.
  */
-export interface ShiftPickCardProps {
+interface ShiftPickCardBase {
   name: string;
   /** Drawn in the grey ID line style. Left out, its line is not drawn. */
   detail?: string;
   /** Drawn in the purple stage line style. Left out, its line is not drawn. */
   tag?: string;
-  /** Left out, the card is a picture: not a button, no checkbox, no role. */
-  checked?: boolean;
-  /** "checkbox" when many can be picked, "radio" when only one can. Not needed without `checked`. */
-  accessibilityRole?: 'checkbox' | 'radio';
-  /** The Confirm Handover modal's nurse card: chip fill, no border. Default: white with the outline. */
+  /** The Confirm Handover modal's nurse card: chip fill, no border, smaller corners. Default: white with the outline. */
   filled?: boolean;
-  onToggle?: () => void;
   testID?: string;
 }
+
+/** Pick mode: the card is a button with a checkbox, so it must name its role. */
+interface ShiftPickCardPick extends ShiftPickCardBase {
+  checked: boolean;
+  /** "checkbox" when many can be picked, "radio" when only one can. */
+  accessibilityRole: 'checkbox' | 'radio';
+  onToggle?: () => void;
+}
+
+/** Picture mode (no `checked`): not a button, no checkbox, no role. */
+interface ShiftPickCardPicture extends ShiftPickCardBase {
+  checked?: undefined;
+  accessibilityRole?: undefined;
+  onToggle?: undefined;
+}
+
+export type ShiftPickCardProps = ShiftPickCardPick | ShiftPickCardPicture;
 
 export const ShiftPickCard: React.FC<ShiftPickCardProps> = ({
   name,
@@ -44,7 +56,8 @@ export const ShiftPickCard: React.FC<ShiftPickCardProps> = ({
   const pick = (token: { phone: number; tablet: number }): number =>
     isTablet ? scale(token.tablet) : token.phone;
 
-  const radius = pick(dimens.shiftCardRadius);
+  // Figma rounds the Confirm Handover nurse card less than the list cards.
+  const radius = pick(filled ? dimens.handoverNurseRadius : dimens.shiftCardRadius);
   const borderWidth = pick(dimens.shiftCardBorder);
   const padX = pick(dimens.shiftCardPadX);
   const padY = pick(dimens.shiftCardPadY);
@@ -55,6 +68,8 @@ export const ShiftPickCard: React.FC<ShiftPickCardProps> = ({
   const checkboxGap = pick(dimens.shiftCheckboxGap);
 
   const picture = checked === undefined;
+  // A screen reader hears every line, so two people with the same name sound different.
+  const spokenLabel = [name, detail, tag].filter(Boolean).join(', ');
 
   const cardStyle = [
     styles.card,
@@ -129,7 +144,7 @@ export const ShiftPickCard: React.FC<ShiftPickCardProps> = ({
       testID={testID}
       accessibilityRole={accessibilityRole}
       accessibilityState={{ checked }}
-      accessibilityLabel={name}
+      accessibilityLabel={spokenLabel}
       onPress={onToggle}
       activeOpacity={0.7}
       style={cardStyle}

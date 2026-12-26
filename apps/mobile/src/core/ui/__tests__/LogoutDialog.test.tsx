@@ -1,5 +1,5 @@
 import '@/core/i18n';
-import { Modal } from 'react-native';
+import { Modal, Text } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { LogoutDialog } from '../LogoutDialog';
 
@@ -16,14 +16,19 @@ describe('LogoutDialog', () => {
     jest.clearAllMocks();
   });
 
-  it('asks the legacy question with Cancel and Yes, and no title or X', () => {
+  it('asks the legacy question with Cancel and Yes', () => {
     renderDialog();
 
     expect(screen.getByText(QUESTION)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Yes' })).toBeTruthy();
-    expect(screen.queryByRole('header')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
+  });
+
+  it('draws no title, as the legacy: the only text is the question and the two buttons', () => {
+    renderDialog();
+
+    const texts = screen.UNSAFE_getAllByType(Text).map((node) => node.props.children);
+    expect(texts).toEqual([QUESTION, 'Cancel', 'Yes']);
   });
 
   it('confirms only on Yes', () => {
@@ -44,10 +49,19 @@ describe('LogoutDialog', () => {
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
+  it('dismisses on the ✕ without confirming', () => {
+    renderDialog();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Close dialog' }));
+
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
   it('cancels on the back button, as the legacy dialog does', () => {
     renderDialog();
 
-    fireEvent(screen.UNSAFE_getByType(Modal), 'requestClose');
+    screen.UNSAFE_getByType(Modal).props.onRequestClose();
 
     expect(onDismiss).toHaveBeenCalledTimes(1);
     expect(onConfirm).not.toHaveBeenCalled();

@@ -6,11 +6,13 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, dimens } from '@/core/config/theme';
 import { Text } from '@/core/ui/Text';
+import { KeyboardSafeView } from '@/core/ui/KeyboardSafeView';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
 import { ShiftHeader } from '../components/ShiftHeader';
 import { ShiftSearchField } from '../components/ShiftSearchField';
 import { ShiftPatientRow } from '../components/ShiftPatientRow';
 import { ContinueBar } from '../components/ContinueBar';
+import { SHIFT_TEST_IDS } from '../testIds';
 
 /**
  * End Shift: the nurse picks the patients to hand over. Figma 172:4964.
@@ -54,69 +56,75 @@ export const EndShiftScreen: React.FC<Props> = ({ navigation }) => {
     : dimens.shiftChipLineHeight.phone;
 
   return (
-    <View testID="end-shift-screen" style={[styles.screen, { paddingTop: insets.top + headerTop }]}>
-      <View testID="end-shift-top" style={{ paddingHorizontal: padX }}>
-        <ShiftHeader
-          title={t('endShift.title')}
-          subtitle={t('endShift.subtitle')}
-          onBack={() => navigation.goBack()}
-        />
+    <View testID={SHIFT_TEST_IDS.endShift.screen} style={[styles.screen, { paddingTop: insets.top + headerTop }]}>
+      {/* Edge-to-edge: the window does not shrink for the keyboard, so this lifts the list and Continue above it. */}
+      <KeyboardSafeView style={{ flex: 1 }}>
+        <View testID={SHIFT_TEST_IDS.endShift.top} style={{ paddingHorizontal: padX }}>
+          <ShiftHeader
+            title={t('endShift.title')}
+            subtitle={t('endShift.subtitle')}
+            onBack={() => navigation.goBack()}
+          />
 
-        {/* Uncontrolled: it filters nothing yet (C10.4 wires search). */}
-        <ShiftSearchField containerStyle={{ marginTop: searchTop }} />
+          {/* Uncontrolled: it filters nothing yet (C10.4 wires search). */}
+          <ShiftSearchField
+            containerStyle={{ marginTop: searchTop }}
+            accessibilityLabel={t('endShift.a11y.searchPatients')}
+          />
 
-        <View style={[styles.countRow, { marginTop: rowGap }]}>
-          <Text
-            numberOfLines={1}
-            style={[styles.count, { fontSize: fs('shiftCount'), lineHeight: countLineHeight }]}
-          >
-            {t('endShift.activePatients', { count: patients.length })}
-          </Text>
-
-          {/* Shown at 0 too. */}
-          <View
-            testID="shift-selected-chip"
-            style={[
-              styles.chip,
-              { paddingHorizontal: chipPadX, paddingVertical: chipPadY, borderRadius: chipRadius },
-            ]}
-          >
-            <Text style={[styles.chipText, { fontSize: fs('shiftChip'), lineHeight: chipLineHeight }]}>
-              {t('endShift.selected', { count: pickedIds.length })}
+          <View style={[styles.countRow, { marginTop: rowGap }]}>
+            <Text
+              numberOfLines={1}
+              style={[styles.count, { fontSize: fs('shiftCount'), lineHeight: countLineHeight }]}
+            >
+              {t('endShift.activePatients', { count: patients.length })}
             </Text>
+
+            {/* Shown at 0 too. */}
+            <View
+              testID={SHIFT_TEST_IDS.endShift.selectedChip}
+              style={[
+                styles.chip,
+                { paddingHorizontal: chipPadX, paddingVertical: chipPadY, borderRadius: chipRadius },
+              ]}
+            >
+              <Text style={[styles.chipText, { fontSize: fs('shiftChip'), lineHeight: chipLineHeight }]}>
+                {t('endShift.selected', { count: pickedIds.length })}
+              </Text>
+            </View>
           </View>
         </View>
-      </View>
 
-      {/* "handled": the first tap on a card works while the keyboard is open. */}
-      <FlatList
-        testID="shift-patient-list"
-        style={[styles.list, { marginTop: rowGap }]}
-        // With no Continue bar, the list itself keeps its last card clear of the navigation bar.
-        contentContainerStyle={{
-          paddingHorizontal: padX,
-          paddingBottom: rowGap + (pickedIds.length > 0 ? 0 : insets.bottom),
-        }}
-        data={patients}
-        keyExtractor={(patient) => patient.id}
-        keyboardShouldPersistTaps="handled"
-        ItemSeparatorComponent={() => <View style={{ height: rowGap }} />}
-        renderItem={({ item }) => (
-          <ShiftPatientRow
-            testID={`shift-patient-${item.id}`}
-            name={item.name}
-            openmrsId={item.openmrsId}
-            stage={item.stage}
-            checked={pickedIds.includes(item.id)}
-            onToggle={() => togglePicked(item.id)}
-          />
-        )}
-      />
+        {/* "handled": the first tap on a card works while the keyboard is open. */}
+        <FlatList
+          testID={SHIFT_TEST_IDS.endShift.patientList}
+          style={[styles.list, { marginTop: rowGap }]}
+          // With no Continue bar, the list itself keeps its last card clear of the navigation bar.
+          contentContainerStyle={{
+            paddingHorizontal: padX,
+            paddingBottom: rowGap + (pickedIds.length > 0 ? 0 : insets.bottom),
+          }}
+          data={patients}
+          keyExtractor={(patient) => patient.id}
+          keyboardShouldPersistTaps="handled"
+          ItemSeparatorComponent={() => <View style={{ height: rowGap }} />}
+          renderItem={({ item }) => (
+            <ShiftPatientRow
+              testID={SHIFT_TEST_IDS.endShift.patient(item.id)}
+              name={item.name}
+              openmrsId={item.openmrsId}
+              stage={item.stage}
+              checked={pickedIds.includes(item.id)}
+              onToggle={() => togglePicked(item.id)}
+            />
+          )}
+        />
 
-      {pickedIds.length > 0 ? (
-        // Opens Transfer Patients To, where the nurse picks who takes them.
-        <ContinueBar onPress={() => navigation.navigate('TransferPatients')} />
-      ) : null}
+        {pickedIds.length > 0 ? (
+          // Opens Transfer Patients To, where the nurse picks who takes them.
+          <ContinueBar onPress={() => navigation.navigate('TransferPatients')} />
+        ) : null}
+      </KeyboardSafeView>
     </View>
   );
 };

@@ -1,8 +1,9 @@
 import '@/core/i18n';
-import { render, screen, fireEvent } from '@testing-library/react-native';
+import { render, screen, fireEvent, within } from '@testing-library/react-native';
 import { StyleSheet, useWindowDimensions } from 'react-native';
 import * as SafeAreaContext from 'react-native-safe-area-context';
 import { dimens } from '@/core/config/theme';
+import { KeyboardSafeView } from '@/core/ui/KeyboardSafeView';
 import { TransferPatientsScreen } from '../TransferPatientsScreen';
 
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
@@ -98,12 +99,30 @@ describe('TransferPatientsScreen', () => {
     expect(screen.getByTestId('shift-search-input').props.placeholder).toBeUndefined();
   });
 
+  it('names the search field for a screen reader', () => {
+    renderScreen();
+
+    expect(screen.getByTestId('shift-search-input').props.accessibilityLabel).toBe(
+      'Search health workers',
+    );
+  });
+
   it('goes back once when the back button is pressed', () => {
     renderScreen();
 
     fireEvent.press(screen.getByTestId('shift-back'));
 
     expect(mockGoBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('pads its top by the status bar plus the header gap on a 360 dp phone', () => {
+    insetsMock.mockReturnValue({ top: 24, bottom: 0, left: 0, right: 0 });
+    renderScreen();
+
+    const style = StyleSheet.flatten(screen.getByTestId('transfer-patients-screen').props.style) as {
+      paddingTop?: number;
+    };
+    expect(style.paddingTop).toBe(24 + dimens.shiftHeaderTop.phone);
   });
 
   it('pads the end of the list by the bottom safe area only while there is no Continue bar', () => {
@@ -122,5 +141,16 @@ describe('TransferPatientsScreen', () => {
     fireEvent.press(screen.getByTestId('shift-nurse-sample-1'));
 
     expect(listPaddingBottom()).toBe(dimens.shiftRowGap.phone);
+  });
+
+  // Edge-to-edge: the window does not shrink for the keyboard, so these must sit in the keyboard-safe body.
+  it('keeps the list and the Continue bar inside the keyboard-safe body', () => {
+    renderScreen();
+
+    fireEvent.press(screen.getByTestId('shift-nurse-sample-1'));
+
+    const body = within(screen.UNSAFE_getByType(KeyboardSafeView));
+    expect(body.getByTestId('shift-continue-bar')).toBeTruthy();
+    expect(body.getByTestId('shift-nurse-list')).toBeTruthy();
   });
 });

@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { colors, dimens } from '@/core/config/theme';
 import { AppIcon } from '@/core/ui/icons';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
+import { SHIFT_TEST_IDS } from '../testIds';
 
 /**
  * The checkbox on an End Shift card. Figma 172:4964. A picture only, not a
@@ -20,7 +21,7 @@ export const PickCheckbox: React.FC<PickCheckboxProps> = ({ checked }) => {
 
   if (checked) {
     return (
-      <View testID="pick-checkbox-checked">
+      <View testID={SHIFT_TEST_IDS.pickCheckbox.checked}>
         <AppIcon name="checkboxChecked" size={size} color={colors.primary} />
       </View>
     );
@@ -35,7 +36,7 @@ export const PickCheckbox: React.FC<PickCheckboxProps> = ({ checked }) => {
 
   return (
     <View
-      testID="pick-checkbox-empty"
+      testID={SHIFT_TEST_IDS.pickCheckbox.empty}
       style={[styles.empty, { width: size, height: size, borderWidth, borderRadius }]}
     />
   );
