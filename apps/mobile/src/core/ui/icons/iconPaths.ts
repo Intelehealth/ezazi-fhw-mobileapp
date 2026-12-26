@@ -1,12 +1,7 @@
 /**
- * The 24×24 icon registry drawn by AppIcon — the RN equivalent of Android's drawable/*.xml.
- * Every icon path lives once in `core/ui/icons/` (exported Figma icons are their own
- * components); screens must not declare path strings.
- *
- * An entry is one of three shapes:
- *   - `'M…'`                        — a filled path, default fill rule
- *   - `{ fillRule: 'evenodd', d }`  — a filled path with holes, or several paths joined into one
- *   - `{ d, strokeWidth }`          — a stroke icon: AppIcon draws it with no fill
+ * The 24×24 registry AppIcon draws (Android's drawable/*.xml). Paths live once in `core/ui/icons/`
+ * (Figma exports are their own components); screens never declare one. Entries: `'M…'` filled;
+ * `{ fillRule: 'evenodd', d }` filled with holes, or paths joined; `{ d, strokeWidth }` stroke, no fill.
  */
 
 // ─── Icons (24×24 viewBox) ────────────────────────────────────────────────────
@@ -80,10 +75,8 @@ export const iconPaths = {
     d: 'M8.67928 4.49258C11.6694 1.50247 16.5173 1.50247 19.5074 4.49258C22.4975 7.48269 22.4975 12.3306 19.5074 15.3207C17.5214 17.3068 14.716 17.9728 12.1823 17.3221C12.0324 17.2836 11.9181 17.3287 11.8623 17.3845L8.14989 21.0968C7.67087 21.5759 7.00007 21.8112 6.32678 21.7364L4.23819 21.5043C3.84626 21.4607 3.48082 21.2851 3.20197 21.0063L2.99376 20.798C2.71491 20.5192 2.53927 20.1537 2.49572 19.7618L2.26365 17.6732C2.18884 16.9999 2.42415 16.3291 2.90317 15.8501L6.61526 12.138C6.67127 12.082 6.7163 11.9672 6.67789 11.8177C6.02725 9.28401 6.69321 6.47865 8.67928 4.49258ZM18.4468 5.55324C16.0424 3.14892 12.1443 3.14892 9.73994 5.55324C8.14413 7.14906 7.60656 9.4033 8.13075 11.4446C8.28182 12.0329 8.15857 12.716 7.67592 13.1987L3.96383 16.9108C3.80702 17.0676 3.72999 17.2872 3.75448 17.5076L3.98655 19.5962C3.99248 19.6496 4.01642 19.6994 4.05442 19.7374L4.26263 19.9456C4.30063 19.9836 4.35043 20.0075 4.40384 20.0135L6.49243 20.2455C6.71284 20.27 6.93242 20.193 7.08923 20.0362L7.79638 19.329L6.58351 18.1294C6.28901 17.8382 6.2864 17.3633 6.57768 17.0688C6.86896 16.7743 7.34382 16.7717 7.63832 17.063L8.85705 18.2684L10.8016 16.3238C11.2845 15.8409 11.9675 15.7183 12.5554 15.8693C14.5967 16.3934 16.851 15.8559 18.4468 14.2601C20.8511 11.8557 20.8511 7.95756 18.4468 5.55324ZM12.0555 8.05546C13.1294 6.98151 14.8706 6.98151 15.9445 8.05546C17.0185 9.1294 17.0185 10.8706 15.9445 11.9445C14.8706 13.0185 13.1294 13.0185 12.0555 11.9445C10.9815 10.8706 10.9815 9.1294 12.0555 8.05546ZM14.8839 9.11612C14.3957 8.62796 13.6043 8.62796 13.1161 9.11612C12.628 9.60427 12.628 10.3957 13.1161 10.8839C13.6043 11.372 14.3957 11.372 14.8839 10.8839C15.372 10.3957 15.372 9.60427 14.8839 9.11612Z',
   },
 
-  // Forgot-password header badge (shield + keyhole).
-  // PLACEHOLDER — hand-authored, no Figma export provided yet. Swap the `d`
-  // below for the real "Ezazi Developer File / Shield" SVG export once available;
-  // nothing else about this icon (name, usage) needs to change.
+  // Forgot-password header badge (shield + keyhole). PLACEHOLDER, hand-authored: no Figma export yet.
+  // Swap only the `d` for the "Ezazi Developer File / Shield" SVG export; name and usage stay.
   shieldLock: {
     fillRule: 'evenodd',
     d: 'M12 2.1L5 4.6V10.8C5 15.9 7.9 19.8 12 21.5C16.1 19.8 19 15.9 19 10.8V4.6L12 2.1Z M12 9.4a1.6 1.6 0 100 3.2 1.6 1.6 0 000-3.2Z M11.1 12.5L10.3 16H13.7L12.9 12.5Z',
@@ -213,8 +206,7 @@ export const iconPaths = {
       'C17.846 13.078 17.733 12.994 17.569 12.869C17.471 12.794 17.375 12.722 17.281 12.652' +
       'C16.907 12.373 16.569 12.12 16.286 11.812C15.957 11.453 15.768 11.083 15.768 10.617Z',
   },
-  // Figma export: .notes/home-screen-assets/home-screen_1-23472.svg (node 1:23472), the bottom
-  // bar's "Patients" item.
+  // Figma export: .notes/home-screen-assets/home-screen_1-23472.svg (node 1:23472), bottom bar "Patients".
   // Same shape as the orange "Outcome Pending" stat card icon.
   usersGroup: {
     fillRule: 'evenodd',
@@ -299,8 +291,7 @@ export const iconPaths = {
       'M2.977 12L19.93 12 M13.367 19.438L21.023 11.781L13.367 4.125',
     strokeWidth: 2.625,
   },
-  // Figma export: .notes/home-screen-assets/home-screen_1-23472.svg (node 1:23472), the bottom
-  // bar's "Alerts" item.
+  // Figma export: .notes/home-screen-assets/home-screen_1-23472.svg (node 1:23472), bottom bar "Alerts".
   // Same shape as the bell on both observations banners.
   bell: {
     fillRule: 'evenodd',
@@ -319,8 +310,7 @@ export const iconPaths = {
       'C3.575 16.926 2.991 15.366 3.757 14.214L4.905 12.492C5.456 11.67 5.75 10.698 5.75 9.702' +
       'V9Z',
   },
-  // Figma export: .notes/home-screen-assets/home-screen_1-23472.svg (node 1:23472), the first stat
-  // card's chevron.
+  // Figma export: .notes/home-screen-assets/home-screen_1-23472.svg (node 1:23472), first stat card.
   // The same chevron sits on "View alerts", "View all", the patient cards and the menu rows.
   chevronRightLine: {
     d:
@@ -329,10 +319,8 @@ export const iconPaths = {
   },
 
   // ── Menu card ─────────────────────────────────────────────────────────────
-  // Figma export: .notes/home-screen-assets/menu-card_1-23792.svg (node 1:23792), the "Reset app"
-  // row.
-  // The same shape is the app bar sync icon, the End Shift header sync icon and the
-  // handover modals' top icon.
+  // Figma export: .notes/home-screen-assets/menu-card_1-23792.svg (node 1:23792), the "Reset app" row.
+  // Also the app bar sync icon, the End Shift header sync icon and the handover modals' top icon.
   refresh: {
     fillRule: 'evenodd',
     d:
@@ -405,9 +393,8 @@ export const iconPaths = {
   },
 
   // ── Bottom bar ────────────────────────────────────────────────────────────
-  // "Patients" uses `usersGroup` and "Alerts" uses `bell`, both above.
-  // Figma export: .notes/home-screen-assets/home-screen_1-23472.svg (node 1:23472), the bottom
-  // bar's "Home" item.
+  // "Patients" uses `usersGroup` and "Alerts" uses `bell`, both above. `house` is "Home":
+  // Figma export: .notes/home-screen-assets/home-screen_1-23472.svg (node 1:23472), bottom bar.
   house: {
     fillRule: 'evenodd',
     d:
@@ -471,9 +458,8 @@ export const iconPaths = {
   },
 
   // ── End Shift ─────────────────────────────────────────────────────────────
-  // The empty checkbox has no path in Figma: the End Shift screen draws it as a plain box.
-  // Figma export: .notes/home-screen-assets/end-shift-list-picked_172-4964.svg (node 172:4964),
-  // the ticked checkbox on a picked patient card.
+  // The empty checkbox has no Figma path (End Shift draws a plain box). The ticked one, on a picked
+  // card: Figma export .notes/home-screen-assets/end-shift-list-picked_172-4964.svg (node 172:4964).
   checkboxChecked: {
     fillRule: 'evenodd',
     d:

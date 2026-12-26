@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleProp, StyleSheet, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
 import { colors, dimens } from '@/core/config/theme';
+import { MAX_TEXT_SCALE } from '@/core/ui/Text';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
 import { MagnifierIcon } from './icons/MagnifierIcon';
 
@@ -39,6 +40,7 @@ export const PregnancyDetailsSearchField: React.FC<PregnancyDetailsSearchFieldPr
       <MagnifierIcon size={iconSize} color={colors.primary} />
 
       <TextInput
+        maxFontSizeMultiplier={MAX_TEXT_SCALE}
         style={[styles.input, { fontSize: fs('input') }]}
         returnKeyType="search"
         autoCorrect={false}

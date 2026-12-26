@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { colors } from '@/core/config/theme';
+import { MAX_TEXT_SCALE } from '@/core/ui/Text';
 
 import { controlLook, type ControlState } from './controlLook';
 import { useControlSizes } from './hooks/useControlSizes';
@@ -70,6 +71,7 @@ export const StepperInput: React.FC<StepperInputProps> = ({
     <View style={[styles.row, { gap: sizes.gap }]}>
       {renderButton(-1)}
       <TextInput
+        maxFontSizeMultiplier={MAX_TEXT_SCALE}
         accessibilityLabel={label}
         value={value}
         onChangeText={(text) => onChange(sanitizeStepperText(text, bounds))}

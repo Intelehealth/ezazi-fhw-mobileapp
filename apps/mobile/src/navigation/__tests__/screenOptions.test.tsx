@@ -29,6 +29,11 @@ describe('status bar style', () => {
     expect(brandAppBar.statusBarStyle).toBe('dark');
     expect(ownHeader.statusBarStyle).toBe('dark');
   });
+
+  it('sets dark icons on the patient app bar presets', () => {
+    expect(patientAppBar.statusBarStyle).toBe('dark');
+    expect(patientCaptureAppBar.statusBarStyle).toBe('dark');
+  });
 });
 
 /** The labour presets mount the patient app bar for the route's visit (MOBILE_STACK §3.1). */

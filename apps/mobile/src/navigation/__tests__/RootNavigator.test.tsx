@@ -108,6 +108,8 @@ describe('RootNavigator', () => {
     render(<RootNavigator />);
 
     expect(screen.queryByTestId('brand-app-bar')).toBeNull();
+    // Logged out, the bar hides itself anyway; only its hidden spacer shows it was mounted.
+    expect(screen.queryByTestId('brand-app-bar-hidden')).toBeNull();
   });
 
   it('shows the app bar on authenticated screens by default (group opts in)', () => {

@@ -494,6 +494,7 @@ export const dimens = {
   appBarSyncGap: 12, // text to sync icon, Figma 16
   appBarMenuGap: 10, // sync icon to menu button, Figma 14.5
   appBarHPad: 20,
+  appBarHPadTablet: 30, // tablet, before scale() (Figma 40); MenuCard uses it too
   // ScreenHeader, phone
   screenHeaderButton: 42, // back button
   screenHeaderIcon: 18, // arrow in the back button
@@ -619,7 +620,7 @@ export const dimens = {
   bottomBarInset: { phone: 12, tablet: 12 }, // screen edge to the bar, left and right (Figma 16)
   bottomBarIcon: { phone: 30, tablet: 30 }, // the four item icons (Figma 40)
   bottomBarLabelGap: { phone: 4, tablet: 4.5 }, // icon to label (Figma 6)
-  bottomBarIndicatorWidth: { phone: 45, tablet: 45 }, // line under the active item (Figma 60)
+  bottomBarIndicatorWidth: { phone: 49, tablet: 48.75 }, // line under the active item (Figma 65, round ends included)
   bottomBarIndicatorHeight: { phone: 3, tablet: 3.5 }, // its thickness (Figma 5)
   bottomBarIndicatorGap: { phone: 6, tablet: 6 }, // label to line (Figma 8)
   bottomBarFab: { phone: 64, tablet: 64 }, // raised round (+) button (Figma 85)

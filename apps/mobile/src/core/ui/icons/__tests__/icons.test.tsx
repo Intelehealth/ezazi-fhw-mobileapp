@@ -1,5 +1,6 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react-native';
+import { Path } from 'react-native-svg';
 import type { ReactTestRendererJSON } from 'react-test-renderer';
 
 import { iconPaths, type IconName } from '../iconPaths';
@@ -83,5 +84,23 @@ describe('icons', () => {
     expect(drawn[0].stroke).toEqual({ type: 0, payload: 0xffffffff });
     expect(drawn[0].strokeWidth).toBe(iconPaths.arrowRight.strokeWidth);
     expect(drawn[0].fill).toBeNull();
+  });
+
+  // Read off the <Path> element itself: react-native-svg turns these names into numbers on the host.
+  it('AppIcon passes a fill entry\'s fillRule to its Path', () => {
+    expect(iconPaths.locationPin.fillRule).toBe('evenodd');
+
+    render(<AppIcon name="locationPin" color="#2E1E91" />);
+
+    expect(screen.UNSAFE_getByType(Path).props.fillRule).toBe('evenodd');
+  });
+
+  it('AppIcon draws a stroke entry with round ends and joins and no fill', () => {
+    render(<AppIcon name="menu" color="#2E1E91" />);
+
+    const path = screen.UNSAFE_getByType(Path).props;
+    expect(path.strokeLinecap).toBe('round');
+    expect(path.strokeLinejoin).toBe('round');
+    expect(path.fill).toBe('none');
   });
 });

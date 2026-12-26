@@ -1,5 +1,5 @@
 import '@/core/i18n';
-import { StyleSheet, useWindowDimensions } from 'react-native';
+import { Platform, StatusBar, StyleSheet, useWindowDimensions } from 'react-native';
 import { render, screen, fireEvent, within } from '@testing-library/react-native';
 import type { ReactTestRendererJSON } from 'react-test-renderer';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
@@ -29,7 +29,7 @@ jest.mock('@/core/session/auth.store', () => ({
   useAuthStore: (select: (s: { status: string }) => unknown) => select({ status: mockStatus }),
 }));
 // Left on the real jest window (750 wide, the tablet branch) for every test but the
-// phone block at the bottom, which sets its own size and puts this back afterwards.
+// "touch areas on a phone" block, which sets its own size and puts this back afterwards.
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => {
   const actual = jest.requireActual<{ default: () => unknown }>(
     'react-native/Libraries/Utilities/useWindowDimensions',
@@ -289,6 +289,38 @@ describe('BrandAppBar', () => {
       const menuLeft = (menu.props.hitSlop as { left: number }).left;
 
       expect(syncRight + menuLeft).toBeLessThanOrEqual(gap);
+    });
+  });
+  // jest runs as iOS, so the status-bar height is 0 everywhere above.
+  describe('on Android', () => {
+    const platform = Platform as { OS: string };
+    const realOS = platform.OS;
+    const realHeight = StatusBar.currentHeight;
+
+    beforeEach(() => {
+      platform.OS = 'android';
+      StatusBar.currentHeight = 24;
+    });
+
+    afterEach(() => {
+      platform.OS = realOS;
+      StatusBar.currentHeight = realHeight;
+    });
+
+    it('keeps the status bar height while logged out', () => {
+      mockStatus = 'needsLogin';
+
+      render(<BrandAppBar />);
+
+      const style = StyleSheet.flatten(screen.getByTestId('brand-app-bar-hidden').props.style);
+      expect(style.height).toBe(24);
+    });
+
+    it('pads the bar below the status bar once logged in', () => {
+      render(<BrandAppBar />);
+
+      const style = StyleSheet.flatten(screen.getByTestId('brand-app-bar').props.style);
+      expect(style.paddingTop).toBe(24);
     });
   });
 });

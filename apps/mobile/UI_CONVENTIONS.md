@@ -187,8 +187,13 @@ smaller.
 ## 13. Accessibility and test locators
 
 - **Contrast** (WCAG 2.2 AA): text at least 4.5:1 against its background; icons, borders and controls at least 3:1.
-- **Font scaling**: text follows the system font size. Controls use `minHeight`, not a fixed `height`, so labels never
-  clip; each screen is checked at 1.3× and 2× font size.
+- **Font scaling**: text follows the system font size, up to 1.3× (Arpan, 2026-12-25). `core/ui/Text` does the scaling
+  itself when a style sets `fontSize` (size, line height and letter spacing × min(fontScale, 1.3), with
+  `allowFontScaling={false}`), because on the New Architecture Android caps the size at `maxFontSizeMultiplier` but
+  still grows the line height by the full system scale. Text with no `fontSize`, and every `TextInput`, uses
+  `maxFontSizeMultiplier={MAX_TEXT_SCALE}`. A label in a fixed width that is too wide at 1.3× gets `numberOfLines`
+  and `adjustsFontSizeToFit` (bottom bar labels, initials). Controls use `minHeight`, not a fixed `height`, so labels
+  never clip; each screen is checked at 1.3× and at the largest font size (which now draws as 1.3×).
 - Every icon-only button (✕, back, eye, edit) has an `accessibilityLabel` from `en.json` and `accessibilityRole="button"`.
 - Choices carry their role (`radio`, `checkbox`) and state (`selected`, `checked`, `disabled`).
 - An error or an SOS result is announced to the screen reader; a dialog's title is read first when it opens.
@@ -219,7 +224,7 @@ smaller.
 - [ ] Every text in `en.json`; plural keys for counts
 - [ ] Feedback uses the pattern of §4, with the shared component; Back closes every dialog
 - [ ] Loading, empty, error and read-only states all drawn
-- [ ] Touch targets 48 dp; contrast AA; readable at 2× font size
+- [ ] Touch targets 48 dp; contrast AA; readable at 1.3× font size (the cap)
 - [ ] Icon buttons labelled; QA locators set
 
 ## 16. What tools enforce

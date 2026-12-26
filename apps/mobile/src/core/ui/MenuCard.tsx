@@ -13,15 +13,9 @@ import { MenuRow } from '@/core/ui/MenuRow';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
 
 /**
- * The menu that drops down under the app bar - Reset app, Logout and End Shift.
- * It lives here, next to BrandAppBar, because every screen that shows the bar
- * opens it.
- *
- * It is a menu, not a dialog: the screen behind is not dimmed, there is no ✕
- * and no title. The caller gives the app bar's bottom edge as `top`; the card
- * opens just under it, right aligned with the menu button.
- *
- * Figma 1:23792 (the card) placed on 1:23632 (Home with the menu open).
+ * The menu under the app bar (Reset app, Logout, End Shift), next to BrandAppBar as every screen
+ * with the bar opens it. A menu, not a dialog: nothing dimmed, no ✕, no title. It opens just under
+ * `top` (the app bar's bottom edge), right aligned with the menu button. Figma 1:23792 on 1:23632.
  */
 
 export interface MenuCardProps {
@@ -50,7 +44,7 @@ export const MenuCard: React.FC<MenuCardProps> = ({
 
   // The app bar's own side padding, so the card's right edge lines up with the
   // menu button (Figma 40).
-  const sidePad = isTablet ? scale(30) : dimens.appBarHPad;
+  const sidePad = isTablet ? scale(dimens.appBarHPadTablet) : dimens.appBarHPad;
   const gap = isTablet ? scale(dimens.menuCardGap.tablet) : dimens.menuCardGap.phone;
   const radius = isTablet ? scale(dimens.menuCardRadius.tablet) : dimens.menuCardRadius.phone;
 
@@ -69,13 +63,8 @@ export const MenuCard: React.FC<MenuCardProps> = ({
       statusBarTranslucent
       onRequestClose={onClose}
     >
-      {/* Fully transparent - this is a menu anchored to the app bar, not a
-          dialog, so the rest of the screen isn't dimmed. It only catches the
-          "tap outside to dismiss" gesture.
-
-          Labelled but deliberately NOT given accessibilityRole="button": it is
-          a scrim, not a control, and as the rows' ancestor a button role here
-          makes every row also match a by-role query for that row's name. */}
+      {/* See-through: it only catches "tap outside to dismiss". Labelled, but no button role: as the
+          rows' ancestor, that role would make every row match a by-role query for its name. */}
       <TouchableOpacity
         testID="menu-card-scrim"
         style={StyleSheet.absoluteFill}

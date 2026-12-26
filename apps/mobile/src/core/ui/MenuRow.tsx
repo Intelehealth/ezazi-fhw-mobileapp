@@ -6,16 +6,9 @@ import { Text } from '@/core/ui/Text';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
 
 /**
- * One row of the menu card - an icon in a round tint, a title, a one-line
- * description and a chevron. Figma 1:23792.
- *
- * Every string arrives translated; nothing here reads i18n. `danger` is the
- * End Shift look: the whole row is tinted, the circle turns white and the icon
- * and title go red.
- *
- * The description has no `numberOfLines`: at a large system font size, or in
- * Hindi, it has to wrap rather than be cut off, so the row grows from its
- * `minHeight`.
+ * One menu card row: an icon in a round tint, title, description, chevron (Figma 1:23792). Strings
+ * arrive translated. `danger` is the End Shift look: row tinted, circle white, icon and title red.
+ * The description has no numberOfLines: at a large font or in Hindi it wraps, and the row grows.
  */
 
 export interface MenuRowProps {

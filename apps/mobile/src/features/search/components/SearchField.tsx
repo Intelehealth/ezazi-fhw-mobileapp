@@ -8,6 +8,7 @@ import {
   ViewStyle,
 } from 'react-native';
 import { colors, dimens } from '@/core/config/theme';
+import { MAX_TEXT_SCALE } from '@/core/ui/Text';
 import { AppIcon } from '@/core/ui/icons';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
 
@@ -33,6 +34,7 @@ export const SearchField: React.FC<SearchFieldProps> = ({ containerStyle, ...inp
       <AppIcon name="search" size={iconSize} color={colors.icon} />
 
       <TextInput
+        maxFontSizeMultiplier={MAX_TEXT_SCALE}
         style={[styles.input, { fontSize: fs('input') }]}
         returnKeyType="search"
         autoCorrect={false}

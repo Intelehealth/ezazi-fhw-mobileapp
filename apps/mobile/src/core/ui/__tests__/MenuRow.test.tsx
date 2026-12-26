@@ -1,10 +1,21 @@
 import { render, screen, fireEvent } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { colors } from '@/core/config/theme';
+import { AppIcon } from '@/core/ui/icons';
 import { MenuRow } from '../MenuRow';
 
 const TITLE = 'End Shift';
 const DESCRIPTION = 'Complete your current shift';
+
+const colourOf = (text: string): unknown =>
+  (StyleSheet.flatten(screen.getByText(text).props.style) as { color?: unknown }).color;
+
+/** The colour of the row's own icon, found by its name (the chevron is the other AppIcon). */
+const iconColour = (name: string): unknown => {
+  const found = screen.UNSAFE_getAllByType(AppIcon).filter((node) => node.props.name === name);
+  if (found.length !== 1) throw new Error(`expected one AppIcon named ${name}`);
+  return found[0].props.color;
+};
 
 function renderRow(overrides: Partial<React.ComponentProps<typeof MenuRow>> = {}) {
   const props = {
@@ -55,6 +66,28 @@ describe('MenuRow', () => {
 
     const style = StyleSheet.flatten(screen.getByText(TITLE).props.style) as { color?: string };
     expect(style.color).toBe(colors.menuDangerAccent);
+  });
+
+  it('greys the icon, title and description of a disabled row', () => {
+    renderRow({ disabled: true });
+
+    expect(iconColour('power')).toBe(colors.disabledText);
+    expect(colourOf(TITLE)).toBe(colors.disabledText);
+    expect(colourOf(DESCRIPTION)).toBe(colors.disabledText);
+  });
+
+  it('greys a disabled danger row instead of painting it red', () => {
+    renderRow({ disabled: true, danger: true });
+
+    expect(iconColour('power')).toBe(colors.disabledText);
+    expect(colourOf(TITLE)).toBe(colors.disabledText);
+    expect(colourOf(DESCRIPTION)).toBe(colors.disabledText);
+  });
+
+  it('names the row by its title for screen readers', () => {
+    renderRow();
+
+    expect(screen.getByTestId('menu-row').props.accessibilityLabel).toBe(TITLE);
   });
 
   it('paints a normal row title in the Gray/900 title colour', () => {

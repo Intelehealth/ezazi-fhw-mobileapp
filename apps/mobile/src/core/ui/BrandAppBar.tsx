@@ -94,7 +94,7 @@ export const BrandAppBar: React.FC<BrandAppBarProps> = ({ onMenuPress, onSyncPre
   const syncSize   = isTablet ? fromFigma(35) : dimens.appBarSyncIcon;
   const syncGap    = isTablet ? fromFigma(16) : dimens.appBarSyncGap;
   const menuGap    = isTablet ? fromFigma(14.5) : dimens.appBarMenuGap;
-  const hPad       = isTablet ? scale(30) : dimens.appBarHPad;
+  const hPad       = isTablet ? scale(dimens.appBarHPadTablet) : dimens.appBarHPad;
 
   // Worked out from the sizes, so every screen gets a 48 x 48 touch area.
   // Sync reaches left toward the text, menu reaches right toward the screen edge:

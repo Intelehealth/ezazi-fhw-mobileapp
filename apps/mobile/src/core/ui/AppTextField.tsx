@@ -8,7 +8,7 @@ import {
   ViewStyle,
 } from 'react-native';
 import { colors, dimens, spacing } from '@/core/config/theme';
-import { Text } from './Text';
+import { MAX_TEXT_SCALE, Text } from './Text';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
 
 /**
@@ -50,6 +50,7 @@ export const AppTextField = forwardRef<TextInput, AppTextFieldProps>(
         >
           {leftSlot != null && <View style={styles.leftSlot}>{leftSlot}</View>}
           <TextInput
+            maxFontSizeMultiplier={MAX_TEXT_SCALE}
             ref={ref}
             style={[styles.input, { fontSize: fs('input') }]}
             placeholderTextColor={colors.placeholder}

@@ -1,7 +1,7 @@
 import '@/core/i18n';
 import { render, screen, fireEvent } from '@testing-library/react-native';
 import { StyleSheet, TouchableOpacity } from 'react-native';
-import { colors } from '@/core/config/theme';
+import { colors, fontSizes } from '@/core/config/theme';
 import { HomePatientsHeader } from '../HomePatientsHeader';
 
 function styleOfText(text: string): { color?: string; lineHeight?: number } {
@@ -49,9 +49,10 @@ describe('HomePatientsHeader', () => {
       .UNSAFE_getAllByType(TouchableOpacity)
       .find((node) => node.props.testID === 'home-view-all');
     const hitSlop = touchable?.props.hitSlop as { top: number; bottom: number };
-    const lineHeight = styleOfText('View all').lineHeight ?? 0;
+    // Jest's window is 750 wide (tablet, scale 1.25). Unscaled, as the component reads it:
+    // core Text draws the rendered line height 1.3× bigger under jest's font scale of 2.
+    const lineHeight = Math.round(fontSizes.homeViewAll.tablet * 1.25);
 
-    expect(lineHeight).toBeGreaterThan(0);
     expect(hitSlop.top + hitSlop.bottom + lineHeight).toBeGreaterThanOrEqual(48);
   });
 });

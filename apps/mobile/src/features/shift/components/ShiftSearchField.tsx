@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleProp, StyleSheet, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
 import { colors, dimens } from '@/core/config/theme';
+import { MAX_TEXT_SCALE } from '@/core/ui/Text';
 import { AppIcon } from '@/core/ui/icons';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
 
@@ -33,6 +34,7 @@ export const ShiftSearchField: React.FC<ShiftSearchFieldProps> = ({ containerSty
 
       {/* A TextInput does not go through core/ui/Text, so it names the Lato face itself. */}
       <TextInput
+        maxFontSizeMultiplier={MAX_TEXT_SCALE}
         testID="shift-search-input"
         style={[styles.input, { marginLeft: iconGap, fontSize: fs('homeSearchPlaceholder') }]}
         returnKeyType="search"

@@ -15,7 +15,7 @@ import { useDbBootstrapStore } from '@/core/session/dbBootstrap.store';
 import '@/core/i18n';
 
 // Keep the native splash up until the fonts load — core/ui/Text.tsx assumes the
-// Lato faces (and DM Sans, for the search tabs) are registered before anything renders.
+// Lato faces (and DM Sans, for callers that set it with fontFamily) are registered before anything renders.
 void SplashScreen.preventAutoHideAsync();
 
 // Note: Drizzle needs no DB provider — import `db` from '@/core/db' and read via

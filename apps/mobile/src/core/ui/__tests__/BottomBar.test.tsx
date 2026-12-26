@@ -4,6 +4,7 @@ import { StyleSheet, TouchableOpacity, useWindowDimensions } from 'react-native'
 import * as SafeAreaContext from 'react-native-safe-area-context';
 import type { ReactTestRendererJSON } from 'react-test-renderer';
 import { colors, dimens } from '@/core/config/theme';
+import { AppIcon } from '@/core/ui/icons';
 import { Text } from '@/core/ui/Text';
 import { BottomBar, useBottomBarSpace, type BottomBarItem } from '../BottomBar';
 
@@ -68,6 +69,32 @@ const isTouchableDisabled = (testID: string): boolean => {
 
 const labelColour = (label: string): unknown =>
   (StyleSheet.flatten(screen.getByText(label).props.style) as { color?: unknown }).color;
+
+const setWindow = (width: number, height: number, fontScale = 1) =>
+  (useWindowDimensions as unknown as jest.Mock).mockReturnValue({
+    width,
+    height,
+    scale: 2,
+    fontScale,
+  });
+
+/** The one AppIcon drawn inside this item. */
+const itemIcon = (item: BottomBarItem) =>
+  screen.getByTestId(`bottom-bar-${item}`).findByType(AppIcon);
+
+/** The AppIcon with this name, wherever it is in the bar. */
+const iconNamed = (name: string) => {
+  const found = screen.UNSAFE_getAllByType(AppIcon).filter((node) => node.props.name === name);
+  if (found.length !== 1) throw new Error(`expected one AppIcon named ${name}`);
+  return found[0];
+};
+
+const styleOf = (testID: string) =>
+  StyleSheet.flatten(screen.getByTestId(testID).props.style) as Record<string, unknown>;
+
+const PHONE_OVERHANG =
+  (dimens.bottomBarFab.phone + 2 * dimens.bottomBarFabBorder.phone) / 2 -
+  dimens.bottomBarFabRise.phone;
 
 describe('BottomBar', () => {
   it('draws the four items in order and the (+) button', () => {
@@ -144,6 +171,107 @@ describe('BottomBar', () => {
 
     expect(add.props.accessibilityState.disabled).toBe(true);
     expect(isTouchableDisabled('bottom-bar-add')).toBe(true);
+  });
+
+  it('calls only the pressed item handler', () => {
+    const items: { item: BottomBarItem; handler: 'onHome' | 'onPatients' | 'onProfile' }[] = [
+      { item: 'home', handler: 'onHome' },
+      { item: 'patients', handler: 'onPatients' },
+      { item: 'profile', handler: 'onProfile' },
+    ];
+    const all = ['onHome', 'onPatients', 'onAddPatient', 'onAlerts', 'onProfile'] as const;
+
+    for (const { item, handler } of items) {
+      const props = renderBar({ active: 'alerts' });
+
+      fireEvent.press(screen.getByTestId(`bottom-bar-${item}`));
+
+      for (const name of all) {
+        expect(props[name]).toHaveBeenCalledTimes(name === handler ? 1 : 0);
+      }
+      screen.unmount();
+    }
+  });
+
+  it('keeps the active item enabled and selected when no handler is given at all', () => {
+    renderBar({
+      active: 'home',
+      onHome: undefined,
+      onPatients: undefined,
+      onAddPatient: undefined,
+      onAlerts: undefined,
+      onProfile: undefined,
+    });
+
+    const state = screen.getByTestId('bottom-bar-home').props.accessibilityState;
+
+    expect(state.disabled).toBe(false);
+    expect(state.selected).toBe(true);
+  });
+
+  it('tints the icons: active dark, enabled grey, no handler disabled', () => {
+    renderBar({ active: 'home', onAlerts: undefined });
+
+    expect(itemIcon('home').props.color).toBe(colors.bottomBarActive);
+    expect(itemIcon('patients').props.color).toBe(colors.bottomBarInactive);
+    expect(itemIcon('alerts').props.color).toBe(colors.textDisabled);
+  });
+
+  it('draws each item with its own icon', () => {
+    renderBar();
+
+    expect(itemIcon('home').props.name).toBe('house');
+    expect(itemIcon('patients').props.name).toBe('usersGroup');
+    expect(itemIcon('alerts').props.name).toBe('bell');
+    expect(itemIcon('profile').props.name).toBe('userCircle');
+  });
+
+  it('draws the (+) button in the brand colour with a handler', () => {
+    renderBar();
+
+    expect(styleOf('bottom-bar-add').backgroundColor).toBe(colors.primary);
+    expect(iconNamed('plusRounded').props.color).toBe(colors.bottomBarFabIcon);
+  });
+
+  it('draws the (+) button grey with a white plus without a handler', () => {
+    renderBar({ onAddPatient: undefined });
+
+    expect(styleOf('bottom-bar-add').backgroundColor).toBe(colors.disabledBg);
+    expect(iconNamed('plusRounded').props.color).toBe(colors.white);
+  });
+
+  it('pads the frame top by the (+) overhang', () => {
+    renderBar();
+
+    expect(styleOf('bottom-bar-frame').paddingTop).toBe(PHONE_OVERHANG);
+  });
+
+  it('is 82 dp tall on a phone and scales the tablet height on a wide tablet', () => {
+    renderBar();
+    expect(styleOf('bottom-bar').minHeight).toBe(82);
+    screen.unmount();
+
+    setWindow(800, 1280);
+    renderBar();
+    expect(styleOf('bottom-bar').minHeight).toBe(Math.round((82.5 * 800) / 600));
+    expect(styleOf('bottom-bar').minHeight).toBe(110);
+  });
+
+  // "Patients" at the cap is wider than its 63.6 dp slot; a second line would grow the bar.
+  it('caps the label at 1.3 and keeps every label on one line at font scale 2', () => {
+    setWindow(360, 640, 2);
+    renderBar();
+
+    const lineHeight = (StyleSheet.flatten(screen.getByText('Home').props.style) as {
+      lineHeight?: number;
+    }).lineHeight;
+    expect(lineHeight).toBeCloseTo(16 * 1.3);
+
+    for (const label of ['Home', 'Patients', 'Alerts', 'Profile']) {
+      const text = screen.getByText(label);
+      expect(text.props.numberOfLines).toBe(1);
+      expect(text.props.adjustsFontSizeToFit).toBe(true);
+    }
   });
 
   it('keeps the active item dark even when it has no handler', () => {

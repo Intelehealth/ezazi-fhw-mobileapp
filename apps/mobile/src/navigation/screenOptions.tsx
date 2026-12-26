@@ -5,13 +5,9 @@ import type { HeaderNavigation } from '@/features/labour-care-guide/components/P
 import type { VisitRouteParams } from './types';
 
 /**
- * The header presets (MOBILE_STACK §3.1). A navigator group picks the default its screens
- * mostly need; an exception overrides it with one `options={…}` on the screen.
- *
- * Every preset sets its own status bar style. Once one screen sets a style, the
- * navigator applies a style on every screen change, and a screen that sets none
- * gets white icons. So Home, after End Shift, would show white icons on a white bar.
- * 'dark' is the same dark icons App.tsx's "auto" gives in light mode.
+ * Header presets (MOBILE_STACK §3.1): a navigator group picks a default; a screen overrides it with
+ * `options={…}`. Each sets its status bar style: once any screen sets one, a screen that sets none
+ * gets white icons (Home after End Shift: white on white). 'dark' = App.tsx's "auto" in light mode.
  */
 export const brandAppBar: NativeStackNavigationOptions = {
   headerShown: true,

@@ -1,5 +1,7 @@
 import '@/core/i18n';
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet, View } from 'react-native';
+import { InitialsAvatar } from '@/core/ui/InitialsAvatar';
 import { PatientListRow } from '../PatientListRow';
 
 const onPress = jest.fn();
@@ -83,5 +85,15 @@ describe('PatientListRow', () => {
     fireEvent.press(screen.getByRole('button'));
 
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('draws the initials in a circle', () => {
+    render(<PatientListRow name={NAME} meta={META} onPress={onPress} />);
+
+    const box = StyleSheet.flatten(
+      screen.UNSAFE_getByType(InitialsAvatar).findByType(View).props.style,
+    ) as { width: number; borderRadius: number };
+
+    expect(box.borderRadius).toBe(box.width / 2);
   });
 });

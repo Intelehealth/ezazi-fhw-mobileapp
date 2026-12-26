@@ -1,7 +1,7 @@
 import React, { forwardRef } from 'react';
 import { StyleProp, StyleSheet, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
 import { colors, dimens } from '@/core/config/theme';
-import { Text } from '@/core/ui/Text';
+import { MAX_TEXT_SCALE, Text } from '@/core/ui/Text';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
 import { pregnancyDetailsColors } from './pregnancyDetailsColors';
 import { PregnancyDetailsFieldLabel } from './PregnancyDetailsFieldLabel';
@@ -63,6 +63,7 @@ export const PregnancyDetailsTextField = forwardRef<TextInput, PregnancyDetailsT
         >
           {leftSlot != null && <View style={{ marginRight: slotGap }}>{leftSlot}</View>}
           <TextInput
+            maxFontSizeMultiplier={MAX_TEXT_SCALE}
             ref={ref}
             style={[styles.input, { fontSize: fs('input') }]}
             placeholderTextColor={colors.placeholder}

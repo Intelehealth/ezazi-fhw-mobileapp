@@ -76,7 +76,10 @@ function useBottomBarSizes() {
   };
 }
 
-/** Bottom padding a screen's scroll content needs so nothing hides behind the bar or the (+) button. */
+/**
+ * Bottom padding a screen's scroll content needs so nothing hides behind the bar or the (+) button.
+ * Right at the 1.3 text cap too: the label stays on one line, so the content (75.8) stays inside 82.
+ */
 export function useBottomBarSpace(): number {
   const insets = useSafeAreaInsets();
   const { barHeight, overhang } = useBottomBarSizes();
@@ -137,10 +140,8 @@ export const BottomBar: React.FC<BottomBarProps> = ({
     const isActive = key === active;
     const label = t(`bottomBar.${key}`);
     const onPress = handlers[key];
-    // No handler means nothing to go to, so the item reads as disabled - but
-    // never the item for the screen you are already on: it stays drawn active
-    // and simply does nothing when tapped. Turning an item on later needs only
-    // a handler.
+    // No handler: the item reads as disabled (a handler alone turns it on). Never the
+    // active item: it stays drawn active and does nothing when tapped.
     const isDisabled = !onPress && !isActive;
     const tint = isActive
       ? colors.bottomBarActive
@@ -165,6 +166,9 @@ export const BottomBar: React.FC<BottomBarProps> = ({
         {/* Figma asks for Lato SemiBold; the app loads 400, 700 and 900 only,
             so core/ui/Text draws 600 as Bold until a 600 face is added. */}
         <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.85}
           style={[
             styles.label,
             {
@@ -194,9 +198,8 @@ export const BottomBar: React.FC<BottomBarProps> = ({
   };
 
   return (
-    // box-none so a tap on the see-through part beside the (+) button reaches
-    // the screen behind. The overhang is padding, not a fixed height, so the
-    // bar can still grow with the system font size.
+    // box-none: a tap beside the (+) button reaches the screen behind. The overhang is
+    // padding, not a fixed height, so the bar can still grow with the system font size.
     <View
       testID="bottom-bar-frame"
       pointerEvents="box-none"
@@ -304,8 +307,8 @@ const styles = StyleSheet.create({
     letterSpacing: letterSpacing.bottomBarLabel,
   },
 
-  // Figma draws two soft black 4% layers; one soft shadow is as close as each
-  // platform gets.
+  // The bar keeps elevation for its own shadow (Figma: two soft black 4% layers). The (+) row's
+  // elevation 9 exists only to sit above this 8, as Android draws siblings by elevation.
   shadow: {
     elevation: BAR_ELEVATION, // ignored off Android
     ...Platform.select({

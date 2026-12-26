@@ -12,6 +12,8 @@ import { initialsOf } from '@/core/utils/initials';
  * when the name gives any, the person glyph when not. Translates and reads nothing.
  */
 const EMPTY_GLYPH_RATIO = 0.4;
+// The letters' size is capped at this share of the box, so they fit the small boxes.
+const LETTER_MAX_RATIO = 0.42;
 
 export interface InitialsAvatarProps {
   name: string;
@@ -30,6 +32,7 @@ export const InitialsAvatar: React.FC<InitialsAvatarProps> = ({ name, size, corn
   const radius = cornerRadius ?? side / 2;
 
   const initials = initialsOf(name);
+  const letterSize = Math.min(fs('patientListInitials'), Math.round(side * LETTER_MAX_RATIO));
 
   return (
     <View style={[styles.box, { width: side, height: side, borderRadius: radius }]}>
@@ -40,7 +43,15 @@ export const InitialsAvatar: React.FC<InitialsAvatarProps> = ({ name, size, corn
           color={colors.icon}
         />
       ) : (
-        <Text style={[styles.initials, { fontSize: fs('patientListInitials') }]}>{initials}</Text>
+        // Two wide capitals ("MW") shrink to fit rather than spill out at a large font size.
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.6}
+          style={[styles.initials, { fontSize: letterSize }]}
+        >
+          {initials}
+        </Text>
       )}
     </View>
   );

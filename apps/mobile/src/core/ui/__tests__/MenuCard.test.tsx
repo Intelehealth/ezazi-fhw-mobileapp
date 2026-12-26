@@ -1,7 +1,30 @@
 import '@/core/i18n';
 import { render, screen, fireEvent } from '@testing-library/react-native';
-import { Modal } from 'react-native';
+import { Modal, StyleSheet, useWindowDimensions } from 'react-native';
+import { colors, dimens } from '@/core/config/theme';
+import { AppIcon } from '@/core/ui/icons';
 import { MenuCard } from '../MenuCard';
+
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: jest.fn(),
+}));
+
+const setWidth = (width: number) =>
+  (useWindowDimensions as unknown as jest.Mock).mockReturnValue({
+    width,
+    height: 640,
+    scale: 2,
+    fontScale: 1,
+  });
+
+// A 360 dp phone, so the assertions below read the `phone` tokens.
+beforeEach(() => {
+  setWidth(360);
+});
+
+const styleOf = (testID: string) =>
+  StyleSheet.flatten(screen.getByTestId(testID).props.style) as Record<string, unknown>;
 
 function renderCard(overrides: Partial<React.ComponentProps<typeof MenuCard>> = {}) {
   const props = {
@@ -66,6 +89,35 @@ describe('MenuCard', () => {
     fireEvent(screen.UNSAFE_getByType(Modal), 'requestClose');
 
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens under the app bar, lined up with the menu button', () => {
+    renderCard({ top: 100 });
+
+    const card = styleOf('menu-card');
+
+    expect(card.top).toBe(100 + dimens.menuCardGap.phone);
+    expect(card.right).toBe(dimens.appBarHPad);
+    expect(card.width).toBe(320);
+  });
+
+  it('narrows the card to keep both gutters on a narrow phone', () => {
+    setWidth(340);
+    renderCard();
+
+    expect(styleOf('menu-card').width).toBe(300);
+  });
+
+  it('draws the End Shift row in the danger colours', () => {
+    renderCard();
+
+    const power = screen.UNSAFE_getAllByType(AppIcon).filter((node) => node.props.name === 'power');
+    const title = StyleSheet.flatten(screen.getByText('End Shift').props.style) as { color?: unknown };
+
+    expect(styleOf('menu-card-end-shift').backgroundColor).toBe(colors.menuDangerRowBg);
+    expect(title.color).toBe(colors.menuDangerAccent);
+    expect(power).toHaveLength(1);
+    expect(power[0].props.color).toBe(colors.menuDangerAccent);
   });
 
   it('presses nothing while every row is disabled', () => {
