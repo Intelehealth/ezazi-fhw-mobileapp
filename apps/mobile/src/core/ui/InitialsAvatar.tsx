@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { colors, dimens } from '@/core/config/theme';
 import { AppIcon } from '@/core/ui/icons';
-import { Text } from '@/core/ui/Text';
+import { Text, useShrinkToFit } from '@/core/ui/Text';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
 import { initialsOf } from '@/core/utils/initials';
 
@@ -25,6 +25,7 @@ export interface InitialsAvatarProps {
 
 export const InitialsAvatar: React.FC<InitialsAvatarProps> = ({ name, size, cornerRadius }) => {
   const { fs, isTablet, scale } = useResponsive();
+  const shrink = useShrinkToFit();
 
   const side =
     size ?? (isTablet ? scale(dimens.patientListAvatar.tablet) : dimens.patientListAvatar.phone);
@@ -46,7 +47,7 @@ export const InitialsAvatar: React.FC<InitialsAvatarProps> = ({ name, size, corn
         // Two wide capitals ("MW") shrink to fit rather than spill out at a large font size.
         <Text
           numberOfLines={1}
-          adjustsFontSizeToFit
+          adjustsFontSizeToFit={shrink}
           minimumFontScale={0.6}
           style={[styles.initials, { fontSize: letterSize }]}
         >

@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react-native';
 import { StyleSheet, useWindowDimensions } from 'react-native';
 import { colors } from '@/core/config/theme';
 import { PickCheckbox } from '../PickCheckbox';
+import { AppIcon } from '@/core/ui/icons';
 
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
@@ -33,5 +34,12 @@ describe('PickCheckbox', () => {
 
     expect(screen.getByTestId('pick-checkbox-checked')).toBeTruthy();
     expect(screen.queryByTestId('pick-checkbox-empty')).toBeNull();
+  });
+
+  // White on the white card, a pick would not show.
+  it('draws the ticked box in the brand colour', () => {
+    render(<PickCheckbox checked />);
+
+    expect(screen.UNSAFE_getByType(AppIcon).props.color).toBe(colors.primary);
   });
 });

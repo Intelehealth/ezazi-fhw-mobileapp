@@ -74,4 +74,16 @@ describe('PregnancyDetailsSearchField', () => {
 
     expect(screen.getByLabelText('Select Primary Doctor')).toBeTruthy();
   });
+
+  it('caps how far the phone font size can grow the typed text', () => {
+    render(
+      <PregnancyDetailsSearchField
+        placeholder={PLACEHOLDER}
+        value=""
+        onChangeText={onChangeText}
+      />,
+    );
+
+    expect(screen.getByPlaceholderText(PLACEHOLDER).props.maxFontSizeMultiplier).toBe(1.3);
+  });
 });

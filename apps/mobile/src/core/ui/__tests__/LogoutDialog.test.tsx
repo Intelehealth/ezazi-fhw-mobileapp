@@ -2,6 +2,7 @@ import '@/core/i18n';
 import { Modal, Text } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { LogoutDialog } from '../LogoutDialog';
+import { AppIcon } from '../icons';
 
 const QUESTION = 'Are you sure you want to Logout?';
 const onConfirm = jest.fn();
@@ -71,5 +72,13 @@ describe('LogoutDialog', () => {
     renderDialog(false);
 
     expect(screen.queryByText(QUESTION)).toBeNull();
+  });
+
+  // The warning circle, as Reset app: the menu's dialogs look alike.
+  it('asks in the warning tone', () => {
+    renderDialog();
+
+    const icons = screen.UNSAFE_getAllByType(AppIcon);
+    expect(icons.find((icon) => icon.props.name === 'dangerCircle')).toBeTruthy();
   });
 });

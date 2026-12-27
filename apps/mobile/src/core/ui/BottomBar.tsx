@@ -4,16 +4,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { colors, dimens, letterSpacing } from '@/core/config/theme';
 import { AppIcon, type IconName } from '@/core/ui/icons';
-import { Text } from '@/core/ui/Text';
+import { Text, useShrinkToFit } from '@/core/ui/Text';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
 
 /**
  * The floating bottom bar - Home, Patients, the raised (+) button, Alerts and
  * Profile. Figma 1:23472.
  *
- * There is no tab navigator and there will not be one: each screen is opened
- * directly, so the bar only calls the handlers it is given. A screen says which
- * item it is on through `active`.
+ * There is no tab navigator, now or later: each screen is opened directly, so the bar
+ * only calls the handlers it is given. A screen says which item it is on through `active`.
  */
 
 export type BottomBarItem = 'home' | 'patients' | 'alerts' | 'profile';
@@ -78,7 +77,8 @@ function useBottomBarSizes() {
 
 /**
  * Bottom padding a screen's scroll content needs so nothing hides behind the bar or the (+) button.
- * Right at the 1.3 text cap too: the label stays on one line, so the content (75.8) stays inside 82.
+ * At the 1.3 font setting the label stays on one line, so the bar needs 77.8 and stays 82 tall.
+ * Above that setting Android still grows the label's line height, so the bar can grow past 82.
  */
 export function useBottomBarSpace(): number {
   const insets = useSafeAreaInsets();
@@ -96,6 +96,7 @@ export const BottomBar: React.FC<BottomBarProps> = ({
 }) => {
   const { t } = useTranslation();
   const { fs, width } = useResponsive();
+  const shrink = useShrinkToFit();
   const insets = useSafeAreaInsets();
   const {
     barHeight,
@@ -167,7 +168,7 @@ export const BottomBar: React.FC<BottomBarProps> = ({
             so core/ui/Text draws 600 as Bold until a 600 face is added. */}
         <Text
           numberOfLines={1}
-          adjustsFontSizeToFit
+          adjustsFontSizeToFit={shrink}
           minimumFontScale={0.85}
           style={[
             styles.label,

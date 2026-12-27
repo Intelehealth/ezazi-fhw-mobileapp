@@ -5,6 +5,7 @@ import type { ReactTestInstance } from 'react-test-renderer';
 import { colors, dimens } from '@/core/config/theme';
 import { Text } from '@/core/ui/Text';
 import { ConfirmHandoverDialog } from '../ConfirmHandoverDialog';
+import { AppIcon } from '@/core/ui/icons';
 
 // A 360 × 640 dp phone, so the list height below is a fifth of 640.
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
@@ -146,5 +147,12 @@ describe('ConfirmHandoverDialog', () => {
       dimens.handoverSectionGap.phone,
     );
     expect(marginTopOf(screen.getByTestId('handover-patients'))).toBe(dimens.handoverSectionGap.phone);
+  });
+
+  it('asks in the info tone: the purple refresh icon', () => {
+    setup();
+
+    const icon = screen.UNSAFE_getAllByType(AppIcon).find((node) => node.props.name === 'refresh');
+    expect(icon?.props.color).toBe(colors.dialogInfoIcon);
   });
 });

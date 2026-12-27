@@ -82,9 +82,10 @@ describe('HomePatientsHeader', () => {
       .UNSAFE_getAllByType(TouchableOpacity)
       .find((node) => node.props.testID === 'home-view-all');
     const hitSlop = touchable?.props.hitSlop as { top: number; bottom: number };
-    // Jest's window is 750 wide (tablet, scale 1.25). Unscaled, as the component reads it:
-    // core Text draws the rendered line height 1.3× bigger under jest's font scale of 2.
-    const lineHeight = Math.round(fontSizes.homeViewAll.tablet * 1.25);
+    // Jest's window is 750 wide (tablet, scale 1.25); the line height is the link's font size.
+    const lineHeight = styleOfText('View all').lineHeight ?? 0;
+
+    expect(lineHeight).toBe(Math.round(fontSizes.homeViewAll.tablet * 1.25));
 
     expect(hitSlop.top + hitSlop.bottom + lineHeight).toBeGreaterThanOrEqual(48);
   });

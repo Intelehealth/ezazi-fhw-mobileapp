@@ -94,4 +94,16 @@ describe('ShiftHeader', () => {
     expect(size + slop.top + slop.bottom).toBeGreaterThanOrEqual(MIN_TOUCH);
     expect(size + slop.left + slop.right).toBeGreaterThanOrEqual(MIN_TOUCH);
   });
+
+  it('calls the sync button Sync now for a screen reader', () => {
+    renderHeader(jest.fn());
+
+    expect(screen.getByRole('button', { name: 'Sync now' })).toBeTruthy();
+  });
+
+  it('marks the title as a heading for a screen reader', () => {
+    renderHeader();
+
+    expect(screen.getByRole('header', { name: 'End Shift' })).toBeTruthy();
+  });
 });

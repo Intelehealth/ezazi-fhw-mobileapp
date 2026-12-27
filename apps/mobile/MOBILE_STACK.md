@@ -60,7 +60,7 @@ ezazi-monorepo/
 │           │   │   ├── screens/ components/ data/   ( + stores/ domain/ as needed )
 │           │   ├── home/             #   post-login landing (legacy HomeActivity)
 │           │   ├── patient/ · search/ · visit/ · labour-care-guide/ · pregnancy-details/ · shift/ · postpartum/ · prescription/ · teleconsult/
-│           ├── navigation/           # auth-gated root navigator + the two header presets (no per-feature navigators yet)
+│           ├── navigation/           # auth-gated root navigator + the five header presets (no per-feature navigators yet)
 │           └── types/                # ambient declarations only (process.d.ts)
 ```
 
@@ -233,7 +233,7 @@ Enforcing it immediately surfaced a real violation: `HomeScreen` imported `featu
 | 🔧 **Port with structural rewrite** | **Auth screens** and existing screens — keep flows/logic, rebuild to **RHF+zod**. *"Reuse" ≠ copy verbatim.* ✅ The feature-modular structure itself is **done** (restructure Phases 0–4, 2026-09-10). |
 | ✅ **Replaced (done)** | `apps/mobile/src/db` — WatermelonDB → **expo-sqlite + Drizzle** (15-table schema ported, migrations generated; landed with the SDK 57 migration) |
 | ✅ **DB layer (done)** | 12 repositories behind `core/db/repositories/index.ts`, `relations()` for `with:` queries, FK + dirty-flag (`sync`) indexes, and the test suite — 22 specs under `core/db/__tests__/`. Migrations run through `migrate()` inside `ensureSchema()`, **not** `useMigrations` in `App.tsx`. Verified on device 2026-10-12. |
-| 🔴 **Removed, being rebuilt** | `core/sync` — the sync module was deleted on 2026-12-02 and is being rebuilt at that path (it used to be `core/db/sync`). It runs on the first download, on Refresh and after a registration saves; logout starts one in the background, and Reset app pushes first and waits — nothing calls the Reset app store yet, the menu is parked (`.notes/SYNC_BUILD_PLAN.md` Q30). *(Built 2026-12-15: steps TRIG-3 to TRIG-7, commit `6c0d7b1`. Until then this said "Nothing of it is running.")* *(Logout and Reset app built 2026-12-15: steps TRIG-8 to TRIG-10. Until then this said they do not sync yet.)* The plan is `.notes/SYNC_PLAN.md`; read it before building any part of sync. **Still to build:** `core/services` LiveKit, RNFirebase, socket.io (the background-task half — `monitor/`, `batteryGuard/` — is done). |
+| 🔴 **Removed, being rebuilt** | `core/sync` — the sync module was deleted on 2026-12-02 and is being rebuilt at that path (it used to be `core/db/sync`). It runs on the first download, on Refresh and after a registration saves; logout starts one in the background, and Reset app pushes first and waits — nothing calls the Reset app store yet: the menu (`core/ui/MenuCard.tsx`) and the Reset app dialogs (`core/ui/ResetAppDialogs.tsx`) are built, and wiring them waits for the Home plan's C2 and C3 (`.notes/HOME_SCREEN_PLAN.md`). *(Until 2026-12-26 this said the menu is parked, `.notes/SYNC_BUILD_PLAN.md` Q30.)* *(Built 2026-12-15: steps TRIG-3 to TRIG-7, commit `6c0d7b1`. Until then this said "Nothing of it is running.")* *(Logout and Reset app built 2026-12-15: steps TRIG-8 to TRIG-10. Until then this said they do not sync yet.)* The plan is `.notes/SYNC_PLAN.md`; read it before building any part of sync. **Still to build:** `core/services` LiveKit, RNFirebase, socket.io (the background-task half — `monitor/`, `batteryGuard/` — is done). |
 
 <!-- Superseded 2026-10-15 (Kaveri): adds `@ezazi/clinical-rules`, the new shared clinical rules package (commit 3083a9e), so mobile and web use one copy of the rules. Original text kept for reference:
 | ✅ **Already extracted (shared)** | `@ezazi/api-client`, `@ezazi/config`, `@ezazi/types` — consume, don't duplicate |
@@ -269,8 +269,8 @@ Enforcing it immediately surfaced a real violation: `HomeScreen` imported `featu
 5. Build screens; **RHF+zod** for forms; subscribe to live queries / Zustand.
 6. Register screens in the feature's navigator; wire into the root navigator.
 -->
-5. Build screens inside the right body shell (§3.1); **RHF+zod** for forms; subscribe to live queries / Zustand.
-6. Register screens in `src/navigation/RootNavigator.tsx` — inside the authenticated `Stack.Group` if they need a session. (There are no per-feature navigators yet; add one only when a feature needs its own nested stack.) App bar: inherit the group's header preset, or override with `options={brandAppBar | noHeader}` (§3.1). App bar: inherit the group's header preset, or override with `options={brandAppBar | noHeader | patientAppBar | patientCaptureAppBar}` (§3.1).
+5. Build screens inside the right body shell (§3.1), or in a root View of their own that pads its own edges (UI_CONVENTIONS §13); **RHF+zod** for forms; subscribe to live queries / Zustand.
+6. Register screens in `src/navigation/RootNavigator.tsx` — inside the authenticated `Stack.Group` if they need a session. (There are no per-feature navigators yet; add one only when a feature needs its own nested stack.) App bar: inherit the group's header preset, or override with `options={brandAppBar | noHeader | ownHeader | patientAppBar | patientCaptureAppBar}` (§3.1).
 7. Tests: repository, critical live query, sync reconciliation.
 8. Respect boundaries: import only `core/*`, `@ezazi/*`, and this feature.
 9. In `apps/mobile`: `npx tsc --noEmit && npx eslint "src/**/*.{ts,tsx}" App.tsx && npx jest`, then `npx expo-doctor`. Do not use the root `turbo run typecheck lint test` as the gate — it is red for `apps/web` reasons mobile must not fix.

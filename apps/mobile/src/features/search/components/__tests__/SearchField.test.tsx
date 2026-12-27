@@ -32,4 +32,10 @@ describe('SearchField', () => {
 
     expect(screen.UNSAFE_getByType(TextInput).props.placeholder).toBeUndefined();
   });
+
+  it('caps how far the phone font size can grow the typed text', () => {
+    render(<SearchField value="" onChangeText={onChangeText} />);
+
+    expect(screen.UNSAFE_getByType(TextInput).props.maxFontSizeMultiplier).toBe(1.3);
+  });
 });

@@ -11,12 +11,12 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   default: jest.fn(),
 }));
 
-const setWindow = (width: number, height: number) =>
+const setWindow = (width: number, height: number, fontScale = 1) =>
   (useWindowDimensions as unknown as jest.Mock).mockReturnValue({
     width,
     height,
     scale: 2,
-    fontScale: 1,
+    fontScale,
   });
 
 beforeEach(() => {
@@ -95,7 +95,9 @@ describe('InitialsAvatar', () => {
     expect(letterSize('PJ')).toBe(13);
   });
 
-  it('keeps the letters on one line and lets them shrink to fit', () => {
+  // Shrink-to-fit runs only above the normal font size (useShrinkToFit in core/ui/Text).
+  it('keeps the letters on one line and lets them shrink to fit at a large font size', () => {
+    setWindow(360, 640, 2);
     render(<InitialsAvatar name="Mary Wills" />);
 
     const letters = screen.getByText('MW');
@@ -103,6 +105,12 @@ describe('InitialsAvatar', () => {
     expect(letters.props.numberOfLines).toBe(1);
     expect(letters.props.adjustsFontSizeToFit).toBe(true);
     expect(letters.props.minimumFontScale).toBe(0.6);
+  });
+
+  it('keeps the letters at full size at the normal font size', () => {
+    render(<InitialsAvatar name="Mary Wills" />);
+
+    expect(screen.getByText('MW').props.adjustsFontSizeToFit).toBe(false);
   });
 
   // A narrow tablet, where a 0.4 cap would cut the scaled letters by 1 dp.

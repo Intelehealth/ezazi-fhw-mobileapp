@@ -84,20 +84,22 @@ describe('StatCard', () => {
     setWindow(360, 2);
     renderCard();
 
-    const style = StyleSheet.flatten(screen.getByText(LABEL).props.style) as {
-      fontSize?: number;
-    };
+    const label = screen.getByText(LABEL);
+    const style = StyleSheet.flatten(label.props.style) as { fontSize?: number };
     expect(style.fontSize).toBe(12);
+    expect(label.props.allowFontScaling).toBe(false);
+    expect(label.props.maxFontSizeMultiplier).toBeUndefined();
   });
 
   it('lets the label grow with the font setting on a tablet, up to the 1.3× cap', () => {
     setWindow(800, 2);
     renderCard();
 
-    const style = StyleSheet.flatten(screen.getByText(LABEL).props.style) as {
-      fontSize?: number;
-    };
-    expect(style.fontSize).toBe(Math.round((15 * 800) / 600) * 1.3);
+    const label = screen.getByText(LABEL);
+    const style = StyleSheet.flatten(label.props.style) as { fontSize?: number };
+    expect(style.fontSize).toBe(Math.round((15 * 800) / 600));
+    expect(label.props.allowFontScaling).not.toBe(false);
+    expect(label.props.maxFontSizeMultiplier).toBe(1.3);
   });
 
   it.each([

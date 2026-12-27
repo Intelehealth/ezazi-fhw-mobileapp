@@ -130,6 +130,16 @@ describe('PatientIdentityCard', () => {
       expect(screen.getByText('𐌀P')).toBeTruthy();
     });
 
+    // A wide pair at a large font size is wider than the tablet circle, which clips.
+    it('keeps the initials on one line and lets them shrink to fit', () => {
+      render(<PatientIdentityCard name="Wanda Wills" patientId="N/A" photoPath={null} />);
+
+      const letters = screen.getByText('WW');
+
+      expect(letters.props.numberOfLines).toBe(1);
+      expect(letters.props.adjustsFontSizeToFit).toBe(true);
+    });
+
     /**
      * The glyph is still there for the one case initials cannot cover: a read
      * that came back with no row at all.

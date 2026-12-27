@@ -122,6 +122,12 @@ describe('EndShiftScreen', () => {
     expect(screen.getByTestId('shift-search-input').props.accessibilityLabel).toBe('Search patients');
   });
 
+  it('caps how far the phone font size can grow the search text', () => {
+    renderScreen();
+
+    expect(screen.getByTestId('shift-search-input').props.maxFontSizeMultiplier).toBe(1.3);
+  });
+
   // The first tap on a card must work while the keyboard is open.
   it('lets a card take the first tap while the keyboard is open', () => {
     renderScreen();

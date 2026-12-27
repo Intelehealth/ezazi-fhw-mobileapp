@@ -32,7 +32,7 @@ import { useAuthStore } from '@/core/session/auth.store';
 const LOGO_ASPECT = 364 / 144;
 
 const MIN_TOUCH = 48; // Android guidance: no touch target smaller than this (UI_CONVENTIONS §11)
-const TOWARD = 4;     // each button reaches only this far toward the other, so they never overlap
+const TOWARD = 4;     // short reach toward the other button, so they never overlap
 
 interface BrandAppBarProps {
   /**
@@ -80,9 +80,8 @@ export const BrandAppBar: React.FC<BrandAppBarProps> = ({ onMenuPress, onSyncPre
 
   const statusBarH = Platform.OS === 'android' ? (StatusBar.currentHeight ?? dimens.statusBarFallback) : 0;
 
-  // Logged out, the bar is not shown, but it keeps the status bar's height
-  // (like Android's View.INVISIBLE, not GONE): the bar is what holds the screen
-  // below the status bar, and ScreenLayout counts on that.
+  // Logged out, the bar keeps only the status bar's height (Android's INVISIBLE, not GONE):
+  // it holds the screen below the status bar, and ScreenLayout counts on that.
   if (!loggedIn) return <View testID="brand-app-bar-hidden" style={{ height: statusBarH }} />;
 
   const barHeight  = isTablet ? fromFigma(64) : dimens.appBarHeight;
@@ -96,9 +95,8 @@ export const BrandAppBar: React.FC<BrandAppBarProps> = ({ onMenuPress, onSyncPre
   const menuGap    = isTablet ? fromFigma(14.5) : dimens.appBarMenuGap;
   const hPad       = isTablet ? scale(dimens.appBarHPadTablet) : dimens.appBarHPad;
 
-  // Worked out from the sizes, so every screen gets a 48 x 48 touch area.
-  // Sync reaches left toward the text, menu reaches right toward the screen edge:
-  // neither is a button, so there is nothing to overlap on that side.
+  // 48 x 48 touch areas, worked out from the sizes. Sync reaches left toward the text, menu
+  // right toward the screen edge: neither side has a button to overlap.
   const syncSlop = {
     top:    Math.max(0, (MIN_TOUCH - syncSize) / 2),
     bottom: Math.max(0, (MIN_TOUCH - syncSize) / 2),

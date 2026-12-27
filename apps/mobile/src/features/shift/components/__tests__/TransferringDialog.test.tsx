@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet, useWindowDimensions } from 'react-native';
 import { colors, dimens } from '@/core/config/theme';
 import { TransferringDialog } from '../TransferringDialog';
+import { AppIcon } from '@/core/ui/icons';
 
 // The real window by default, so the tests that set no size see the jest window as before.
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => {
@@ -86,5 +87,12 @@ describe('TransferringDialog', () => {
     rerender(<TransferringDialog visible progress={0.5} onClose={onClose} />);
     fireEvent.press(screen.getByRole('button', { name: 'Close dialog' }));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the info tone: the purple refresh icon', () => {
+    render(<TransferringDialog visible progress={0.5} />);
+
+    const icon = screen.UNSAFE_getAllByType(AppIcon).find((node) => node.props.name === 'refresh');
+    expect(icon?.props.color).toBe(colors.dialogInfoIcon);
   });
 });

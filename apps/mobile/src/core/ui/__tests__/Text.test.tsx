@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react-native';
 import { StyleSheet, useWindowDimensions } from 'react-native';
 import type { TextStyle } from 'react-native';
-import { MAX_TEXT_SCALE, Text } from '../Text';
+import { MAX_TEXT_SCALE, Text, useShrinkToFit } from '../Text';
 
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
@@ -56,51 +56,43 @@ describe('Text', () => {
 
     expect(faceOf('A')).toBe('DMSans_500Medium');
   });
+
+  // Android falls back to Roboto if a weight is sent next to the Lato face.
+  it('sends weight normal with the Lato face', () => {
+    render(<Text style={{ fontWeight: '900' }}>A</Text>);
+
+    expect(styleOf('A').fontWeight).toBe('normal');
+  });
 });
 
 describe('Text scale cap', () => {
-  it('caps size, line height and letter spacing at 1.3 when the phone asks for 2', () => {
-    setFontScale(2);
+  it('sends the 1.3 cap and leaves size, line height and letter spacing as set', () => {
     render(<Text style={{ fontSize: 10, lineHeight: 20, letterSpacing: 1 }}>A</Text>);
 
+    const text = screen.getByText('A');
     const style = styleOf('A');
 
-    expect(style.fontSize).toBeCloseTo(13);
-    expect(style.lineHeight).toBeCloseTo(26);
-    expect(style.letterSpacing).toBeCloseTo(1.3);
-    expect(screen.getByText('A').props.allowFontScaling).toBe(false);
+    expect(text.props.maxFontSizeMultiplier).toBe(MAX_TEXT_SCALE);
+    expect(text.props.allowFontScaling).not.toBe(false);
+    expect(style.fontSize).toBe(10);
+    expect(style.lineHeight).toBe(20);
+    expect(style.letterSpacing).toBe(1);
   });
 
-  it("scales a caller's own font family the same way, and keeps the family", () => {
-    setFontScale(2);
+  it("sends the cap with a caller's own font family, and keeps the family", () => {
     render(
       <Text style={{ fontFamily: 'DMSans_500Medium', fontSize: 10, lineHeight: 20 }}>A</Text>,
     );
 
     const style = styleOf('A');
 
-    expect(style.fontSize).toBeCloseTo(13);
-    expect(style.lineHeight).toBeCloseTo(26);
+    expect(screen.getByText('A').props.maxFontSizeMultiplier).toBe(MAX_TEXT_SCALE);
+    expect(style.fontSize).toBe(10);
+    expect(style.lineHeight).toBe(20);
     expect(style.fontFamily).toBe('DMSans_500Medium');
-    expect(screen.getByText('A').props.allowFontScaling).toBe(false);
   });
 
-  it('follows a font scale under the cap', () => {
-    setFontScale(1.1);
-    render(<Text style={{ fontSize: 10 }}>A</Text>);
-
-    expect(styleOf('A').fontSize).toBeCloseTo(11);
-  });
-
-  it('honours a font scale below 1', () => {
-    setFontScale(0.85);
-    render(<Text style={{ fontSize: 10 }}>A</Text>);
-
-    expect(styleOf('A').fontSize).toBeCloseTo(8.5);
-  });
-
-  it('leaves the scaling to the platform, capped, when no fontSize is set', () => {
-    setFontScale(2);
+  it('sends the cap when no fontSize is set', () => {
     render(<Text>A</Text>);
 
     const text = screen.getByText('A');
@@ -109,14 +101,38 @@ describe('Text scale cap', () => {
     expect(text.props.allowFontScaling).not.toBe(false);
   });
 
-  it('keeps the size fixed when the caller turns font scaling off', () => {
-    setFontScale(2);
+  it('sends no cap and keeps the size fixed when the caller turns font scaling off', () => {
     render(
       <Text allowFontScaling={false} style={{ fontSize: 10 }}>
         A
       </Text>,
     );
 
+    const text = screen.getByText('A');
+
+    expect(text.props.allowFontScaling).toBe(false);
+    expect(text.props.maxFontSizeMultiplier).toBeUndefined();
     expect(styleOf('A').fontSize).toBe(10);
+  });
+});
+
+function ShrinkProbe() {
+  return <Text>{useShrinkToFit() ? 'shrink' : 'full size'}</Text>;
+}
+
+// React Native's shrink-to-fit draws text smaller even when it fits, so our labels use it only
+// when the phone's font size is above normal.
+describe('useShrinkToFit', () => {
+  it('is off at the normal font size', () => {
+    render(<ShrinkProbe />);
+
+    expect(screen.getByText('full size')).toBeTruthy();
+  });
+
+  it('is on when the phone font size is above normal', () => {
+    setFontScale(1.15);
+    render(<ShrinkProbe />);
+
+    expect(screen.getByText('shrink')).toBeTruthy();
   });
 });

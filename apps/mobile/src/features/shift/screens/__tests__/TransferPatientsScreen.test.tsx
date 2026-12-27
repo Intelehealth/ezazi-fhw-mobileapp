@@ -107,6 +107,13 @@ describe('TransferPatientsScreen', () => {
     );
   });
 
+  // The first tap on a card must work while the keyboard is open.
+  it('lets a card take the first tap while the keyboard is open', () => {
+    renderScreen();
+
+    expect(screen.getByTestId('shift-nurse-list').props.keyboardShouldPersistTaps).toBe('handled');
+  });
+
   it('goes back once when the back button is pressed', () => {
     renderScreen();
 

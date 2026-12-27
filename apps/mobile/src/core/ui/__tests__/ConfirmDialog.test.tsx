@@ -268,4 +268,22 @@ describe('ConfirmDialog', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Close dialog' }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  // Without transparent, Android adds its own dim on top of the backdrop.
+  it('opens on a see-through window', () => {
+    setup();
+
+    expect(screen.UNSAFE_getByType(Modal).props.transparent).toBe(true);
+  });
+
+  it('draws Cancel as the secondary button: Figma grey outline and grey-700 label', () => {
+    setup({ testID: 'dlg' });
+
+    expect(StyleSheet.flatten(screen.getByTestId('dlg-cancel').props.style).borderColor).toBe(
+      colors.buttonSecondaryBorderFigma,
+    );
+    expect(StyleSheet.flatten(screen.getByText('Cancel').props.style).color).toBe(
+      colors.buttonSecondaryTextFigma,
+    );
+  });
 });

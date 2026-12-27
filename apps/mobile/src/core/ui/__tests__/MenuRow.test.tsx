@@ -96,4 +96,16 @@ describe('MenuRow', () => {
     const style = StyleSheet.flatten(screen.getByText(TITLE).props.style) as { color?: string };
     expect(style.color).toBe(colors.menuTitle);
   });
+
+  it('is a button, so TalkBack says it can be pressed', () => {
+    renderRow();
+
+    expect(screen.getByRole('button', { name: TITLE })).toBeTruthy();
+  });
+
+  it('gives the description to a screen reader as the hint', () => {
+    renderRow();
+
+    expect(screen.getByTestId('menu-row').props.accessibilityHint).toBe(DESCRIPTION);
+  });
 });

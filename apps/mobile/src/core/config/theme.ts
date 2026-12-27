@@ -339,9 +339,8 @@ export const colors = {
   patientListDue: palette.registrationSubtitle, // #7B7690 — "Due at 2:30 PM"
   patientListAvatarBg: palette.successSectionHeaderBg, // #EFEDF9 — list initials circle
 
-  // Home Screen — Figma 1:23472 (Home) and 1:23792 (menu card). The Add patient
-  // banner's gradient is `ctaGradientStart` → `ctaGradientEnd` (#2E1E91 → #3922CF),
-  // left to right, so it gets no name of its own.
+  // Home Screen — Figma 1:23472 (Home) and 1:23792 (menu card). The Add patient banner's
+  // gradient is `ctaGradientStart` → `ctaGradientEnd`, left to right, so it has no name of its own.
   statCareBg: palette.statCareBg, // card tint; its icon and chevron are `primary`
   statPendingBg: palette.statPendingBg, // card tint
   statPendingAccent: palette.statPendingAccent, // its icon and chevron
@@ -582,7 +581,7 @@ export const dimens = {
   homeCardInset: { phone: 13, tablet: 13.5 }, // card edge to its icon circle (Figma 18)
   homeIconCircle: { phone: 38, tablet: 38 }, // white icon circle, cards and banners (Figma 51)
   statCardIcon: { phone: 24, tablet: 25 }, // stat card icon (Figma 33)
-  statCardPadding: { phone: 8, tablet: 13.5 }, // stat card padding (Figma 18; tighter on phone so the label fits)
+  statCardPadding: { phone: 8, tablet: 13.5 }, // Figma 18; less on a phone so the label fits
   statCardChevron: { phone: 12, tablet: 15 }, // stat card chevron (Figma 20)
   statCardChevronGap: { phone: 4, tablet: 9.5 }, // label column to chevron
   homeChevron: { phone: 15, tablet: 15 }, // View all, View alerts and menu row chevrons (Figma 20)
@@ -607,7 +606,7 @@ export const dimens = {
   patientCardAvatar: { phone: 32, tablet: 39 }, // initials box (Figma 52)
   patientCardTextGap: { phone: 3, tablet: 6 }, // name, details and stage, between each (Figma 8)
   patientCardObsGap: { phone: 4, tablet: 6 }, // "Observation due" to the pill (Figma 8)
-  patientCardPillHeight: { phone: 20, tablet: 20 }, // pill, and the slot that holds the pill or the time (Figma 27)
+  patientCardPillHeight: { phone: 20, tablet: 20 }, // pill, and its slot shared with the time (Figma 27)
   patientCardPillPadX: { phone: 7, tablet: 8 }, // pill left and right padding (Figma 10.7)
   patientCardRing: { phone: 32, tablet: 43.5 }, // ring outer diameter (Figma 58)
   patientCardRingStroke: { phone: 3, tablet: 3.3 }, // ring thickness (Figma 4.4)
@@ -651,10 +650,11 @@ export const dimens = {
   shiftPadX: { phone: 24, tablet: 30 }, // screen edge to the content, left and right (Figma 40)
   shiftHeaderTop: { phone: 24, tablet: 27 }, // status bar to the header column (Figma 36)
   shiftHeaderGap: { phone: 12, tablet: 13.5 }, // back button to the title column (Figma 18)
+  shiftBackBorder: { phone: 1, tablet: 1.2 }, // back button outline (Figma 1.6)
   shiftTitleGap: { phone: 6, tablet: 6 }, // title to the line under it (Figma 8)
   shiftSyncGap: { phone: 12, tablet: 48.75 }, // title column to the sync icon (Figma 65)
   shiftSearchTop: { phone: 27, tablet: 30 }, // header to the search box (Figma 40)
-  shiftRowGap: { phone: 11, tablet: 12 }, // search to count row, count row to first card, card to card (Figma 16)
+  shiftRowGap: { phone: 11, tablet: 12 }, // gap between search, count row and each card (Figma 16)
   shiftChipPadX: { phone: 10, tablet: 12 }, // "N selected" chip left and right padding (Figma 16)
   shiftChipPadY: { phone: 4, tablet: 6 }, // its top and bottom padding (Figma 8)
   shiftChipRadius: { phone: 11, tablet: 13.5 }, // its corners (Figma 18)
@@ -679,7 +679,7 @@ export const dimens = {
   shiftStageLineHeight: { phone: 15, tablet: 17.25 }, // "Stage 1" (Figma 23)
   // End Shift modals — Figma 172:4650 (Confirm) and 172:4750 (Transferring), same ÷1.3333 rule.
   handoverHeadingGap: { phone: 6, tablet: 7.5 }, // heading to the nurse card (Figma 10)
-  handoverSectionGap: { phone: 16, tablet: 18 }, // nurse card to the patients heading, and that heading to the first card (Figma 24)
+  handoverSectionGap: { phone: 16, tablet: 18 }, // nurse card to heading, heading to first card (Figma 24)
   transferBarHeight: { phone: 8, tablet: 9 }, // the transfer progress bar's track (Figma 12)
   handoverNurseRadius: { phone: 10, tablet: 12 }, // the Confirm Handover nurse card's corners (Figma 16)
 } as const;

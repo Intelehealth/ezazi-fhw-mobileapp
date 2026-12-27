@@ -36,6 +36,7 @@ export const ShiftHeader: React.FC<ShiftHeaderProps> = ({ title, subtitle, onBac
   const { fs, isTablet, scale, fromFigma, cornerRadius } = useResponsive();
 
   const backSize = isTablet ? scale(dimens.patientBackButton.tablet) : dimens.patientBackButton.phone;
+  const backBorder = isTablet ? scale(dimens.shiftBackBorder.tablet) : dimens.shiftBackBorder.phone;
   const glyphSize = isTablet
     ? scale(dimens.registrationFieldIcon.tablet)
     : dimens.registrationFieldIcon.phone;
@@ -61,8 +62,7 @@ export const ShiftHeader: React.FC<ShiftHeaderProps> = ({ title, subtitle, onBac
             width: backSize,
             height: backSize,
             borderRadius: cornerRadius,
-            // Figma 1.6.
-            borderWidth: isTablet ? scale(1.2) : 1,
+            borderWidth: backBorder,
           },
         ]}
       >
@@ -70,7 +70,12 @@ export const ShiftHeader: React.FC<ShiftHeaderProps> = ({ title, subtitle, onBac
       </TouchableOpacity>
 
       <View style={[styles.column, { marginLeft: headerGap, marginRight: syncGap }]}>
-        <Text style={[styles.title, { fontSize: fs('registrationTitle') }]}>{title}</Text>
+        <Text
+          accessibilityRole="header"
+          style={[styles.title, { fontSize: fs('registrationTitle') }]}
+        >
+          {title}
+        </Text>
 
         <Text style={[styles.subtitle, { fontSize: fs('registrationSubtitle'), marginTop: titleGap }]}>
           {subtitle}

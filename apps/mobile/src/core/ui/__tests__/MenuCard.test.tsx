@@ -131,4 +131,24 @@ describe('MenuCard', () => {
     expect(onLogout).not.toHaveBeenCalled();
     expect(onEndShift).not.toHaveBeenCalled();
   });
+
+  // Without transparent, Android dims the whole screen behind the menu.
+  it('opens on a see-through window', () => {
+    renderCard();
+
+    expect(screen.UNSAFE_getByType(Modal).props.transparent).toBe(true);
+  });
+
+  it('names the tap-outside area Close for a screen reader', () => {
+    renderCard();
+
+    expect(screen.getByTestId('menu-card-scrim').props.accessibilityLabel).toBe('Close');
+  });
+
+  it('is 560 wide on an 800 dp tablet', () => {
+    setWidth(800);
+    renderCard();
+
+    expect(styleOf('menu-card').width).toBe(560);
+  });
 });

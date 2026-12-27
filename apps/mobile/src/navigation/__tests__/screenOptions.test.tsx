@@ -36,6 +36,13 @@ describe('status bar style', () => {
   });
 });
 
+/** A screen on ownHeader draws its own header, so no app bar shows above it. */
+describe('own header preset', () => {
+  it('hides the header', () => {
+    expect(ownHeader.headerShown).toBe(false);
+  });
+});
+
 /** The labour presets mount the patient app bar for the route's visit (MOBILE_STACK §3.1). */
 describe('patient app bar presets', () => {
   beforeEach(() => (usePatientHeaderViewModel as jest.Mock).mockReturnValue(PATIENT));

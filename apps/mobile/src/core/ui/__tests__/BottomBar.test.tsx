@@ -262,15 +262,20 @@ describe('BottomBar', () => {
     setWindow(360, 640, 2);
     renderBar();
 
-    const lineHeight = (StyleSheet.flatten(screen.getByText('Home').props.style) as {
-      lineHeight?: number;
-    }).lineHeight;
-    expect(lineHeight).toBeCloseTo(16 * 1.3);
-
     for (const label of ['Home', 'Patients', 'Alerts', 'Profile']) {
       const text = screen.getByText(label);
+      expect(text.props.maxFontSizeMultiplier).toBe(1.3);
       expect(text.props.numberOfLines).toBe(1);
       expect(text.props.adjustsFontSizeToFit).toBe(true);
+    }
+  });
+
+  // React Native's shrink-to-fit draws text smaller even when it fits, so it is off at normal size.
+  it('keeps the labels at full size at the normal font size', () => {
+    renderBar();
+
+    for (const label of ['Home', 'Patients', 'Alerts', 'Profile']) {
+      expect(screen.getByText(label).props.adjustsFontSizeToFit).toBe(false);
     }
   });
 
@@ -282,6 +287,20 @@ describe('BottomBar', () => {
     expect(home.props.accessibilityState.selected).toBe(true);
     expect(labelColour('Home')).toBe(colors.bottomBarActive);
     expect(lineColour('home')).toBe(colors.primary);
+  });
+
+  // Clear boxes: a tap on them must reach what is under them.
+  it('lets taps through the bar frame and the (+) row', () => {
+    renderBar();
+
+    expect(screen.getByTestId('bottom-bar-frame').props.pointerEvents).toBe('box-none');
+    expect(screen.getByTestId('bottom-bar-add-row').props.pointerEvents).toBe('box-none');
+  });
+
+  it('gives the (+) the button role', () => {
+    renderBar();
+
+    expect(screen.getByRole('button', { name: 'Add patient' })).toBeTruthy();
   });
 });
 

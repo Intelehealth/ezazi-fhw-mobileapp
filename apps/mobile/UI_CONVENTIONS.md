@@ -73,7 +73,7 @@ tokens rather than a screen's own gradient colours or `primary` as a stop, so th
 | Situation | Pattern | Source | Component |
 |---|---|---|---|
 | Confirm an action, or leaving a screen with unsaved input | Confirm dialog (§5) | Figma | `ConfirmDialog` |
-| Something the person must allow before going on (permissions, Alarms & reminders) | Gate: a confirm dialog with no ✕ | App decision (Figma has no gate) | `ConfirmDialog` with `hideClose`, or without `cancelLabel` for one button |
+| Something the person must allow before going on (permissions, Alarms & reminders) | Gate: a confirm dialog with no ✕ | App decision (Figma has no gate) | `ConfirmDialog` with `hideClose`, or with no `onCancel` and no `onClose` (the ✕ shows whenever `onClose` is given, and `onClose` defaults to `onCancel`) |
 | A completed action that needs acknowledging (password updated) | Success dialog (§5, success tone) | Figma | `ConfirmDialog` with `tone="success"` |
 | A save failed and the input must be kept | Confirm dialog ("Not saved"); the screen stays open | App decision | `ConfirmDialog` |
 | Choosing one outcome from several (End Stage) | Choice sheet (§6) | Figma | — |
@@ -187,16 +187,19 @@ smaller.
 ## 13. Accessibility and test locators
 
 - **Contrast** (WCAG 2.2 AA): text at least 4.5:1 against its background; icons, borders and controls at least 3:1.
-- **Font scaling**: text follows the system font size, up to 1.3× (Arpan, 2026-12-25). `core/ui/Text` does the scaling
-  itself when a style sets `fontSize` (size, line height and letter spacing × min(fontScale, 1.3), with
-  `allowFontScaling={false}`), because on the New Architecture Android caps the size at `maxFontSizeMultiplier` but
-  still grows the line height by the full system scale. Text with no `fontSize`, and every `TextInput`, uses
-  `maxFontSizeMultiplier={MAX_TEXT_SCALE}`. A label in a fixed width that is too wide at 1.3× gets `numberOfLines`
-  and `adjustsFontSizeToFit` (bottom bar labels, initials, `AppButton` labels). On Android (RN 0.86) `minimumFontScale`
-  is not read (it is iOS-only); Android shrinks such text as far as it must, down to 4 dp. Every label measured so far
-  needs 0.84 or more. Controls use `minHeight`, not a fixed `height`, so labels never clip, except `AppButton`:
-  it keeps its fixed height and shrinks its one-line label to fit instead (Arpan, 2026-12-26). Each screen is
-  checked at 1.3× and at the largest font size (which now draws as 1.3×).
+- **Font scaling**: text follows the system font size, up to 1.3× (Arpan, 2026-12-25). Android applies the cap:
+  `core/ui/Text` sends React Native's own `maxFontSizeMultiplier={MAX_TEXT_SCALE}` on every Text, and every `TextInput`
+  sets it too; the app does not grow text itself (Arpan, 2026-12-26). Android 14 and later grows big text less, on its
+  own curve. Known gap, accepted by Arpan: above the 1.3 setting React Native still grows line height and letter
+  spacing. A Text with `allowFontScaling={false}` keeps its set size and gets no cap. A label in a fixed width that is
+  too wide at 1.3× gets `numberOfLines` and `adjustsFontSizeToFit` (bottom bar labels and initials on one line,
+  `AppButton` labels on up to two). These labels turn `adjustsFontSizeToFit` on only when the phone's font size is
+  above normal (`useShrinkToFit()` in `core/ui/Text`): React Native's shrink loop rounds each size step down, so at
+  normal size it would draw them smaller even though they fit (2026-12-26). On Android (RN 0.86) `minimumFontScale` is not read (it is iOS-only); Android
+  shrinks such text as far as it must, down to 4 dp. Controls use `minHeight`, not a fixed `height`, so labels never
+  clip, except `AppButton`: it keeps its fixed height; a label too wide for one line wraps onto a second line at full
+  size, and shrinks only when it would need a third line or its two lines are taller than the button (Arpan,
+  2026-12-26). Each screen is checked at 1.3× and at the largest font size.
 - **Exception: Home's stat card labels on a phone stay at 12 dp** and do not follow the font size (Arpan,
   2026-12-26). On a 360 dp phone the label column is 66.7 dp and "Completed" is 62.5, so it fits only up to
   1.07×; larger, Android breaks the word in two, and `adjustsFontSizeToFit` does not stop that (the broken word
@@ -205,7 +208,7 @@ smaller.
 - Every icon-only button (✕, back, eye, edit) has an `accessibilityLabel` from `en.json` and `accessibilityRole="button"`.
 - Choices carry their role (`radio`, `checkbox`) and state (`selected`, `checked`, `disabled`).
 - An error or an SOS result is announced to the screen reader; a dialog's title is read first when it opens.
-- Every screen sits in `ScreenLayout` or `FormScreenLayout`, so content stays clear of the system bars and the keyboard. A screen that draws its own header (the `ownHeader` preset: End Shift, Transfer Patients To) may use its own root View instead, and then pads the status bar and the bottom inset itself and wraps its body in `KeyboardSafeView` when it has a text field (2026-12-25).
+- **Every screen keeps its content clear of the status bar, the navigation bar and the keyboard.** `ScreenLayout` and `FormScreenLayout` are the shared shells. A screen may use its own root View instead when it pads its own edges: the top through its navigator header (`brandAppBar`, `patientAppBar`, `patientCaptureAppBar`), or the status bar inset itself under `ownHeader`; the bottom through the safe-area bottom inset, added by the screen or by a bar it draws (`BottomBar` with `useBottomBarSpace()`, the labour action bars); and, with a text field, `KeyboardSafeView` around its body (edge-to-edge: the window no longer resizes for the keyboard). Screens with their own root View today: Home, Timeline, Card Capture, the two registration steps, Patient Registered, Patient Profile, Pregnancy Details, End Shift and Transfer Patients To; Splash draws its picture to the screen edges and has nothing to tap or type near an edge. *(Arpan, 2026-12-26. Until then this said every screen sits in one of the two shells, and only the `ownHeader` screens could use their own root View.)*
 - Elements QA automates carry a `testID`, kept in one registry per feature (sign-in: `src/features/auth/testIds.ts`; labour: `src/features/labour-care-guide/testIds.ts`; End Shift:
   `src/features/shift/testIds.ts`). The shared button, choice, text box and dialog accept a `testID`; a dialog names its parts `<id>-close`, `<id>-cancel`, `<id>-confirm`; a password
   field's eye toggle is `<id>-toggle`.
@@ -221,7 +224,11 @@ smaller.
 | The observations banner's "N Patients" line (`homeMutedText` #7F7B92) is about 3.7:1 on the due card and 3.8:1 on the nothing-due card; Figma's colour (2026-12-25) | `features/home/components/ObservationsBanner.tsx` |
 | The patient card ring number in the "soon" tone (`ringSoonNumber` #FBAF00 on white) is about 1.9:1; Figma's colour (2026-12-25) | `features/home/components/HomePatientCard.tsx` |
 | "PATIENTS (in care)" (`homeSectionTitle` #7B7690 on white) is about 4.3:1; Figma's colour (2026-12-25) | `features/home/components/HomePatientsHeader.tsx` |
-| Controls 44, header buttons 40, compact buttons 40 and the timeline dot 28 are below 48 dp | `theme.ts` `dimens` |
+| The green sync icon (`appBarSync` #0FD197 on white) is about 2.0:1 (1.98), below the 3:1 for icons; Figma's colour (2026-12-26) | `core/ui/BrandAppBar.tsx`, `features/shift/components/ShiftHeader.tsx` |
+| The empty checkbox outline (`checkboxBorder` #B2AACB on white) is about 2.2:1 (2.21), below the 3:1 for controls; Figma's colour (2026-12-26) | `features/shift/components/PickCheckbox.tsx` (End Shift and Transfer Patients To cards) |
+| The bottom bar's inactive item (`bottomBarInactive` #9B97AA on white) is about 2.8:1 (2.84), below 4.5:1 for its label and 3:1 for its icon. Not drawn yet: an item with no handler is greyed out instead. It shows once an item that is not the current screen gets a handler (Home plan C1.6) (2026-12-26) | `core/ui/BottomBar.tsx` |
+| The two registration steps and Pregnancy Details have text fields but no `KeyboardSafeView`: their own `KeyboardAvoidingView` has no `behavior` on Android, so it does nothing there. Not checked on a device (2026-12-26) | `features/patient/components/RegistrationStepLayout.tsx`, `features/pregnancy-details/components/PregnancyDetailsStepLayout.tsx` |
+| Controls 44, header buttons 40, compact buttons (40 on a phone, 38 on the 600 dp tablet) and the timeline dot 28 are below 48 dp | `theme.ts` `dimens`; the tablet compact height is `fromFigma(50)` in `core/ui/AppButton.tsx` |
 | Lato has no Devanagari letters | `core/ui/Text` |
 | Patient registration and its pickers were built before this guidance and draw their own `Modal`s (2026-12-01) | `AppDatePicker`, `AppDropdown`, `PhotoSourceDialog`, `DiscardRegistrationDialog` |
 

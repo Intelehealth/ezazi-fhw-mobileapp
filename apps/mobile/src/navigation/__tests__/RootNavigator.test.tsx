@@ -2,6 +2,8 @@ import { render, screen } from '@testing-library/react-native';
 import { RootNavigator } from '../RootNavigator';
 import { useAuthStore } from '@/core/session/auth.store';
 import type { AuthStatus } from '@/core/session/auth.store';
+import { isValidElement, type ReactNode } from 'react';
+import { ownHeader } from '../screenOptions';
 
 // RootNavigator only cares about `status` — every screen it can render is
 // mocked down to a bare marker so this test exercises its own routing logic
@@ -39,6 +41,23 @@ function setStatus(status: AuthStatus) {
   (useAuthStore as unknown as jest.Mock).mockImplementation(
     (selector: (s: { status: AuthStatus }) => unknown) => selector({ status }),
   );
+}
+
+type RouteElementProps = { name?: string; options?: unknown; children?: ReactNode };
+
+/** The options of every registration of a route, read off the tree RootNavigator returns. */
+function optionsOf(routeName: string): unknown[] {
+  const found: unknown[] = [];
+  const walk = (node: ReactNode): void => {
+    if (Array.isArray(node)) {
+      node.forEach(walk);
+    } else if (isValidElement<RouteElementProps>(node)) {
+      if (node.props.name === routeName) found.push(node.props.options);
+      walk(node.props.children);
+    }
+  };
+  walk(RootNavigator({}) as ReactNode);
+  return found;
 }
 
 describe('RootNavigator', () => {
@@ -127,5 +146,13 @@ describe('RootNavigator', () => {
     expect(screen.queryByText('SetupScreen')).toBeNull();
     expect(screen.queryByText('LoginScreen')).toBeNull();
     expect(screen.queryByText('SplashScreen')).toBeNull();
+  });
+
+  // Their own header on white: no brand app bar above it.
+  it('gives End Shift and Transfer Patients To their own header, not the app bar', () => {
+    setStatus('authenticated');
+
+    expect(optionsOf('EndShift')).toEqual([ownHeader]);
+    expect(optionsOf('TransferPatients')).toEqual([ownHeader]);
   });
 });

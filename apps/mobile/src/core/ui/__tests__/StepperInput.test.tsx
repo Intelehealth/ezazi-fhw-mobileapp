@@ -77,4 +77,9 @@ describe('StepperInput', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Increase Baseline FHR' }));
     expect(onChange).not.toHaveBeenCalled();
   });
+
+  it('caps how far the phone font size can grow the typed value', () => {
+    setup();
+    expect(screen.getByLabelText('Baseline FHR').props.maxFontSizeMultiplier).toBe(1.3);
+  });
 });
