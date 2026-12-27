@@ -192,8 +192,8 @@ smaller.
   sets it too; the app does not grow text itself (Arpan, 2026-12-26). Android 14 and later grows big text less, on its
   own curve. Known gap, accepted by Arpan: above the 1.3 setting React Native still grows line height and letter
   spacing. A Text with `allowFontScaling={false}` keeps its set size and gets no cap. A label in a fixed width that is
-  too wide at 1.3× gets `numberOfLines` and `adjustsFontSizeToFit` (bottom bar labels and initials on one line,
-  `AppButton` labels on up to two). These labels turn `adjustsFontSizeToFit` on only when the phone's font size is
+  too wide at 1.3× gets `numberOfLines` and `adjustsFontSizeToFit` (bottom bar labels, initials and Home's search
+  hint on one line; `AppButton` labels and Home's due banner title on up to two). These labels turn `adjustsFontSizeToFit` on only when the phone's font size is
   above normal (`useShrinkToFit()` in `core/ui/Text`): React Native's shrink loop rounds each size step down, so at
   normal size it would draw them smaller even though they fit (2026-12-26). On Android (RN 0.86) `minimumFontScale` is not read (it is iOS-only); Android
   shrinks such text as far as it must, down to 4 dp. Controls use `minHeight`, not a fixed `height`, so labels never
@@ -205,12 +205,19 @@ smaller.
   1.07×; larger, Android breaks the word in two, and `adjustsFontSizeToFit` does not stop that (the broken word
   still fits in its lines). Tablets have room and scale as usual. `StatCard.tsx` passes `allowFontScaling={false}`
   on a phone.
+- **Home patient card: only the ID / age line may wrap**, onto two lines, when it does not fit (a 7-character
+  OpenMRS ID with the age needs 101 dp in a 98 dp column on a 360 dp phone). No-break spaces in `home.patientIdAge`
+  keep "Age : N" whole. The other card lines stay on one line with an ellipsis (Arpan, 2026-12-26).
+- **Line heights of at least 1.2× on Lato text with descenders.** Where Figma sets a line height equal to the font
+  size, Android cuts the tails of g, j, p, q and y. Home's greeting, search hint, "PATIENTS (in care)" and card
+  name, detail and stage lines use a 1.2× line height, and the gaps around them shrink by the same amount, so
+  nothing moves (2026-12-26).
 - Every icon-only button (✕, back, eye, edit) has an `accessibilityLabel` from `en.json` and `accessibilityRole="button"`.
 - Choices carry their role (`radio`, `checkbox`) and state (`selected`, `checked`, `disabled`).
 - An error or an SOS result is announced to the screen reader; a dialog's title is read first when it opens.
 - **Every screen keeps its content clear of the status bar, the navigation bar and the keyboard.** `ScreenLayout` and `FormScreenLayout` are the shared shells. A screen may use its own root View instead when it pads its own edges: the top through its navigator header (`brandAppBar`, `patientAppBar`, `patientCaptureAppBar`), or the status bar inset itself under `ownHeader`; the bottom through the safe-area bottom inset, added by the screen or by a bar it draws (`BottomBar` with `useBottomBarSpace()`, the labour action bars); and, with a text field, `KeyboardSafeView` around its body (edge-to-edge: the window no longer resizes for the keyboard). Screens with their own root View today: Home, Timeline, Card Capture, the two registration steps, Patient Registered, Patient Profile, Pregnancy Details, End Shift and Transfer Patients To; Splash draws its picture to the screen edges and has nothing to tap or type near an edge. *(Arpan, 2026-12-26. Until then this said every screen sits in one of the two shells, and only the `ownHeader` screens could use their own root View.)*
 - Elements QA automates carry a `testID`, kept in one registry per feature (sign-in: `src/features/auth/testIds.ts`; labour: `src/features/labour-care-guide/testIds.ts`; End Shift:
-  `src/features/shift/testIds.ts`). The shared button, choice, text box and dialog accept a `testID`; a dialog names its parts `<id>-close`, `<id>-cancel`, `<id>-confirm`; a password
+  `src/features/shift/testIds.ts`; Home: `src/features/home/testIds.ts`). The shared button, choice, text box and dialog accept a `testID`; a dialog names its parts `<id>-close`, `<id>-cancel`, `<id>-confirm`; a password
   field's eye toggle is `<id>-toggle`.
 
 ## 14. Known differences to close

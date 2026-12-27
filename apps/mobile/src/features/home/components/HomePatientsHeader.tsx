@@ -5,6 +5,7 @@ import { colors, dimens, letterSpacing } from '@/core/config/theme';
 import { AppIcon } from '@/core/ui/icons';
 import { Text } from '@/core/ui/Text';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
+import { HOME_TEST_IDS } from '../testIds';
 
 /**
  * The header over the Home patient cards. Figma 1:23472.
@@ -14,9 +15,8 @@ import { useResponsive } from '@/core/ui/hooks/useResponsive';
  */
 
 const MIN_TOUCH = 48; // Android guidance: no touch target smaller than this (UI_CONVENTIONS §11)
-// The link gets there through a reach area, not a taller box, so the row keeps its
-// Figma height; in React Native 0.86 a tap in that area still arrives past the row's
-// edge, because nothing here clips.
+// The link reaches 48 dp through hitSlop, not a taller box, so the row keeps its Figma height;
+// in React Native 0.86 a tap there still arrives past the row's edge, as nothing clips.
 
 export interface HomePatientsHeaderProps {
   /** "View all". Left out: the link is greyed out. */
@@ -28,6 +28,9 @@ export const HomePatientsHeader: React.FC<HomePatientsHeaderProps> = ({ onViewAl
   const { isTablet, scale, fs } = useResponsive();
 
   const titleSize = fs('homeSectionTitle');
+  const titleLineH = isTablet
+    ? scale(dimens.homeSectionTitleLineHeight.tablet)
+    : dimens.homeSectionTitleLineHeight.phone;
   const linkSize = fs('homeViewAll');
   const chevron = isTablet ? scale(dimens.homeChevron.tablet) : dimens.homeChevron.phone;
   const linkGap = isTablet ? scale(dimens.homeViewAllGap.tablet) : dimens.homeViewAllGap.phone;
@@ -44,7 +47,7 @@ export const HomePatientsHeader: React.FC<HomePatientsHeaderProps> = ({ onViewAl
     <View style={styles.row}>
       <Text
         accessibilityRole="header"
-        style={[styles.title, { fontSize: titleSize, lineHeight: titleSize }]}
+        style={[styles.title, { fontSize: titleSize, lineHeight: titleLineH }]}
       >
         <Text
           style={[
@@ -65,7 +68,7 @@ export const HomePatientsHeader: React.FC<HomePatientsHeaderProps> = ({ onViewAl
       </Text>
 
       <TouchableOpacity
-        testID="home-view-all"
+        testID={HOME_TEST_IDS.patientsHeader.viewAll}
         onPress={onViewAll}
         disabled={linkDisabled}
         activeOpacity={0.7}

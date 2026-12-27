@@ -65,4 +65,15 @@ describe('HomeGreeting', () => {
     };
     expect(style.lineHeight).toBe(dimens.homeGreetingLineHeight.phone);
   });
+
+  it('gives the greeting room for the tails of g, y and the comma', () => {
+    setWindow(360);
+    render(<HomeGreeting name={NAME} partOfDay="morning" />);
+
+    const style = StyleSheet.flatten(screen.getByText('Good morning, Payal').props.style) as {
+      fontSize: number;
+      lineHeight: number;
+    };
+    expect(style.lineHeight / style.fontSize).toBeGreaterThanOrEqual(1.2);
+  });
 });

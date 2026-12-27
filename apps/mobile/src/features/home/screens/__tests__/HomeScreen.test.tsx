@@ -140,12 +140,24 @@ describe('HomeScreen', () => {
 
     const padding = scrollPadding();
     expect(padding.paddingHorizontal).toBe(40);
-    expect(padding.paddingTop).toBe(44);
-    expect(marginTopOf('home-search-block')).toBe(44);
+    // The greeting line is 8 taller than Figma's 40 (1.2x), so 4 comes off each side.
+    expect(padding.paddingTop).toBe(40);
+    expect(marginTopOf('home-search-block')).toBe(40);
     expect(marginTopOf('home-stats-block')).toBe(24);
     expect(marginTopOf('home-add-patient-block')).toBe(24);
     expect(marginTopOf('home-observations-block')).toBe(24);
     expect(marginTopOf('home-patients-block')).toBe(40);
+  });
+
+  it('keeps the greeting line where Figma centres it on the 800 dp tablet', () => {
+    renderScreen();
+
+    const greeting = StyleSheet.flatten(screen.getByText('Good afternoon, Payal').props.style) as {
+      lineHeight: number;
+    };
+    // Figma: 44 above a 40-tall line, 44 below it.
+    expect((scrollPadding().paddingTop ?? 0) + greeting.lineHeight / 2).toBe(44 + 40 / 2);
+    expect((marginTopOf('home-search-block') ?? 0) + greeting.lineHeight / 2).toBe(44 + 40 / 2);
   });
 
   describe('phone', () => {

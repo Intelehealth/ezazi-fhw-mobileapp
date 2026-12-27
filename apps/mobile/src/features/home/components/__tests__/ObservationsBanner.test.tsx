@@ -1,9 +1,26 @@
 import '@/core/i18n';
 import { render, screen, fireEvent } from '@testing-library/react-native';
-import { StyleSheet, TouchableOpacity } from 'react-native';
+import { StyleSheet, TouchableOpacity, useWindowDimensions } from 'react-native';
 import { colors, dimens } from '@/core/config/theme';
 import { AppIcon, type IconName } from '@/core/ui/icons';
 import { ObservationsBanner } from '../ObservationsBanner';
+
+// The real window by default (jest's: 750 wide, font scale 2); a test may set the normal font size.
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => {
+  const actual = jest.requireActual('react-native/Libraries/Utilities/useWindowDimensions');
+  return { __esModule: true, default: jest.fn(actual.default) };
+});
+
+const windowMock = useWindowDimensions as unknown as jest.Mock;
+const realWindow = windowMock.getMockImplementation();
+
+afterEach(() => {
+  windowMock.mockImplementation(realWindow);
+});
+
+/** Jest's own window (750 wide) at the phone's normal font size. */
+const setNormalFontSize = () =>
+  windowMock.mockReturnValue({ width: 750, height: 1334, scale: 2, fontScale: 1 });
 
 function backgroundOf(testID: string): string | undefined {
   const style = StyleSheet.flatten(screen.getByTestId(testID).props.style) as {
@@ -122,5 +139,36 @@ describe('ObservationsBanner', () => {
     expect(screen.getByTestId('observations-view-alerts').props.accessibilityLabel).toBe(
       'View alerts',
     );
+  });
+
+  it('keeps the title to two lines and lets it shrink to fit them at a large font size', () => {
+    render(<ObservationsBanner dueCount={5} patientCount={3} />);
+
+    const title = screen.getByText('5 Observations due now');
+    expect(title.props.numberOfLines).toBe(2);
+    expect(title.props.adjustsFontSizeToFit).toBe(true);
+  });
+
+  it('keeps the title at full size at the normal font size', () => {
+    setNormalFontSize();
+    render(<ObservationsBanner dueCount={5} patientCount={3} />);
+
+    expect(screen.getByText('5 Observations due now').props.adjustsFontSizeToFit).toBe(false);
+  });
+
+  it('reports the button role on "View alerts"', () => {
+    render(<ObservationsBanner dueCount={5} patientCount={3} onViewAlerts={jest.fn()} />);
+
+    expect(screen.getByTestId('observations-view-alerts').props.accessibilityRole).toBe('button');
+  });
+
+  it('centres the touch area on "View alerts": as much reach above as below', () => {
+    render(<ObservationsBanner dueCount={5} patientCount={3} onViewAlerts={jest.fn()} />);
+
+    const slop = screen.getByTestId('observations-view-alerts').props.hitSlop as {
+      top: number;
+      bottom: number;
+    };
+    expect(slop.top).toBe(slop.bottom);
   });
 });

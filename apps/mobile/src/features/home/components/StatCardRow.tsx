@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { dimens } from '@/core/config/theme';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
 import { StatCard } from './StatCard';
+import { HOME_TEST_IDS } from '../testIds';
 
 /**
  * The three stat cards across the top of Home. Figma 1:23472.
@@ -39,7 +40,7 @@ export const StatCardRow: React.FC<StatCardRowProps> = ({
     <View style={[styles.row, { gap }]}>
       <View style={styles.cell}>
         <StatCard
-          testID="stat-card-care"
+          testID={HOME_TEST_IDS.statCardRow.care}
           variant="care"
           label={t('home.statPatientsInCare')}
           value={patientsInCare}
@@ -48,7 +49,7 @@ export const StatCardRow: React.FC<StatCardRowProps> = ({
       </View>
       <View style={styles.cell}>
         <StatCard
-          testID="stat-card-pending"
+          testID={HOME_TEST_IDS.statCardRow.pending}
           variant="pending"
           label={t('home.statOutcomePending')}
           value={outcomePending}
@@ -57,7 +58,7 @@ export const StatCardRow: React.FC<StatCardRowProps> = ({
       </View>
       <View style={styles.cell}>
         <StatCard
-          testID="stat-card-completed"
+          testID={HOME_TEST_IDS.statCardRow.completed}
           variant="completed"
           label={t('home.statCompletedVisit')}
           value={completedVisits}

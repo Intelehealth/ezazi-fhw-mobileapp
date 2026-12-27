@@ -64,4 +64,10 @@ describe('AddPatientBanner', () => {
     };
     expect(style.overflow).toBe('hidden');
   });
+
+  it('reports the button role', () => {
+    render(<AddPatientBanner onPress={jest.fn()} />);
+
+    expect(screen.getByTestId('add-patient-banner').props.accessibilityRole).toBe('button');
+  });
 });

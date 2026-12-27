@@ -4,6 +4,7 @@ import { dimens } from '@/core/config/theme';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
 import { HomePatientCard, type HomePatientCardProps } from './HomePatientCard';
 import { HomePatientsHeader } from './HomePatientsHeader';
+import { HOME_TEST_IDS } from '../testIds';
 
 /**
  * The "PATIENTS (in care)" section on Home. Figma 1:23472.
@@ -41,7 +42,7 @@ export const HomePatientsSection: React.FC<HomePatientsSectionProps> = ({
         <View key={id} style={{ marginTop: gap }}>
           <HomePatientCard
             {...patient}
-            testID={`home-patient-${id}`}
+            testID={HOME_TEST_IDS.patientsSection.patient(id)}
             onPress={onPatientPress ? () => onPatientPress(id) : undefined}
           />
         </View>

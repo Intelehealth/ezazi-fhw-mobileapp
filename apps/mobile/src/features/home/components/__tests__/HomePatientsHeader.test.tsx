@@ -115,4 +115,19 @@ describe('HomePatientsHeader', () => {
 
     expect(screen.getByRole('header', { name: 'PATIENTS (in care)' })).toBeTruthy();
   });
+
+  it('gives "PATIENTS (in care)" room for the bottoms of its brackets', () => {
+    render(<HomePatientsHeader />);
+
+    const style = StyleSheet.flatten(
+      screen.getByRole('header', { name: 'PATIENTS (in care)' }).props.style,
+    ) as { fontSize: number; lineHeight: number };
+    expect(style.lineHeight / style.fontSize).toBeGreaterThanOrEqual(1.2);
+  });
+
+  it('reports the button role on "View all"', () => {
+    render(<HomePatientsHeader onViewAll={jest.fn()} />);
+
+    expect(screen.getByTestId('home-view-all').props.accessibilityRole).toBe('button');
+  });
 });

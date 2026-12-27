@@ -2,7 +2,7 @@ import '@/core/i18n';
 import { render, screen, fireEvent, within } from '@testing-library/react-native';
 import { StyleSheet, useWindowDimensions } from 'react-native';
 import { Circle, Path } from 'react-native-svg';
-import { colors, dimens } from '@/core/config/theme';
+import { colors, dimens, fontSizes } from '@/core/config/theme';
 import { InitialsAvatar } from '@/core/ui/InitialsAvatar';
 import { HomePatientCard, type HomePatientCardProps } from '../HomePatientCard';
 
@@ -144,7 +144,8 @@ describe('HomePatientCard', () => {
     render(<HomePatientCard {...FULL} />);
 
     expect(screen.getByTestId('card').props.accessibilityLabel).toBe(
-      'Priya Jadhav, ID-987653 · Age : 28, Bed No : 52, Stage 1, Observation due, DUE NOW',
+      'Priya Jadhav, ID-987653 · Age\u00a0:\u00a028, ' +
+        'Bed No : 52, Stage 1, Observation due, DUE NOW',
     );
   });
 
@@ -181,10 +182,33 @@ describe('HomePatientCard', () => {
     expect(marginTopOfText('Bed No : 52')).toBe(dimens.patientCardTextGap.phone);
   });
 
-  it('keeps the id line to one line', () => {
+  it('lets only the id line take a second line', () => {
     render(<HomePatientCard {...FULL} />);
 
-    expect(screen.getByText('ID-987653 · Age : 28').props.numberOfLines).toBe(1);
+    expect(screen.getByText('ID-987653 · Age : 28').props.numberOfLines).toBe(2);
+    for (const line of ['Priya Jadhav', 'Bed No : 52', 'Stage 1', 'Observation due']) {
+      expect(screen.getByText(line).props.numberOfLines).toBe(1);
+    }
+  });
+
+  it('keeps "Age : 28" together with no-break spaces, and lets the line break around "·"', () => {
+    render(<HomePatientCard {...FULL} />);
+
+    expect(screen.getByText('ID-987653 · Age : 28').props.children).toBe(
+      'ID-987653 · Age\u00a0:\u00a028',
+    );
+  });
+
+  it('lets the card grow taller: a smallest height, never a fixed one', () => {
+    setWindow(360);
+    render(<HomePatientCard {...FULL} />);
+
+    const style = StyleSheet.flatten(screen.getByTestId('card').props.style) as {
+      height?: number;
+      minHeight?: number;
+    };
+    expect(style.height).toBeUndefined();
+    expect(style.minHeight).toBe(dimens.patientCardHeight.phone);
   });
 
   it('puts the text gap before the stage line', () => {
@@ -216,5 +240,27 @@ describe('HomePatientCard', () => {
     render(<HomePatientCard {...FULL} />);
 
     expect(inRing().UNSAFE_getByType(Path).props.strokeLinecap).toBe('round');
+  });
+
+  it('gives the name, detail and stage lines room for the tails of g, j, p, q and y', () => {
+    setWindow(360);
+    render(<HomePatientCard {...FULL} />);
+
+    for (const line of ['Priya Jadhav', 'ID-987653 · Age : 28', 'Bed No : 52', 'Stage 1']) {
+      const style = StyleSheet.flatten(screen.getByText(line).props.style) as {
+        fontSize: number;
+        lineHeight: number;
+      };
+      expect(style.lineHeight / style.fontSize).toBeGreaterThanOrEqual(1.2);
+    }
+  });
+
+  it('tucks the bed line up under the id line by the extra line height', () => {
+    setWindow(360);
+    render(<HomePatientCard {...FULL} />);
+
+    expect(marginTopOfText('Bed No : 52')).toBe(
+      fontSizes.patientCardMeta.phone - dimens.patientCardMetaLineHeight.phone,
+    );
   });
 });

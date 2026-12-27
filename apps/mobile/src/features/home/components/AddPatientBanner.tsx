@@ -6,6 +6,7 @@ import { colors, dimens } from '@/core/config/theme';
 import { AppIcon } from '@/core/ui/icons';
 import { Text } from '@/core/ui/Text';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
+import { HOME_TEST_IDS } from '../testIds';
 
 /**
  * The purple "Add patient" banner on Home. Figma 1:23472.
@@ -59,7 +60,7 @@ export const AddPatientBanner: React.FC<AddPatientBannerProps> = ({ onPress }) =
 
   return (
     <TouchableOpacity
-      testID="add-patient-banner"
+      testID={HOME_TEST_IDS.addPatientBanner.banner}
       onPress={onPress}
       disabled={isDisabled}
       activeOpacity={0.7}
@@ -73,7 +74,7 @@ export const AddPatientBanner: React.FC<AddPatientBannerProps> = ({ onPress }) =
         width="100%"
         height="100%"
         style={StyleSheet.absoluteFill}
-        testID="add-patient-banner-gradient"
+        testID={HOME_TEST_IDS.addPatientBanner.gradient}
       >
         <Defs>
           <LinearGradient id={gradientId} x1="0" y1="0" x2="1" y2="0">

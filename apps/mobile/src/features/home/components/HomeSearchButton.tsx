@@ -3,8 +3,9 @@ import { StyleSheet, TouchableOpacity } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { colors, dimens } from '@/core/config/theme';
 import { AppIcon } from '@/core/ui/icons';
-import { Text } from '@/core/ui/Text';
+import { Text, useShrinkToFit } from '@/core/ui/Text';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
+import { HOME_TEST_IDS } from '../testIds';
 
 /**
  * The search box at the top of Home. Figma 1:23472.
@@ -32,13 +33,17 @@ export const HomeSearchButton: React.FC<HomeSearchButtonProps> = ({ onPress }) =
 
   const placeholder = t('home.searchPlaceholder');
   const fontSize = fs('homeSearchPlaceholder');
+  const lineHeight = isTablet
+    ? scale(dimens.homeSearchPlaceholderLineHeight.tablet)
+    : dimens.homeSearchPlaceholderLineHeight.phone;
+  const shrink = useShrinkToFit();
 
   // No handler means nothing to press, so the box reads as disabled.
   const isDisabled = !onPress;
 
   return (
     <TouchableOpacity
-      testID="home-search"
+      testID={HOME_TEST_IDS.searchButton.box}
       onPress={onPress}
       disabled={isDisabled}
       activeOpacity={0.7}
@@ -48,10 +53,11 @@ export const HomeSearchButton: React.FC<HomeSearchButtonProps> = ({ onPress }) =
       style={[styles.box, { minHeight, borderRadius: radius, paddingHorizontal: padX }]}
     >
       <AppIcon name="magnifier" size={iconSize} color={colors.primaryTextFigma} />
-      {/* A one-line hint inside a fixed box, so it is cut rather than wrapped. */}
+      {/* One line; the box grows only in height, so at large text the hint shrinks to fit. */}
       <Text
         numberOfLines={1}
-        style={[styles.placeholder, { marginLeft: iconGap, fontSize, lineHeight: fontSize }]}
+        adjustsFontSizeToFit={shrink}
+        style={[styles.placeholder, { marginLeft: iconGap, fontSize, lineHeight }]}
       >
         {placeholder}
       </Text>

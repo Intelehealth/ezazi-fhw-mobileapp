@@ -3,9 +3,10 @@ import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { colors, dimens } from '@/core/config/theme';
 import { AppIcon } from '@/core/ui/icons';
-import { Text } from '@/core/ui/Text';
+import { Text, useShrinkToFit } from '@/core/ui/Text';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
 import { CARD_SHADOW } from './cardShadow';
+import { HOME_TEST_IDS } from '../testIds';
 
 /**
  * The observations banner on Home. Figma 1:23472 (due) and 183:3129 (nothing due).
@@ -17,9 +18,8 @@ import { CARD_SHADOW } from './cardShadow';
  */
 
 const MIN_TOUCH = 48; // Android guidance: no touch target smaller than this (UI_CONVENTIONS §11)
-// The link gets there through a reach area, not a taller box, so the row keeps its
-// Figma height; in React Native 0.86 a tap in that area still arrives past the card's
-// edge, because nothing here clips.
+// The link reaches 48 dp through hitSlop, not a taller box, so the row keeps its Figma height;
+// in React Native 0.86 a tap there still arrives past the card's edge, as nothing clips.
 
 export interface ObservationsBannerProps {
   /** Observations due now, as read from the labour module. 0 shows the "nothing due" look. */
@@ -37,6 +37,7 @@ export const ObservationsBanner: React.FC<ObservationsBannerProps> = ({
 }) => {
   const { t } = useTranslation();
   const { isTablet, scale, fs } = useResponsive();
+  const shrink = useShrinkToFit();
 
   const isDue = dueCount > 0;
   const accent = isDue ? colors.observationsDueAccent : colors.observationsEmptyText;
@@ -77,7 +78,7 @@ export const ObservationsBanner: React.FC<ObservationsBannerProps> = ({
 
   return (
     <View
-      testID="observations-banner"
+      testID={HOME_TEST_IDS.observationsBanner.banner}
       style={[
         CARD_SHADOW,
         { minHeight, borderRadius: radius, padding: inset, backgroundColor: background },
@@ -89,8 +90,11 @@ export const ObservationsBanner: React.FC<ObservationsBannerProps> = ({
         </View>
 
         <View style={[styles.text, { marginLeft: gap }]}>
-          {/* Figma asks for Lato ExtraBold (800); Lato ships no 800 face, so Text draws it Bold. */}
+          {/* Lato has no 800 face, so Text draws Figma's ExtraBold as Bold. Two lines at most:
+              at large text on a phone it shrinks rather than break "Observations" mid-word. */}
           <Text
+            numberOfLines={2}
+            adjustsFontSizeToFit={shrink}
             style={[
               styles.title,
               { fontSize: fs('observationsTitle'), lineHeight: titleLineH, color: accent },
@@ -108,7 +112,7 @@ export const ObservationsBanner: React.FC<ObservationsBannerProps> = ({
 
         {isDue && (
           <TouchableOpacity
-            testID="observations-view-alerts"
+            testID={HOME_TEST_IDS.observationsBanner.viewAlerts}
             onPress={onViewAlerts}
             disabled={linkDisabled}
             activeOpacity={0.7}

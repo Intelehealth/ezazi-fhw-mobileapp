@@ -17,6 +17,7 @@ import { StatCardRow } from '../components/StatCardRow';
 import { AddPatientBanner } from '../components/AddPatientBanner';
 import { ObservationsBanner } from '../components/ObservationsBanner';
 import { HomePatientsSection, type HomePatient } from '../components/HomePatientsSection';
+import { HOME_TEST_IDS } from '../testIds';
 
 // Sample values until the code track wires them: greeting C4, patients C5-C7,
 // banner counts C8, stat cards C12.
@@ -81,7 +82,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
   return (
     <View style={styles.container}>
       <ScrollView
-        testID="home-scroll"
+        testID={HOME_TEST_IDS.screen.scroll}
         contentContainerStyle={{
           paddingHorizontal: pick(dimens.homeScreenPadX),
           paddingTop: pick(dimens.homeGreetingTop),
@@ -89,32 +90,50 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
           paddingBottom: bottomBarSpace + pick(dimens.homeSectionGap),
         }}
       >
-        <View testID="home-greeting-block">
+        <View testID={HOME_TEST_IDS.screen.greetingBlock}>
           <HomeGreeting name={SAMPLE_NAME} partOfDay={SAMPLE_PART_OF_DAY} />
         </View>
-        <View testID="home-search-block" style={{ marginTop: pick(dimens.homeGreetingGap) }}>
+        <View
+          testID={HOME_TEST_IDS.screen.searchBlock}
+          style={{ marginTop: pick(dimens.homeGreetingGap) }}
+        >
           <HomeSearchButton />
         </View>
-        <View testID="home-stats-block" style={{ marginTop: pick(dimens.homeSectionGap) }}>
+        <View
+          testID={HOME_TEST_IDS.screen.statsBlock}
+          style={{ marginTop: pick(dimens.homeSectionGap) }}
+        >
           <StatCardRow
             patientsInCare={SAMPLE_PATIENTS_IN_CARE}
             outcomePending={SAMPLE_OUTCOME_PENDING}
             completedVisits={SAMPLE_COMPLETED_VISITS}
           />
         </View>
-        <View testID="home-add-patient-block" style={{ marginTop: pick(dimens.homeSectionGap) }}>
+        <View
+          testID={HOME_TEST_IDS.screen.addPatientBlock}
+          style={{ marginTop: pick(dimens.homeSectionGap) }}
+        >
           <AddPatientBanner />
         </View>
-        <View testID="home-observations-block" style={{ marginTop: pick(dimens.homeSectionGap) }}>
+        <View
+          testID={HOME_TEST_IDS.screen.observationsBlock}
+          style={{ marginTop: pick(dimens.homeSectionGap) }}
+        >
           <ObservationsBanner dueCount={SAMPLE_DUE_COUNT} patientCount={SAMPLE_DUE_PATIENT_COUNT} />
         </View>
         {SAMPLE_PATIENTS.length > 0 && (
-          <View testID="home-patients-block" style={{ marginTop: pick(dimens.homePatientsTop) }}>
+          <View
+            testID={HOME_TEST_IDS.screen.patientsBlock}
+            style={{ marginTop: pick(dimens.homePatientsTop) }}
+          >
             <HomePatientsSection patients={SAMPLE_PATIENTS} />
           </View>
         )}
 
-        <View testID="home-temp-actions" style={{ marginTop: pick(dimens.homeSectionGap) }}>
+        <View
+          testID={HOME_TEST_IDS.screen.tempActions}
+          style={{ marginTop: pick(dimens.homeSectionGap) }}
+        >
           <View>
             <AppButton
               label={t('home.logout')}

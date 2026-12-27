@@ -7,13 +7,9 @@ import { useResponsive } from '@/core/ui/hooks/useResponsive';
 import { CARD_SHADOW } from './cardShadow';
 
 /**
- * One stat card on Home - a tinted box with a white icon circle at the top and,
- * at the bottom, the label over the number with a chevron beside them.
- * Figma 1:23472.
- *
- * The label arrives translated; nothing here reads i18n. What the card counts
- * and where its tap leads are the screen's business. With no handler it is
- * drawn exactly the same, but cannot be pressed.
+ * One Home stat card (Figma 1:23472): a tinted box, a white icon circle on top, and the
+ * label over the number with a chevron beside them. The label arrives translated; what the
+ * card counts and where a tap leads are the screen's business. No handler: same look, no press.
  */
 
 export type StatCardVariant = 'care' | 'pending' | 'completed';
@@ -67,9 +63,8 @@ export const StatCard: React.FC<StatCardProps> = ({
 
   const minHeight = isTablet ? scale(dimens.statCardHeight.tablet) : dimens.statCardHeight.phone;
   const radius = isTablet ? scale(dimens.statCardRadius.tablet) : dimens.statCardRadius.phone;
-  // Padding, chevron and its gap are the card's own tokens: on a phone three
-  // cards share one width, so these are tighter than the shared Home sizes and
-  // whole words still fit in a third of the screen.
+  // Padding, chevron and gap are the card's own tokens: three cards share a phone's width,
+  // so these are tighter than the shared Home sizes and whole words fit in a third of it.
   const inset = isTablet ? scale(dimens.statCardPadding.tablet) : dimens.statCardPadding.phone;
   const circle = isTablet ? scale(dimens.homeIconCircle.tablet) : dimens.homeIconCircle.phone;
   const iconSize = isTablet ? scale(dimens.statCardIcon.tablet) : dimens.statCardIcon.phone;
@@ -143,9 +138,8 @@ export const StatCard: React.FC<StatCardProps> = ({
 
 // --- Styles -----------------------------------------------------------------
 const styles = StyleSheet.create({
-  // minHeight, never height: the text follows the system font size. flexGrow
-  // fills the cell it sits in, so a card whose label wraps does not stand
-  // taller than the other two.
+  // minHeight, never height: the text follows the system font size. flexGrow fills the
+  // cell, so a card whose label wraps is no taller than the other two.
   card: {
     flexGrow: 1,
     justifyContent: 'space-between',

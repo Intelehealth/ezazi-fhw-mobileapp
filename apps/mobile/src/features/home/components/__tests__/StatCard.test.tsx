@@ -36,6 +36,20 @@ function renderCard(overrides: Partial<React.ComponentProps<typeof StatCard>> = 
   return props;
 }
 
+/** Left margin of the nearest element above the chevron that sets one: its gap from the label. */
+function chevronGap(): number | undefined {
+  const chevron = screen
+    .UNSAFE_getAllByType(AppIcon)
+    .find((node) => node.props.name === 'chevronRightLine');
+  let current = chevron?.parent ?? null;
+  while (current) {
+    const style = StyleSheet.flatten(current.props.style) as { marginLeft?: number } | undefined;
+    if (style?.marginLeft !== undefined) return style.marginLeft;
+    current = current.parent;
+  }
+  return undefined;
+}
+
 describe('StatCard', () => {
   it('draws the label and the number', () => {
     renderCard();
@@ -130,5 +144,12 @@ describe('StatCard', () => {
       padding?: number;
     };
     expect(style.padding).toBe(dimens.statCardPadding.phone);
+  });
+
+  it('keeps the tight phone gap before the chevron on a 360 dp phone', () => {
+    setWindow(360);
+    renderCard({ variant: 'completed', label: 'Completed Visit' });
+
+    expect(chevronGap()).toBe(dimens.statCardChevronGap.phone);
   });
 });

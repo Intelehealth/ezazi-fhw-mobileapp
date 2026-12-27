@@ -7,6 +7,7 @@ import { AppIcon } from '@/core/ui/icons';
 import { InitialsAvatar } from '@/core/ui/InitialsAvatar';
 import { Text } from '@/core/ui/Text';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
+import { HOME_TEST_IDS } from '../testIds';
 
 /**
  * One patient card on Home. Figma 1:23472.
@@ -74,8 +75,12 @@ export const HomePatientCard: React.FC<HomePatientCardProps> = ({
   const ringGap = size(dimens.patientCardRingGap);
   const chevronGap = size(dimens.patientCardChevronGap);
   const chevron = size(dimens.patientCardChevron);
+  const nameLineH = size(dimens.patientCardNameLineHeight);
+  const metaLineH = size(dimens.patientCardMetaLineHeight);
+  const stageLineH = size(dimens.patientCardStageLineHeight);
 
-  // Line heights are 100%, so each one is its font size.
+  // Name, detail and stage lines are at least 1.2x (Lato's own height) so g, j, p, q and y
+  // keep their tails; the gaps shrink by the same amount, so nothing moves. The rest are 100%.
   const nameSize = fs('patientCardName');
   const metaSize = fs('patientCardMeta');
   const stageSize = fs('patientCardStage');
@@ -106,7 +111,7 @@ export const HomePatientCard: React.FC<HomePatientCardProps> = ({
     .filter((line): line is string => line !== undefined)
     .join(', ');
 
-  const metaStyle = [styles.meta, { fontSize: metaSize, lineHeight: metaSize }];
+  const metaStyle = [styles.meta, { fontSize: metaSize, lineHeight: metaLineH }];
   const tagStyle = {
     fontSize: tagSize,
     lineHeight: tagSize,
@@ -131,13 +136,14 @@ export const HomePatientCard: React.FC<HomePatientCardProps> = ({
         <Text
           numberOfLines={1}
           ellipsizeMode="tail"
-          style={[styles.name, { fontSize: nameSize, lineHeight: nameSize }]}
+          style={[styles.name, { fontSize: nameSize, lineHeight: nameLineH }]}
         >
           {name}
         </Text>
-        {/* The two detail lines sit together; the gap goes before the first only. */}
+        {/* Only the ID / age line may wrap; no-break spaces in en.json keep "Age : N" whole.
+            The bed line tucks up by the extra line height, so the pair keeps its spacing. */}
         {idLine !== undefined && (
-          <Text numberOfLines={1} ellipsizeMode="tail" style={[metaStyle, { marginTop: textGap }]}>
+          <Text numberOfLines={2} ellipsizeMode="tail" style={[metaStyle, { marginTop: textGap }]}>
             {idLine}
           </Text>
         )}
@@ -145,7 +151,10 @@ export const HomePatientCard: React.FC<HomePatientCardProps> = ({
           <Text
             numberOfLines={1}
             ellipsizeMode="tail"
-            style={[metaStyle, idLine === undefined ? { marginTop: textGap } : null]}
+            style={[
+              metaStyle,
+              { marginTop: idLine === undefined ? textGap : metaSize - metaLineH },
+            ]}
           >
             {bedLine}
           </Text>
@@ -155,7 +164,7 @@ export const HomePatientCard: React.FC<HomePatientCardProps> = ({
             numberOfLines={1}
             style={[
               styles.stage,
-              { fontSize: stageSize, lineHeight: stageSize, marginTop: textGap },
+              { fontSize: stageSize, lineHeight: stageLineH, marginTop: textGap },
             ]}
           >
             {stageLine}
@@ -174,7 +183,7 @@ export const HomePatientCard: React.FC<HomePatientCardProps> = ({
           <View style={[styles.slot, { marginTop: obsGap, minHeight: pillHeight }]}>
             {observation.kind === 'dueNow' ? (
               <View
-                testID="patient-card-due-now"
+                testID={HOME_TEST_IDS.patientCard.dueNow}
                 style={[
                   styles.pill,
                   {
@@ -187,7 +196,10 @@ export const HomePatientCard: React.FC<HomePatientCardProps> = ({
                 <Text style={[styles.tag, styles.pillText, tagStyle]}>{obsTag}</Text>
               </View>
             ) : (
-              <Text testID="patient-card-due-in" style={[styles.tag, styles.timeText, tagStyle]}>
+              <Text
+                testID={HOME_TEST_IDS.patientCard.dueIn}
+                style={[styles.tag, styles.timeText, tagStyle]}
+              >
                 {obsTag}
               </Text>
             )}
@@ -242,7 +254,7 @@ const RingArc: React.FC<{ size: number; stroke: number; tone: HomePatientRing['t
   const d = `M ${c + r * Math.cos(START)} ${c + r * Math.sin(START)} A ${r} ${r} 0 1 1 ${c + r * Math.cos(END)} ${c + r * Math.sin(END)}`;
 
   return (
-    <Svg testID="patient-card-ring" width={size} height={size}>
+    <Svg testID={HOME_TEST_IDS.patientCard.ring} width={size} height={size}>
       <Circle cx={c} cy={c} r={r} stroke={track} strokeWidth={stroke} fill="none" />
       <Path d={d} stroke={arc} strokeWidth={stroke} strokeLinecap="round" fill="none" />
     </Svg>

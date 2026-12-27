@@ -567,8 +567,8 @@ export const dimens = {
   // ── Home Screen ── Figma 1:23472, 800dp, same ÷1.3333 rule. SVG exports in .notes/home-screen-assets/.
   homeSectionGap: { phone: 16, tablet: 18 }, // search box, stat row, banners, cards (Figma 24)
   homeScreenPadX: { phone: 24, tablet: 30 }, // screen edge to the content, left and right (Figma 40)
-  homeGreetingTop: { phone: 29, tablet: 33 }, // app bar's bottom edge to the greeting (Figma 44)
-  homeGreetingGap: { phone: 29, tablet: 33 }, // greeting to the search box (Figma 44)
+  homeGreetingTop: { phone: 26, tablet: 30 }, // app bar to the greeting box (Figma 44 - 4)
+  homeGreetingGap: { phone: 26, tablet: 30 }, // greeting box to the search box (Figma 44 - 4)
   homePatientsTop: { phone: 27, tablet: 30 }, // observations banner to the "PATIENTS (in care)" header (Figma 40)
   homeSearchHeight: { phone: 60, tablet: 60 }, // search box height (Figma 80)
   homeSearchRadius: { phone: 12, tablet: 12 }, // search box corners (Figma 16)
@@ -604,7 +604,7 @@ export const dimens = {
   homeAvatarRadius: { phone: 10, tablet: 12 }, // initials box corners (Figma 16)
   patientCardAvatarGap: { phone: 8, tablet: 13 }, // initials box to the name (Figma 17.6)
   patientCardAvatar: { phone: 32, tablet: 39 }, // initials box (Figma 52)
-  patientCardTextGap: { phone: 3, tablet: 6 }, // name, details and stage, between each (Figma 8)
+  patientCardTextGap: { phone: 0, tablet: 3 }, // between name, details and stage (Figma 8, less 3)
   patientCardObsGap: { phone: 4, tablet: 6 }, // "Observation due" to the pill (Figma 8)
   patientCardPillHeight: { phone: 20, tablet: 20 }, // pill, and its slot shared with the time (Figma 27)
   patientCardPillPadX: { phone: 7, tablet: 8 }, // pill left and right padding (Figma 10.7)
@@ -639,12 +639,18 @@ export const dimens = {
   menuIconTextGap: { phone: 13, tablet: 13.5 }, // icon circle to title (Figma 17.8)
   menuRowTitleLineHeight: { phone: 16, tablet: 18 }, // menu row title (Figma 24, 100%)
   menuRowDescriptionLineHeight: { phone: 17, tablet: 19.5 }, // menu row description (Figma 26)
-  homeGreetingLineHeight: { phone: 26, tablet: 30 }, // greeting line (Figma 40, 100%)
+  homeGreetingLineHeight: { phone: 32, tablet: 36 }, // greeting line, 1.2x (Figma 40, 100%)
   statCardLabelLineHeight: { phone: 15, tablet: 18.5 }, // stat card label (Figma 24.8, 124%)
   statCardNumberLineHeight: { phone: 27, tablet: 27 }, // stat card number (Figma 36, 150%)
   addPatientLabelLineHeight: { phone: 24, tablet: 27 }, // "Add patient" (Figma 36, 150%)
   observationsTitleLineHeight: { phone: 21, tablet: 22.5 }, // observations banner title (Figma 30, 150%)
   observationsLineLineHeight: { phone: 17, tablet: 18.5 }, // "N Patients" and "View alerts" (Figma 24.8, 124%)
+  // At least 1.2x (Lato's own height), not Figma's 100%: Android cuts the tails of g, j, p, q, y.
+  homeSearchPlaceholderLineHeight: { phone: 16, tablet: 17 }, // search box hint
+  homeSectionTitleLineHeight: { phone: 15, tablet: 15 }, // "PATIENTS (in care)"
+  patientCardNameLineHeight: { phone: 16, tablet: 18 }, // card name
+  patientCardMetaLineHeight: { phone: 13.5, tablet: 14.5 }, // "ID · Age" and "Bed No"
+  patientCardStageLineHeight: { phone: 14, tablet: 15 }, // "Stage 1"
 
   // ── End Shift ── Figma 172:4964, 800dp, same ÷1.3333 rule.
   shiftPadX: { phone: 24, tablet: 30 }, // screen edge to the content, left and right (Figma 40)
@@ -776,8 +782,8 @@ export const fontSizes = {
   observationsTitle: { phone: 14, tablet: 15 }, // banner title, Lato (Figma 20)
   observationsLine: { phone: 14, tablet: 15 }, // "N Patients" and "View alerts", DM Sans (Figma 20)
 
-  // Home patients section — Figma 1:23472. Line heights are 100%, so each line
-  // height is the font size itself.
+  // Home patients section — Figma 1:23472. Lines whose letters hang below the baseline get
+  // a line height in dimens; the rest use their font size (100%).
   homeSectionTitle: { phone: 12, tablet: 12 }, // "PATIENTS (in care)" (Figma 16)
   homeViewAll: { phone: 11.5, tablet: 11.5 }, // "View all" (Figma 15)
   patientCardName: { phone: 13, tablet: 15 }, // card name (Figma 20)
