@@ -1,21 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
-import { and, desc, eq, getTableName } from 'drizzle-orm';
+import { useEffect, useMemo } from 'react';
+import { and, desc, eq } from 'drizzle-orm';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
-import { addDatabaseChangeListener } from 'expo-sqlite';
 
 import { getDb } from '@/core/db';
 import { patientAttributeTypes } from '@/core/db/constants';
-import { visitRepo } from '@/core/db/repositories';
-import {
-  encounter,
-  patient,
-  patientAttribute,
-  visit,
-  visitAttribute,
-  type Visit,
-} from '@/core/db/schema';
+import { patient, patientAttribute } from '@/core/db/schema';
 import { VOIDED_NO } from '@/core/db/syncFlags';
-import { useAuthStore } from '@/core/session/auth.store';
+import { useActiveVisits } from '@/core/session/activeVisits';
 import { logger } from '@/core/utils/logger';
 
 import { toPatientListItem } from '../data/patientList.repository';
@@ -32,14 +23,6 @@ export type SearchPatientLists =
 
 /** Module level, so an empty list is the same array every render. */
 const EMPTY: PatientListItem[] = [];
-
-// Ongoing depends on these three. A write to any of them re-runs the one rule.
-// Set<string>: the listener reports the table name as a plain string.
-const ONGOING_TABLES = new Set<string>([
-  getTableName(visit),
-  getTableName(encounter),
-  getTableName(visitAttribute),
-]);
 
 /**
  * The two lists Search Patient shows. A plain React hook, not a zustand store:
@@ -97,32 +80,9 @@ export function useSearchPatientLists(): SearchPatientLists {
     [patients.data, phones],
   );
 
-  // `userUuid` holds the PROVIDER uuid (login stores provider.uuid, auth.store.ts:138).
-  const providerId = useAuthStore((s) => s.userUuid);
-  const [activeVisits, setActiveVisits] = useState<Visit[] | null>(null);
-
-  // `findActiveVisitsByProvider` is the ONE "ongoing" rule (open, and held by
-  // this provider, visit.ts:26-66). It stays in the repository; this only calls it.
-  useEffect(() => {
-    const read = () => {
-      try {
-        setActiveVisits(
-          providerId === null ? [] : visitRepo.findActiveVisitsByProvider(providerId, getDb()),
-        );
-      } catch (error) {
-        logger.error('[SearchPatient] Ongoing read failed', error);
-        setActiveVisits([]);
-      }
-    };
-    read();
-
-    // useLiveQuery sees only its FROM table (tripwire 3), so watch all three and
-    // re-run the rule: the listener useLiveQuery uses inside (core/db/index.ts:32).
-    const subscription = addDatabaseChangeListener(({ tableName }) => {
-      if (ONGOING_TABLES.has(tableName)) read();
-    });
-    return () => subscription.remove();
-  }, [providerId]);
+  // The ONE "ongoing" rule (open, and held by this nurse), read live in core: null
+  // until its first read, which waits for the database to be ready.
+  const activeVisits = useActiveVisits();
 
   // Visits come newest first; keep that order. One open visit per patient, so one row each.
   // The name and the id come from the live All list, so a patient edit shows on both tabs.

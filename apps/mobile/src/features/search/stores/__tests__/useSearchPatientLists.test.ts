@@ -1,11 +1,9 @@
 import { createElement } from 'react';
-import { act, render } from '@testing-library/react-native';
+import { render } from '@testing-library/react-native';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
-import { addDatabaseChangeListener } from 'expo-sqlite';
 
-import { visitRepo } from '@/core/db/repositories';
 import { patientAttribute, type Patient, type Visit } from '@/core/db/schema';
-import { useAuthStore } from '@/core/session/auth.store';
+import { useActiveVisits } from '@/core/session/activeVisits';
 import { logger } from '@/core/utils/logger';
 
 import { toPatientListItem } from '../../data/patientList.repository';
@@ -13,9 +11,11 @@ import type { PatientListItem } from '../../domain/searchPatient.types';
 import { useSearchPatientLists, type SearchPatientLists } from '../useSearchPatientLists';
 
 /**
- * The hook in isolation: the live read and the mapper are mocked, so only how it
- * combines them is tested. `@/core/db` is mocked (expo-sqlite cannot load under
- * Node) with a chainable query, because getDb() runs during render.
+ * The hook in isolation: the live reads and the mapper are mocked, so only how it
+ * combines them is tested. The ongoing visits come from core's useActiveVisits,
+ * which has its own tests (core/session/__tests__/activeVisits.test.tsx).
+ * `@/core/db` is mocked (expo-sqlite cannot load under Node) with a chainable
+ * query, because getDb() runs during render.
  */
 
 jest.mock('../../data/patientList.repository', () => ({
@@ -35,20 +35,8 @@ jest.mock('@/core/db', () => ({
   }),
 }));
 
-const mockRemove = jest.fn();
-
-jest.mock('expo-sqlite', () => ({
-  addDatabaseChangeListener: jest.fn(() => ({ remove: mockRemove })),
-}));
-
-jest.mock('@/core/db/repositories', () => ({
-  visitRepo: { findActiveVisitsByProvider: jest.fn() },
-}));
-
-// The hook reads one selector off the store. The real store would reach
-// storage on import, which does not load under Node.
-jest.mock('@/core/session/auth.store', () => ({
-  useAuthStore: jest.fn(),
+jest.mock('@/core/session/activeVisits', () => ({
+  useActiveVisits: jest.fn(),
 }));
 
 jest.mock('@/core/utils/logger', () => ({
@@ -57,10 +45,7 @@ jest.mock('@/core/utils/logger', () => ({
 
 const mockMapper = toPatientListItem as jest.MockedFunction<typeof toPatientListItem>;
 const mockLiveQuery = useLiveQuery as jest.Mock;
-const mockAuthStore = useAuthStore as unknown as jest.Mock;
-const mockActiveVisits = visitRepo.findActiveVisitsByProvider as jest.MockedFunction<
-  typeof visitRepo.findActiveVisitsByProvider
->;
+const mockActiveVisits = useActiveVisits as jest.MockedFunction<typeof useActiveVisits>;
 
 // Raw uuid literals are banned under src/ by eslint's NO_RAW_UUID rule, which
 // excludes src/**/__tests__/**.
@@ -72,7 +57,6 @@ const MEERA_UUID = '91b2d4c7-5e8a-4f31-b06d-7c2a9e5f1834';
 const PRIYA_ROW = { uuid: PRIYA_UUID, first_name: 'Priya' } as unknown as Patient;
 const MEERA_ROW = { uuid: MEERA_UUID, first_name: 'Meera' } as unknown as Patient;
 
-const PROVIDER_UUID = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
 const PRIYA_VISIT = { uuid: 'visit-1', patientuuid: PRIYA_UUID } as unknown as Visit;
 const MEERA_VISIT = { uuid: 'visit-2', patientuuid: MEERA_UUID } as unknown as Visit;
 
@@ -122,9 +106,6 @@ describe('useSearchPatientLists', () => {
     frames = [];
     mockMapper.mockImplementation((row: Patient) => card(row));
     live(answered([PRIYA_ROW, MEERA_ROW]));
-    mockAuthStore.mockImplementation((selector: (s: { userUuid: string | null }) => unknown) =>
-      selector({ userUuid: PROVIDER_UUID }),
-    );
     mockActiveVisits.mockReturnValue([]);
   });
 
@@ -197,7 +178,6 @@ describe('useSearchPatientLists', () => {
 
       renderHook();
 
-      expect(mockActiveVisits).toHaveBeenCalledWith(PROVIDER_UUID, expect.anything());
       expect(latest()).toMatchObject({
         status: 'ready',
         ongoing: [card(MEERA_ROW), card(PRIYA_ROW)],
@@ -213,68 +193,13 @@ describe('useSearchPatientLists', () => {
       expect(latest()).toMatchObject({ status: 'ready', ongoing: [] });
     });
 
-    it('is empty with no logged-in provider, and reads no visits', () => {
-      mockAuthStore.mockImplementation((selector: (s: { userUuid: string | null }) => unknown) =>
-        selector({ userUuid: null }),
-      );
+    // The core read gives null until its first answer, which waits for the database.
+    it('is loading until the ongoing visits have been read', () => {
+      mockActiveVisits.mockReturnValue(null);
 
       renderHook();
 
-      expect(mockActiveVisits).not.toHaveBeenCalled();
-      expect(latest()).toMatchObject({ status: 'ready', ongoing: [] });
-    });
-
-    it('is empty when the visit read throws, and logs the error only', () => {
-      const failure = new Error('database is locked');
-      mockActiveVisits.mockImplementation(() => {
-        throw failure;
-      });
-
-      renderHook();
-
-      expect(latest()).toMatchObject({ status: 'ready', ongoing: [] });
-      expect(logger.error).toHaveBeenCalledWith('[SearchPatient] Ongoing read failed', failure);
-    });
-  });
-
-  /**
-   * "Open" and "held by" are subqueries on two other tables, which a live
-   * query on tbl_visit alone would not see (tripwire 3). The hook listens to
-   * the three tables the rule reads and runs the repository again.
-   */
-  describe('when a table the ongoing rule reads is written', () => {
-    /** The listener the hook registered. */
-    const changeListener = () =>
-      (addDatabaseChangeListener as jest.Mock).mock.calls[0][0] as (e: {
-        tableName: string;
-      }) => void;
-
-    it.each(['tbl_visit', 'tbl_encounter', 'tbl_visit_attribute'])(
-      'reads the visits again after a write to %s',
-      (tableName) => {
-        renderHook();
-        expect(mockActiveVisits).toHaveBeenCalledTimes(1);
-
-        act(() => changeListener()({ tableName }));
-
-        expect(mockActiveVisits).toHaveBeenCalledTimes(2);
-      },
-    );
-
-    it('ignores a write to a table the rule does not read', () => {
-      renderHook();
-
-      act(() => changeListener()({ tableName: 'tbl_obs' }));
-
-      expect(mockActiveVisits).toHaveBeenCalledTimes(1);
-    });
-
-    it('stops listening when the screen goes away', () => {
-      const { unmount } = renderHook();
-
-      unmount();
-
-      expect(mockRemove).toHaveBeenCalledTimes(1);
+      expect(latest()).toEqual({ status: 'loading' });
     });
   });
 
