@@ -262,7 +262,6 @@
     }
   },
   "home": {
-    "logout": "Log-out",
     "logoutConfirm": "Are you sure you want to Logout?",
     "yes": "Yes",
     "exitConfirm": "Are you sure you want to EXIT?",
@@ -309,7 +308,11 @@
     "logoutTitle": "Logout",
     "logoutDescription": "Sign out from your account",
     "endShiftTitle": "End Shift",
-    "endShiftDescription": "Complete your current shift"
+    "endShiftDescription": "Complete your current shift",
+    "endShiftOfflineTitle": "Internet connection lost!",
+    "endShiftOfflineMessage": "You can access patient records, but adding or updating information is not possible until you are back online.",
+    "endShiftOfflineOk": "Ok",
+    "noVisitsToAssign": "No more visits/patients to assign other nurse."
   },
   "bottomBar": {
     "home": "Home",

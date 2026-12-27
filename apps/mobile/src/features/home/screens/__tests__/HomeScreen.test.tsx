@@ -107,8 +107,6 @@ const BLOCKS = [
 ] as const;
 
 describe('HomeScreen', () => {
-  const logout = jest.fn();
-
   beforeEach(() => {
     jest.clearAllMocks();
     // The Figma tablet: tablet tokens come out at exactly the Figma numbers here.
@@ -119,8 +117,7 @@ describe('HomeScreen', () => {
       devVisitUuid: null,
     });
     (useAuthStore as unknown as jest.Mock).mockImplementation(
-      (selector: (s: { logout: () => Promise<void>; userUuid: string }) => unknown) =>
-        selector({ logout, userUuid: 'provider-1' }),
+      (selector: (s: { userUuid: string }) => unknown) => selector({ userUuid: 'provider-1' }),
     );
   });
 
@@ -129,14 +126,10 @@ describe('HomeScreen', () => {
     insetsMock.mockImplementation(defaultInsets);
   });
 
-  it('draws the blocks in the Figma order, with the old buttons after the patients', () => {
+  it('draws the blocks in the Figma order', () => {
     renderScreen();
 
     expect(testIdsInOrder(BLOCKS)).toEqual([...BLOCKS]);
-    expect(testIdsInOrder(['home-patients-block', 'home-temp-actions'])).toEqual([
-      'home-patients-block',
-      'home-temp-actions',
-    ]);
   });
 
   it('shows the sample values', () => {
@@ -248,55 +241,6 @@ describe('HomeScreen', () => {
     expect(mockInitialise).toHaveBeenCalledWith('provider-1');
   });
 
-  it('asks before logging out, and does not log out on the first tap', () => {
-    renderScreen();
-
-    fireEvent.press(screen.getByRole('button', { name: 'Log-out' }));
-
-    expect(screen.getByText('Are you sure you want to Logout?')).toBeTruthy();
-    expect(logout).not.toHaveBeenCalled();
-  });
-
-  it('logs out on Yes and closes the question', () => {
-    renderScreen();
-
-    fireEvent.press(screen.getByRole('button', { name: 'Log-out' }));
-    fireEvent.press(screen.getByRole('button', { name: 'Yes' }));
-
-    expect(logout).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText('Are you sure you want to Logout?')).toBeNull();
-  });
-
-  it('stays logged in on Cancel and closes the question', () => {
-    renderScreen();
-
-    fireEvent.press(screen.getByRole('button', { name: 'Log-out' }));
-    fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
-
-    expect(logout).not.toHaveBeenCalled();
-    expect(screen.queryByText('Are you sure you want to Logout?')).toBeNull();
-  });
-
-  it.each(['preparing', 'hydrating'] as const)(
-    'keeps Log-out off while the bootstrap is %s',
-    (phase) => {
-      useDbBootstrapStore.setState({ phase });
-      renderScreen();
-
-      const button = screen.getByRole('button', { name: 'Log-out' });
-      expect(button.props.accessibilityState.disabled).toBe(true);
-      fireEvent.press(button);
-      expect(screen.queryByText('Are you sure you want to Logout?')).toBeNull();
-    },
-  );
-
-  it('offers Log-out once the bootstrap is ready', () => {
-    renderScreen();
-
-    const button = screen.getByRole('button', { name: 'Log-out' });
-    expect(button.props.accessibilityState.disabled).toBe(false);
-  });
-
   // Was PrivacyNotice. The consent step is skipped for now (settled
   // 2026-11-23) and registration is entered straight from here, so this
   // assertion is what pins that decision - see the comment on goToAddPatient.
@@ -313,16 +257,6 @@ describe('HomeScreen', () => {
     expect(mockNavigate).toHaveBeenCalledWith('AddPatientPersonal');
   });
 
-  it('has no temporary Add Patient button any more', () => {
-    renderScreen();
-
-    expect(
-      within(screen.getByTestId('home-temp-actions')).queryByRole('button', {
-        name: 'Add Patient',
-      }),
-    ).toBeNull();
-  });
-
   // Plan C1.1, C1.3 and C1.6: three ways into Search, all on Ongoing Visits.
   it.each([
     ['the search box', 'home-search'],
@@ -337,22 +271,12 @@ describe('HomeScreen', () => {
     expect(mockNavigate).toHaveBeenCalledWith('SearchPatient', { tab: 'OngoingVisits' });
   });
 
-  it('has no temporary Search Patients button any more', () => {
+  // Their replacements are wired: the search box, the banner, the bar's sync icon and its menu.
+  it('has no temporary buttons any more', () => {
     renderScreen();
 
-    expect(
-      within(screen.getByTestId('home-temp-actions')).queryByRole('button', {
-        name: 'Search Patients',
-      }),
-    ).toBeNull();
-  });
-
-  // Refresh is now the app bar's sync icon (C2); only Log-out is left here until C3.
-  it('leaves only the Log-out button in the temporary block', () => {
-    renderScreen();
-
-    const buttons = within(screen.getByTestId('home-temp-actions')).getAllByRole('button');
-    expect(buttons.map((button) => button.props.accessibilityLabel)).toEqual(['Log-out']);
+    expect(screen.queryByTestId('home-temp-actions')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Log-out' })).toBeNull();
   });
 
   describe('Android Back on Home', () => {

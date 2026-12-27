@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Image,
   Platform,
@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { useNavigation } from '@react-navigation/native';
 import { AppIcon } from '@/core/ui/icons';
 import { Text } from './Text';
 import { colors, dimens, fontSizes } from '@/core/config/theme';
@@ -20,13 +21,19 @@ import { appState, PULL_EPOCH } from '@/core/db/schema';
 import { useDbBootstrapStore } from '@/core/session/dbBootstrap.store';
 import { useAuthStore } from '@/core/session/auth.store';
 import { syncNow } from '@/core/session/manualSync';
+import { checkEndShiftEntry } from '@/core/session/endShiftEntry';
+import { useResetAppStore } from '@/core/session/resetApp.store';
+import { showToast } from '@/core/utils/toast';
 import { MenuCard } from './MenuCard';
+import { LogoutDialog } from './LogoutDialog';
+import { EndShiftOfflineDialog } from './EndShiftOfflineDialog';
 
 /**
  * The app bar — client wordmark, "Last Refreshed", the green sync icon and the menu
  * button. Mounted by the navigator (`brandAppBar` in navigation/screenOptions), never
  * by a screen. It wires its own taps, on every screen with the bar: the sync icon runs
- * the manual sync, the menu button opens the menu card.
+ * the manual sync, the menu button opens the menu card, whose rows log out, reset the
+ * app and open End Shift.
  * Drawn only while someone is logged in.
  * Tablet sizes are the design's (600dp reference); phone sizes are theme tokens.
  */
@@ -67,13 +74,57 @@ export const BrandAppBar: React.FC = () => {
   const dbReady = useDbBootstrapStore((s) => s.phase === 'ready');
 
   const loggedIn = useAuthStore((s) => s.status === 'authenticated');
+  const providerUuid = useAuthStore((s) => s.userUuid);
+  const logout = useAuthStore((s) => s.logout);
+  const startReset = useResetAppStore((s) => s.startReset);
+  // The header sits inside its screen's navigation context, so this is that screen's navigation.
+  const navigation = useNavigation();
 
-  // The legacy's first-sync dialog blocks every tap; the sync icon waits for it too.
+  // The legacy's first-sync dialog blocks every tap; the sync icon and the rows wait for it too.
   const firstSyncRunning = useDbBootstrapStore(
     (s) => s.phase === 'preparing' || s.phase === 'hydrating',
   );
-  // Each screen in the stack has its own bar, so the card's open state is this bar's own.
+  // Each screen in the stack has its own bar, so this state is this bar's own. Every dialog
+  // here is a Modal and draws over the whole screen.
   const [menuOpen, setMenuOpen] = useState(false);
+  const [askingLogout, setAskingLogout] = useState(false);
+  const [endShiftOffline, setEndShiftOffline] = useState(false);
+  // A second End Shift tap while the first check runs does nothing.
+  const checkingEndShift = useRef(false);
+
+  // Each row closes the menu first, then acts.
+  const onLogoutRow = () => {
+    setMenuOpen(false);
+    setAskingLogout(true);
+  };
+
+  const onResetRow = () => {
+    setMenuOpen(false);
+    void startReset(); // its dialogs are mounted once, in RootNavigator
+  };
+
+  // The legacy order (HomeActivity.java:535-597): offline, then no visit held, then open.
+  const onEndShiftRow = async () => {
+    setMenuOpen(false);
+    if (checkingEndShift.current) return;
+    checkingEndShift.current = true;
+    try {
+      const entry = await checkEndShiftEntry(providerUuid);
+      // The screen may have changed while the check ran; only the bar on top acts.
+      if (!navigation.isFocused()) return;
+      if (entry === 'open') {
+        navigation.navigate('EndShift');
+      } else if (entry === 'offline') {
+        setEndShiftOffline(true);
+      } else if (entry === 'noneHeld') {
+        showToast(t('menu.noVisitsToAssign')); // short, as the legacy
+        setAskingLogout(true); // then the logout question, as the legacy
+      }
+      // null: the read failed and was logged; nothing shows, as the legacy.
+    } finally {
+      checkingEndShift.current = false;
+    }
+  };
 
   const statusBarH = Platform.OS === 'android' ? (StatusBar.currentHeight ?? dimens.statusBarFallback) : 0;
 
@@ -164,7 +215,22 @@ export const BrandAppBar: React.FC = () => {
         visible={menuOpen}
         top={statusBarH + barHeight + 1}
         onClose={() => setMenuOpen(false)}
+        onResetApp={onResetRow}
+        onLogout={onLogoutRow}
+        onEndShift={() => void onEndShiftRow()}
+        disabled={firstSyncRunning}
       />
+
+      <LogoutDialog
+        visible={askingLogout}
+        onConfirm={() => {
+          setAskingLogout(false); // closed first, so Yes cannot run twice
+          void logout(); // the status change unmounts every bar
+        }}
+        onDismiss={() => setAskingLogout(false)}
+      />
+
+      <EndShiftOfflineDialog visible={endShiftOffline} onClose={() => setEndShiftOffline(false)} />
     </View>
   );
 };

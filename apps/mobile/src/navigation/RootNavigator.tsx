@@ -5,6 +5,7 @@ import { RootStackParamList } from './types';
 import { useAuthStore } from '@/core/session/auth.store';
 import { ApiProgressOverlay } from '@/core/ui/ApiProgressOverlay';
 import { LowBatteryDialog } from '@/core/ui/LowBatteryDialog';
+import { ResetAppDialogsHost } from '@/core/ui/ResetAppDialogsHost';
 import { brandAppBar, noHeader, ownHeader, patientAppBar, patientCaptureAppBar } from './screenOptions';
 import { endRegistrationIfOffStack } from './registrationWatch';
 
@@ -135,6 +136,7 @@ export const RootNavigator: React.FC = () => {
     </NavigationContainer>
     <ApiProgressOverlay />
     <LowBatteryDialog />
+    <ResetAppDialogsHost />
     </>
   );
 };

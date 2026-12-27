@@ -4,6 +4,7 @@ import { useAuthStore } from '@/core/session/auth.store';
 import type { AuthStatus } from '@/core/session/auth.store';
 import { isValidElement, type ReactNode } from 'react';
 import { ownHeader } from '../screenOptions';
+import { ResetAppDialogs } from '@/core/ui/ResetAppDialogs';
 
 // RootNavigator only cares about `status` — every screen it can render is
 // mocked down to a bare marker so this test exercises its own routing logic
@@ -35,6 +36,11 @@ jest.mock('@/features/home/screens/HomeScreen', () => ({ HomeScreen: mockScreen(
 
 jest.mock('@/core/session/auth.store', () => ({
   useAuthStore: Object.assign(jest.fn(), { subscribe: jest.fn() }),
+}));
+// A fixed 'idle' status keeps the Reset app dialogs closed in these tests.
+jest.mock('@/core/session/resetApp.store', () => ({
+  useResetAppStore: (select: (s: Record<string, unknown>) => unknown) =>
+    select({ status: 'idle', startReset: jest.fn(), confirmReset: jest.fn(), dismiss: jest.fn() }),
 }));
 
 function setStatus(status: AuthStatus) {
@@ -136,6 +142,15 @@ describe('RootNavigator', () => {
     render(<RootNavigator />);
 
     expect(screen.getByTestId('brand-app-bar')).toBeTruthy();
+  });
+
+  // Plan C3.2: the dialogs follow one shared status, so they are mounted once, not in every bar.
+  it('mounts the Reset app dialogs once', () => {
+    setStatus('authenticated');
+    render(<RootNavigator />);
+
+    // One app bar is on screen here; a copy inside it would make this 2.
+    expect(screen.UNSAFE_getAllByType(ResetAppDialogs)).toHaveLength(1);
   });
 
   it('shows only Home when authenticated', () => {

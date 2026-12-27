@@ -11,7 +11,6 @@ export const HOME_TEST_IDS = {
     addPatientBlock: 'home-add-patient-block',
     observationsBlock: 'home-observations-block',
     patientsBlock: 'home-patients-block',
-    tempActions: 'home-temp-actions',
   },
   searchButton: {
     box: 'home-search',

@@ -9,6 +9,8 @@ import { iconPaths } from '@/core/ui/icons/iconPaths';
 import { AppIcon } from '@/core/ui/icons';
 import { dimens } from '@/core/config/theme';
 import { syncNow } from '@/core/session/manualSync';
+import { checkEndShiftEntry, type EndShiftEntry } from '@/core/session/endShiftEntry';
+import { showToast } from '@/core/utils/toast';
 import { BrandAppBar } from '../BrandAppBar';
 import { MenuCard } from '../MenuCard';
 
@@ -28,9 +30,37 @@ jest.mock('@/core/session/dbBootstrap.store', () => ({
   useDbBootstrapStore: (select: (s: { phase: string }) => unknown) => select({ phase: mockPhase }),
 }));
 let mockStatus = 'authenticated';
+let mockUserUuid: string | null = 'provider-1';
+const mockLogout = jest.fn();
 jest.mock('@/core/session/auth.store', () => ({
-  useAuthStore: (select: (s: { status: string }) => unknown) => select({ status: mockStatus }),
+  useAuthStore: (
+    select: (s: { status: string; userUuid: string | null; logout: () => void }) => unknown,
+  ) => select({ status: mockStatus, userUuid: mockUserUuid, logout: mockLogout }),
 }));
+const mockStartReset = jest.fn();
+jest.mock('@/core/session/resetApp.store', () => ({
+  useResetAppStore: (select: (s: { startReset: () => void }) => unknown) =>
+    select({ startReset: mockStartReset }),
+}));
+jest.mock('@/core/session/endShiftEntry', () => ({ checkEndShiftEntry: jest.fn() }));
+jest.mock('@/core/utils/toast', () => ({ showToast: jest.fn() }));
+// The bar reads its screen's navigation; no navigator here, so a stand-in.
+const mockNavigate = jest.fn();
+let mockFocused = true;
+jest.mock('@react-navigation/native', () => ({
+  ...jest.requireActual('@react-navigation/native'),
+  useNavigation: () => ({ navigate: mockNavigate, isFocused: () => mockFocused }),
+}));
+
+const mockCheck = checkEndShiftEntry as jest.MockedFunction<typeof checkEndShiftEntry>;
+
+/** Opens the menu and taps one of its rows. */
+const tapRow = (testID: string) => {
+  fireEvent.press(screen.getByRole('button', { name: 'Open menu' }));
+  fireEvent.press(screen.getByTestId(testID));
+};
+
+const ROWS = ['menu-card-reset', 'menu-card-logout', 'menu-card-end-shift'];
 // Left on the real jest window (750 wide, the tablet branch) for every test but the
 // "touch areas on a phone" and "menu card on an Android phone" blocks, which set their
 // own size and put this back afterwards.
@@ -51,6 +81,8 @@ describe('BrandAppBar', () => {
     jest.clearAllMocks();
     mockPhase = 'idle';
     mockStatus = 'authenticated';
+    mockUserUuid = 'provider-1';
+    mockFocused = true;
   });
 
   // The navigator mounts the bar with no props; it wires both taps itself, on every screen.
@@ -127,10 +159,174 @@ describe('BrandAppBar', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Open menu' }));
 
     act(() => {
-      screen.UNSAFE_getByType(Modal).props.onRequestClose();
+      screen.UNSAFE_getByType(MenuCard).findByType(Modal).props.onRequestClose();
     });
 
     expect(screen.queryByTestId('menu-card')).toBeNull();
+  });
+
+  // Plan C3.3: the legacy's first-sync dialog blocks the menu too.
+  it.each(['preparing', 'hydrating'])('keeps the three rows off while the first sync is %s', (phase) => {
+    mockPhase = phase;
+    render(<BrandAppBar />);
+    fireEvent.press(screen.getByRole('button', { name: 'Open menu' }));
+
+    for (const row of ROWS) {
+      expect(screen.getByTestId(row).props.accessibilityState.disabled).toBe(true);
+    }
+  });
+
+  it('turns the three rows on once the first sync is not running', () => {
+    render(<BrandAppBar />);
+    fireEvent.press(screen.getByRole('button', { name: 'Open menu' }));
+
+    for (const row of ROWS) {
+      expect(screen.getByTestId(row).props.accessibilityState.disabled).toBe(false);
+    }
+  });
+
+  // Plan C3.1: each row closes the menu first, then acts.
+  it('asks before logging out from the menu, and does not log out on the first tap', () => {
+    render(<BrandAppBar />);
+    tapRow('menu-card-logout');
+
+    expect(screen.queryByTestId('menu-card')).toBeNull();
+    expect(screen.getByText('Are you sure you want to Logout?')).toBeTruthy();
+    expect(mockLogout).not.toHaveBeenCalled();
+  });
+
+  it('logs out on Yes and closes the question', () => {
+    render(<BrandAppBar />);
+    tapRow('menu-card-logout');
+
+    fireEvent.press(screen.getByTestId('logout-dialog-confirm'));
+
+    expect(mockLogout).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Are you sure you want to Logout?')).toBeNull();
+  });
+
+  it('stays logged in on Cancel and closes the question', () => {
+    render(<BrandAppBar />);
+    tapRow('menu-card-logout');
+
+    fireEvent.press(screen.getByTestId('logout-dialog-cancel'));
+
+    expect(mockLogout).not.toHaveBeenCalled();
+    expect(screen.queryByText('Are you sure you want to Logout?')).toBeNull();
+  });
+
+  // Plan C3.2: the row only starts the store; its dialogs are mounted once, in RootNavigator.
+  it('starts Reset app from the menu, after closing the menu', () => {
+    render(<BrandAppBar />);
+    tapRow('menu-card-reset');
+
+    expect(screen.queryByTestId('menu-card')).toBeNull();
+    expect(mockStartReset).toHaveBeenCalledTimes(1);
+  });
+
+  // Plan C3.4: End Shift checks first, in the legacy order.
+  it('opens End Shift when the nurse is online and holds a visit', async () => {
+    mockCheck.mockResolvedValue('open');
+    render(<BrandAppBar />);
+    tapRow('menu-card-end-shift');
+    await act(async () => {});
+
+    expect(screen.queryByTestId('menu-card')).toBeNull();
+    expect(mockCheck).toHaveBeenCalledWith('provider-1');
+    expect(mockNavigate).toHaveBeenCalledWith('EndShift');
+  });
+
+  it('shows the Internet connection lost dialog when offline, and Ok closes it', async () => {
+    mockCheck.mockResolvedValue('offline');
+    render(<BrandAppBar />);
+    tapRow('menu-card-end-shift');
+    await act(async () => {});
+
+    expect(screen.getByText('Internet connection lost!')).toBeTruthy();
+    expect(mockNavigate).not.toHaveBeenCalled();
+
+    fireEvent.press(screen.getByTestId('end-shift-offline-dialog-confirm'));
+
+    expect(screen.queryByText('Internet connection lost!')).toBeNull();
+  });
+
+  it('toasts, then asks to log out, when the nurse holds no visit', async () => {
+    mockCheck.mockResolvedValue('noneHeld');
+    render(<BrandAppBar />);
+    tapRow('menu-card-end-shift');
+    await act(async () => {});
+
+    expect(showToast).toHaveBeenCalledWith('No more visits/patients to assign other nurse.');
+    expect(screen.getByText('Are you sure you want to Logout?')).toBeTruthy();
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it('shows nothing when the check could not read the visits', async () => {
+    mockCheck.mockResolvedValue(null);
+    render(<BrandAppBar />);
+    tapRow('menu-card-end-shift');
+    await act(async () => {});
+
+    expect(mockNavigate).not.toHaveBeenCalled();
+    expect(showToast).not.toHaveBeenCalled();
+    expect(screen.queryByText('Internet connection lost!')).toBeNull();
+    expect(screen.queryByText('Are you sure you want to Logout?')).toBeNull();
+  });
+
+  // The screen may change while the check runs; only the bar on top acts.
+  it('does nothing when its screen lost focus during the check', async () => {
+    const pending: { resolve: (entry: EndShiftEntry | null) => void } = { resolve: () => undefined };
+    mockCheck.mockReturnValue(
+      new Promise<EndShiftEntry | null>((resolve) => {
+        pending.resolve = resolve;
+      }),
+    );
+    render(<BrandAppBar />);
+    tapRow('menu-card-end-shift');
+
+    // Focused at the tap, so the check ran; then another screen opened on top.
+    expect(mockCheck).toHaveBeenCalledTimes(1);
+    mockFocused = false;
+
+    await act(async () => {
+      pending.resolve('open');
+    });
+
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it('checks only once when End Shift is tapped again while the first check runs', async () => {
+    const pending: { resolve: (entry: EndShiftEntry | null) => void } = { resolve: () => undefined };
+    mockCheck.mockReturnValue(
+      new Promise<EndShiftEntry | null>((resolve) => {
+        pending.resolve = resolve;
+      }),
+    );
+    render(<BrandAppBar />);
+    tapRow('menu-card-end-shift');
+    tapRow('menu-card-end-shift');
+
+    expect(mockCheck).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      pending.resolve('open');
+    });
+
+    expect(mockNavigate).toHaveBeenCalledTimes(1);
+  });
+
+  // Home stays mounted the whole shift, so End Shift must work again once a check has ended.
+  it('runs the check again on a later tap, once the first check has ended', async () => {
+    mockCheck.mockResolvedValue('offline');
+    render(<BrandAppBar />);
+    tapRow('menu-card-end-shift');
+    await act(async () => {});
+    fireEvent.press(screen.getByTestId('end-shift-offline-dialog-confirm'));
+
+    tapRow('menu-card-end-shift');
+    await act(async () => {});
+
+    expect(mockCheck).toHaveBeenCalledTimes(2);
   });
 
   it('shows a dash and never opens the database before the schema is in', () => {

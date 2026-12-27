@@ -1,14 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { BackHandler, ScrollView, View, StyleSheet } from 'react-native';
-import { useTranslation } from 'react-i18next';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/navigation/types';
 import { useAuthStore } from '@/core/session/auth.store';
 import { useDbBootstrapStore } from '@/core/session/dbBootstrap.store';
-import { AppButton } from '@/core/ui/AppButton';
 import { BottomBar, useBottomBarSpace } from '@/core/ui/BottomBar';
-import { LogoutDialog } from '@/core/ui/LogoutDialog';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
 import { colors, dimens } from '@/core/config/theme';
 import { HomeGreeting, type PartOfDay } from '../components/HomeGreeting';
@@ -61,19 +58,13 @@ const SAMPLE_PATIENTS: HomePatient[] = [
 type Props = NativeStackScreenProps<RootStackParamList, 'Home'>;
 
 export const HomeScreen: React.FC<Props> = ({ navigation }) => {
-  const { t } = useTranslation();
   const { isTablet, scale } = useResponsive();
   const pick = (token: { phone: number; tablet: number }): number =>
     isTablet ? scale(token.tablet) : token.phone;
   const bottomBarSpace = useBottomBarSpace();
-  const logout = useAuthStore((s) => s.logout);
 
   const providerUuid = useAuthStore((s) => s.userUuid);
   const initialiseDb = useDbBootstrapStore((s) => s.initialise);
-  const phase = useDbBootstrapStore((s) => s.phase);
-  // The legacy's first-sync dialog keeps logout out of reach (HomeActivity.java:605-613).
-  const firstSyncRunning = phase === 'preparing' || phase === 'hydrating';
-  const [askingLogout, setAskingLogout] = useState(false);
   const [askingExit, setAskingExit] = useState(false);
 
   useEffect(() => {
@@ -156,34 +147,11 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
             <HomePatientsSection patients={SAMPLE_PATIENTS} onViewAll={goToSearch} />
           </View>
         )}
-
-        <View
-          testID={HOME_TEST_IDS.screen.tempActions}
-          style={{ marginTop: pick(dimens.homeSectionGap) }}
-        >
-          <View>
-            <AppButton
-              label={t('home.logout')}
-              onPress={() => setAskingLogout(true)}
-              variant="destructive"
-              disabled={firstSyncRunning}
-            />
-          </View>
-        </View>
       </ScrollView>
 
       {/* After the ScrollView, never inside it: the bar is pinned to this full-screen View,
           and as the later sibling Android draws it over the cards and their shadows. */}
       <BottomBar active="home" onPatients={goToSearch} onAddPatient={goToAddPatient} />
-
-      <LogoutDialog
-        visible={askingLogout}
-        onConfirm={() => {
-          setAskingLogout(false); // closed first, so Yes cannot run twice
-          void logout();
-        }}
-        onDismiss={() => setAskingLogout(false)}
-      />
 
       <ExitAppDialog
         visible={askingExit}
