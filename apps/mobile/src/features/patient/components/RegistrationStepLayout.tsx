@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -92,6 +92,10 @@ export const RegistrationStepLayout: React.FC<RegistrationStepLayoutProps> = ({
   const navigation = useNavigation<Nav>();
   const isFocused = useIsFocused();
   const discardRegistration = useRegistrationDraftStore((s) => s.discardRegistration);
+  const isSaving = useRegistrationDraftStore((s) => s.isSaving);
+  // Set by Yes. A ref so a second Yes in the same frame sees it; the state redraws.
+  const discardingRef = useRef(false);
+  const [discarding, setDiscarding] = useState(false);
 
   // Read ONCE, at mount. A save or a discard resets the store to create, and a
   // live selector would redraw this screen in create while it animates out.
@@ -147,8 +151,11 @@ export const RegistrationStepLayout: React.FC<RegistrationStepLayoutProps> = ({
    * and step 1's still-armed guard did exactly what it is written to do and
    * opened its own copy. Focus is the honest condition — guard the back
    * gesture on the screen the user is actually looking at, and nowhere else.
+   * While a discard runs, Back is held on every step until the screen leaves.
    */
-  usePreventRemove(guardsBack && isFocused && hasDraft && leavingTo === null, () => {
+  usePreventRemove(isFocused && leavingTo === null && ((guardsBack && hasDraft) || discarding), () => {
+    // Back does nothing during a save or once Yes was pressed: that save or discard is leaving.
+    if (discardingRef.current || useRegistrationDraftStore.getState().isSaving) return;
     setDiscardVisible(true); // ask first, in create and in edit alike
   });
 
@@ -165,13 +172,15 @@ export const RegistrationStepLayout: React.FC<RegistrationStepLayoutProps> = ({
    * Home. An edit goes back to the screen it was opened from, the popup or the
    * profile, with that patient's uuid.
    *
-   * The store deletes the photo before it clears, because the file is named
-   * from the uuid and clearing first would lose the only thing that can find
-   * it. That ordering lives in `discardRegistration` precisely so this call
-   * site cannot get it wrong. The same reset empties the origin and the uuid,
-   * so the destination is read before the discard starts.
+   * The store clears the draft first, then deletes the photo with the uuid it
+   * read before the clear. That ordering lives in `discardRegistration`
+   * precisely so this call site cannot get it wrong. The same reset empties the
+   * origin and the uuid, so the destination is read before the discard starts.
    */
   const onDiscardConfirmed = () => {
+    if (discardingRef.current) return;
+    discardingRef.current = true;
+    setDiscarding(true);
     setDiscardVisible(false);
     // Read BEFORE the await — the discard resets mode, origin and uuid.
     const { editOrigin, patientUuid } = useRegistrationDraftStore.getState();
@@ -206,7 +215,12 @@ export const RegistrationStepLayout: React.FC<RegistrationStepLayoutProps> = ({
               </Text>
             )}
             <TouchableOpacity
-              onPress={() => setDiscardVisible(true)}
+              onPress={() => {
+                if (discardingRef.current || useRegistrationDraftStore.getState().isSaving) return;
+                setDiscardVisible(true);
+              }}
+              disabled={isSaving || discarding}
+              accessibilityState={{ disabled: isSaving || discarding }}
               accessibilityRole="button"
               accessibilityLabel={t('common.a11y.close')}
               hitSlop={closeSize / 2}

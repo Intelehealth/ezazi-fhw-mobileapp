@@ -27,7 +27,7 @@ Here the two halves are named and separate:
 ```
 domain/        personalInfoForm.schema.ts   addressInfoForm.schema.ts
                addressMaster.ts  +  state_district_tehsil.json
-stores/        registrationDraft.store.ts   { mode, patientUuid, editOrigin, startedAt, personal, address, isSaving }
+stores/        registrationDraft.store.ts   { mode, patientUuid, editOrigin, startedAt, personal, address, isSaving, endAfterSave }
                useRegisteredPatient.ts      the detail screens' live read
                openVisit.ts                 Start Visit's open-visit read: at the tap, and on focus for its label
 data/          registration.repository.ts   the mapper — the ONE place a field becomes a column

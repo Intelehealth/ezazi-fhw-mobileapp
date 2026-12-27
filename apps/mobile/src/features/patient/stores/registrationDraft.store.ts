@@ -131,6 +131,8 @@ interface RegistrationDraftState {
    * keyboard's Done key reaches the handler without going through the button.
    */
   isSaving: boolean;
+  /** Set when the registration screens leave during a save; the save's end then discards. */
+  endAfterSave: boolean;
 
   startRegistration: (args: StartRegistrationArgs) => void;
   /**
@@ -142,6 +144,8 @@ interface RegistrationDraftState {
   setAddress: (values: AddressDraft) => void;
   submitRegistration: () => Promise<SubmitRegistrationResult>;
   discardRegistration: () => Promise<void>;
+  /** Ends the draft once no registration screen is in the stack. Defers while a save runs. */
+  endIfScreensGone: () => void;
 }
 
 // Every field a reset clears. Anything not listed here survives every reset,
@@ -153,6 +157,7 @@ const EMPTY = {
   address: null,
   editOrigin: null,
   isSaving: false,
+  endAfterSave: false,
 } as const;
 
 export const useRegistrationDraftStore = create<RegistrationDraftState>((set, get) => ({
@@ -171,9 +176,9 @@ export const useRegistrationDraftStore = create<RegistrationDraftState>((set, ge
    *
    * A CREATE CALL DURING AN EDIT changes nothing either. Step 1's mount calls
    * create unconditionally, and during a personal-section edit that call would
-   * mint a new uuid and wipe the edit. This is only safe because nothing leaves
-   * an edit draft behind: the step layout makes every exit from an edit save or
-   * discard, and a sign-out clears it.
+   * mint a new uuid and wipe the edit. This is only safe because no draft
+   * outlives its screens: the navigation watcher (src/navigation/registrationWatch.ts)
+   * ends a draft once no registration screen is in the stack.
    *
    * EDIT always resets, because re-entering edit for a DIFFERENT patient must
    * adopt that patient's uuid rather than keep the previous one.
@@ -220,6 +225,7 @@ export const useRegistrationDraftStore = create<RegistrationDraftState>((set, ge
       personal: loaded.personal,
       address: loaded.address,
       isSaving: false,
+      endAfterSave: false,
     });
     return true;
   },
@@ -276,9 +282,9 @@ export const useRegistrationDraftStore = create<RegistrationDraftState>((set, ge
     set({ isSaving: true });
 
     try {
-      // A photo captured in this flow is still in the temp folder. Move it into
-      // place FIRST: if the move fails, nothing is written and the draft is kept
-      // for a retry. The time is read once, here, for both places it is stored.
+      // A photo captured in this flow is still in the temp folder. Move it into place
+      // FIRST: if the move fails, nothing is written and the draft is kept for a retry
+      // (unless the screens have left). The time is read once, here, for both places it is stored.
       const photo = isCapturedPhoto(personal.photoPath, patientUuid)
         ? { path: await commitPhoto(patientUuid), savedAt: localIsoTimestamp() }
         : null;
@@ -288,11 +294,13 @@ export const useRegistrationDraftStore = create<RegistrationDraftState>((set, ge
       // The error only — never the draft. Everything in it is patient data.
       logger.error('[Registration] Save failed', error);
       set({ isSaving: false });
+      // The screens left during the save, so nothing is left to retry it.
+      if (get().endAfterSave) void get().discardRegistration();
       return { ok: false, reason: 'failed' };
     }
 
-    // Clears isSaving too, through EMPTY.
-    set({ ...EMPTY, mode: 'create' });
+    // Clears isSaving too, through EMPTY. Only this draft: a sign-out may already have cleared it.
+    if (get().patientUuid === patientUuid) set({ ...EMPTY, mode: 'create' });
 
     // Any save that changes a patient is followed by a sync (Arpan, 2026-12-11).
     // Not awaited: the row is on disk, and a failed push leaves it for the next.
@@ -302,8 +310,8 @@ export const useRegistrationDraftStore = create<RegistrationDraftState>((set, ge
   },
 
   /**
-   * Abandoning the registration. Deletes the capture — and on a new patient,
-   * the saved file a failed save may have left — then clears.
+   * Abandoning the registration. Clears the draft, then deletes the capture —
+   * and on a new patient, the saved file a failed save may have left.
    *
    * THE DELETE KEYS ON THE UUID, never on `personal.photoPath`. Capture writes
    * the path into React Hook Form and `setPersonal` only runs on a valid
@@ -312,30 +320,43 @@ export const useRegistrationDraftStore = create<RegistrationDraftState>((set, ge
    * and leave the file behind forever. The uuid is enough, because the photo
    * service names the file from it.
    *
-   * The delete happens HERE rather than at the call site so the order cannot
-   * be got wrong: clearing first would throw away the only thing that can name
-   * the file. `discardCapturedPhoto` and `deletePatientPhoto` are both best
-   * effort and never throw, so a locked file cannot trap the user on a form
-   * they asked to leave.
+   * The delete happens HERE so it always names the files from the uuid read BEFORE the clear.
+   * The clear comes first so a new registration started at once never meets this one's
+   * clean-up. Both deletes are best effort and never throw, so a locked file cannot trap
+   * the user on a form they asked to leave.
    */
   discardRegistration: async () => {
     const { mode, patientUuid } = get();
 
-    if (patientUuid !== null) {
-      await discardCapturedPhoto(patientUuid);
-
-      // A new patient's save can fail AFTER the photo was moved into place, and
-      // by then the capture is gone. A create's uuid never belongs to a saved
-      // patient — a successful save resets the store before anything else can
-      // run — so the moved file is safe to delete (Arpan, 2026-12-08).
-      // NEVER on an edit: that uuid is a registered patient, and this would
-      // delete their picture while the database still points at it.
-      if (mode === 'create') {
-        await deletePatientPhoto(patientUuid);
-      }
-    }
-
+    // Clear FIRST, so a registration started straight after gets a fresh uuid.
+    // The deletes below use the uuid read above, never the store.
     set({ ...EMPTY, mode: 'create' });
+
+    if (patientUuid === null) return;
+
+    await discardCapturedPhoto(patientUuid);
+
+    // A new patient's save can fail AFTER the photo was moved into place, and
+    // by then the capture is gone. A create's uuid never belongs to a saved
+    // patient — a successful save resets the store before anything else can
+    // run — so the moved file is safe to delete (Arpan, 2026-12-08).
+    // NEVER on an edit: that uuid is a registered patient, and this would
+    // delete their picture while the database still points at it.
+    if (mode === 'create') {
+      await deletePatientPhoto(patientUuid);
+    }
+  },
+
+  endIfScreensGone: () => {
+    const { patientUuid, personal, address, isSaving } = get();
+    if (patientUuid === null && personal === null && address === null) return;
+
+    // Never under a running save: success clears it, failure discards it (endAfterSave).
+    if (isSaving) {
+      set({ endAfterSave: true });
+      return;
+    }
+    void get().discardRegistration();
   },
 }));
 
@@ -343,8 +364,9 @@ export const useRegistrationDraftStore = create<RegistrationDraftState>((set, ge
 // Without this, a sign-out mid-flow — the server can force one — leaves a
 // patient's details here for whoever signs in next, and with edit mode their
 // "new patient" would open as an edit of this one (Arpan, 2026-12-08).
+// endIfScreensGone, not discardRegistration: a sign-out during a save waits for the save to end.
 useAuthStore.subscribe((state, previous) => {
   if (previous.status === 'authenticated' && state.status !== 'authenticated') {
-    void useRegistrationDraftStore.getState().discardRegistration();
+    useRegistrationDraftStore.getState().endIfScreensGone();
   }
 });
