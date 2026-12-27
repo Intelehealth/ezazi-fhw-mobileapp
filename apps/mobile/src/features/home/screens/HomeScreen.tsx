@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
-import { ScrollView, View, StyleSheet } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { BackHandler, ScrollView, View, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/navigation/types';
 import { useAuthStore } from '@/core/session/auth.store';
@@ -17,6 +18,7 @@ import { StatCardRow } from '../components/StatCardRow';
 import { AddPatientBanner } from '../components/AddPatientBanner';
 import { ObservationsBanner } from '../components/ObservationsBanner';
 import { HomePatientsSection, type HomePatient } from '../components/HomePatientsSection';
+import { ExitAppDialog } from '../components/ExitAppDialog';
 import { HOME_TEST_IDS } from '../testIds';
 
 // Sample values until the code track wires them: greeting C4, patients C5-C7,
@@ -74,10 +76,37 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
   const firstSyncRunning = phase === 'preparing' || phase === 'hydrating';
   const syncNow = useHomeStore((s) => s.syncNow);
   const [askingLogout, setAskingLogout] = useState(false);
+  const [askingExit, setAskingExit] = useState(false);
 
   useEffect(() => {
     void initialiseDb(providerUuid);
   }, [initialiseDb, providerUuid]);
+
+  // Home is the root of the logged-in stack, so `navigate` pushes one screen (tripwire 6
+  // is about returning to a screen already in the stack). Never `popTo` from Home: it
+  // would replace Home, and Home's mount effect is the database bootstrap.
+  const goToSearch = () => navigation.navigate('SearchPatient', { tab: 'OngoingVisits' });
+
+  // The legacy flow is Add Patient → Privacy Notice consent → registration. The consent
+  // step is SKIPPED for now (settled 2026-11-23): that screen is getting consent work of
+  // its own, being built elsewhere, so registration is entered straight from here. The
+  // screen and its route stay in place - restoring the step is this one destination
+  // changing back.
+  const goToAddPatient = () => navigation.navigate('AddPatientPersonal');
+
+  // Android Back on Home asks first, as the legacy does (HomeActivity.java:813-818). Only
+  // while Home is focused: the screens above it stay mounted, so a listener added on mount
+  // would ask on them too. Listeners run newest first, so this one runs before React
+  // Navigation's own.
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        setAskingExit(true);
+        return true; // handled: the app stays open until Yes
+      });
+      return () => sub.remove();
+    }, []),
+  );
 
   return (
     <View style={styles.container}>
@@ -97,7 +126,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
           testID={HOME_TEST_IDS.screen.searchBlock}
           style={{ marginTop: pick(dimens.homeGreetingGap) }}
         >
-          <HomeSearchButton />
+          <HomeSearchButton onPress={goToSearch} />
         </View>
         <View
           testID={HOME_TEST_IDS.screen.statsBlock}
@@ -113,7 +142,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
           testID={HOME_TEST_IDS.screen.addPatientBlock}
           style={{ marginTop: pick(dimens.homeSectionGap) }}
         >
-          <AddPatientBanner />
+          <AddPatientBanner onPress={goToAddPatient} />
         </View>
         <View
           testID={HOME_TEST_IDS.screen.observationsBlock}
@@ -126,7 +155,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
             testID={HOME_TEST_IDS.screen.patientsBlock}
             style={{ marginTop: pick(dimens.homePatientsTop) }}
           >
-            <HomePatientsSection patients={SAMPLE_PATIENTS} />
+            <HomePatientsSection patients={SAMPLE_PATIENTS} onViewAll={goToSearch} />
           </View>
         )}
 
@@ -146,32 +175,12 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
           <View style={styles.btn}>
             <AppButton label={t('home.sync')} onPress={syncNow} variant="outline" />
           </View>
-
-          {/* TEMPORARY entry to Search Patient. The search box above replaces it in C1. */}
-          <AppButton
-            label={t('home.searchPatients')}
-            onPress={() => navigation.navigate('SearchPatient')}
-            variant="outline"
-            style={styles.btn}
-          />
-
-          {/* The legacy flow is Add Patient → Privacy Notice consent →
-              registration. The consent step is SKIPPED for now (settled
-              2026-11-23): that screen is getting consent work of its own,
-              being built elsewhere, so registration is entered straight from
-              here. The screen and its route stay in place - restoring the step
-              is this one destination changing back. */}
-          <AppButton
-            label={t('home.addPatient')}
-            onPress={() => navigation.navigate('AddPatientPersonal')}
-            style={styles.btn}
-          />
         </View>
       </ScrollView>
 
       {/* After the ScrollView, never inside it: the bar is pinned to this full-screen View,
           and as the later sibling Android draws it over the cards and their shadows. */}
-      <BottomBar active="home" />
+      <BottomBar active="home" onPatients={goToSearch} onAddPatient={goToAddPatient} />
 
       <LogoutDialog
         visible={askingLogout}
@@ -180,6 +189,15 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
           void logout();
         }}
         onDismiss={() => setAskingLogout(false)}
+      />
+
+      <ExitAppDialog
+        visible={askingExit}
+        onConfirm={() => {
+          setAskingExit(false); // closed first, so it is not still open when the app comes back
+          BackHandler.exitApp(); // to the background, as the legacy moveTaskToBack(true)
+        }}
+        onDismiss={() => setAskingExit(false)}
       />
     </View>
   );

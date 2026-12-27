@@ -263,11 +263,10 @@
   },
   "home": {
     "logout": "Log-out",
-    "addPatient": "Add Patient",
-    "searchPatients": "Search Patients",
     "sync": "Refresh",
     "logoutConfirm": "Are you sure you want to Logout?",
     "yes": "Yes",
+    "exitConfirm": "Are you sure you want to EXIT?",
     "greetingMorning": "Good morning, {{name}}",
     "greetingAfternoon": "Good afternoon, {{name}}",
     "greetingEvening": "Good evening, {{name}}",

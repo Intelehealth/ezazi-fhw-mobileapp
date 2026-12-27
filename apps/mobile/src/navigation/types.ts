@@ -1,4 +1,5 @@
 import type { CardAccess } from '@ezazi/clinical-rules';
+import type { SearchPatientTab } from '@/features/search/domain/searchPatient.types';
 /**
  * Navigation type definitions — central source of truth.
  * Add new screens here so route names are type-safe.
@@ -47,9 +48,10 @@ export type RootStackParamList = {
   // Pregnancy Details, opened by Start Visit when she has no open visit. The
   // uuid only, as PatientProfile: the screen reads the rest from the database.
   PregnancyDetails: { patientUuid: string };
-  // Search Patient, two tabs. No params. Opened from Home's temporary button;
-  // a bottom navigation bar replaces that button later.
-  SearchPatient: undefined;
+  // Search Patient, two tabs. `tab` picks the tab it opens on; with no param it
+  // opens on Ongoing Visits. Home opens it from the search box, "View all" and
+  // the bottom bar's Patients item, each asking for Ongoing Visits.
+  SearchPatient: { tab?: SearchPatientTab } | undefined;
   // End Shift: pick the patients to hand over. Opened from the menu's End Shift row (wired in C3).
   EndShift: undefined;
   // Transfer Patients To: pick the nurse. Opened from End Shift's Continue; which patients go is the code track's (C10/C11).

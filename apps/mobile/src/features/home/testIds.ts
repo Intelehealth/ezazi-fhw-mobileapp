@@ -40,4 +40,7 @@ export const HOME_TEST_IDS = {
     dueIn: 'patient-card-due-in',
     ring: 'patient-card-ring',
   },
+  exitDialog: {
+    dialog: 'home-exit-dialog',
+  },
 } as const;

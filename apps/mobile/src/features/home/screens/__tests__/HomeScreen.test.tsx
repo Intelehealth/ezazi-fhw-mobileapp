@@ -1,7 +1,8 @@
 import '@/core/i18n';
-import { render, screen, fireEvent, within } from '@testing-library/react-native';
-import { StyleSheet, useWindowDimensions } from 'react-native';
+import { act, render, screen, fireEvent, within } from '@testing-library/react-native';
+import { BackHandler, StyleSheet, useWindowDimensions } from 'react-native';
 import * as SafeAreaContext from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 import type { ReactTestRendererJSON } from 'react-test-renderer';
 import { dimens } from '@/core/config/theme';
 import { HomeScreen } from '../HomeScreen';
@@ -22,7 +23,14 @@ jest.mock('../../stores/home.store', () => ({
   useHomeStore: jest.fn(),
 }));
 
+// The real hook needs a navigator. The Back tests run the focus callback themselves.
+jest.mock('@react-navigation/native', () => ({
+  ...jest.requireActual('@react-navigation/native'),
+  useFocusEffect: jest.fn(),
+}));
+
 const mockNavigate = jest.fn();
+const mockFocusEffect = useFocusEffect as jest.Mock;
 
 // The bootstrap test swaps `initialise` in the real store; beforeEach puts the real one back before each render.
 const realInitialise = useDbBootstrapStore.getState().initialise;
@@ -36,6 +44,24 @@ function renderScreen() {
   const navigation = { navigate: mockNavigate } as never;
   const route = { params: undefined } as never;
   return render(<HomeScreen navigation={navigation} route={route} />);
+}
+
+/**
+ * Runs Home's latest focus callback, as React Navigation does when Home comes into view.
+ * Returns the blur step: the callback's cleanup.
+ */
+function focusHome(): () => void {
+  const latest = mockFocusEffect.mock.calls[mockFocusEffect.mock.calls.length - 1];
+  if (!latest) throw new Error('Home registered no focus callback');
+  const effect = latest[0] as () => (() => void) | undefined;
+  const run: { cleanup: (() => void) | undefined } = { cleanup: undefined };
+  act(() => {
+    run.cleanup = effect();
+  });
+  return () =>
+    act(() => {
+      run.cleanup?.();
+    });
 }
 
 const setWindow = (width: number, height: number) =>
@@ -195,7 +221,24 @@ describe('HomeScreen', () => {
     expect(screen.getByTestId('bottom-bar')).toBeTruthy();
     expect(within(screen.getByTestId('home-scroll')).queryByTestId('bottom-bar-frame')).toBeNull();
     expect(screen.getByTestId('bottom-bar-home').props.accessibilityState.selected).toBe(true);
-    expect(screen.getByTestId('bottom-bar-patients').props.accessibilityState.disabled).toBe(true);
+  });
+
+  // Alerts and Profile have no screen yet, so they get no handler (plan C1.6).
+  it('turns on Patients in the bottom bar, and leaves Alerts and Profile greyed out', () => {
+    renderScreen();
+
+    expect(screen.getByTestId('bottom-bar-patients').props.accessibilityState.disabled).toBe(false);
+    expect(screen.getByTestId('bottom-bar-alerts').props.accessibilityState.disabled).toBe(true);
+    expect(screen.getByTestId('bottom-bar-profile').props.accessibilityState.disabled).toBe(true);
+  });
+
+  // Home is the active item and gets no handler, so tapping it goes nowhere.
+  it('does nothing when the active Home item is tapped', () => {
+    renderScreen();
+
+    fireEvent.press(screen.getByTestId('bottom-bar-home'));
+
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 
   it('shows none of the dev pieces, even with a dev visit in the store', () => {
@@ -265,23 +308,52 @@ describe('HomeScreen', () => {
 
   // Was PrivacyNotice. The consent step is skipped for now (settled
   // 2026-11-23) and registration is entered straight from here, so this
-  // assertion is what pins that decision - see the comment on the button.
-  it('opens patient registration when Add Patient is pressed', () => {
+  // assertion is what pins that decision - see the comment on goToAddPatient.
+  // Both are named "Add patient", so they are found by testID (plan C1.4, C1.6).
+  it.each([
+    ['the Add patient banner', 'add-patient-banner'],
+    ["the bottom bar's (+)", 'bottom-bar-add'],
+  ])('opens patient registration from %s', (_name, testID) => {
     renderScreen();
 
-    fireEvent.press(screen.getByRole('button', { name: 'Add Patient' }));
+    fireEvent.press(screen.getByTestId(testID));
 
+    expect(mockNavigate).toHaveBeenCalledTimes(1);
     expect(mockNavigate).toHaveBeenCalledWith('AddPatientPersonal');
   });
 
-  // TEMPORARY way into Search Patient — the search box replaces this button in C1,
-  // and this case goes with it.
-  it('opens Search Patient when Search Patients is pressed', () => {
+  it('has no temporary Add Patient button any more', () => {
     renderScreen();
 
-    fireEvent.press(screen.getByRole('button', { name: 'Search Patients' }));
+    expect(
+      within(screen.getByTestId('home-temp-actions')).queryByRole('button', {
+        name: 'Add Patient',
+      }),
+    ).toBeNull();
+  });
 
-    expect(mockNavigate).toHaveBeenCalledWith('SearchPatient');
+  // Plan C1.1, C1.3 and C1.6: three ways into Search, all on Ongoing Visits.
+  it.each([
+    ['the search box', 'home-search'],
+    ['View all', 'home-view-all'],
+    ["the bottom bar's Patients item", 'bottom-bar-patients'],
+  ])('opens Search Patient on Ongoing Visits from %s', (_name, testID) => {
+    renderScreen();
+
+    fireEvent.press(screen.getByTestId(testID));
+
+    expect(mockNavigate).toHaveBeenCalledTimes(1);
+    expect(mockNavigate).toHaveBeenCalledWith('SearchPatient', { tab: 'OngoingVisits' });
+  });
+
+  it('has no temporary Search Patients button any more', () => {
+    renderScreen();
+
+    expect(
+      within(screen.getByTestId('home-temp-actions')).queryByRole('button', {
+        name: 'Search Patients',
+      }),
+    ).toBeNull();
   });
 
   it('starts a sync when Refresh is pressed', () => {
@@ -290,5 +362,86 @@ describe('HomeScreen', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Refresh' }));
 
     expect(syncNow).toHaveBeenCalledTimes(1);
+  });
+
+  describe('Android Back on Home', () => {
+    type BackListener = (event: { type: string; timeStamp: number }) => boolean | null | undefined;
+    const back: { listener: BackListener | undefined } = { listener: undefined };
+    const removeListener = jest.fn();
+    let addListener: jest.SpyInstance;
+    let exitApp: jest.SpyInstance;
+
+    beforeEach(() => {
+      back.listener = undefined;
+      addListener = jest
+        .spyOn(BackHandler, 'addEventListener')
+        .mockImplementation((_eventName, listener) => {
+          back.listener = listener;
+          return { remove: removeListener };
+        });
+      exitApp = jest.spyOn(BackHandler, 'exitApp').mockImplementation(() => undefined);
+    });
+
+    /** Presses Android Back: runs the listener Home added, as BackHandler does. */
+    const pressBack = (): boolean | null | undefined => {
+      const result: { handled: boolean | null | undefined } = { handled: undefined };
+      act(() => {
+        result.handled = back.listener?.({ type: 'hardwareBackPress', timeStamp: 0 });
+      });
+      return result.handled;
+    };
+
+    // The screens above Home stay mounted, so a listener added on mount would ask on them too.
+    it('adds no Back listener until Home is focused', () => {
+      renderScreen();
+      expect(addListener).not.toHaveBeenCalled();
+
+      focusHome();
+
+      expect(addListener).toHaveBeenCalledTimes(1);
+      expect(addListener).toHaveBeenCalledWith('hardwareBackPress', expect.any(Function));
+    });
+
+    it('asks before leaving, and keeps the app open on Back', () => {
+      renderScreen();
+      focusHome();
+
+      expect(pressBack()).toBe(true);
+
+      expect(screen.getByText('Are you sure you want to EXIT?')).toBeTruthy();
+      expect(exitApp).not.toHaveBeenCalled();
+    });
+
+    it('closes the question and sends the app to the background on Yes', () => {
+      renderScreen();
+      focusHome();
+      pressBack();
+
+      fireEvent.press(screen.getByTestId('home-exit-dialog-confirm'));
+
+      expect(exitApp).toHaveBeenCalledTimes(1);
+      expect(screen.queryByText('Are you sure you want to EXIT?')).toBeNull();
+    });
+
+    it('closes the question and stays on Cancel', () => {
+      renderScreen();
+      focusHome();
+      pressBack();
+
+      fireEvent.press(screen.getByTestId('home-exit-dialog-cancel'));
+
+      expect(exitApp).not.toHaveBeenCalled();
+      expect(screen.queryByText('Are you sure you want to EXIT?')).toBeNull();
+    });
+
+    it('removes the Back listener when Home loses focus', () => {
+      renderScreen();
+      const blur = focusHome();
+      expect(removeListener).not.toHaveBeenCalled();
+
+      blur();
+
+      expect(removeListener).toHaveBeenCalledTimes(1);
+    });
   });
 });

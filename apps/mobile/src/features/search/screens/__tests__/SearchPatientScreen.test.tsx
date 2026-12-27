@@ -1,7 +1,7 @@
 import '@/core/i18n';
 import { TextInput } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import type { PatientListItem } from '../../domain/searchPatient.types';
+import type { PatientListItem, SearchPatientTab } from '../../domain/searchPatient.types';
 import { useSearchPatientLists } from '../../stores/useSearchPatientLists';
 import { SearchPatientScreen } from '../SearchPatientScreen';
 
@@ -9,10 +9,13 @@ import { SearchPatientScreen } from '../SearchPatientScreen';
 // PatientDetailScreen.test.tsx:17-21.
 const mockGoBack = jest.fn();
 const mockNavigate = jest.fn();
+// The route's params: none by default, as when nothing asks for a tab.
+let mockRouteParams: { tab?: SearchPatientTab } | undefined;
 
 jest.mock('@react-navigation/native', () => ({
   ...jest.requireActual('@react-navigation/native'),
   useNavigation: () => ({ goBack: mockGoBack, navigate: mockNavigate }),
+  useRoute: () => ({ params: mockRouteParams }),
 }));
 
 // The two reads are the hook's job and it has its own test. What this file
@@ -55,6 +58,7 @@ describe('SearchPatientScreen', () => {
     // A bare jest.fn() returns undefined, and the screen reads `.status` off
     // it on the first line, so every case needs a value.
     mockLists.mockReturnValue({ status: 'ready', all: [], ongoing: [] });
+    mockRouteParams = undefined;
   });
 
   // The strings are the stored ones, not the keys: this file loads i18n
@@ -83,6 +87,16 @@ describe('SearchPatientScreen', () => {
     const [ongoing] = screen.getAllByRole('tab');
 
     expect(ongoing.props.accessibilityState).toEqual({ selected: true });
+  });
+
+  // Ongoing Visits is the default too, so only the other tab shows the param is read.
+  it('starts on the tab the route asks for', () => {
+    mockRouteParams = { tab: 'AllPatients' };
+    render(<SearchPatientScreen />);
+
+    const [, all] = screen.getAllByRole('tab');
+
+    expect(all.props.accessibilityState).toEqual({ selected: true });
   });
 
   it('moves the active tab when the other one is pressed', () => {
