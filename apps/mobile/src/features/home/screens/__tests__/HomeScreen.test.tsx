@@ -24,6 +24,11 @@ jest.mock('@react-navigation/native', () => ({
   useFocusEffect: jest.fn(),
 }));
 
+// The part of day comes from the clock; the hook has its own tests. Fixed here, so the
+// greeting reads the same at any hour.
+const mockPartOfDay = jest.fn();
+jest.mock('../../stores/partOfDay', () => ({ usePartOfDay: () => mockPartOfDay() }));
+
 const mockNavigate = jest.fn();
 const mockFocusEffect = useFocusEffect as jest.Mock;
 
@@ -107,8 +112,12 @@ const BLOCKS = [
 ] as const;
 
 describe('HomeScreen', () => {
+  let userName: string | null = 'Payal';
+
   beforeEach(() => {
     jest.clearAllMocks();
+    userName = 'Payal';
+    mockPartOfDay.mockReturnValue('afternoon');
     // The Figma tablet: tablet tokens come out at exactly the Figma numbers here.
     setWindow(800, 1280);
     useDbBootstrapStore.setState({
@@ -117,7 +126,8 @@ describe('HomeScreen', () => {
       devVisitUuid: null,
     });
     (useAuthStore as unknown as jest.Mock).mockImplementation(
-      (selector: (s: { userUuid: string }) => unknown) => selector({ userUuid: 'provider-1' }),
+      (selector: (s: { userUuid: string; userName: string | null }) => unknown) =>
+        selector({ userUuid: 'provider-1', userName }),
     );
   });
 
@@ -130,6 +140,23 @@ describe('HomeScreen', () => {
     renderScreen();
 
     expect(testIdsInOrder(BLOCKS)).toEqual([...BLOCKS]);
+  });
+
+  // Plan C4: the name from the session, the part of day from the clock.
+  it('greets the logged-in user by name, for the part of day', () => {
+    userName = 'Asha';
+    mockPartOfDay.mockReturnValue('morning');
+    renderScreen();
+
+    expect(screen.getByText('Good morning, Asha')).toBeTruthy();
+  });
+
+  // A device last logged in before names were kept has none: an empty name, as the legacy.
+  it('greets with an empty name when the session has none', () => {
+    userName = null;
+    renderScreen();
+
+    expect(screen.getByText(/^Good afternoon,\s*$/)).toBeTruthy();
   });
 
   it('shows the sample values', () => {

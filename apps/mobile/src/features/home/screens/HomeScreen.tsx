@@ -8,7 +8,7 @@ import { useDbBootstrapStore } from '@/core/session/dbBootstrap.store';
 import { BottomBar, useBottomBarSpace } from '@/core/ui/BottomBar';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
 import { colors, dimens } from '@/core/config/theme';
-import { HomeGreeting, type PartOfDay } from '../components/HomeGreeting';
+import { HomeGreeting } from '../components/HomeGreeting';
 import { HomeSearchButton } from '../components/HomeSearchButton';
 import { StatCardRow } from '../components/StatCardRow';
 import { AddPatientBanner } from '../components/AddPatientBanner';
@@ -16,11 +16,10 @@ import { ObservationsBanner } from '../components/ObservationsBanner';
 import { HomePatientsSection, type HomePatient } from '../components/HomePatientsSection';
 import { ExitAppDialog } from '../components/ExitAppDialog';
 import { HOME_TEST_IDS } from '../testIds';
+import { usePartOfDay } from '../stores/partOfDay';
 
-// Sample values until the code track wires them: greeting C4, patients C5-C7,
-// banner counts C8, stat cards C12.
-const SAMPLE_NAME = 'Payal';
-const SAMPLE_PART_OF_DAY: PartOfDay = 'afternoon';
+// Sample values until the code track wires them: patients C5-C7, banner counts C8,
+// stat cards C12.
 const SAMPLE_PATIENTS_IN_CARE = 18;
 const SAMPLE_OUTCOME_PENDING = 20;
 const SAMPLE_COMPLETED_VISITS = 10;
@@ -64,6 +63,8 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
   const bottomBarSpace = useBottomBarSpace();
 
   const providerUuid = useAuthStore((s) => s.userUuid);
+  const userName = useAuthStore((s) => s.userName);
+  const partOfDay = usePartOfDay();
   const initialiseDb = useDbBootstrapStore((s) => s.initialise);
   const [askingExit, setAskingExit] = useState(false);
 
@@ -109,7 +110,8 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
         }}
       >
         <View testID={HOME_TEST_IDS.screen.greetingBlock}>
-          <HomeGreeting name={SAMPLE_NAME} partOfDay={SAMPLE_PART_OF_DAY} />
+          {/* No stored name: empty, as the legacy (its getChwname defaults to ''). */}
+          <HomeGreeting name={userName ?? ''} partOfDay={partOfDay} />
         </View>
         <View
           testID={HOME_TEST_IDS.screen.searchBlock}

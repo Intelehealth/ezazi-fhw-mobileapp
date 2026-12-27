@@ -65,7 +65,7 @@ src/
 │   └── utils/           #   logger, calendar, base64, permissions, toast
 ├── features/            # one folder per feature; may import core/*, @ezazi/*, itself
 │   ├── auth/            #   screens/ components/ data/  (Sprint 42)
-│   ├── home/            #   screens/ components/
+│   ├── home/            #   screens/ components/ stores/
 │   ├── patient/         #   registration, profile, Start Visit
 │   ├── search/          #   patient search
 │   ├── labour-care-guide/ # labour care guide
