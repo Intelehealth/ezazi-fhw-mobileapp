@@ -10,8 +10,7 @@ import { AppButton } from '@/core/ui/AppButton';
 import { BottomBar, useBottomBarSpace } from '@/core/ui/BottomBar';
 import { LogoutDialog } from '@/core/ui/LogoutDialog';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
-import { colors, dimens, spacing } from '@/core/config/theme';
-import { useHomeStore } from '../stores/home.store';
+import { colors, dimens } from '@/core/config/theme';
 import { HomeGreeting, type PartOfDay } from '../components/HomeGreeting';
 import { HomeSearchButton } from '../components/HomeSearchButton';
 import { StatCardRow } from '../components/StatCardRow';
@@ -74,7 +73,6 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
   const phase = useDbBootstrapStore((s) => s.phase);
   // The legacy's first-sync dialog keeps logout out of reach (HomeActivity.java:605-613).
   const firstSyncRunning = phase === 'preparing' || phase === 'hydrating';
-  const syncNow = useHomeStore((s) => s.syncNow);
   const [askingLogout, setAskingLogout] = useState(false);
   const [askingExit, setAskingExit] = useState(false);
 
@@ -171,10 +169,6 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
               disabled={firstSyncRunning}
             />
           </View>
-
-          <View style={styles.btn}>
-            <AppButton label={t('home.sync')} onPress={syncNow} variant="outline" />
-          </View>
         </View>
       </ScrollView>
 
@@ -205,5 +199,4 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.white },
-  btn: { marginTop: spacing.md },
 });

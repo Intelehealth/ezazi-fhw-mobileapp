@@ -8,7 +8,6 @@ import { dimens } from '@/core/config/theme';
 import { HomeScreen } from '../HomeScreen';
 import { useAuthStore } from '@/core/session/auth.store';
 import { useDbBootstrapStore } from '@/core/session/dbBootstrap.store';
-import { useHomeStore } from '../../stores/home.store';
 
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
@@ -17,10 +16,6 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
 
 jest.mock('@/core/session/auth.store', () => ({
   useAuthStore: jest.fn(),
-}));
-
-jest.mock('../../stores/home.store', () => ({
-  useHomeStore: jest.fn(),
 }));
 
 // The real hook needs a navigator. The Back tests run the focus callback themselves.
@@ -113,7 +108,6 @@ const BLOCKS = [
 
 describe('HomeScreen', () => {
   const logout = jest.fn();
-  const syncNow = jest.fn();
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -127,9 +121,6 @@ describe('HomeScreen', () => {
     (useAuthStore as unknown as jest.Mock).mockImplementation(
       (selector: (s: { logout: () => Promise<void>; userUuid: string }) => unknown) =>
         selector({ logout, userUuid: 'provider-1' }),
-    );
-    (useHomeStore as unknown as jest.Mock).mockImplementation(
-      (selector: (s: { syncNow: () => void }) => unknown) => selector({ syncNow }),
     );
   });
 
@@ -356,12 +347,12 @@ describe('HomeScreen', () => {
     ).toBeNull();
   });
 
-  it('starts a sync when Refresh is pressed', () => {
+  // Refresh is now the app bar's sync icon (C2); only Log-out is left here until C3.
+  it('leaves only the Log-out button in the temporary block', () => {
     renderScreen();
 
-    fireEvent.press(screen.getByRole('button', { name: 'Refresh' }));
-
-    expect(syncNow).toHaveBeenCalledTimes(1);
+    const buttons = within(screen.getByTestId('home-temp-actions')).getAllByRole('button');
+    expect(buttons.map((button) => button.props.accessibilityLabel)).toEqual(['Log-out']);
   });
 
   describe('Android Back on Home', () => {

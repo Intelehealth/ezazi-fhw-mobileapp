@@ -263,7 +263,6 @@
   },
   "home": {
     "logout": "Log-out",
-    "sync": "Refresh",
     "logoutConfirm": "Are you sure you want to Logout?",
     "yes": "Yes",
     "exitConfirm": "Are you sure you want to EXIT?",

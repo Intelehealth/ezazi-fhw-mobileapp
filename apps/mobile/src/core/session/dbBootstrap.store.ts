@@ -57,7 +57,7 @@ let latestRun = 0;
  * (`HomeActivity.java:2242-2248`).
  *
  * A failure is logged and leaves `phase` at 'failed', which the guard below
- * does NOT treat as terminal: the next mount, or Refresh (Arpan, 2026-12-15),
+ * does NOT treat as terminal: the next mount, or the app bar's sync icon (Arpan, 2026-12-15),
  * runs it again. The legacy's Refresh also pulls from the start cursor.
  */
 export const useDbBootstrapStore = create<DbBootstrapState>((set, get) => ({
@@ -95,7 +95,7 @@ export const useDbBootstrapStore = create<DbBootstrapState>((set, get) => ({
       // The login scan may have run before this database existed: arm the card alarm for its visits.
       void scanAndRearm('visitStart');
     } catch (error: unknown) {
-      // Logged here; 'failed' lets a remount or Refresh retry.
+      // Logged here; 'failed' lets a remount or the app bar's sync icon retry.
       logger.error('[db] bootstrap failed', error);
       if (!outlived()) set({ phase: 'failed' });
     }

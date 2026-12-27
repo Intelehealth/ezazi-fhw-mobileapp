@@ -1,13 +1,16 @@
 import '@/core/i18n';
-import { Platform, StatusBar, StyleSheet, useWindowDimensions } from 'react-native';
-import { render, screen, fireEvent, within } from '@testing-library/react-native';
+import { Modal, Platform, StatusBar, StyleSheet, useWindowDimensions } from 'react-native';
+import { act, render, screen, fireEvent, within } from '@testing-library/react-native';
 import type { ReactTestRendererJSON } from 'react-test-renderer';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { getDb } from '@/core/db';
 import { PULL_EPOCH } from '@/core/db/schema';
 import { iconPaths } from '@/core/ui/icons/iconPaths';
 import { AppIcon } from '@/core/ui/icons';
+import { dimens } from '@/core/config/theme';
+import { syncNow } from '@/core/session/manualSync';
 import { BrandAppBar } from '../BrandAppBar';
+import { MenuCard } from '../MenuCard';
 
 // Every <Path> the bar draws, read off the host tree — as icons.test.tsx does.
 const paths = (): Record<string, unknown>[] => {
@@ -29,7 +32,8 @@ jest.mock('@/core/session/auth.store', () => ({
   useAuthStore: (select: (s: { status: string }) => unknown) => select({ status: mockStatus }),
 }));
 // Left on the real jest window (750 wide, the tablet branch) for every test but the
-// "touch areas on a phone" block, which sets its own size and puts this back afterwards.
+// "touch areas on a phone" and "menu card on an Android phone" blocks, which set their
+// own size and put this back afterwards.
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => {
   const actual = jest.requireActual<{ default: () => unknown }>(
     'react-native/Libraries/Utilities/useWindowDimensions',
@@ -37,6 +41,7 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => {
   return { __esModule: true, default: jest.fn(actual.default) };
 });
 jest.mock('drizzle-orm/expo-sqlite', () => ({ useLiveQuery: jest.fn() }));
+jest.mock('@/core/session/manualSync', () => ({ syncNow: jest.fn() }));
 jest.mock('@/core/db', () => ({
   getDb: jest.fn(() => ({ select: () => ({ from: () => ({}) }) })),
 }));
@@ -48,43 +53,13 @@ describe('BrandAppBar', () => {
     mockStatus = 'authenticated';
   });
 
-  it('renders a static menu icon when no menu handler is given', () => {
-    render(<BrandAppBar />);
-
-    expect(screen.queryByRole('button', { name: 'Open menu' })).toBeNull();
-  });
-
-  it('calls onMenuPress when the menu is tapped', () => {
-    const onMenuPress = jest.fn();
-    render(<BrandAppBar onMenuPress={onMenuPress} />);
-
-    fireEvent.press(screen.getByRole('button', { name: 'Open menu' }));
-
-    expect(onMenuPress).toHaveBeenCalledTimes(1);
-  });
-
-  it('renders a static sync icon when no sync handler is given', () => {
-    render(<BrandAppBar />);
-
-    expect(screen.queryByRole('button', { name: 'Sync now' })).toBeNull();
-  });
-
-  it('calls onSyncPress when the sync icon is tapped', () => {
-    const onSyncPress = jest.fn();
-    render(<BrandAppBar onSyncPress={onSyncPress} />);
-
-    fireEvent.press(screen.getByRole('button', { name: 'Sync now' }));
-
-    expect(onSyncPress).toHaveBeenCalledTimes(1);
-  });
-
-  // The navigator mounts the bar with no props; the taps are wired inside core later.
-  it('draws both icons with no props, and neither is a button', () => {
+  // The navigator mounts the bar with no props; it wires both taps itself, on every screen.
+  it('draws both icons, and both are buttons', () => {
     render(<BrandAppBar />);
 
     expect(screen.getByTestId('brand-app-bar')).toBeTruthy();
 
-    // Two paths: the filled sync icon and the stroked menu icon.
+    // Two paths: the filled sync icon and the stroked menu icon (the menu card is closed).
     const drawn = paths();
     expect(drawn).toHaveLength(2);
 
@@ -94,8 +69,68 @@ describe('BrandAppBar', () => {
     expect(stroked).toHaveLength(1);
     expect(stroked[0].strokeWidth).toBe(iconPaths.menu.strokeWidth);
 
-    expect(screen.queryByRole('button', { name: 'Sync now' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Open menu' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Sync now' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Open menu' })).toBeTruthy();
+  });
+
+  it('runs the manual sync when the sync icon is tapped', () => {
+    render(<BrandAppBar />);
+
+    fireEvent.press(screen.getByRole('button', { name: 'Sync now' }));
+
+    expect(syncNow).toHaveBeenCalledTimes(1);
+  });
+
+  // The legacy's first-sync dialog blocks every tap until the first sync ends.
+  it.each(['preparing', 'hydrating'])('keeps the sync icon off while the first sync is %s', (phase) => {
+    mockPhase = phase;
+    render(<BrandAppBar />);
+
+    const button = screen.getByRole('button', { name: 'Sync now' });
+    expect(button.props.accessibilityState.disabled).toBe(true);
+    fireEvent.press(button);
+    expect(syncNow).not.toHaveBeenCalled();
+  });
+
+  // The icon works once the first sync is done, and after a failed one it is the way to retry.
+  it.each(['idle', 'ready', 'failed'])('lets the sync icon run when the first sync is %s', (phase) => {
+    mockPhase = phase;
+    // 'ready' draws the Last Refreshed time, which reads this query.
+    (useLiveQuery as jest.Mock).mockReturnValue({ data: [] });
+    render(<BrandAppBar />);
+
+    fireEvent.press(screen.getByRole('button', { name: 'Sync now' }));
+
+    expect(syncNow).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the menu card when the menu is tapped', () => {
+    render(<BrandAppBar />);
+    expect(screen.queryByTestId('menu-card')).toBeNull();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Open menu' }));
+
+    expect(screen.getByTestId('menu-card')).toBeTruthy();
+  });
+
+  it('closes the menu card on a tap outside it', () => {
+    render(<BrandAppBar />);
+    fireEvent.press(screen.getByRole('button', { name: 'Open menu' }));
+
+    fireEvent.press(screen.getByTestId('menu-card-scrim'));
+
+    expect(screen.queryByTestId('menu-card')).toBeNull();
+  });
+
+  it('closes the menu card on the back button', () => {
+    render(<BrandAppBar />);
+    fireEvent.press(screen.getByRole('button', { name: 'Open menu' }));
+
+    act(() => {
+      screen.UNSAFE_getByType(Modal).props.onRequestClose();
+    });
+
+    expect(screen.queryByTestId('menu-card')).toBeNull();
   });
 
   it('shows a dash and never opens the database before the schema is in', () => {
@@ -156,7 +191,7 @@ describe('BrandAppBar', () => {
     it.each(['unknown', 'needsSetup', 'needsLogin'])('draws nothing at all when the status is %s', (status) => {
       mockStatus = status;
 
-      render(<BrandAppBar onMenuPress={jest.fn()} onSyncPress={jest.fn()} />);
+      render(<BrandAppBar />);
 
       expect(screen.queryByTestId('brand-app-bar')).toBeNull();
       expect(screen.queryByText('Last Refreshed')).toBeNull();
@@ -190,7 +225,7 @@ describe('BrandAppBar', () => {
   describe('touch areas', () => {
     const MIN_TOUCH = 48;
 
-    const renderBar = () => render(<BrandAppBar onSyncPress={jest.fn()} onMenuPress={jest.fn()} />);
+    const renderBar = () => render(<BrandAppBar />);
 
     it('gives the sync button a 48 x 48 touch area', () => {
       renderBar();
@@ -250,7 +285,7 @@ describe('BrandAppBar', () => {
       window.mockImplementation(realWindow);
     });
 
-    const renderBar = () => render(<BrandAppBar onSyncPress={jest.fn()} onMenuPress={jest.fn()} />);
+    const renderBar = () => render(<BrandAppBar />);
 
     it('gives the sync button a 26 icon in a 48 x 48 touch area', () => {
       renderBar();
@@ -321,6 +356,34 @@ describe('BrandAppBar', () => {
 
       const style = StyleSheet.flatten(screen.getByTestId('brand-app-bar').props.style);
       expect(style.paddingTop).toBe(24);
+    });
+  });
+  // The card opens just under the bar: the status bar, the bar's row, then its 1 dp bottom border.
+  describe('menu card on an Android phone', () => {
+    const platform = Platform as { OS: string };
+    const realOS = platform.OS;
+    const realHeight = StatusBar.currentHeight;
+    const window = useWindowDimensions as unknown as jest.Mock;
+    const realWindow = window.getMockImplementation();
+
+    beforeEach(() => {
+      platform.OS = 'android';
+      StatusBar.currentHeight = 24;
+      window.mockReturnValue({ width: 360, height: 800, scale: 2, fontScale: 1 });
+    });
+
+    afterEach(() => {
+      platform.OS = realOS;
+      StatusBar.currentHeight = realHeight;
+      window.mockImplementation(realWindow);
+    });
+
+    it("opens the card at the bar's bottom edge", () => {
+      render(<BrandAppBar />);
+
+      fireEvent.press(screen.getByRole('button', { name: 'Open menu' }));
+
+      expect(screen.UNSAFE_getByType(MenuCard).props.top).toBe(24 + dimens.appBarHeight + 1);
     });
   });
 });

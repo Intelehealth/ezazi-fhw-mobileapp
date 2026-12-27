@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Image,
   Platform,
@@ -19,11 +19,14 @@ import { getDb } from '@/core/db';
 import { appState, PULL_EPOCH } from '@/core/db/schema';
 import { useDbBootstrapStore } from '@/core/session/dbBootstrap.store';
 import { useAuthStore } from '@/core/session/auth.store';
+import { syncNow } from '@/core/session/manualSync';
+import { MenuCard } from './MenuCard';
 
 /**
  * The app bar — client wordmark, "Last Refreshed", the green sync icon and the menu
  * button. Mounted by the navigator (`brandAppBar` in navigation/screenOptions), never
- * by a screen.
+ * by a screen. It wires its own taps, on every screen with the bar: the sync icon runs
+ * the manual sync, the menu button opens the menu card.
  * Drawn only while someone is logged in.
  * Tablet sizes are the design's (600dp reference); phone sizes are theme tokens.
  */
@@ -33,19 +36,6 @@ const LOGO_ASPECT = 364 / 144;
 
 const MIN_TOUCH = 48; // Android guidance: no touch target smaller than this (UI_CONVENTIONS §11)
 const TOWARD = 4;     // short reach toward the other button, so they never overlap
-
-interface BrandAppBarProps {
-  /**
-   * Left out, the icon is drawn but is not a button. The bar wires its own taps
-   * from inside core, never from a screen.
-   */
-  onMenuPress?: () => void;
-  /**
-   * Left out, the icon is drawn but is not a button. The bar wires its own taps
-   * from inside core, never from a screen.
-   */
-  onSyncPress?: () => void;
-}
 
 /**
  * "02 Dec 2026 16:44" — the stored cursor as the legacy shows it, through the shared date
@@ -68,7 +58,7 @@ function LastRefreshedTime(): string {
   return formatLastRefreshed(cursor.trim());
 }
 
-export const BrandAppBar: React.FC<BrandAppBarProps> = ({ onMenuPress, onSyncPress }) => {
+export const BrandAppBar: React.FC = () => {
   const { t } = useTranslation();
   const { isTablet, scale, fromFigma } = useResponsive();
 
@@ -77,6 +67,13 @@ export const BrandAppBar: React.FC<BrandAppBarProps> = ({ onMenuPress, onSyncPre
   const dbReady = useDbBootstrapStore((s) => s.phase === 'ready');
 
   const loggedIn = useAuthStore((s) => s.status === 'authenticated');
+
+  // The legacy's first-sync dialog blocks every tap; the sync icon waits for it too.
+  const firstSyncRunning = useDbBootstrapStore(
+    (s) => s.phase === 'preparing' || s.phase === 'hydrating',
+  );
+  // Each screen in the stack has its own bar, so the card's open state is this bar's own.
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const statusBarH = Platform.OS === 'android' ? (StatusBar.currentHeight ?? dimens.statusBarFallback) : 0;
 
@@ -137,37 +134,37 @@ export const BrandAppBar: React.FC<BrandAppBarProps> = ({ onMenuPress, onSyncPre
             </Text>
           </View>
 
-          {onSyncPress ? (
-            <TouchableOpacity
-              onPress={onSyncPress}
-              accessibilityRole="button"
-              accessibilityLabel={t('appBar.a11y.sync')}
-              hitSlop={syncSlop}
-              activeOpacity={0.7}
-              style={{ marginRight: menuGap }}
-            >
-              {syncIcon}
-            </TouchableOpacity>
-          ) : (
-            <View style={{ marginRight: menuGap }}>{syncIcon}</View>
-          )}
+          <TouchableOpacity
+            onPress={syncNow}
+            disabled={firstSyncRunning}
+            accessibilityRole="button"
+            accessibilityLabel={t('appBar.a11y.sync')}
+            hitSlop={syncSlop}
+            activeOpacity={0.7}
+            style={{ marginRight: menuGap }}
+          >
+            {syncIcon}
+          </TouchableOpacity>
 
-          {onMenuPress ? (
-            <TouchableOpacity
-              onPress={onMenuPress}
-              accessibilityRole="button"
-              accessibilityLabel={t('appBar.a11y.menu')}
-              hitSlop={menuSlop}
-              activeOpacity={0.7}
-              style={menuBox}
-            >
-              {menuIcon}
-            </TouchableOpacity>
-          ) : (
-            <View style={menuBox}>{menuIcon}</View>
-          )}
+          <TouchableOpacity
+            onPress={() => setMenuOpen(true)}
+            accessibilityRole="button"
+            accessibilityLabel={t('appBar.a11y.menu')}
+            hitSlop={menuSlop}
+            activeOpacity={0.7}
+            style={menuBox}
+          >
+            {menuIcon}
+          </TouchableOpacity>
         </View>
       </View>
+
+      {/* Its top is the bar's bottom edge: the status bar, the row, then the 1 dp bottom border. */}
+      <MenuCard
+        visible={menuOpen}
+        top={statusBarH + barHeight + 1}
+        onClose={() => setMenuOpen(false)}
+      />
     </View>
   );
 };
