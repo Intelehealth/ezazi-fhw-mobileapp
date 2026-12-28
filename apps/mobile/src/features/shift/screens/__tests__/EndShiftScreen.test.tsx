@@ -91,6 +91,12 @@ describe('EndShiftScreen', () => {
     expect(screen.queryByTestId('shift-continue-bar')).toBeNull();
   });
 
+  it('shows the End Shift subtitle', () => {
+    renderScreen();
+
+    expect(screen.getByText(/^Select the active patients you want to hand over/)).toBeTruthy();
+  });
+
   // Plan D6: the stage waits on the labour module's ready read.
   it('draws no stage line', () => {
     renderScreen();

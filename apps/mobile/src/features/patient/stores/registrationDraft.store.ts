@@ -131,7 +131,7 @@ interface RegistrationDraftState {
    * keyboard's Done key reaches the handler without going through the button.
    */
   isSaving: boolean;
-  /** Set when the registration screens leave during a save; the save's end then discards. */
+  /** Set when the registration screens leave during a save: a failed save then discards. */
   endAfterSave: boolean;
 
   startRegistration: (args: StartRegistrationArgs) => void;

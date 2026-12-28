@@ -109,6 +109,17 @@ describe('RegistrationStepLayout', () => {
     expect(screen.queryByText('Close patient registration?')).toBeNull();
   });
 
+  it('puts the dialog away as soon as Yes is pressed', () => {
+    // Hold the discard open, so it cannot finish after the test ends.
+    (discardCapturedPhoto as jest.Mock).mockReturnValueOnce(new Promise<void>(() => {}));
+    renderLayout();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Yes' }));
+
+    expect(screen.queryByText('Close patient registration?')).toBeNull();
+  });
+
   it('pops to Home when Yes is pressed in create', async () => {
     renderLayout();
 
@@ -220,6 +231,22 @@ describe('RegistrationStepLayout', () => {
       // apart: only the screen on show guards the gesture.
       expect(armedWith()).toBe(false);
     });
+
+    it.each([
+      ['step 1 in create', 'create', 'personal', 'Close patient registration?'],
+      ['the open step in an edit', 'edit', 'address', 'Close without saving?'],
+    ] as const)('asks first when Back is pressed on %s', (_name, mode, step, question) => {
+      useRegistrationDraftStore.setState({
+        mode,
+        editOrigin: mode === 'edit' ? 'PatientRegistered' : null,
+      });
+      renderLayout(step);
+
+      const onBack = guard.mock.calls.at(-1)?.[1];
+      act(() => onBack?.({ data: { action: { type: 'GO_BACK' } } } as never));
+
+      expect(screen.getByText(question)).toBeTruthy();
+    });
   });
 
   describe('during a save or a discard', () => {
@@ -246,6 +273,19 @@ describe('RegistrationStepLayout', () => {
 
       // An edit asks with the edit wording, so that is the text that must not show.
       expect(screen.queryByText('Close without saving?')).toBeNull();
+    });
+
+    it('Back does nothing once Yes was pressed', () => {
+      (discardCapturedPhoto as jest.Mock).mockReturnValueOnce(new Promise<void>(() => {}));
+      renderLayout('personal');
+      fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+      fireEvent.press(screen.getByRole('button', { name: 'Yes' }));
+
+      // The discard has emptied the store, so only the discard's own flag can hold the dialog back.
+      const onBack = guard.mock.calls.at(-1)?.[1];
+      act(() => onBack?.({ data: { action: { type: 'GO_BACK' } } } as never));
+
+      expect(screen.queryByText('Close patient registration?')).toBeNull();
     });
 
     it('a second Yes does nothing while the discard runs', async () => {

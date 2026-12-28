@@ -207,6 +207,16 @@ describe('startEditing', () => {
     });
   });
 
+  // A flag left on would end the first failed edit save while the edit screen is still open.
+  it('opens the edit with endAfterSave off', () => {
+    useRegistrationDraftStore.setState({ endAfterSave: true });
+    loadDraft.mockReturnValue({ personal: PERSONAL, address: ADDRESS });
+
+    store().startEditing(EXISTING_PATIENT, 'PatientRegistered');
+
+    expect(store().endAfterSave).toBe(false);
+  });
+
   it('returns false and touches nothing when there is no such patient', () => {
     loadDraft.mockReturnValue(null);
     const before = store();
@@ -405,6 +415,14 @@ describe('endIfScreensGone', () => {
     expect(store().personal).toBeNull();
   });
 
+  it('ends a leftover address half with no uuid', () => {
+    useRegistrationDraftStore.setState({ address: ADDRESS });
+
+    store().endIfScreensGone();
+
+    expect(store().address).toBeNull();
+  });
+
   it('opens the next Add patient as a new patient after an edit was left behind', () => {
     loadDraft.mockReturnValue({ personal: PERSONAL, address: ADDRESS });
     store().startEditing(EXISTING_PATIENT, 'PatientProfile');
@@ -595,6 +613,16 @@ describe('submitRegistration', () => {
     await store().submitRegistration();
 
     expect(store().editOrigin).toBeNull();
+  });
+
+  // Left in edit, the next Add patient would keep the cleared edit and refuse to save.
+  it('puts the draft back in create mode after an edit saves', async () => {
+    loadDraft.mockReturnValue({ personal: PERSONAL, address: ADDRESS });
+    store().startEditing(EXISTING_PATIENT, 'PatientRegistered');
+
+    await store().submitRegistration();
+
+    expect(store().mode).toBe('create');
   });
 
   it('returns the uuid even though the draft no longer holds it', async () => {

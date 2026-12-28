@@ -43,6 +43,14 @@ describe('partOfDayAt', () => {
   ] as const)('gives %i:%i as %s', (hour, minute, expected) => {
     expect(partOfDayAt(at(hour, minute))).toBe(expected);
   });
+
+  // CI runs in UTC, where the local and UTC hours are the same, so the local hour is set here.
+  it('reads the local hour, not the UTC one', () => {
+    const localHour = jest.spyOn(Date.prototype, 'getHours').mockReturnValue(20);
+
+    expect(partOfDayAt(Date.UTC(2026, 11, 27, 6, 0))).toBe('evening');
+    localHour.mockRestore();
+  });
 });
 
 describe('usePartOfDay', () => {

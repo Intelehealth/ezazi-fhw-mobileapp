@@ -28,7 +28,7 @@ export type RootStackParamList = {
   // the uuid survives the hop: the draft is cleared on save, and the screen re-reads the row.
   PatientRegistered: { patientUuid: string };
   // The patient profile, reached from patient search. The uuid only, as PatientRegistered: the
-  // screen reads the patient from the database (navigation state is persisted).
+  // screen reads the patient from the database.
   PatientProfile: { patientUuid: string };
   // Pregnancy Details, opened by Start Visit when she has no open visit. The
   // uuid only, as PatientProfile: the screen reads the rest from the database.
