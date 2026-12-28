@@ -45,6 +45,7 @@ import { SYNC_DIRTY, VOIDED_NO } from '@/core/db/syncFlags';
 import { transact, type DbHandle } from '@/core/db/tx';
 import { newUuid } from '@/core/db/uuid';
 import type { WriterIdentity } from '@/core/session/writerIdentity';
+import { obsWrites, visitAttributeWrites } from '@/core/useCases';
 import { localIsoTimestamp, utcIsoTimestamp } from '@/core/utils/datetime';
 
 const CONCEPTS = obsConcepts as unknown as Readonly<
@@ -89,8 +90,7 @@ export function refreshVisitRisk(visitUuid: string, now: number, on: DbHandle): 
   });
 
   const text = formatVisitRisk(computeVisitRisk(latest, cervix, encounterRepo.isStage3Started(visitUuid, on), now));
-  visitAttributeRepo.upsertAlways(visitUuid, VISIT_RISK, text, on);
-  visitRepo.markDirty(visitUuid, on);
+  visitAttributeWrites.rewriteVisitAttribute(visitUuid, VISIT_RISK, text, on);
   return text;
 }
 
@@ -164,7 +164,7 @@ export function saveCard(input: SaveCardInput, on: DbHandle): { inserted: number
         : { insert: buildNewCardObs(input.card, input.notes), update: [], voidUuids: [] };
 
     const addedAt = addedAtLookup(input);
-    obsRepo.insertMany(
+    obsWrites.recordObsMany(
       insert.map((draft: ObsDraft) => ({
         ...obsRow(input.encounterUuid, draft.conceptKey, draft.value, draft.comment, input.writer),
         creator: hasAndroidCreator(draft) ? input.writer.creatorUuid : null,
@@ -197,7 +197,7 @@ export function saveCard(input: SaveCardInput, on: DbHandle): { inserted: number
     encounterRepo.markDirty(input.encounterUuid, tx);
     refreshVisitRisk(input.visitUuid, input.now, tx);
     visitRepo.markDirty(input.visitUuid, tx);
-    visitAttributeRepo.markRead(input.visitUuid, tx);
+    visitAttributeWrites.markVisitRead(input.visitUuid, tx);
     return { inserted: insert.length, updated: update.length, voided: toVoid.length };
   }, on);
 }
@@ -239,7 +239,7 @@ export function captureSos(visitUuid: string, writer: WriterIdentity, now: numbe
       },
       tx,
     );
-    obsRepo.insert(
+    obsWrites.recordObs(
       {
         encounteruuid: encounterUuid,
         conceptuuid: obsConcepts.SOS_STAGE_HOUR,
@@ -260,10 +260,8 @@ export function captureSos(visitUuid: string, writer: WriterIdentity, now: numbe
  * needs a sync only when a row changed.
  */
 function updateDecisionPending(visitUuid: string, value: string, on: DbHandle): void {
-  const changed =
-    visitAttributeRepo.findValue(visitUuid, DECISION_PENDING, on) !== value &&
-    visitAttributeRepo.updateValue(visitUuid, DECISION_PENDING, value, on);
-  if (changed) visitRepo.markDirty(visitUuid, on);
+  if (visitAttributeRepo.findValue(visitUuid, DECISION_PENDING, on) === value) return;
+  visitAttributeWrites.updateVisitAttribute(visitUuid, DECISION_PENDING, value, on);
 }
 
 /**
@@ -314,9 +312,9 @@ function completeVisit(
     },
     tx,
   );
-  obsRepo.insertMany(completion.obs.map((o) => outcomeObsRow(uuid, o, via, writer)), tx);
+  obsWrites.recordObsMany(completion.obs.map((o) => outcomeObsRow(uuid, o, via, writer)), tx);
   visitRepo.closeVisit(visitUuid, localIsoTimestamp(now), tx);
-  visitAttributeRepo.markRead(visitUuid, tx);
+  visitAttributeWrites.markVisitRead(visitUuid, tx);
   updateDecisionPending(visitUuid, DECISION_PENDING_CLEARED, tx);
   return true;
 }

@@ -6,6 +6,7 @@ import { DECISION_PENDING } from '@/core/db/constants/visit';
 import { encounterRepo, obsRepo, visitAttributeRepo, visitRepo } from '@/core/db/repositories';
 import { transact, type DbHandle } from '@/core/db/tx';
 import type { WriterIdentity } from '@/core/session/writerIdentity';
+import { visitAttributeWrites } from '@/core/useCases';
 import { logger } from '@/core/utils/logger';
 
 import { isDeliveryFormOpen } from './deliveryFormGate';
@@ -112,8 +113,7 @@ export function scanVisit(visitUuid: string, identity: WriterIdentity, now: numb
         );
         result.cardsCreated += 1;
       } else if (step.kind === 'markDecisionPending') {
-        if (visitAttributeRepo.upsertLocal(visitUuid, DECISION_PENDING, step.value, tx) !== null) {
-          visitRepo.markDirty(visitUuid, tx);
+        if (visitAttributeWrites.upsertVisitAttribute(visitUuid, DECISION_PENDING, step.value, tx) !== null) {
           result.decisionPendingSet += 1;
         }
       } else if (step.kind === 'preSync') {
