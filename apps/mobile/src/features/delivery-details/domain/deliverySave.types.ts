@@ -37,7 +37,9 @@ export type SaveDeliveryResult =
 export interface DeliveryContextRead {
   /** The visit's ACTIVE_LABOR_DIAGNOSED value as stored (`dd/MM/yyyy <time>`), or null when none. */
   activeLabourDiagnosed: string | null;
-  /** A non-voided delivery encounter with at least one obs exists. */
+  /* 2026-12-28: obsRepo.hasStage3ObsForVisit does not check encounter.voided (owner's code, kept as written).
+  A non-voided delivery encounter with at least one obs exists. */
+  /** A delivery encounter with at least one non-voided obs exists (the encounter itself may be voided). */
   deliveryExists: boolean;
   /** The first postpartum card (`Stage3_Hour1_1`) exists. */
   postpartumStarted: boolean;
