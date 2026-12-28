@@ -366,7 +366,7 @@ describe('HomeScreen', () => {
   });
 
   // Their replacements are wired: the search box, the banner, the bar's sync icon and its menu.
-  it('has no temporary buttons any more', () => {
+  it('no longer draws the old temporary Log-out button', () => {
     renderScreen();
 
     expect(screen.queryByTestId('home-temp-actions')).toBeNull();

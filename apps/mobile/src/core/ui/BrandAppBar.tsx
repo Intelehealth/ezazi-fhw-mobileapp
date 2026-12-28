@@ -29,12 +29,10 @@ import { LogoutDialog } from './LogoutDialog';
 import { EndShiftOfflineDialog } from './EndShiftOfflineDialog';
 
 /**
- * The app bar — client wordmark, "Last Refreshed", the green sync icon and the menu
- * button. Mounted by the navigator (`brandAppBar` in navigation/screenOptions), never
- * by a screen. It wires its own taps, on every screen with the bar: the sync icon runs
- * the manual sync, the menu button opens the menu card, whose rows log out, reset the
- * app and open End Shift.
- * Drawn only while someone is logged in.
+ * The app bar: client wordmark, "Last Refreshed", the green sync icon and the menu button.
+ * Mounted by the navigator (`brandAppBar` in navigation/screenOptions), never by a screen, and
+ * drawn only while someone is logged in. It wires its own taps on every screen with the bar: the
+ * sync icon runs the manual sync; the menu card's rows log out, reset the app and open End Shift.
  * Tablet sizes are the design's (600dp reference); phone sizes are theme tokens.
  */
 

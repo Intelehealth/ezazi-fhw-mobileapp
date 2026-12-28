@@ -61,9 +61,8 @@ const tapRow = (testID: string) => {
 };
 
 const ROWS = ['menu-card-reset', 'menu-card-logout', 'menu-card-end-shift'];
-// Left on the real jest window (750 wide, the tablet branch) for every test but the
-// "touch areas on a phone" and "menu card on an Android phone" blocks, which set their
-// own size and put this back afterwards.
+// The real jest window (750 wide, the tablet branch) for every test but the "touch areas on a
+// phone" and "menu card on an Android phone" blocks, which set their own size and put it back.
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => {
   const actual = jest.requireActual<{ default: () => unknown }>(
     'react-native/Libraries/Utilities/useWindowDimensions',

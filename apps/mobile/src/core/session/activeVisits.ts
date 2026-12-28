@@ -14,8 +14,8 @@ const ACTIVE_VISIT_TABLES = [visit, encounter, visitAttribute];
  * The open visits this nurse holds (the visit's holder, not its creator), newest start
  * first: the one "ongoing" rule, visitRepo.findActiveVisitsByProvider, read live. Null
  * until the first read, which waits for the database to be ready. Empty with no
- * provider, and empty (logged) when the read fails. Search's Ongoing tab and Home's
- * patient cards read it, and End Shift will.
+ * provider, and empty (logged) when the read fails. Search's ongoing list
+ * (useSearchPatientLists), Home's patient cards and End Shift's patient list read it.
  */
 export function useActiveVisits(): Visit[] | null {
   // `userUuid` holds the PROVIDER uuid (login stores provider.uuid).

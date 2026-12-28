@@ -132,7 +132,7 @@ describe('readHomePatients', () => {
     expect(rows.map((row) => row.bedNumber)).toEqual(['NA', 'NA']);
   });
 
-  // Search's Ongoing tab leaves these out too, so the two lists hold the same visits.
+  // Search's ongoing list (useSearchPatientLists) leaves these out too.
   it('leaves out a visit whose patient is missing or voided', () => {
     addPatient('patient-1');
     addPatient('patient-2', { voided: VOIDED_YES });

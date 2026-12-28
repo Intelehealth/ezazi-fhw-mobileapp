@@ -30,8 +30,8 @@ const NO_BED = 'NA';
 /**
  * One card per visit, in the legacy's order (../domain/urgency.ts). `cutOffs` are the risk
  * numbers in use, from the caller (the data layer never reads config itself). A visit whose
- * patient is not in the patient table, or is voided, is left out, as Search's Ongoing tab
- * leaves it out, so the two lists hold the same visits.
+ * patient is not in the patient table, or is voided, is left out, as Search's ongoing list
+ * leaves it out (useSearchPatientLists).
  */
 export function readHomePatients(
   visits: readonly Visit[],

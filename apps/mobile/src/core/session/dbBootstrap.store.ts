@@ -48,17 +48,11 @@ function seedQuietly(providerUuid: string): string | null {
 let latestRun = 0;
 
 /**
- * Drives the post-auth database bootstrap (ARCHITECTURE_RULES §6 "DB lifecycle").
- *
- * Lives in `core/session` rather than a feature because the DB lifecycle spans
- * login → home → logout, and because screens are forbidden from importing
- * `core/db` directly — this store is the legal seam between them. It matches
- * the legacy, where the first sync is driven from Home rather than from Setup
- * (`HomeActivity.java:2242-2248`).
- *
- * A failure is logged and leaves `phase` at 'failed', which the guard below
- * does NOT treat as terminal: the next mount, or the app bar's sync icon (Arpan, 2026-12-15),
- * runs it again. The legacy's Refresh also pulls from the start cursor.
+ * Drives the post-auth database bootstrap (ARCHITECTURE_RULES §6 "DB lifecycle"). In core,
+ * not a feature: the lifecycle spans login → home → logout, and screens may not import core/db.
+ * The first sync runs from Home, as the legacy (`HomeActivity.java:2242-2248`). A failure is
+ * logged and leaves `phase` at 'failed', which is not terminal: the next mount or the app bar's
+ * sync icon runs it again (Arpan, 2026-12-15); the legacy's Refresh also pulls from the start.
  */
 export const useDbBootstrapStore = create<DbBootstrapState>((set, get) => ({
   phase: 'idle',

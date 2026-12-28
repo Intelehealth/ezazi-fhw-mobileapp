@@ -187,6 +187,19 @@ describe('EndShiftScreen', () => {
     expect(screen.queryByTestId('shift-continue-bar')).toBeNull();
   });
 
+  it('leaves a visit no longer held out of what Continue sends', () => {
+    const { rerender } = renderScreen();
+    fireEvent.press(screen.getByTestId('shift-patient-visit-1'));
+    fireEvent.press(screen.getByTestId('shift-patient-visit-2'));
+
+    mockHeldPatients.mockReturnValue([PATIENTS[0]]);
+    const navigation = { goBack: mockGoBack, navigate: mockNavigate } as never;
+    rerender(<EndShiftScreen navigation={navigation} route={{ params: undefined } as never} />);
+    fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+
+    expect(mockNavigate).toHaveBeenCalledWith('TransferPatients', { visitUuids: ['visit-1'] });
+  });
+
   it('runs a sync from the sync icon', () => {
     renderScreen();
 

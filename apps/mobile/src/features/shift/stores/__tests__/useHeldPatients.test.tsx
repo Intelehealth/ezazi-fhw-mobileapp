@@ -57,6 +57,28 @@ describe('useHeldPatients', () => {
     expect(mockRead).not.toHaveBeenCalled();
   });
 
+  // On a device the visits are null on the first draw, then filled; a sync can change them.
+  it('reads again when the visits change, and stops the old listener', () => {
+    mockVisits.mockReturnValue(null);
+    const { rerender } = render(<Probe />);
+    expect(mockRead).not.toHaveBeenCalled();
+
+    mockVisits.mockReturnValue(VISITS);
+    rerender(<Probe />);
+    expect(mockRead).toHaveBeenLastCalledWith(VISITS, 'db-handle');
+    expect(latest()).toEqual([PRIYA]);
+
+    const none: Visit[] = [];
+    mockRead.mockReturnValue([]);
+    mockVisits.mockReturnValue(none);
+    rerender(<Probe />);
+
+    expect(mockRead).toHaveBeenCalledTimes(2);
+    expect(mockRead).toHaveBeenLastCalledWith(none, 'db-handle');
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
+    expect(latest()).toEqual([]);
+  });
+
   it('is empty when the read throws, and logs the error only', () => {
     const failure = new Error('database is locked');
     mockRead.mockImplementation(() => {

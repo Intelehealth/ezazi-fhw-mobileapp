@@ -1,5 +1,5 @@
 import { getDb } from '@/core/db';
-import { visitRepo } from '@/core/db/repositories';
+import { patientRepo, visitRepo } from '@/core/db/repositories';
 import { hasInternet } from '@/core/sync/networkConnectivityManager';
 import { logger } from '@/core/utils/logger';
 import { checkEndShiftEntry } from '../endShiftEntry';
@@ -7,6 +7,7 @@ import { checkEndShiftEntry } from '../endShiftEntry';
 // expo-sqlite cannot load under Node. The repository has its own tests (visit.test.ts).
 jest.mock('@/core/db', () => ({ getDb: jest.fn() }));
 jest.mock('@/core/db/repositories', () => ({
+  patientRepo: { findByUuid: jest.fn() },
   visitRepo: { findActiveVisitsByProvider: jest.fn() },
 }));
 jest.mock('@/core/sync/networkConnectivityManager', () => ({ hasInternet: jest.fn() }));
@@ -19,6 +20,10 @@ const mockFind = visitRepo.findActiveVisitsByProvider as jest.MockedFunction<
   typeof visitRepo.findActiveVisitsByProvider
 >;
 type Visits = ReturnType<typeof visitRepo.findActiveVisitsByProvider>;
+const mockFindPatient = patientRepo.findByUuid as jest.MockedFunction<
+  typeof patientRepo.findByUuid
+>;
+type Patient = NonNullable<ReturnType<typeof patientRepo.findByUuid>>;
 
 describe('checkEndShiftEntry', () => {
   beforeEach(() => {
@@ -26,6 +31,7 @@ describe('checkEndShiftEntry', () => {
     mockGetDb.mockReturnValue(DB);
     mockHasInternet.mockResolvedValue(true);
     mockFind.mockReturnValue([]);
+    mockFindPatient.mockReturnValue({ uuid: 'patient-1' } as unknown as Patient);
   });
 
   // The legacy checks the internet first (HomeActivity.java:538).
@@ -42,9 +48,25 @@ describe('checkEndShiftEntry', () => {
   });
 
   it("says 'open' when this nurse holds an open visit", async () => {
-    mockFind.mockReturnValue([{ uuid: 'visit-1' }] as unknown as Visits);
+    mockFind.mockReturnValue([{ uuid: 'visit-1', patientuuid: 'patient-1' }] as unknown as Visits);
 
     await expect(checkEndShiftEntry('provider-1')).resolves.toBe('open');
+    expect(mockFindPatient).toHaveBeenCalledWith('patient-1', DB);
+  });
+
+  // End Shift's list leaves these out, so the check must not open an empty screen.
+  it("says 'noneHeld' when the only held visit's patient is missing or voided", async () => {
+    mockFind.mockReturnValue([{ uuid: 'visit-1', patientuuid: 'patient-1' }] as unknown as Visits);
+    mockFindPatient.mockReturnValue(null);
+
+    await expect(checkEndShiftEntry('provider-1')).resolves.toBe('noneHeld');
+  });
+
+  it("says 'noneHeld' when the only held visit has no patient uuid", async () => {
+    mockFind.mockReturnValue([{ uuid: 'visit-1', patientuuid: null }] as unknown as Visits);
+
+    await expect(checkEndShiftEntry('provider-1')).resolves.toBe('noneHeld');
+    expect(mockFindPatient).not.toHaveBeenCalled();
   });
 
   it("says 'noneHeld' with no provider uuid, without reading", async () => {
