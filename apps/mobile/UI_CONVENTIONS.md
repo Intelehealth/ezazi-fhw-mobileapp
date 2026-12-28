@@ -108,7 +108,8 @@ Figma "Modal": 26 dialogs share one anatomy (for example `1:7100`, `1:7140`, `1:
 `ConfirmDialog` draws this in all four tones. Content such as a list goes in its `children`, under the message; a
 gate sets `hideClose`; a step the person waits out (End Shift's "Transferring Patients", with its progress bar)
 leaves out `confirmLabel` and `onConfirm` and gets no buttons, and with no `onClose` no ✕ and a Back button that does
-nothing (2026-12-25, U13); a short button label ("OK") can carry a fuller screen-reader name. Dialogs Figma does not
+nothing (2026-12-25, U13); `confirmDisabled` draws Confirm greyed out and ignores a tap on it (End Shift's Confirm
+Handover until the handover is built, 2026-12-28); a short button label ("OK") can carry a fuller screen-reader name. Dialogs Figma does not
 draw (low battery, permissions) use it too, in the warning tone, so every dialog in the app looks the same. A new
 dialog is best built on `ConfirmDialog` rather than a new `Modal`.
 

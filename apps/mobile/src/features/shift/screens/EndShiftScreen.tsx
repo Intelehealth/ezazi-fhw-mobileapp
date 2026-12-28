@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, dimens } from '@/core/config/theme';
+import { syncNow } from '@/core/session/manualSync';
 import { Text } from '@/core/ui/Text';
 import { KeyboardSafeView } from '@/core/ui/KeyboardSafeView';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
@@ -12,18 +13,15 @@ import { ShiftHeader } from '../components/ShiftHeader';
 import { ShiftSearchField } from '../components/ShiftSearchField';
 import { ShiftPatientRow } from '../components/ShiftPatientRow';
 import { ContinueBar } from '../components/ContinueBar';
+import { matchesQuery } from '../domain/shiftSearch';
+import { useHeldPatients } from '../stores/useHeldPatients';
+import { useKeyboardShown } from '../stores/useKeyboardShown';
 import { SHIFT_TEST_IDS } from '../testIds';
 
 /**
  * End Shift: the nurse picks the patients to hand over. Figma 172:4964.
  * No app bar: the screen draws its own header under the status bar.
  */
-
-// Sample until C10.2 reads the visits this nurse holds.
-const SAMPLE_PATIENTS = [
-  { id: 'sample-1', name: 'Priya Jadhav', openmrsId: 'ID-987653', stage: 1 },
-  { id: 'sample-2', name: 'Maya Gurung', openmrsId: 'ID-987654', stage: 2 },
-];
 
 type Props = NativeStackScreenProps<RootStackParamList, 'EndShift'>;
 
@@ -32,10 +30,21 @@ export const EndShiftScreen: React.FC<Props> = ({ navigation }) => {
   const { fs, isTablet, scale } = useResponsive();
   const insets = useSafeAreaInsets();
 
-  const patients = SAMPLE_PATIENTS;
+  // The open visits this nurse holds, live; none until the first read. No stage line (plan D6).
+  const patients = useHeldPatients() ?? [];
+  const keyboardShown = useKeyboardShown();
 
-  // The ids of the picked patients. Screen state, not a form or clinical data.
+  // Screen state, not a form or clinical data: the search text and the picked visit uuids.
+  const [query, setQuery] = useState('');
   const [pickedIds, setPickedIds] = useState<string[]>([]);
+
+  // A search hides cards but keeps their picks; a visit no longer held drops out of both.
+  const shown = patients.filter((patient) =>
+    matchesQuery([patient.name, patient.openmrsId], query),
+  );
+  const picked = pickedIds.filter((id) => patients.some((patient) => patient.id === id));
+  // While the keyboard is open the Continue bar steps aside, so the list keeps its room.
+  const showContinue = picked.length > 0 && !keyboardShown;
 
   // Tapping a card adds its id, or takes it away if it is already picked.
   const togglePicked = (id: string) =>
@@ -56,7 +65,10 @@ export const EndShiftScreen: React.FC<Props> = ({ navigation }) => {
     : dimens.shiftChipLineHeight.phone;
 
   return (
-    <View testID={SHIFT_TEST_IDS.endShift.screen} style={[styles.screen, { paddingTop: insets.top + headerTop }]}>
+    <View
+      testID={SHIFT_TEST_IDS.endShift.screen}
+      style={[styles.screen, { paddingTop: insets.top + headerTop }]}
+    >
       {/* Edge-to-edge: the window does not shrink for the keyboard, so this lifts the list and Continue above it. */}
       <KeyboardSafeView style={{ flex: 1 }}>
         <View testID={SHIFT_TEST_IDS.endShift.top} style={{ paddingHorizontal: padX }}>
@@ -64,12 +76,14 @@ export const EndShiftScreen: React.FC<Props> = ({ navigation }) => {
             title={t('endShift.title')}
             subtitle={t('endShift.subtitle')}
             onBack={() => navigation.goBack()}
+            onSyncPress={syncNow}
           />
 
-          {/* Uncontrolled: it filters nothing yet (C10.4 wires search). */}
           <ShiftSearchField
             containerStyle={{ marginTop: searchTop }}
             accessibilityLabel={t('endShift.a11y.searchPatients')}
+            value={query}
+            onChangeText={setQuery}
           />
 
           <View style={[styles.countRow, { marginTop: rowGap }]}>
@@ -85,11 +99,17 @@ export const EndShiftScreen: React.FC<Props> = ({ navigation }) => {
               testID={SHIFT_TEST_IDS.endShift.selectedChip}
               style={[
                 styles.chip,
-                { paddingHorizontal: chipPadX, paddingVertical: chipPadY, borderRadius: chipRadius },
+                {
+                  paddingHorizontal: chipPadX,
+                  paddingVertical: chipPadY,
+                  borderRadius: chipRadius,
+                },
               ]}
             >
-              <Text style={[styles.chipText, { fontSize: fs('shiftChip'), lineHeight: chipLineHeight }]}>
-                {t('endShift.selected', { count: pickedIds.length })}
+              <Text
+                style={[styles.chipText, { fontSize: fs('shiftChip'), lineHeight: chipLineHeight }]}
+              >
+                {t('endShift.selected', { count: picked.length })}
               </Text>
             </View>
           </View>
@@ -99,12 +119,12 @@ export const EndShiftScreen: React.FC<Props> = ({ navigation }) => {
         <FlatList
           testID={SHIFT_TEST_IDS.endShift.patientList}
           style={[styles.list, { marginTop: rowGap }]}
-          // With no Continue bar, the list itself keeps its last card clear of the navigation bar.
+          // With no Continue bar and no keyboard, the list itself clears the navigation bar.
           contentContainerStyle={{
             paddingHorizontal: padX,
-            paddingBottom: rowGap + (pickedIds.length > 0 ? 0 : insets.bottom),
+            paddingBottom: rowGap + (showContinue || keyboardShown ? 0 : insets.bottom),
           }}
-          data={patients}
+          data={shown}
           keyExtractor={(patient) => patient.id}
           keyboardShouldPersistTaps="handled"
           ItemSeparatorComponent={() => <View style={{ height: rowGap }} />}
@@ -113,16 +133,17 @@ export const EndShiftScreen: React.FC<Props> = ({ navigation }) => {
               testID={SHIFT_TEST_IDS.endShift.patient(item.id)}
               name={item.name}
               openmrsId={item.openmrsId}
-              stage={item.stage}
-              checked={pickedIds.includes(item.id)}
+              checked={picked.includes(item.id)}
               onToggle={() => togglePicked(item.id)}
             />
           )}
         />
 
-        {pickedIds.length > 0 ? (
-          // Opens Transfer Patients To, where the nurse picks who takes them.
-          <ContinueBar onPress={() => navigation.navigate('TransferPatients')} />
+        {showContinue ? (
+          // Opens Transfer Patients To with the picked visits; that screen reads them back.
+          <ContinueBar
+            onPress={() => navigation.navigate('TransferPatients', { visitUuids: picked })}
+          />
         ) : null}
       </KeyboardSafeView>
     </View>

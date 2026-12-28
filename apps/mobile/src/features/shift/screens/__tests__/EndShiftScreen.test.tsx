@@ -3,6 +3,7 @@ import { render, screen, fireEvent, within } from '@testing-library/react-native
 import { StyleSheet, useWindowDimensions } from 'react-native';
 import * as SafeAreaContext from 'react-native-safe-area-context';
 import { dimens } from '@/core/config/theme';
+import { syncNow } from '@/core/session/manualSync';
 import { KeyboardSafeView } from '@/core/ui/KeyboardSafeView';
 import { EndShiftScreen } from '../EndShiftScreen';
 
@@ -11,6 +12,13 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   default: jest.fn(),
 }));
 
+// The reads and the keyboard have their own tests; fixed here.
+const mockHeldPatients = jest.fn();
+jest.mock('../../stores/useHeldPatients', () => ({ useHeldPatients: () => mockHeldPatients() }));
+const mockKeyboardShown = jest.fn();
+jest.mock('../../stores/useKeyboardShown', () => ({ useKeyboardShown: () => mockKeyboardShown() }));
+jest.mock('@/core/session/manualSync', () => ({ syncNow: jest.fn() }));
+
 // jest.setup.js mocks safe-area-context, so this is already a jest.fn: spyOn would
 // save no restore step. Keep its own implementation to put back after each test.
 const insetsMock = SafeAreaContext.useSafeAreaInsets as jest.Mock;
@@ -18,6 +26,11 @@ const defaultInsets = insetsMock.getMockImplementation();
 
 const mockGoBack = jest.fn();
 const mockNavigate = jest.fn();
+
+const PATIENTS = [
+  { id: 'visit-1', name: 'Priya Jadhav', openmrsId: 'ID-1002AB-7' },
+  { id: 'visit-2', name: 'Maya Gurung', openmrsId: 'ID-1003CD-8' },
+];
 
 const setWindow = (width: number, height: number) =>
   (useWindowDimensions as unknown as jest.Mock).mockReturnValue({
@@ -44,9 +57,20 @@ type Spacing = {
 const styleOf = (testID: string): Spacing =>
   StyleSheet.flatten(screen.getByTestId(testID).props.style) as Spacing;
 
+const listPaddingBottom = () =>
+  (
+    StyleSheet.flatten(
+      screen.getByTestId('shift-patient-list').props.contentContainerStyle,
+    ) as Spacing
+  ).paddingBottom;
+
+const cardIds = () =>
+  screen.getAllByTestId(/^shift-patient-visit-/).map((card) => card.props.testID as string);
+
 beforeEach(() => {
-  mockGoBack.mockClear();
-  mockNavigate.mockClear();
+  jest.clearAllMocks();
+  mockHeldPatients.mockReturnValue(PATIENTS);
+  mockKeyboardShown.mockReturnValue(false);
   setWindow(360, 640);
 });
 
@@ -55,24 +79,40 @@ afterEach(() => {
 });
 
 describe('EndShiftScreen', () => {
-  it('shows the title, the sample patients, the count and 0 selected, and no Continue bar', () => {
+  it('shows the title, the visits this nurse holds, the count and 0 selected, and no Continue bar', () => {
     renderScreen();
 
     expect(screen.getByText('End Shift')).toBeTruthy();
     expect(screen.getByText('Priya Jadhav')).toBeTruthy();
+    expect(screen.getByText('ID-1002AB-7')).toBeTruthy();
     expect(screen.getByText('Maya Gurung')).toBeTruthy();
     expect(screen.getByText('2 active patients')).toBeTruthy();
     expect(screen.getByText('0 selected')).toBeTruthy();
     expect(screen.queryByTestId('shift-continue-bar')).toBeNull();
   });
 
+  // Plan D6: the stage waits on the labour module's ready read.
+  it('draws no stage line', () => {
+    renderScreen();
+
+    expect(screen.queryByText(/Stage/)).toBeNull();
+  });
+
+  it('shows no cards and 0 patients while the read has not answered', () => {
+    mockHeldPatients.mockReturnValue(null);
+    renderScreen();
+
+    expect(screen.queryAllByTestId(/^shift-patient-visit-/)).toHaveLength(0);
+    expect(screen.getByText('0 active patients')).toBeTruthy();
+  });
+
   it('picks a patient on a tap: 1 selected, the card checked, and the Continue bar shown', () => {
     renderScreen();
 
-    fireEvent.press(screen.getByTestId('shift-patient-sample-1'));
+    fireEvent.press(screen.getByTestId('shift-patient-visit-1'));
 
     expect(screen.getByText('1 selected')).toBeTruthy();
-    expect(screen.getByTestId('shift-patient-sample-1').props.accessibilityState).toEqual({
+    expect(screen.getByTestId('shift-patient-visit-1').props.accessibilityState).toEqual({
       checked: true,
     });
     expect(screen.getByTestId('shift-continue-bar')).toBeTruthy();
@@ -81,8 +121,8 @@ describe('EndShiftScreen', () => {
   it('unpicks the patient on a second tap and hides the Continue bar', () => {
     renderScreen();
 
-    fireEvent.press(screen.getByTestId('shift-patient-sample-1'));
-    fireEvent.press(screen.getByTestId('shift-patient-sample-1'));
+    fireEvent.press(screen.getByTestId('shift-patient-visit-1'));
+    fireEvent.press(screen.getByTestId('shift-patient-visit-1'));
 
     expect(screen.getByText('0 selected')).toBeTruthy();
     expect(screen.queryByTestId('shift-continue-bar')).toBeNull();
@@ -91,19 +131,68 @@ describe('EndShiftScreen', () => {
   it('picks more than one patient', () => {
     renderScreen();
 
-    fireEvent.press(screen.getByTestId('shift-patient-sample-1'));
-    fireEvent.press(screen.getByTestId('shift-patient-sample-2'));
+    fireEvent.press(screen.getByTestId('shift-patient-visit-1'));
+    fireEvent.press(screen.getByTestId('shift-patient-visit-2'));
 
     expect(screen.getByText('2 selected')).toBeTruthy();
   });
 
-  it('opens Transfer Patients To when Continue is pressed', () => {
+  it('opens Transfer Patients To with the picked visits when Continue is pressed', () => {
     renderScreen();
 
-    fireEvent.press(screen.getByTestId('shift-patient-sample-1'));
+    fireEvent.press(screen.getByTestId('shift-patient-visit-2'));
+    fireEvent.press(screen.getByTestId('shift-patient-visit-1'));
     fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
 
-    expect(mockNavigate).toHaveBeenCalledWith('TransferPatients');
+    expect(mockNavigate).toHaveBeenCalledTimes(1);
+    expect(mockNavigate).toHaveBeenCalledWith('TransferPatients', {
+      visitUuids: ['visit-2', 'visit-1'],
+    });
+  });
+
+  it('filters the cards by name or ID as the nurse types', () => {
+    renderScreen();
+
+    fireEvent.changeText(screen.getByTestId('shift-search-input'), 'maya');
+    expect(cardIds()).toEqual(['shift-patient-visit-2']);
+
+    fireEvent.changeText(screen.getByTestId('shift-search-input'), 'id-1002');
+    expect(cardIds()).toEqual(['shift-patient-visit-1']);
+
+    fireEvent.changeText(screen.getByTestId('shift-search-input'), '');
+    expect(cardIds()).toEqual(['shift-patient-visit-1', 'shift-patient-visit-2']);
+  });
+
+  it('keeps a pick that the search hides', () => {
+    renderScreen();
+
+    fireEvent.press(screen.getByTestId('shift-patient-visit-1'));
+    fireEvent.changeText(screen.getByTestId('shift-search-input'), 'maya');
+
+    expect(screen.getByText('1 selected')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+    expect(mockNavigate).toHaveBeenCalledWith('TransferPatients', { visitUuids: ['visit-1'] });
+  });
+
+  // A sync can hand a visit to another nurse while this screen is open.
+  it('drops a pick whose visit this nurse no longer holds', () => {
+    const { rerender } = renderScreen();
+    fireEvent.press(screen.getByTestId('shift-patient-visit-2'));
+
+    mockHeldPatients.mockReturnValue([PATIENTS[0]]);
+    const navigation = { goBack: mockGoBack, navigate: mockNavigate } as never;
+    rerender(<EndShiftScreen navigation={navigation} route={{ params: undefined } as never} />);
+
+    expect(screen.getByText('0 selected')).toBeTruthy();
+    expect(screen.queryByTestId('shift-continue-bar')).toBeNull();
+  });
+
+  it('runs a sync from the sync icon', () => {
+    renderScreen();
+
+    fireEvent.press(screen.getByTestId('shift-sync'));
+
+    expect(syncNow).toHaveBeenCalledTimes(1);
   });
 
   it('has a search field with no placeholder, no autocorrect and a search return key', () => {
@@ -119,7 +208,9 @@ describe('EndShiftScreen', () => {
   it('names the search field for a screen reader', () => {
     renderScreen();
 
-    expect(screen.getByTestId('shift-search-input').props.accessibilityLabel).toBe('Search patients');
+    expect(screen.getByTestId('shift-search-input').props.accessibilityLabel).toBe(
+      'Search patients',
+    );
   });
 
   it('caps how far the phone font size can grow the search text', () => {
@@ -132,7 +223,9 @@ describe('EndShiftScreen', () => {
   it('lets a card take the first tap while the keyboard is open', () => {
     renderScreen();
 
-    expect(screen.getByTestId('shift-patient-list').props.keyboardShouldPersistTaps).toBe('handled');
+    expect(screen.getByTestId('shift-patient-list').props.keyboardShouldPersistTaps).toBe(
+      'handled',
+    );
   });
 
   it('goes back once when the back button is pressed', () => {
@@ -154,7 +247,7 @@ describe('EndShiftScreen', () => {
     insetsMock.mockReturnValue({ top: 0, bottom: 24, left: 0, right: 0 });
     renderScreen();
 
-    fireEvent.press(screen.getByTestId('shift-patient-sample-1'));
+    fireEvent.press(screen.getByTestId('shift-patient-visit-1'));
 
     expect(styleOf('shift-continue-bar').paddingBottom).toBe(dimens.shiftBarPadY.phone + 24);
   });
@@ -163,13 +256,33 @@ describe('EndShiftScreen', () => {
     insetsMock.mockReturnValue({ top: 0, bottom: 24, left: 0, right: 0 });
     renderScreen();
 
-    const listPaddingBottom = () =>
-      (StyleSheet.flatten(screen.getByTestId('shift-patient-list').props.contentContainerStyle) as Spacing)
-        .paddingBottom;
-
     expect(listPaddingBottom()).toBe(dimens.shiftRowGap.phone + 24);
 
-    fireEvent.press(screen.getByTestId('shift-patient-sample-1'));
+    fireEvent.press(screen.getByTestId('shift-patient-visit-1'));
+
+    expect(listPaddingBottom()).toBe(dimens.shiftRowGap.phone);
+  });
+
+  // On a 360 x 640 phone the keyboard leaves the list no room once the bar shows (full audit 2).
+  it('hides the Continue bar while the keyboard is open, and brings it back when it closes', () => {
+    mockKeyboardShown.mockReturnValue(true);
+    const { rerender } = renderScreen();
+    fireEvent.press(screen.getByTestId('shift-patient-visit-1'));
+
+    expect(screen.queryByTestId('shift-continue-bar')).toBeNull();
+
+    mockKeyboardShown.mockReturnValue(false);
+    const navigation = { goBack: mockGoBack, navigate: mockNavigate } as never;
+    rerender(<EndShiftScreen navigation={navigation} route={{ params: undefined } as never} />);
+
+    expect(screen.getByTestId('shift-continue-bar')).toBeTruthy();
+  });
+
+  // The keyboard covers the navigation bar: no white strip above it.
+  it('drops the bottom safe area from the list while the keyboard is open', () => {
+    insetsMock.mockReturnValue({ top: 0, bottom: 24, left: 0, right: 0 });
+    mockKeyboardShown.mockReturnValue(true);
+    renderScreen();
 
     expect(listPaddingBottom()).toBe(dimens.shiftRowGap.phone);
   });
@@ -194,7 +307,7 @@ describe('EndShiftScreen', () => {
   it('keeps the list and the Continue bar inside the keyboard-safe body', () => {
     renderScreen();
 
-    fireEvent.press(screen.getByTestId('shift-patient-sample-1'));
+    fireEvent.press(screen.getByTestId('shift-patient-visit-1'));
 
     const body = within(screen.UNSAFE_getByType(KeyboardSafeView));
     expect(body.getByTestId('shift-continue-bar')).toBeTruthy();

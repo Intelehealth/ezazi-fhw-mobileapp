@@ -1,0 +1,93 @@
+import { act, render } from '@testing-library/react-native';
+import { onTablesChanged } from '@/core/db';
+import { patient, type Visit } from '@/core/db/schema';
+import { useActiveVisits } from '@/core/session/activeVisits';
+import { logger } from '@/core/utils/logger';
+import { readHeldPatients, type ShiftPatient } from '../../data/shift.repository';
+import { useHeldPatients } from '../useHeldPatients';
+
+// expo-sqlite cannot load under Node. The read has its own tests against a real database.
+jest.mock('@/core/db', () => ({ getDb: jest.fn(() => 'db-handle'), onTablesChanged: jest.fn() }));
+jest.mock('@/core/session/activeVisits', () => ({ useActiveVisits: jest.fn() }));
+jest.mock('../../data/shift.repository', () => ({ readHeldPatients: jest.fn() }));
+jest.mock('@/core/utils/logger', () => ({ logger: { error: jest.fn() } }));
+
+const mockRead = readHeldPatients as jest.MockedFunction<typeof readHeldPatients>;
+const mockVisits = useActiveVisits as jest.MockedFunction<typeof useActiveVisits>;
+const mockOnTablesChanged = onTablesChanged as jest.MockedFunction<typeof onTablesChanged>;
+
+const VISITS = [{ uuid: 'visit-1' }] as unknown as Visit[];
+const PRIYA: ShiftPatient = { id: 'visit-1', name: 'Priya Jadhav' };
+
+const unsubscribe = jest.fn();
+let tablesChanged: () => void = () => undefined;
+let seen: (ShiftPatient[] | null)[] = [];
+
+function Probe() {
+  seen.push(useHeldPatients());
+  return null;
+}
+
+const latest = () => seen[seen.length - 1];
+
+describe('useHeldPatients', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    seen = [];
+    mockVisits.mockReturnValue(VISITS);
+    mockRead.mockReturnValue([PRIYA]);
+    mockOnTablesChanged.mockImplementation((_tables, listener) => {
+      tablesChanged = listener;
+      return unsubscribe;
+    });
+  });
+
+  it('reads the cards for the visits this nurse holds', () => {
+    render(<Probe />);
+
+    expect(mockRead).toHaveBeenCalledWith(VISITS, 'db-handle');
+    expect(latest()).toEqual([PRIYA]);
+  });
+
+  it('is null and reads nothing while the visits are not read yet', () => {
+    mockVisits.mockReturnValue(null);
+    render(<Probe />);
+
+    expect(latest()).toBeNull();
+    expect(mockRead).not.toHaveBeenCalled();
+  });
+
+  it('is empty when the read throws, and logs the error only', () => {
+    const failure = new Error('database is locked');
+    mockRead.mockImplementation(() => {
+      throw failure;
+    });
+    render(<Probe />);
+
+    expect(latest()).toEqual([]);
+    expect(logger.error).toHaveBeenCalledTimes(1);
+    expect(logger.error).toHaveBeenCalledWith('[EndShift] Patient read failed', failure);
+  });
+
+  // A patient's name: the one table the visits read does not watch.
+  it('watches exactly the patient table, and reads again when it changes', () => {
+    render(<Probe />);
+    expect(mockOnTablesChanged).toHaveBeenCalledWith([patient], expect.any(Function));
+
+    mockRead.mockReturnValue([]);
+    act(() => {
+      tablesChanged();
+    });
+
+    expect(mockRead).toHaveBeenCalledTimes(2);
+    expect(latest()).toEqual([]);
+  });
+
+  it('stops listening when it unmounts', () => {
+    const { unmount } = render(<Probe />);
+
+    unmount();
+
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
+  });
+});

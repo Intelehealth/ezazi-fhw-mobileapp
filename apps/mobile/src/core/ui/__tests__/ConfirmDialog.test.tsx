@@ -123,6 +123,19 @@ describe('ConfirmDialog', () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
+  it('greys out Confirm when asked, and ignores a tap on it', () => {
+    const { onCancel, onConfirm } = setup({ confirmDisabled: true });
+
+    const confirm = screen.getByRole('button', { name: 'Capture SOS' });
+    expect(confirm.props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
+
+    fireEvent.press(confirm);
+    fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
   it('closes with ✕ as Cancel unless a close handler is given', () => {
     const { onCancel } = setup();
     fireEvent.press(screen.getByRole('button', { name: 'Close dialog' }));

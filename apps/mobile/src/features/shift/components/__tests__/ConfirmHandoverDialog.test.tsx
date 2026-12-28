@@ -111,6 +111,16 @@ describe('ConfirmHandoverDialog', () => {
     expect(style.maxHeight).toBe(128);
   });
 
+  it('greys out Confirm Handover when no confirm handler is given', () => {
+    const { onGoBack } = setup({ onConfirm: undefined });
+
+    const confirm = screen.getByRole('button', { name: 'Confirm Handover' });
+    expect(confirm.props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
+
+    fireEvent.press(screen.getByRole('button', { name: 'Go Back' }));
+    expect(onGoBack).toHaveBeenCalledTimes(1);
+  });
+
   it('renders no dialog content while hidden', () => {
     setup({ visible: false });
 

@@ -15,6 +15,7 @@ export const SHIFT_TEST_IDS = {
     top: 'transfer-patients-top',
     nurseList: 'shift-nurse-list',
     nurse: (id: string) => `shift-nurse-${id}`,
+    confirmDialog: 'handover-confirm-dialog',
   },
   header: {
     back: 'shift-back',

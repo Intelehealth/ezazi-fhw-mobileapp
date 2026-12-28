@@ -20,7 +20,8 @@ export interface ConfirmHandoverDialogProps {
   patients: { id: string; name: string; openmrsId?: string; stage?: number }[];
   /** Go Back, the ✕ and the device Back button. */
   onGoBack: () => void;
-  onConfirm: () => void;
+  /** Left out, Confirm Handover is drawn greyed out (the handover is not built yet). */
+  onConfirm?: () => void;
   testID?: string;
 }
 
@@ -56,7 +57,8 @@ export const ConfirmHandoverDialog: React.FC<ConfirmHandoverDialogProps> = ({
       cancelLabel={t('endShift.goBack')}
       onCancel={onGoBack}
       confirmLabel={t('endShift.confirmHandover')}
-      onConfirm={onConfirm}
+      onConfirm={onConfirm ?? noop}
+      confirmDisabled={onConfirm === undefined}
       testID={testID}
     >
       <Text style={headingStyle}>{t('endShift.receivingHeading')}</Text>
@@ -96,6 +98,8 @@ export const ConfirmHandoverDialog: React.FC<ConfirmHandoverDialogProps> = ({
     </ConfirmDialog>
   );
 };
+
+const noop = () => undefined;
 
 const styles = StyleSheet.create({
   heading: {

@@ -34,6 +34,8 @@ interface ConfirmDialogProps {
   confirmLabel?: string;
   onCancel?: () => void;
   onConfirm?: () => void;
+  /** Draws Confirm greyed out, and a tap on it does nothing. */
+  confirmDisabled?: boolean;
   /** The ✕ and the device Back button; defaults to onCancel. */
   onClose?: () => void;
   /** A gate: no ✕; the device Back button still calls onClose. */
@@ -77,6 +79,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   confirmLabel,
   onCancel,
   onConfirm,
+  confirmDisabled = false,
   onClose = onCancel,
   hideClose = false,
   cancelAccessibilityLabel,
@@ -157,6 +160,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
                 <AppButton
                   label={confirmLabel}
                   onPress={onConfirm}
+                  disabled={confirmDisabled}
                   size="compact"
                   gradient
                   accessibilityLabel={confirmAccessibilityLabel}
