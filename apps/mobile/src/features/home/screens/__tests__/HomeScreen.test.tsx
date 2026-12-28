@@ -29,7 +29,18 @@ jest.mock('@react-navigation/native', () => ({
 const mockPartOfDay = jest.fn();
 jest.mock('../../stores/partOfDay', () => ({ usePartOfDay: () => mockPartOfDay() }));
 
+// The cards come from the live read, which has its own tests. Fixed here.
+const mockHomePatients = jest.fn();
+jest.mock('../../stores/useHomePatients', () => ({ useHomePatients: () => mockHomePatients() }));
+
+// What the read gives: most urgent first, the visit uuid as the id.
+const PATIENTS = [
+  { id: 'visit-1', name: 'Priya Jadhav', openmrsId: 'ID-987653', age: 28, bedNumber: '52' },
+  { id: 'visit-2', name: 'Asha Patil', openmrsId: 'ID-987654', age: 25, bedNumber: 'NA' },
+];
+
 const mockNavigate = jest.fn();
+const mockIsFocused = jest.fn();
 const mockFocusEffect = useFocusEffect as jest.Mock;
 
 // The bootstrap test swaps `initialise` in the real store; beforeEach puts the real one back before each render.
@@ -41,7 +52,7 @@ const insetsMock = SafeAreaContext.useSafeAreaInsets as jest.Mock;
 const defaultInsets = insetsMock.getMockImplementation();
 
 function renderScreen() {
-  const navigation = { navigate: mockNavigate } as never;
+  const navigation = { navigate: mockNavigate, isFocused: mockIsFocused } as never;
   const route = { params: undefined } as never;
   return render(<HomeScreen navigation={navigation} route={route} />);
 }
@@ -118,6 +129,8 @@ describe('HomeScreen', () => {
     jest.clearAllMocks();
     userName = 'Payal';
     mockPartOfDay.mockReturnValue('afternoon');
+    mockHomePatients.mockReturnValue(PATIENTS);
+    mockIsFocused.mockReturnValue(true);
     // The Figma tablet: tablet tokens come out at exactly the Figma numbers here.
     setWindow(800, 1280);
     useDbBootstrapStore.setState({
@@ -159,17 +172,72 @@ describe('HomeScreen', () => {
     expect(screen.getByText(/^Good afternoon,\s*$/)).toBeTruthy();
   });
 
-  it('shows the sample values', () => {
+  // Plan C12: what the stat cards count waits on the PM (D1).
+  it('still shows the sample stat card numbers', () => {
     renderScreen();
 
-    expect(screen.getByText('Good afternoon, Payal')).toBeTruthy();
     expect(screen.getByLabelText('Patients in care, 18')).toBeTruthy();
     expect(screen.getByLabelText('Outcome Pending, 20')).toBeTruthy();
     expect(screen.getByLabelText('Completed Visit, 10')).toBeTruthy();
-    expect(screen.getByText('5 Observations due now')).toBeTruthy();
-    expect(screen.getByText('3 Patients')).toBeTruthy();
-    expect(screen.getByTestId('home-patient-sample-1')).toBeTruthy();
-    expect(screen.getByTestId('home-patient-sample-2')).toBeTruthy();
+  });
+
+  // Plan C8 and D6: nothing is due until the labour module gives Home a ready read.
+  it('shows the banner with nothing scheduled', () => {
+    renderScreen();
+
+    expect(screen.getByText('No observations scheduled')).toBeTruthy();
+    expect(screen.getByText('0 Patients')).toBeTruthy();
+    expect(screen.queryByText(/Observations? due now/)).toBeNull();
+  });
+
+  // Plan C6 and C7: the read gives them most urgent first, and Home keeps that order.
+  it('shows the patients the read gives, in that order', () => {
+    renderScreen();
+
+    expect(screen.getAllByTestId(/^home-patient-/).map((card) => card.props.testID)).toEqual([
+      'home-patient-visit-1',
+      'home-patient-visit-2',
+    ]);
+    expect(screen.getByText('Priya Jadhav')).toBeTruthy();
+    expect(screen.getByText('ID-987653 · Age : 28')).toBeTruthy();
+    expect(screen.getByText('Bed No : 52')).toBeTruthy();
+  });
+
+  // On a fresh login the read is null until the database is ready.
+  it('draws no patients section while the read has not answered', () => {
+    mockHomePatients.mockReturnValue(null);
+    renderScreen();
+
+    expect(screen.queryByTestId('home-patients-block')).toBeNull();
+  });
+
+  // Arpan, 2026-12-25: with no patients in care the whole section is hidden, its gap too.
+  it('draws no patients section when the nurse holds no visits', () => {
+    mockHomePatients.mockReturnValue([]);
+    renderScreen();
+
+    expect(screen.queryByTestId('home-patients-block')).toBeNull();
+  });
+
+  // Plan C6.4.
+  it("opens the tapped visit's Timeline", () => {
+    renderScreen();
+
+    fireEvent.press(screen.getByTestId('home-patient-visit-2'));
+
+    expect(mockNavigate).toHaveBeenCalledTimes(1);
+    expect(mockNavigate).toHaveBeenCalledWith('Timeline', { visitUuid: 'visit-2' });
+  });
+
+  // A second quick tap, once Timeline is on top, would hand the open Timeline the other
+  // visit (navigate to the focused route's own name reuses it). Home is not focused then.
+  it('does nothing on a card tap once Home has lost focus', () => {
+    mockIsFocused.mockReturnValue(false);
+    renderScreen();
+
+    fireEvent.press(screen.getByTestId('home-patient-visit-2'));
+
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 
   it('spaces the blocks at the Figma numbers on the 800 dp tablet', () => {
@@ -268,9 +336,7 @@ describe('HomeScreen', () => {
     expect(mockInitialise).toHaveBeenCalledWith('provider-1');
   });
 
-  // Was PrivacyNotice. The consent step is skipped for now (settled
-  // 2026-11-23) and registration is entered straight from here, so this
-  // assertion is what pins that decision - see the comment on goToAddPatient.
+  // The consent step is skipped for now (settled 2026-11-23): this pins it (see goToAddPatient).
   // Both are named "Add patient", so they are found by testID (plan C1.4, C1.6).
   it.each([
     ['the Add patient banner', 'add-patient-banner'],

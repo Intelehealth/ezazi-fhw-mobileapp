@@ -64,8 +64,8 @@ src/
 │   ├── useCases/        #   local writes: child row + its parent's dirty flag, one transaction
 │   └── utils/           #   logger, calendar, base64, permissions, toast
 ├── features/            # one folder per feature; may import core/*, @ezazi/*, itself
-│   ├── auth/            #   screens/ components/ data/  (Sprint 42)
-│   ├── home/            #   screens/ components/ stores/
+│   ├── auth/            #   screens/ components/ domain/ data/ stores/  (Sprint 42)
+│   ├── home/            #   screens/ components/ domain/ data/ stores/
 │   ├── patient/         #   registration, profile, Start Visit
 │   ├── search/          #   patient search
 │   ├── labour-care-guide/ # labour care guide

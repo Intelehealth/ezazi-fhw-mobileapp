@@ -13,44 +13,20 @@ import { HomeSearchButton } from '../components/HomeSearchButton';
 import { StatCardRow } from '../components/StatCardRow';
 import { AddPatientBanner } from '../components/AddPatientBanner';
 import { ObservationsBanner } from '../components/ObservationsBanner';
-import { HomePatientsSection, type HomePatient } from '../components/HomePatientsSection';
+import { HomePatientsSection } from '../components/HomePatientsSection';
 import { ExitAppDialog } from '../components/ExitAppDialog';
 import { HOME_TEST_IDS } from '../testIds';
 import { usePartOfDay } from '../stores/partOfDay';
+import { useHomePatients } from '../stores/useHomePatients';
 
-// Sample values until the code track wires them: patients C5-C7, banner counts C8,
-// stat cards C12.
+// Sample values until the PM says what the stat cards count (plan C12, D1).
 const SAMPLE_PATIENTS_IN_CARE = 18;
 const SAMPLE_OUTCOME_PENDING = 20;
 const SAMPLE_COMPLETED_VISITS = 10;
-const SAMPLE_DUE_COUNT = 5;
-const SAMPLE_DUE_PATIENT_COUNT = 3;
-const SAMPLE_PATIENTS: HomePatient[] = [
-  {
-    id: 'sample-1',
-    name: 'Priya Jadhav',
-    openmrsId: 'ID-987653',
-    age: 28,
-    bedNumber: '52',
-    stage: 1,
-    observation: { kind: 'dueNow' },
-    ring: { value: 5, tone: 'due' },
-  },
-  {
-    id: 'sample-2',
-    name: 'Asha Patil',
-    openmrsId: 'ID-987654',
-    age: 25,
-    bedNumber: '14',
-    stage: 1,
-    observation: { kind: 'inMinutes', minutes: 15 },
-    ring: { value: 3, tone: 'soon' },
-  },
-];
 
 /**
- * The Home screen (Figma 1:23472), drawn with sample values until the code
- * track wires them. Its mount effect is the database bootstrap trigger
+ * The Home screen (Figma 1:23472). Only the stat cards still show sample
+ * values (plan C12). Its mount effect is the database bootstrap trigger
  * (ARCHITECTURE_RULES §6), which also starts the first download; the
  * bootstrap store stops a remount starting it twice.
  */
@@ -65,6 +41,9 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
   const providerUuid = useAuthStore((s) => s.userUuid);
   const userName = useAuthStore((s) => s.userName);
   const partOfDay = usePartOfDay();
+  // Most urgent first. Null until the first read, which waits for the database: no
+  // patients section until then, so it does not flash in and out.
+  const patients = useHomePatients() ?? [];
   const initialiseDb = useDbBootstrapStore((s) => s.initialise);
   const [askingExit, setAskingExit] = useState(false);
 
@@ -72,22 +51,23 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
     void initialiseDb(providerUuid);
   }, [initialiseDb, providerUuid]);
 
-  // Home is the root of the logged-in stack, so `navigate` pushes one screen (tripwire 6
-  // is about returning to a screen already in the stack). Never `popTo` from Home: it
-  // would replace Home, and Home's mount effect is the database bootstrap.
+  // Home is the stack's root, so `navigate` pushes one screen. Never `popTo` from Home: it
+  // would replace Home, whose mount effect is the database bootstrap.
   const goToSearch = () => navigation.navigate('SearchPatient', { tab: 'OngoingVisits' });
 
-  // The legacy flow is Add Patient → Privacy Notice consent → registration. The consent
-  // step is SKIPPED for now (settled 2026-11-23): that screen is getting consent work of
-  // its own, being built elsewhere, so registration is entered straight from here. The
-  // screen and its route stay in place - restoring the step is this one destination
-  // changing back.
+  // The legacy goes Add Patient → Privacy Notice → registration. Consent is SKIPPED for now
+  // (settled 2026-11-23); the screen and route stay, so restoring it changes this destination.
   const goToAddPatient = () => navigation.navigate('AddPatientPersonal');
 
-  // Android Back on Home asks first, as the legacy does (HomeActivity.java:813-818). Only
-  // while Home is focused: the screens above it stay mounted, so a listener added on mount
-  // would ask on them too. Listeners run newest first, so this one runs before React
-  // Navigation's own.
+  // Only while Home is focused: a second quick tap, once Timeline is on top, would hand
+  // the open Timeline the other visit (navigate to the focused route's own name reuses it).
+  const openTimeline = (visitUuid: string) => {
+    if (!navigation.isFocused()) return;
+    navigation.navigate('Timeline', { visitUuid });
+  };
+
+  // Back asks first, as the legacy (HomeActivity.java:813-818). Focus-gated: the screens above
+  // Home stay mounted. Listeners run newest first, so this runs before React Navigation's own.
   useFocusEffect(
     useCallback(() => {
       const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -139,14 +119,19 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
           testID={HOME_TEST_IDS.screen.observationsBlock}
           style={{ marginTop: pick(dimens.homeSectionGap) }}
         >
-          <ObservationsBanner dueCount={SAMPLE_DUE_COUNT} patientCount={SAMPLE_DUE_PATIENT_COUNT} />
+          {/* Nothing is due until the labour module gives Home a ready read (plan D6). */}
+          <ObservationsBanner dueCount={0} patientCount={0} />
         </View>
-        {SAMPLE_PATIENTS.length > 0 && (
+        {patients.length > 0 && (
           <View
             testID={HOME_TEST_IDS.screen.patientsBlock}
             style={{ marginTop: pick(dimens.homePatientsTop) }}
           >
-            <HomePatientsSection patients={SAMPLE_PATIENTS} onViewAll={goToSearch} />
+            <HomePatientsSection
+              patients={patients}
+              onViewAll={goToSearch}
+              onPatientPress={openTimeline}
+            />
           </View>
         )}
       </ScrollView>
@@ -158,7 +143,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
       <ExitAppDialog
         visible={askingExit}
         onConfirm={() => {
-          setAskingExit(false); // closed first, so it is not still open when the app comes back
+          setAskingExit(false); // closed first, so it is gone when the app returns
           BackHandler.exitApp(); // to the background, as the legacy moveTaskToBack(true)
         }}
         onDismiss={() => setAskingExit(false)}
