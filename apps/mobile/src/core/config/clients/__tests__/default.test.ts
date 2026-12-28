@@ -241,7 +241,7 @@ describe('DEFAULT_CLIENT_CONFIG', () => {
 
     // A phone cannot reach localhost: a fresh install would stop at Splash's config Retry.
     it('development configUrl points to the revamp backend, reachable from a real phone', () => {
-      expect(DEFAULT_CLIENT_CONFIG.servers.development.configUrl).toBe('https://erevamp.intelehealth.org:3004');
+      expect(DEFAULT_CLIENT_CONFIG.servers.development.configUrl).toBe('https://erevamp.intelehealth.org:4004');
     });
 
     it('preview and production URLs use HTTPS', () => {

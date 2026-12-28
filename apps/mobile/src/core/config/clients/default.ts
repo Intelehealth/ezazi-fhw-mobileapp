@@ -31,9 +31,8 @@ export const DEFAULT_CLIENT_CONFIG: ClientConfig = {
       authGatewayUrl: 'https://erevamp.intelehealth.org:3030',
       portalUrl: 'http://localhost:3002',
       webrtcUrl: 'http://localhost:3003',
-      // getPublishedConfig will be served by the revamp backend; it is not deployed there yet. Until it is,
-      // the server answers 404, which the app treats as an answer: it runs on its built-in config.
-      configUrl: 'https://erevamp.intelehealth.org:3004',
+      // getPublishedConfig (2026-12-28). The backend team is to confirm one port for every API.
+      configUrl: 'https://erevamp.intelehealth.org:4004',
       serverUrl: 'https://erevamp.intelehealth.org',
     },
     // Placeholder hosts — replace with this client's real staging endpoints.

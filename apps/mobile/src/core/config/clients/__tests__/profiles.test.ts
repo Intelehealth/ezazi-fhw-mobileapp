@@ -42,7 +42,7 @@ describe('client profiles: every field, exactly', () => {
           authGatewayUrl: 'https://erevamp.intelehealth.org:3030',
           portalUrl: 'http://localhost:3002',
           webrtcUrl: 'http://localhost:3003',
-          configUrl: 'https://erevamp.intelehealth.org:3004',
+          configUrl: 'https://erevamp.intelehealth.org:4004',
           serverUrl: 'https://erevamp.intelehealth.org',
         },
         preview: {
