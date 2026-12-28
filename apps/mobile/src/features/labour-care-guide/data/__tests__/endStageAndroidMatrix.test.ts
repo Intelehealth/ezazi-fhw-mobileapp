@@ -167,7 +167,7 @@ describe('End Stage 1 / End Stage 2: the write matrix against Android', () => {
         const added = after.encounter.slice(before.encounter.length);
         expect(added).toHaveLength(1);
         expect(encounterTypeName(added[0].encounter_type_uuid as string)).toBe('Stage2_Hour1_1');
-        expect(added[0].modified_date).toBeTruthy(); // a card keeps its stamp, as Android (only VISIT_COMPLETE is left NULL)
+        expect(added[0].modified_date).toBeTruthy(); // a card keeps its stamp, as Android
         expect(added[0]).toMatchObject({
           visituuid: DEV_VISIT_UUID,
           provider_uuid: WRITER.providerUuid,
@@ -212,8 +212,8 @@ describe('End Stage 1 / End Stage 2: the write matrix against Android', () => {
           sync: 0,
         });
         expect(added[0].privacynotice_value).toBeNull(); // Android never sets it on VISIT_COMPLETE
-        // 2026-12-14: nor modified_date (EncounterDAO.insertVisitCompleteEncounterToDb 637 is commented out)
-        expect(added[0].modified_date).toBeNull();
+        // modified_date holds the write time; Android leaves it empty
+        expect(added[0].modified_date).toBeTruthy();
 
         // obs: exactly Android's rows, in Android's order, all under the VISIT_COMPLETE uuid, unvoided and unsynced
         const written = after.obs.slice(before.obs.length);
@@ -301,8 +301,8 @@ describe('End Stage 1 / End Stage 2: the write matrix against Android', () => {
     });
   });
 
-  describe('date columns (2026-12-14): only the End Stage VISIT_COMPLETE encounter leaves modified_date NULL', () => {
-    it('End Stage 1 completion: VISIT_COMPLETE modified_date NULL; a capture save and a Stage 3 delivery row still stamp theirs', () => {
+  describe('date columns: every row an End Stage writes has its modified_date', () => {
+    it('End Stage 1 completion: VISIT_COMPLETE, a capture save and a Stage 3 delivery row all stamp theirs', () => {
       // a capture save on the due card first: its encounter and obs keep both stamps
       const card = encounterRepo.findLatestClinicalByVisit(DEV_VISIT_UUID, db)!.uuid;
       saveCard(
@@ -331,16 +331,16 @@ describe('End Stage 1 / End Stage 2: the write matrix against Android', () => {
 
       endStage1(DEV_VISIT_UUID, STAGE1_OUTCOME.SELF_DISCHARGE, {}, WRITER, NOW, db);
       const vc = encounterRepo.findVisitCompleteUuid(DEV_VISIT_UUID, db)!;
-      expect(one('SELECT modified_date FROM tbl_encounter WHERE uuid = ?', vc)?.modified_date).toBeNull();
+      expect(one('SELECT modified_date FROM tbl_encounter WHERE uuid = ?', vc)?.modified_date).toBeTruthy();
       // the earlier rows are untouched by the completion
       expect(one('SELECT modified_date FROM tbl_encounter WHERE uuid = ?', card)?.modified_date).toBeTruthy();
     });
 
-    it('End Stage 2 Maternal Mortality: VISIT_COMPLETE modified_date NULL', () => {
+    it('End Stage 2 Maternal Mortality: VISIT_COMPLETE stamps modified_date', () => {
       goToStage2();
       endStage2(DEV_VISIT_UUID, STAGE2_OUTCOME.MOTHER_DEATH, { reason: 'PPH' }, WRITER, NOW, db);
       const vc = encounterRepo.findVisitCompleteUuid(DEV_VISIT_UUID, db)!;
-      expect(one('SELECT modified_date FROM tbl_encounter WHERE uuid = ?', vc)?.modified_date).toBeNull();
+      expect(one('SELECT modified_date FROM tbl_encounter WHERE uuid = ?', vc)?.modified_date).toBeTruthy();
       // the Stage 2 card written by Move to Stage 2 keeps its stamp
       expect(all("SELECT modified_date FROM tbl_encounter WHERE uuid != ? AND visituuid = ?", vc, DEV_VISIT_UUID).every((r) => r.modified_date)).toBe(true);
     });

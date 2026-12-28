@@ -299,16 +299,14 @@ function completeVisit(
 ): boolean {
   if (encounterRepo.findVisitCompleteUuid(visitUuid, tx)) return false;
   const uuid = newUuid();
-  // 2026-12-14 (Android parity): no modified_date on the VISIT_COMPLETE encounter, as EncounterDAO
-  // insertVisitCompleteEncounterToDb (637, commented out). The outcome obs keep created_date: the sync push sends it as
-  // obsDatetime and DB_CONVENTIONS section 9 relies on it (LABOUR_OPEN_POINTS point 30).
+  // The VISIT_COMPLETE encounter gets the write time in modified_date; Android leaves it empty.
+  // The outcome obs keep created_date: the sync push sends it as obsDatetime and DB_CONVENTIONS section 9 relies on it (point 30).
   encounterRepo.insertVisitComplete(
     {
       uuid,
       visitUuid,
       providerUuid: writer.providerUuid,
       encounterTime: completion.visitCompleteTime,
-      modifiedDate: 'leaveNull',
     },
     tx,
   );

@@ -84,13 +84,13 @@ describe('labour child-row writes go through core/useCases', () => {
     });
   });
 
-  it('a completion: VISIT_COMPLETE and its obs marked for sync, modified_date still NULL (Android), visit and read mark too', () => {
+  it('a completion: VISIT_COMPLETE and its obs marked for sync, with its modified_date, visit and read mark too', () => {
     markSent(VISIT_READ_STATUS);
     expect(endStage1(DEV_VISIT_UUID, STAGE1_OUTCOME.SELF_DISCHARGE, {}, WRITER, NOW, db).kind).toBe('completeVisit');
 
     const completeUuid = encounterRepo.findVisitCompleteUuid(DEV_VISIT_UUID, db)!;
-    // The obs write marks this encounter again; that flips only `sync`, never the date Android leaves empty.
-    expect(one('SELECT sync, modified_date FROM tbl_encounter WHERE uuid = ?', completeUuid)).toEqual({ sync: 0, modified_date: null });
+    // The obs write marks this encounter again; that flips only `sync`.
+    expect(one('SELECT sync, modified_date FROM tbl_encounter WHERE uuid = ?', completeUuid)).toEqual({ sync: 0, modified_date: expect.any(String) });
     expect(one('SELECT COUNT(*) AS n FROM tbl_obs WHERE encounteruuid = ? AND sync = 0', completeUuid)?.n).toBeGreaterThan(0);
     expect(one('SELECT COUNT(*) AS n FROM tbl_obs WHERE encounteruuid = ? AND sync = 1', completeUuid)?.n).toBe(0);
     expect(attr(VISIT_READ_STATUS)?.sync).toBe(0);

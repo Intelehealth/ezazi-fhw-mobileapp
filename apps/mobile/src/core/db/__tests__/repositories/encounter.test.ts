@@ -274,21 +274,9 @@ describe('encounter repository', () => {
       expect(findVisitCompleteUuid(VISIT, db)).toBe('c1');
     });
 
-    // 2026-12-14: Android's insertVisitCompleteEncounterToDb leaves modified_date unset (EncounterDAO 637, commented out).
-    // The End Stage completion opts in with 'leaveNull'; the default and every other writer keep the stamp.
-    it('stamps modified_date on a visit complete by default, and leaves it NULL only when asked (leaveNull)', () => {
-      insertVisitComplete({ uuid: 'c1', visitUuid: VISIT, providerUuid: 'dr-1', encounterTime: '2026-01-01' }, db);
-      insertVisitComplete(
-        { uuid: 'c2', visitUuid: 'v2', providerUuid: 'dr-1', encounterTime: '2026-01-01', modifiedDate: 'leaveNull' },
-        db,
-      );
-
-      expect(row('c1')?.modified_date).toMatch(/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/);
-      expect(row('c2')?.modified_date).toBeNull();
-    });
-
-    it('every other writer still stamps modified_date (admission, upsert, pull, card, SOS, Stage 3 delivery)', () => {
+    it('every local and pull writer stamps modified_date (admission, visit complete, upsert, pull, card, SOS, Stage 3 delivery)', () => {
       insertAdmission({ uuid: 'a1', visitUuid: VISIT, providerUuid: 'p', encounterTime: '2026-01-01' }, db);
+      insertVisitComplete({ uuid: 'c1', visitUuid: VISIT, providerUuid: 'p', encounterTime: '2026-01-01' }, db);
       upsert({ uuid: 'u1', visituuid: VISIT, encounter_type_uuid: ENCOUNTER_VITALS }, db);
       upsertMany([{ uuid: 'm1', visituuid: 'v3', encounter_type_uuid: ENCOUNTER_VITALS, modified_date: null }], db);
       insertCard(
@@ -298,7 +286,7 @@ describe('encounter repository', () => {
       insertSos({ uuid: 's1', visituuid: VISIT }, db);
       insertDeliveryOutcomeStage3({ uuid: 'd1', visituuid: VISIT }, db);
 
-      for (const uuid of ['a1', 'u1', 'm1', 'k1', 's1', 'd1']) expect(row(uuid)?.modified_date).toBeTruthy();
+      for (const uuid of ['a1', 'c1', 'u1', 'm1', 'k1', 's1', 'd1']) expect(row(uuid)?.modified_date).toBeTruthy();
     });
 
     it('stamps the stage-3 delivery outcome type', () => {
