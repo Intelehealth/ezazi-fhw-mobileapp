@@ -172,13 +172,14 @@ describe('HomeScreen', () => {
     expect(screen.getByText(/^Good afternoon,\s*$/)).toBeTruthy();
   });
 
-  // Plan C12: what the stat cards count waits on the PM (D1).
-  it('still shows the sample stat card numbers', () => {
+  // Plan C12 and D1: what the stat cards count waits on the labour module, so each shows a dash.
+  it('shows a dash on each stat card', () => {
     renderScreen();
 
-    expect(screen.getByLabelText('Patients in care, 18')).toBeTruthy();
-    expect(screen.getByLabelText('Outcome Pending, 20')).toBeTruthy();
-    expect(screen.getByLabelText('Completed Visit, 10')).toBeTruthy();
+    expect(screen.getByLabelText('Patients in care, —')).toBeTruthy();
+    expect(screen.getByLabelText('Outcome Pending, —')).toBeTruthy();
+    expect(screen.getByLabelText('Completed Visit, —')).toBeTruthy();
+    expect(screen.getAllByText('—')).toHaveLength(3);
   });
 
   // Plan C8 and D6: nothing is due until the labour module gives Home a ready read.

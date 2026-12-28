@@ -19,15 +19,14 @@ import { HOME_TEST_IDS } from '../testIds';
 import { usePartOfDay } from '../stores/partOfDay';
 import { useHomePatients } from '../stores/useHomePatients';
 
-// Sample values until the PM says what the stat cards count (plan C12, D1).
-const SAMPLE_PATIENTS_IN_CARE = 18;
-const SAMPLE_OUTCOME_PENDING = 20;
-const SAMPLE_COMPLETED_VISITS = 10;
+// What the stat cards count waits on the labour module (plan C12, D1). Until then each one
+// shows the app's mark for "no value", as SummaryField and the app bar's time do.
+const NO_COUNT = '—';
 
 /**
- * The Home screen (Figma 1:23472). Only the stat cards still show sample
- * values (plan C12). Its mount effect is the database bootstrap trigger
- * (ARCHITECTURE_RULES §6), which also starts the first download; the
+ * The Home screen (Figma 1:23472). The stat cards show a dash: what they count
+ * waits on the labour module (plan C12). Its mount effect is the database bootstrap
+ * trigger (ARCHITECTURE_RULES §6), which also starts the first download; the
  * bootstrap store stops a remount starting it twice.
  */
 type Props = NativeStackScreenProps<RootStackParamList, 'Home'>;
@@ -104,9 +103,9 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
           style={{ marginTop: pick(dimens.homeSectionGap) }}
         >
           <StatCardRow
-            patientsInCare={SAMPLE_PATIENTS_IN_CARE}
-            outcomePending={SAMPLE_OUTCOME_PENDING}
-            completedVisits={SAMPLE_COMPLETED_VISITS}
+            patientsInCare={NO_COUNT}
+            outcomePending={NO_COUNT}
+            completedVisits={NO_COUNT}
           />
         </View>
         <View
