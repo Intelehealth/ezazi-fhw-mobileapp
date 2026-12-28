@@ -13,4 +13,5 @@ export { toFieldView } from './fieldView';
 export type { FieldView, FieldLimits } from './fieldView';
 export { textRule, textRules, inputTypePattern, FIELD_RULE_MESSAGE } from '@ezazi/schemas';
 export type { FeatureName, FieldPath } from '@ezazi/schemas';
-export type { ResolvedConfig } from '@ezazi/services';
+export { isFieldShown } from '@ezazi/services';
+export type { ResolvedConfig, ShownAnswers } from '@ezazi/services';

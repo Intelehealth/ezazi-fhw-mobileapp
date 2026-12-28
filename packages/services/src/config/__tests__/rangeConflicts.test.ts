@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { PublishedConfig } from '@ezazi/schemas';
-import example from '@ezazi/schemas/examples/publishedConfig.example.json';
+import { example } from './testDocs';
 import { SIGNED_OFF, field, resolved, serverDoc } from './testDocs';
 
 // `infusionRate` is one clinical range sent from two places on a stage: oxytocin and IV fluids.

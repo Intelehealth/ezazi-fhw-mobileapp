@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { publishedConfigSchema, type PublishedConfig } from '@ezazi/schemas';
-import example from '@ezazi/schemas/examples/publishedConfig.example.json';
+import { example } from './testDocs';
 import { MAX_PATTERN_LENGTH, resolveConfig, resolveFallbackConfig } from '../resolve';
 import type { ConfigIssue } from '../issues';
 
@@ -17,8 +17,10 @@ function serverDoc(change: (doc: PublishedConfig) => void = () => {}): Published
   return doc;
 }
 
-const field = (doc: PublishedConfig, screen: 'stage1' | 'stage2' | 'setup' | 'visitDetails', key: string) =>
+const field = (doc: PublishedConfig, screen: 'stage1' | 'stage2' | 'setup', key: string) =>
   doc.screens[screen].fields.find((entry) => entry.key === key)!;
+const visitField = (doc: PublishedConfig, key: string) =>
+  doc.screens.visitDetails.sections.flatMap((section) => section.fields).find((entry) => entry.key === key)!;
 
 function resolved(sent: unknown) {
   const result = resolveConfig(sent, OPTIONS);
@@ -179,13 +181,13 @@ describe('rejecting a document', () => {
   it('treats a hidden mandatory field as not mandatory, and says so (never rejects for it)', () => {
     const result = resolved(
       serverDoc((doc) => {
-        const bed = field(doc, 'visitDetails', 'bedNumber');
+        const bed = visitField(doc, 'bedNumber');
         bed.isMandatory = true;
         bed.isEnabled = false;
       }),
     );
-    expect(result.issues).toEqual([{ kind: 'normalised', path: 'visitDetails.bedNumber', reason: 'hiddenNotMandatory' }]);
-    expect(result.config.fields['visitDetails.bedNumber']).toMatchObject({ isEnabled: false, isMandatory: false });
+    expect(result.issues).toEqual([{ kind: 'normalised', path: 'visitDetails.admission.bedNumber', reason: 'hiddenNotMandatory' }]);
+    expect(result.config.fields['visitDetails.admission.bedNumber']).toMatchObject({ isEnabled: false, isMandatory: false });
   });
 
   it('keeps Setup LOCATION shown and mandatory when a document hides it: the setup key and every sync hang on it', () => {
@@ -250,7 +252,7 @@ describe('rejecting a document', () => {
     expect(range.config.fields['stage1.pulse'].validation).toEqual(resolveFallback().fields['stage1.pulse'].validation);
     const lengths = resolved(
       serverDoc((doc) => {
-        const name = doc.screens.registration.sections[0].fields[0];
+        const name = doc.screens.registration.sections[0].fields.find((entry) => entry.key === 'firstName')!;
         name.validation = { ...name.validation, minLength: 5, maxLength: 2, pattern: '^[A-Z]' };
       }),
     );
@@ -269,13 +271,13 @@ describe('rejecting a document', () => {
   it('a date limit that points at a field the app does not have is put back; the field\'s other rules stay', () => {
     const result = resolved(
       serverDoc((doc) => {
-        const date = doc.screens.visitDetails.fields.find((field) => field.key === 'rupturedMembranesDate')!;
+        const date = doc.screens.visitDetails.sections.flatMap((section) => section.fields).find((field) => field.key === 'rupturedMembranesDate')!;
         date.validation = { ...date.validation, maxDate: { value: -1, unit: 'days' }, minDate: { field: 'visitDetails.nope' } };
       }),
     );
-    expect(result.issues).toContainEqual({ kind: 'dropped', path: 'visitDetails.rupturedMembranesDate', reason: 'unknownDateField' });
-    const kept = result.config.fields['visitDetails.rupturedMembranesDate'].validation;
-    expect(kept?.minDate).toEqual(resolveFallback().fields['visitDetails.rupturedMembranesDate'].validation?.minDate);
+    expect(result.issues).toContainEqual({ kind: 'dropped', path: 'visitDetails.labourDetails.rupturedMembranesDate', reason: 'unknownDateField' });
+    const kept = result.config.fields['visitDetails.labourDetails.rupturedMembranesDate'].validation;
+    expect(kept?.minDate).toEqual(resolveFallback().fields['visitDetails.labourDetails.rupturedMembranesDate'].validation?.minDate);
   });
 
   it('a document without exactly one default language: the language list goes back to the app list', () => {
@@ -289,7 +291,7 @@ describe('values used with a warning', () => {
   it('drops a pattern that does not compile', () => {
     const result = resolved(
       serverDoc((doc) => {
-        doc.screens.registration.sections[0].fields[0].validation!.pattern = '([a-z';
+        doc.screens.registration.sections[0].fields.find((entry) => entry.key === 'firstName')!.validation!.pattern = '([a-z';
       }),
     );
     expect(result.issues).toEqual([{ kind: 'invalidPattern', path: 'registration.personal.firstName' }]);
@@ -305,7 +307,7 @@ describe('values used with a warning', () => {
   it('says when a changed value is not applied by this app version', () => {
     const result = resolved(
       serverDoc((doc) => {
-        field(doc, 'stage1', 'pulse').alert = { below: 50, atOrAbove: 120 };
+        field(doc, 'stage1', 'pulse').alert = { min: 50, minInclusive: true, max: 120, maxInclusive: false };
         field(doc, 'stage1', 'contractionsPer10Min').validation = { min: 1, max: 8 };
       }),
     );
@@ -342,7 +344,7 @@ describe('tolerating small server mistakes without rejecting the document', () =
   it('drops a pattern that is too long, and checks the patterns of inputs too', () => {
     const result = resolved(
       serverDoc((doc) => {
-        doc.screens.registration.sections[0].fields[0].validation!.pattern = `^${'a'.repeat(MAX_PATTERN_LENGTH)}$`;
+        doc.screens.registration.sections[0].fields.find((entry) => entry.key === 'firstName')!.validation!.pattern = `^${'a'.repeat(MAX_PATTERN_LENGTH)}$`;
         field(doc, 'stage1', 'oxytocin').inputs![0].validation = { ...field(doc, 'stage1', 'oxytocin').inputs![0].validation, pattern: '([a-z' };
       }),
     );
@@ -423,12 +425,12 @@ describe('clinical numbers once signed off (applyClinicalOverrides: true)', () =
   });
 
   it('applies an alert number inside the stage range, and refuses one outside it', () => {
-    const ok = resolvedSignedOff(serverDoc((doc) => (field(doc, 'stage1', 'pulse').alert = { below: 60, atOrAbove: 130 })));
+    const ok = resolvedSignedOff(serverDoc((doc) => (field(doc, 'stage1', 'pulse').alert = { min: 60, minInclusive: true, max: 130, maxInclusive: false })));
     expect(ok.issues).toEqual([]);
     expect(ok.config.alerts.stage1.pulse).toMatchObject({ below: 60, atOrAbove: 130 });
     expect(ok.config.alerts.stage2.pulse).toMatchObject({ atOrAbove: 120 });
 
-    const outside = resolvedSignedOff(serverDoc((doc) => (field(doc, 'stage1', 'pulse').alert = { below: 60, atOrAbove: 300 })));
+    const outside = resolvedSignedOff(serverDoc((doc) => (field(doc, 'stage1', 'pulse').alert = { min: 60, minInclusive: true, max: 300, maxInclusive: false })));
     expect(outside.issues).toEqual([
       { kind: 'alert', stage: 'stage1', issue: expect.objectContaining({ kind: 'outsideInputRange', id: 'pulse', value: 300 }) },
     ]);

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import example from '@ezazi/schemas/examples/publishedConfig.example.json';
+import { example } from './testDocs';
 import { resolveConfig } from '../resolve';
 import { MAX_OPTIONS } from '@ezazi/schemas';
 import { unitOf } from '../tolerate';

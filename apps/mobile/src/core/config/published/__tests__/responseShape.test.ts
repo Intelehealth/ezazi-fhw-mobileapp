@@ -16,8 +16,8 @@ describe('the Phase 1 response document', () => {
 
   it('keeps its date, time and interval limits, in the shape the app reads', () => {
     const { fields } = resolve(example).config;
-    expect(fields['visitDetails.admissionDate'].validation).toMatchObject({ minDate: { value: -10, unit: 'days' }, maxDate: { value: 0, unit: 'days' } });
-    expect(fields['visitDetails.rupturedMembranesDate'].validation?.minDate).toEqual({ field: 'visitDetails.edd', value: -4, unit: 'weeks' });
+    expect(fields['visitDetails.admission.admissionDate'].validation).toMatchObject({ minDate: { value: -10, unit: 'days' }, maxDate: { value: 0, unit: 'days' } });
+    expect(fields['visitDetails.labourDetails.rupturedMembranesDate'].validation?.minDate).toBeUndefined(); // only "not in the future", as Android
     expect(fields['stage3.placentaAndMembranes.placentaDeliveryTime'].validation).toMatchObject({
       minTime: { field: 'stage3.deliveryDetails.deliveryTime' },
       interval: { from: 'stage3.deliveryDetails.deliveryTime', maxMinutes: 60, warnAfterMinutes: 30 },
@@ -26,7 +26,7 @@ describe('the Phase 1 response document', () => {
 
   it('keeps inputType, the care team and the parity rule', () => {
     const { config } = resolve(example);
-    expect(config.fields['visitDetails.hospitalId'].validation?.inputType).toBe('Alphanumeric');
+    expect(config.fields['visitDetails.admission.hospitalId'].validation?.inputType).toBe('Alphanumeric');
     expect(config.fields['registration.personal.mobileNumber'].validation?.inputType).toBe('Number');
     expect(config.document.screens.visitDetails.careTeam.slots.map((slot) => slot.displayOrder)).toEqual([1, 2]);
     expect(config.document.screens.visitDetails.parityVsAge).toEqual({
@@ -56,7 +56,7 @@ describe('the Phase 1 response document', () => {
   it('is read as a document of the same shape the fallback already is', () => {
     const fallback = resolveWithFallback(null, 'default');
     if (fallback.kind !== 'resolved') throw new Error('rejected');
-    expect(Object.keys(fallback.config.document.screens.visitDetails).sort()).toEqual(['careTeam', 'fields', 'parityVsAge']);
+    expect(Object.keys(fallback.config.document.screens.visitDetails).sort()).toEqual(['careTeam', 'parityVsAge', 'sections']);
     expect(fallback.config.document.profile).toEqual({ id: 'default', clientName: 'Default', countryCode: null, updatedAt: null });
   });
 });
@@ -65,13 +65,13 @@ describe('FieldView.limits', () => {
   const { config } = resolve(example);
 
   it('hands a screen the date limits of a field as sent', () => {
-    const view = toFieldView(config, 'visitDetails.lmp', 'en');
+    const view = toFieldView(config, 'visitDetails.obstetricHistory.lmp', 'en');
     expect(view.limits).toEqual({ minDate: { value: -44, unit: 'weeks' }, maxDate: { value: 0, unit: 'days' } });
   });
 
   it('is null for a field with no date, time or interval limit', () => {
-    expect(toFieldView(config, 'visitDetails.hospitalId', 'en').limits).toBeNull();
-    expect(toFieldView(config, 'visitDetails.admissionTime', 'en').limits).toBeNull();
+    expect(toFieldView(config, 'visitDetails.admission.hospitalId', 'en').limits).toBeNull();
+    expect(toFieldView(config, 'visitDetails.labourDetails.labourOnset', 'en').limits).toBeNull();
   });
 
   it('keeps the text rules and the limits apart', () => {

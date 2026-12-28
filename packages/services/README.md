@@ -25,6 +25,7 @@ resolveFallbackConfig(fallback, profile, { fallbackIsParsed? }): ResolvedConfig 
 
 ### What `resolveConfig` does
 
+0. **Reads the sender's shape** (`ingest.ts`, ADR-0012): `version` is read as `configVersion`, and a field nested under an option (`options[].children`) is lifted beside its parent.
 1. **Checks the envelope:** an object with a supported `schemaVersion` and a `configVersion` that is a whole number of 1 or more.
 2. **Merges onto the fallback.** A missing key keeps the fallback value. So a rule the server sends wins and a rule it doesn't send stays from the fallback. On a form screen (Setup, Registration, Visit Details), when the server sends one length bound and the fallback's other bound contradicts it, the fallback's bound is dropped instead of the document being rejected (`dropContradictedBound`, `merge.ts`). Fields, sections, inputs, options and rules match by `key` or `value`; an entry the app has no code for is dropped (`unknownEntry`), a repeated one keeps the first (`duplicateEntry`). Other lists (languages, medicines, logos) are replaced whole. Unknown top-level, feature and screen keys are logged (`unknownEntry`); a `stage3` switch is one of them, because Stage 3 is always on.
 3. **Drops label keys that are not language codes** (`invalidLabelKey`).

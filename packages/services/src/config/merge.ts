@@ -1,4 +1,4 @@
-import { isFormScreen } from '@ezazi/schemas';
+import { isFormScreen, publishedConfigSchema } from '@ezazi/schemas';
 import type { ConfigIssue } from './issues';
 
 type Json = unknown;
@@ -80,7 +80,10 @@ export function mergeDocuments(bundled: Json, sent: Json, path: string, issues: 
     for (const [key, value] of Object.entries(sent)) {
       const childPath = path ? `${path}.${key}` : key;
       // A whole screen, feature or top-level section this app has no code for: dropped by the schema.
-      if (CLOSED_OBJECTS.has(path) && !Object.prototype.hasOwnProperty.call(bundled, key)) issues.push({ kind: 'unknownEntry', path: childPath });
+      // An optional top-level key of the contract (`themeConfig`, `publishedAt`) is known even when the fallback has none.
+      const has = (object: object) => Object.prototype.hasOwnProperty.call(object, key);
+      const known = has(bundled) || (path === '' && has(publishedConfigSchema.shape));
+      if (CLOSED_OBJECTS.has(path) && !known) issues.push({ kind: 'unknownEntry', path: childPath });
       merged[key] = mergeDocuments(bundled[key], value, childPath, issues);
     }
     dropContradictedBound(merged, sent, path);

@@ -14,6 +14,7 @@ import { dropFaultyUnits, repairRule } from './tolerate';
 import { checkLockedFields } from './lockedFields';
 import { copyJson, fallbackValueAt, isPlainObject, setAt, valueAt } from './jsonPath';
 import { mergeDocuments } from './merge';
+import { ingestServerDocument, liftNestedFields } from './ingest';
 import { dropInvalidLabelKeys, normaliseDocument } from './normalise';
 import { BIRTH_WEIGHT_PATH, resolveBirthWeight } from './birthWeight';
 import { MONITORING_STAGES, hasPackageAlert, hasPackageRange, resolveClinicalTables } from './ranges';
@@ -196,14 +197,24 @@ function parsedFallback(fallback: unknown, alreadyParsed: boolean): PublishedCon
   return parsedFallbacks.get(fallback) ?? null;
 }
 
+const flatFallbacks = new WeakMap<object, unknown>();
+
+/** The fallback with nested child fields lifted (see `ingest.ts`); the same object back for the same fallback. */
+function flatFallback(fallback: unknown): unknown {
+  if (fallback === null || typeof fallback !== 'object') return fallback;
+  if (!flatFallbacks.has(fallback)) flatFallbacks.set(fallback, liftNestedFields(fallback));
+  return flatFallbacks.get(fallback);
+}
+
 /**
  * Turns a server document (or `null` for the fallback alone) into the config the app runs on.
  * Rejected when the envelope, the shape or a rule is wrong; the caller then keeps the config it
  * already has. Pure: same input, same output.
  */
-export function resolveConfig(sent: unknown, options: ResolveOptions): ResolveResult {
+export function resolveConfig(received: unknown, options: ResolveOptions): ResolveResult {
   const issues: ConfigIssue[] = [];
-  const { fallback } = options;
+  const fallback = flatFallback(options.fallback);
+  const sent = received === null ? null : ingestServerDocument(received);
 
   if (sent !== null) {
     const envelopeIssue = checkEnvelope(sent);

@@ -115,38 +115,47 @@
           "isEnabled": true,
           "fields": [
             {
-              "key": "firstName",
-              "isEnabled": true,
-              "isMandatory": true,
-              "isEditable": true
-            },
-            {
-              "key": "middleName",
+              "key": "profilePhoto",
+              "inputType": "Photo",
               "isEnabled": true,
               "isMandatory": false,
               "isEditable": true
             },
             {
+              "key": "firstName",
+              "isEnabled": true,
+              "isMandatory": true,
+              "isEditable": true,
+              "inputType": "Text"
+            },
+            {
+              "key": "middleName",
+              "isEnabled": true,
+              "isMandatory": false,
+              "isEditable": true,
+              "inputType": "Text"
+            },
+            {
               "key": "lastName",
               "isEnabled": true,
               "isMandatory": true,
-              "isEditable": true
+              "isEditable": true,
+              "inputType": "Text"
             },
             {
               "key": "gender",
               "isEnabled": true,
               "isMandatory": true,
-              "isEditable": true,
+              "isEditable": false,
               "options": [
                 {
                   "value": "Female",
                   "isEnabled": true
-                },
-                {
-                  "value": "Male",
-                  "isEnabled": true
                 }
-              ]
+              ],
+              "inputType": "Option",
+              "multiSelect": false,
+              "defaultValue": "Female"
             },
             {
               "key": "dateOfBirth",
@@ -160,7 +169,9 @@
                 },
                 "belowMinAge": "block"
               },
-              "captureMode": "dob"
+              "captureMode": "dobOrAge",
+              "inputType": "Date",
+              "derivedFrom": "age"
             },
             {
               "key": "age",
@@ -173,19 +184,22 @@
                 "unit": "years",
                 "belowMinAge": "block"
               },
-              "derivedFrom": "dateOfBirth"
+              "derivedFrom": "dateOfBirth",
+              "inputType": "Number"
             },
             {
               "key": "mobileNumber",
               "isEnabled": true,
               "isMandatory": false,
-              "isEditable": true
+              "isEditable": true,
+              "inputType": "Number"
             },
             {
               "key": "alternateMobileNumber",
               "isEnabled": true,
               "isMandatory": false,
-              "isEditable": true
+              "isEditable": true,
+              "inputType": "Number"
             }
           ]
         },
@@ -201,25 +215,29 @@
               "source": "freeText",
               "validation": {
                 "pattern": "^\\p{L}[\\p{L}\\p{M} '-]*$"
-              }
+              },
+              "inputType": "Text"
             },
             {
               "key": "addressLine1",
               "isEnabled": true,
               "isMandatory": false,
-              "isEditable": true
+              "isEditable": true,
+              "inputType": "Text"
             },
             {
               "key": "addressLine2",
               "isEnabled": true,
               "isMandatory": false,
-              "isEditable": true
+              "isEditable": true,
+              "inputType": "Text"
             },
             {
               "key": "postalCode",
               "isEnabled": true,
               "isMandatory": false,
-              "isEditable": true
+              "isEditable": true,
+              "inputType": "Number"
             }
           ],
           "addressHierarchy": {
@@ -230,19 +248,28 @@
                 "isMandatory": true,
                 "source": "masterData",
                 "defaultValue": null,
-                "hideWhenSingleOption": false
+                "hideWhenSingleOption": false,
+                "inputType": "Option",
+                "isEditable": false,
+                "multiSelect": false
               },
               {
-                "key": "province",
+                "key": "state",
                 "isEnabled": true,
                 "isMandatory": true,
-                "source": "masterData"
+                "source": "masterData",
+                "inputType": "Option",
+                "isEditable": true,
+                "multiSelect": false
               },
               {
                 "key": "district",
                 "isEnabled": true,
                 "isMandatory": true,
-                "source": "masterData"
+                "source": "masterData",
+                "inputType": "Option",
+                "isEditable": true,
+                "multiSelect": false
               }
             ]
           }
@@ -250,396 +277,430 @@
       ]
     },
     "visitDetails": {
-      "fields": [
+      "sections": [
         {
-          "key": "admissionDate",
+          "key": "admission",
           "isEnabled": true,
-          "isMandatory": true,
-          "isEditable": true,
-          "validation": {
-            "minDate": {
-              "value": -10,
-              "unit": "days"
-            },
-            "maxDate": {
-              "value": 0,
-              "unit": "days"
-            }
-          }
-        },
-        {
-          "key": "admissionTime",
-          "isEnabled": true,
-          "isMandatory": true,
-          "isEditable": true
-        },
-        {
-          "key": "totalBirth",
-          "isEnabled": true,
-          "isMandatory": true,
-          "isEditable": true,
-          "validation": {
-            "min": 0,
-            "max": 15
-          }
-        },
-        {
-          "key": "totalAbortion",
-          "isEnabled": true,
-          "isMandatory": true,
-          "isEditable": true,
-          "validation": {
-            "min": 0,
-            "max": 8
-          }
-        },
-        {
-          "key": "gravida",
-          "isEnabled": true,
-          "isMandatory": true,
-          "isEditable": true,
-          "validation": {
-            "min": 0,
-            "max": 20
-          },
-          "derivation": {
-            "method": "birthsPlusAbortionsPlusOne",
-            "allowManualOverride": true
-          }
-        },
-        {
-          "key": "labourOnset",
-          "isEnabled": true,
-          "isMandatory": true,
-          "isEditable": true,
-          "options": [
+          "fields": [
             {
-              "value": "Spontaneous",
-              "isEnabled": true
+              "key": "admissionDate",
+              "isEnabled": true,
+              "isMandatory": true,
+              "isEditable": true,
+              "validation": {
+                "minDate": {
+                  "value": -10,
+                  "unit": "days"
+                },
+                "maxDate": {
+                  "value": 0,
+                  "unit": "days"
+                }
+              },
+              "inputType": "Date"
             },
             {
-              "value": "Induced",
-              "isEnabled": true
-            }
-          ]
-        },
-        {
-          "key": "lmp",
-          "isEnabled": true,
-          "isMandatory": true,
-          "isEditable": true,
-          "validation": {
-            "minDate": {
-              "value": -44,
-              "unit": "weeks"
-            },
-            "maxDate": {
-              "value": 0,
-              "unit": "days"
-            }
-          }
-        },
-        {
-          "key": "edd",
-          "isEnabled": true,
-          "isMandatory": true,
-          "isEditable": true,
-          "derivation": {
-            "method": "naegele",
-            "allowManualOverride": false
-          }
-        },
-        {
-          "key": "activeLabourDate",
-          "isEnabled": true,
-          "isMandatory": true,
-          "isEditable": true,
-          "validation": {
-            "minDate": {
-              "value": -15,
-              "unit": "hours"
-            },
-            "maxDate": {
-              "value": 0,
-              "unit": "days"
-            }
-          }
-        },
-        {
-          "key": "activeLabourTime",
-          "isEnabled": true,
-          "isMandatory": true,
-          "isEditable": true
-        },
-        {
-          "key": "ruptureMembraneStatus",
-          "isEnabled": true,
-          "isMandatory": true,
-          "isEditable": true,
-          "options": [
-            {
-              "value": "Known",
-              "isEnabled": true
+              "key": "admissionTime",
+              "isEnabled": true,
+              "isMandatory": true,
+              "isEditable": true,
+              "inputType": "Time",
+              "validation": {
+                "maxTime": {
+                  "value": 0,
+                  "unit": "minutes"
+                }
+              }
             },
             {
-              "value": "Unknown",
-              "isEnabled": true
+              "key": "hospitalId",
+              "isEnabled": true,
+              "isMandatory": false,
+              "isEditable": true,
+              "validation": {
+                "pattern": null,
+                "allowedSymbols": "",
+                "minLength": 1,
+                "maxLength": 10,
+                "inputType": "Alphanumeric"
+              },
+              "inputType": "Alphanumeric"
             },
             {
-              "value": "Intact",
-              "isEnabled": true
+              "key": "bedNumber",
+              "isEnabled": true,
+              "isMandatory": false,
+              "isEditable": true,
+              "validation": {
+                "pattern": null,
+                "allowedSymbols": "",
+                "minLength": 1,
+                "maxLength": 3,
+                "inputType": "Alphanumeric"
+              },
+              "inputType": "Alphanumeric"
+            },
+            {
+              "key": "primaryDoctor",
+              "inputType": "Option",
+              "isEnabled": true,
+              "isMandatory": true,
+              "multiSelect": false,
+              "isEditable": true
+            },
+            {
+              "key": "secondaryDoctor",
+              "inputType": "Option",
+              "isEnabled": true,
+              "isMandatory": false,
+              "multiSelect": false,
+              "isEditable": true
             }
           ]
         },
         {
-          "key": "rupturedMembranesDate",
+          "key": "obstetricHistory",
           "isEnabled": true,
-          "isMandatory": true,
-          "isEditable": true,
-          "validation": {
-            "minDate": {
-              "field": "visitDetails.edd",
-              "value": -4,
-              "unit": "weeks"
+          "fields": [
+            {
+              "key": "totalBirth",
+              "isEnabled": true,
+              "isMandatory": true,
+              "isEditable": true,
+              "validation": {
+                "min": 0,
+                "max": 15
+              },
+              "inputType": "Number"
             },
-            "maxDate": {
-              "value": 0,
-              "unit": "days"
+            {
+              "key": "totalAbortion",
+              "isEnabled": true,
+              "isMandatory": true,
+              "isEditable": true,
+              "validation": {
+                "min": 0,
+                "max": 8
+              },
+              "inputType": "Number"
+            },
+            {
+              "key": "gravida",
+              "isEnabled": true,
+              "isMandatory": true,
+              "isEditable": false,
+              "validation": {
+                "min": 0,
+                "max": 20
+              },
+              "formula": "totalBirth + totalAbortion + 1",
+              "inputType": "Number"
+            },
+            {
+              "key": "lmp",
+              "isEnabled": true,
+              "isMandatory": true,
+              "isEditable": true,
+              "validation": {
+                "minDate": {
+                  "value": -44,
+                  "unit": "weeks"
+                },
+                "maxDate": {
+                  "value": 0,
+                  "unit": "days"
+                }
+              },
+              "inputType": "Date"
+            },
+            {
+              "key": "edd",
+              "isEnabled": true,
+              "isMandatory": true,
+              "isEditable": false,
+              "formula": "lmp + 7 days - 3 months + 1 year",
+              "inputType": "Date"
+            },
+            {
+              "key": "riskFactors",
+              "isEnabled": true,
+              "isMandatory": true,
+              "isEditable": true,
+              "options": [
+                {
+                  "value": "None",
+                  "isEnabled": true
+                },
+                {
+                  "value": "Previous LSCS (History of Cesarean Section)",
+                  "isEnabled": true
+                },
+                {
+                  "value": "Young Primigravida (Age less than 20 Years)",
+                  "isEnabled": true
+                },
+                {
+                  "value": "Elderly Gravida (Age more than 35 Years)",
+                  "isEnabled": true
+                },
+                {
+                  "value": "Grand Multipara (> 4 Livebirths)",
+                  "isEnabled": true
+                },
+                {
+                  "value": "History of Abortions",
+                  "isEnabled": true
+                },
+                {
+                  "value": "History of Stillbirth",
+                  "isEnabled": true
+                },
+                {
+                  "value": "History of Neonatal Deaths",
+                  "isEnabled": true
+                },
+                {
+                  "value": "History of Newborn with Congenital Defect",
+                  "isEnabled": true
+                },
+                {
+                  "value": "History of Obstructed Labour",
+                  "isEnabled": true
+                },
+                {
+                  "value": "History of Premature Birth",
+                  "isEnabled": true
+                },
+                {
+                  "value": "History of Newborn with Low Birth Weight (< 2500 g)",
+                  "isEnabled": true
+                },
+                {
+                  "value": "History of Newborn with Excess Birth Weight (> 4500 g)",
+                  "isEnabled": true
+                },
+                {
+                  "value": "History of Treatment for Infertility",
+                  "isEnabled": true
+                },
+                {
+                  "value": "History of Surgery on Reproductive Tract",
+                  "isEnabled": true
+                },
+                {
+                  "value": "History of Spinal Deformities (Scoliosis/Kyphosis/Polio)",
+                  "isEnabled": true
+                },
+                {
+                  "value": "History of Admission for High BP in the previous pregnancy",
+                  "isEnabled": true
+                },
+                {
+                  "value": "History of Thalassemia",
+                  "isEnabled": true
+                },
+                {
+                  "value": "Short Stature (Height < 145 cm)",
+                  "isEnabled": true
+                },
+                {
+                  "value": "Pregnancy Induced Hypertension (PIH)(Hihg BP in Pregnancy)",
+                  "isEnabled": true
+                },
+                {
+                  "value": "Pre-eclampsia",
+                  "isEnabled": true
+                },
+                {
+                  "value": "Severe Pre-eclampsia",
+                  "isEnabled": true
+                },
+                {
+                  "value": "Eclampsia (Pre-eclamsic Toxemia)",
+                  "isEnabled": true
+                },
+                {
+                  "value": "Severe Anemia (Hb < 7 g/dl)",
+                  "isEnabled": true
+                },
+                {
+                  "value": "Rh Negative Pregnancy",
+                  "isEnabled": true
+                },
+                {
+                  "value": "Gestational Diabetes Mellitus (GDM)",
+                  "isEnabled": true
+                },
+                {
+                  "value": "Hypothyroidism (Pregnancy/Systemic Disease)",
+                  "isEnabled": true
+                },
+                {
+                  "value": "Syphilis",
+                  "isEnabled": true
+                },
+                {
+                  "value": "Twin (Multiple) Pregnancy",
+                  "isEnabled": true
+                },
+                {
+                  "value": "Placenta Previa (Low lying placenta)",
+                  "isEnabled": true
+                },
+                {
+                  "value": "Intra-Uterine Growth Retardation (IUGR)",
+                  "isEnabled": true
+                },
+                {
+                  "value": "HIV (AIDS) Infection",
+                  "isEnabled": true
+                },
+                {
+                  "value": "Hepatitis B Infection",
+                  "isEnabled": true
+                },
+                {
+                  "value": "Malpresentation",
+                  "isEnabled": true
+                },
+                {
+                  "value": "Diabetes Mellitus (Systemic Disease)",
+                  "isEnabled": true
+                },
+                {
+                  "value": "Asthma (Systemic Disease)",
+                  "isEnabled": true
+                },
+                {
+                  "value": "Epilepsy (Seizure Disorder/Convulsions)(Systemic Disease)",
+                  "isEnabled": true
+                },
+                {
+                  "value": "Tuberculosis (Systemic Disease)",
+                  "isEnabled": true
+                },
+                {
+                  "value": "Hypertension (High BP) (Systemic Disease)",
+                  "isEnabled": true
+                },
+                {
+                  "value": "Heart Disease (Systemic Disease)",
+                  "isEnabled": true
+                },
+                {
+                  "value": "Other",
+                  "isEnabled": true,
+                  "children": [
+                    {
+                      "key": "riskFactorsOther",
+                      "isEnabled": true,
+                      "isMandatory": true,
+                      "isEditable": true,
+                      "validation": {
+                        "minLength": 1,
+                        "inputType": "Text"
+                      },
+                      "inputType": "Text"
+                    }
+                  ]
+                }
+              ],
+              "multiSelect": true,
+              "inputType": "Option"
             }
-          }
+          ]
         },
         {
-          "key": "rupturedMembranesTime",
+          "key": "labourDetails",
           "isEnabled": true,
-          "isMandatory": true,
-          "isEditable": true
-        },
-        {
-          "key": "riskFactors",
-          "isEnabled": true,
-          "isMandatory": true,
-          "isEditable": true,
-          "options": [
+          "fields": [
             {
-              "value": "None",
-              "isEnabled": true
+              "key": "labourOnset",
+              "isEnabled": true,
+              "isMandatory": true,
+              "isEditable": true,
+              "options": [
+                {
+                  "value": "Spontaneous",
+                  "isEnabled": true
+                },
+                {
+                  "value": "Induced",
+                  "isEnabled": true
+                }
+              ],
+              "inputType": "Option",
+              "multiSelect": false
             },
             {
-              "value": "Previous LSCS (History of Cesarean Section)",
-              "isEnabled": true
+              "key": "activeLabourDate",
+              "isEnabled": true,
+              "isMandatory": true,
+              "isEditable": true,
+              "validation": {
+                "minDate": {
+                  "value": -15,
+                  "unit": "hours"
+                },
+                "maxDate": {
+                  "value": 0,
+                  "unit": "days"
+                }
+              },
+              "inputType": "Date"
             },
             {
-              "value": "Young Primigravida (Age less than 20 Years)",
-              "isEnabled": true
+              "key": "activeLabourTime",
+              "isEnabled": true,
+              "isMandatory": true,
+              "isEditable": true,
+              "inputType": "Time"
             },
             {
-              "value": "Elderly Gravida (Age more than 35 Years)",
-              "isEnabled": true
-            },
-            {
-              "value": "Grand Multipara (> 4 Livebirths)",
-              "isEnabled": true
-            },
-            {
-              "value": "History of Abortions",
-              "isEnabled": true
-            },
-            {
-              "value": "History of Stillbirth",
-              "isEnabled": true
-            },
-            {
-              "value": "History of Neonatal Deaths",
-              "isEnabled": true
-            },
-            {
-              "value": "History of Newborn with Congenital Defect",
-              "isEnabled": true
-            },
-            {
-              "value": "History of Obstructed Labour",
-              "isEnabled": true
-            },
-            {
-              "value": "History of Premature Birth",
-              "isEnabled": true
-            },
-            {
-              "value": "History of Newborn with Low Birth Weight (< 2500 g)",
-              "isEnabled": true
-            },
-            {
-              "value": "History of Newborn with Excess Birth Weight (> 4500 g)",
-              "isEnabled": true
-            },
-            {
-              "value": "History of Treatment for Infertility",
-              "isEnabled": true
-            },
-            {
-              "value": "History of Surgery on Reproductive Tract",
-              "isEnabled": true
-            },
-            {
-              "value": "History of Spinal Deformities (Scoliosis/Kyphosis/Polio)",
-              "isEnabled": true
-            },
-            {
-              "value": "History of Admission for High BP in the previous pregnancy",
-              "isEnabled": true
-            },
-            {
-              "value": "History of Thalassemia",
-              "isEnabled": true
-            },
-            {
-              "value": "Short Stature (Height < 145 cm)",
-              "isEnabled": true
-            },
-            {
-              "value": "Pregnancy Induced Hypertension (PIH)(Hihg BP in Pregnancy)",
-              "isEnabled": true
-            },
-            {
-              "value": "Pre-eclampsia",
-              "isEnabled": true
-            },
-            {
-              "value": "Severe Pre-eclampsia",
-              "isEnabled": true
-            },
-            {
-              "value": "Eclampsia (Pre-eclamsic Toxemia)",
-              "isEnabled": true
-            },
-            {
-              "value": "Severe Anemia (Hb < 7 g/dl)",
-              "isEnabled": true
-            },
-            {
-              "value": "Rh Negative Pregnancy",
-              "isEnabled": true
-            },
-            {
-              "value": "Gestational Diabetes Mellitus (GDM)",
-              "isEnabled": true
-            },
-            {
-              "value": "Hypothyroidism (Pregnancy/Systemic Disease)",
-              "isEnabled": true
-            },
-            {
-              "value": "Syphilis",
-              "isEnabled": true
-            },
-            {
-              "value": "Twin (Multiple) Pregnancy",
-              "isEnabled": true
-            },
-            {
-              "value": "Placenta Previa (Low lying placenta)",
-              "isEnabled": true
-            },
-            {
-              "value": "Intra-Uterine Growth Retardation (IUGR)",
-              "isEnabled": true
-            },
-            {
-              "value": "HIV (AIDS) Infection",
-              "isEnabled": true
-            },
-            {
-              "value": "Hepatitis B Infection",
-              "isEnabled": true
-            },
-            {
-              "value": "Malpresentation",
-              "isEnabled": true
-            },
-            {
-              "value": "Diabetes Mellitus (Systemic Disease)",
-              "isEnabled": true
-            },
-            {
-              "value": "Asthma (Systemic Disease)",
-              "isEnabled": true
-            },
-            {
-              "value": "Epilepsy (Seizure Disorder/Convulsions)(Systemic Disease)",
-              "isEnabled": true
-            },
-            {
-              "value": "Tuberculosis (Systemic Disease)",
-              "isEnabled": true
-            },
-            {
-              "value": "Hypertension (High BP) (Systemic Disease)",
-              "isEnabled": true
-            },
-            {
-              "value": "Heart Disease (Systemic Disease)",
-              "isEnabled": true
-            },
-            {
-              "value": "Other",
-              "isEnabled": true
+              "key": "ruptureMembraneStatus",
+              "isEnabled": true,
+              "isMandatory": true,
+              "isEditable": true,
+              "options": [
+                {
+                  "value": "Known",
+                  "isEnabled": true,
+                  "children": [
+                    {
+                      "key": "rupturedMembranesDate",
+                      "isEnabled": true,
+                      "isMandatory": true,
+                      "isEditable": true,
+                      "validation": {
+                        "maxDate": {
+                          "value": 0,
+                          "unit": "days"
+                        }
+                      },
+                      "inputType": "Date"
+                    },
+                    {
+                      "key": "rupturedMembranesTime",
+                      "isEnabled": true,
+                      "isMandatory": true,
+                      "isEditable": true,
+                      "inputType": "Time"
+                    }
+                  ]
+                },
+                {
+                  "value": "Unknown",
+                  "isEnabled": true
+                },
+                {
+                  "value": "Intact",
+                  "isEnabled": true
+                }
+              ],
+              "inputType": "Option",
+              "multiSelect": false
             }
-          ],
-          "multiSelect": true
-        },
-        {
-          "key": "riskFactorsOther",
-          "isEnabled": true,
-          "isMandatory": true,
-          "isEditable": true,
-          "validation": {
-            "minLength": 1,
-            "inputType": "Text"
-          }
-        },
-        {
-          "key": "hospitalMaternity",
-          "isEnabled": true,
-          "isMandatory": true,
-          "isEditable": true,
-          "source": "masterData",
-          "defaultValue": null
-        },
-        {
-          "key": "hospitalMaternityOther",
-          "isEnabled": true,
-          "isMandatory": true,
-          "isEditable": true,
-          "validation": {
-            "minLength": 1,
-            "inputType": "Text"
-          }
-        },
-        {
-          "key": "hospitalId",
-          "isEnabled": true,
-          "isMandatory": false,
-          "isEditable": true,
-          "validation": {
-            "minLength": 1,
-            "maxLength": 10,
-            "inputType": "Alphanumeric",
-            "allowedSymbols": "",
-            "pattern": null
-          }
-        },
-        {
-          "key": "bedNumber",
-          "isEnabled": true,
-          "isMandatory": false,
-          "isEditable": true,
-          "validation": {
-            "minLength": 1,
-            "maxLength": 3,
-            "inputType": "Alphanumeric",
-            "allowedSymbols": "",
-            "pattern": null
-          }
+          ]
         }
       ],
       "careTeam": {
@@ -1638,13 +1699,15 @@
                   "value": 0,
                   "unit": "days"
                 }
-              }
+              },
+              "inputType": "Date"
             },
             {
               "key": "deliveryTime",
               "isEnabled": true,
               "isMandatory": true,
-              "isEditable": true
+              "isEditable": true,
+              "inputType": "Time"
             },
             {
               "key": "modeOfDelivery",
@@ -1670,19 +1733,24 @@
                 },
                 {
                   "value": "Other",
-                  "isEnabled": true
+                  "isEnabled": true,
+                  "children": [
+                    {
+                      "key": "modeOfDeliveryOther",
+                      "isEnabled": true,
+                      "isMandatory": true,
+                      "isEditable": true,
+                      "validation": {
+                        "minLength": 1,
+                        "inputType": "Text"
+                      },
+                      "inputType": "Text"
+                    }
+                  ]
                 }
-              ]
-            },
-            {
-              "key": "modeOfDeliveryOther",
-              "isEnabled": true,
-              "isMandatory": true,
-              "isEditable": true,
-              "validation": {
-                "minLength": 1,
-                "inputType": "Text"
-              }
+              ],
+              "inputType": "Option",
+              "multiSelect": false
             },
             {
               "key": "perinealTear",
@@ -1692,37 +1760,43 @@
               "options": [
                 {
                   "value": "Yes",
-                  "isEnabled": true
+                  "isEnabled": true,
+                  "children": [
+                    {
+                      "key": "perinealTearDegree",
+                      "isEnabled": true,
+                      "isMandatory": true,
+                      "isEditable": true,
+                      "options": [
+                        {
+                          "value": "First Degree",
+                          "isEnabled": true
+                        },
+                        {
+                          "value": "Second Degree",
+                          "isEnabled": true
+                        },
+                        {
+                          "value": "Third Degree",
+                          "isEnabled": true
+                        },
+                        {
+                          "value": "Fourth Degree",
+                          "isEnabled": true
+                        }
+                      ],
+                      "inputType": "Option",
+                      "multiSelect": false
+                    }
+                  ]
                 },
                 {
                   "value": "No",
                   "isEnabled": true
                 }
-              ]
-            },
-            {
-              "key": "perinealTearDegree",
-              "isEnabled": true,
-              "isMandatory": true,
-              "isEditable": true,
-              "options": [
-                {
-                  "value": "First Degree",
-                  "isEnabled": true
-                },
-                {
-                  "value": "Second Degree",
-                  "isEnabled": true
-                },
-                {
-                  "value": "Third Degree",
-                  "isEnabled": true
-                },
-                {
-                  "value": "Fourth Degree",
-                  "isEnabled": true
-                }
-              ]
+              ],
+              "inputType": "Option",
+              "multiSelect": false
             }
           ]
         },
@@ -1745,7 +1819,9 @@
                   "isEnabled": true
                 }
               ],
-              "defaultValue": null
+              "defaultValue": null,
+              "inputType": "Option",
+              "multiSelect": false
             },
             {
               "key": "placentaDeliveryDate",
@@ -1757,7 +1833,8 @@
                   "value": 0,
                   "unit": "days"
                 }
-              }
+              },
+              "inputType": "Date"
             },
             {
               "key": "placentaDeliveryTime",
@@ -1777,7 +1854,8 @@
                   "maxMinutes": 60,
                   "warnAfterMinutes": 30
                 }
-              }
+              },
+              "inputType": "Time"
             },
             {
               "key": "placentaCordAbnormality",
@@ -1787,23 +1865,28 @@
               "options": [
                 {
                   "value": "Yes",
-                  "isEnabled": true
+                  "isEnabled": true,
+                  "children": [
+                    {
+                      "key": "placentaCordAbnormalityDetails",
+                      "isEnabled": true,
+                      "isMandatory": true,
+                      "isEditable": true,
+                      "validation": {
+                        "minLength": 1,
+                        "inputType": "Text"
+                      },
+                      "inputType": "Text"
+                    }
+                  ]
                 },
                 {
                   "value": "No",
                   "isEnabled": true
                 }
-              ]
-            },
-            {
-              "key": "placentaCordAbnormalityDetails",
-              "isEnabled": true,
-              "isMandatory": true,
-              "isEditable": true,
-              "validation": {
-                "minLength": 1,
-                "inputType": "Text"
-              }
+              ],
+              "inputType": "Option",
+              "multiSelect": false
             },
             {
               "key": "amtslMedications",
@@ -1853,20 +1936,24 @@
                 },
                 {
                   "value": "Other",
-                  "isEnabled": true
+                  "isEnabled": true,
+                  "children": [
+                    {
+                      "key": "amtslMedicationsOther",
+                      "isEnabled": true,
+                      "isMandatory": true,
+                      "isEditable": true,
+                      "validation": {
+                        "minLength": 1,
+                        "inputType": "Text"
+                      },
+                      "inputType": "Text"
+                    }
+                  ]
                 }
               ],
-              "multiSelect": true
-            },
-            {
-              "key": "amtslMedicationsOther",
-              "isEnabled": true,
-              "isMandatory": true,
-              "isEditable": true,
-              "validation": {
-                "minLength": 1,
-                "inputType": "Text"
-              }
+              "multiSelect": true,
+              "inputType": "Option"
             }
           ]
         },
@@ -1886,9 +1973,35 @@
                 },
                 {
                   "value": "Stillbirth",
-                  "isEnabled": true
+                  "isEnabled": true,
+                  "children": [
+                    {
+                      "key": "typeOfStillbirth",
+                      "isEnabled": true,
+                      "isMandatory": false,
+                      "isEditable": true,
+                      "options": [
+                        {
+                          "value": "Fresh",
+                          "isEnabled": true
+                        },
+                        {
+                          "value": "Macerated",
+                          "isEnabled": true
+                        }
+                      ],
+                      "appliesTo": [
+                        "Stillbirth"
+                      ],
+                      "classificationStandard": null,
+                      "inputType": "Option",
+                      "multiSelect": false
+                    }
+                  ]
                 }
-              ]
+              ],
+              "inputType": "Option",
+              "multiSelect": false
             },
             {
               "key": "sex",
@@ -1908,7 +2021,9 @@
                   "value": "Ambiguous",
                   "isEnabled": true
                 }
-              ]
+              ],
+              "inputType": "Option",
+              "multiSelect": false
             },
             {
               "key": "apgar1",
@@ -1963,7 +2078,9 @@
                   "value": "10",
                   "isEnabled": true
                 }
-              ]
+              ],
+              "inputType": "Option",
+              "multiSelect": false
             },
             {
               "key": "apgar5",
@@ -2018,7 +2135,9 @@
                   "value": "10",
                   "isEnabled": true
                 }
-              ]
+              ],
+              "inputType": "Option",
+              "multiSelect": false
             },
             {
               "key": "resuscitation",
@@ -2037,13 +2156,16 @@
               ],
               "appliesTo": [
                 "Live Birth"
-              ]
+              ],
+              "inputType": "Option",
+              "multiSelect": false
             },
             {
               "key": "birthWeight",
               "isEnabled": true,
               "isMandatory": true,
-              "isEditable": true
+              "isEditable": true,
+              "inputType": "Integer"
             },
             {
               "key": "skinToSkinContact",
@@ -2062,7 +2184,9 @@
               ],
               "appliesTo": [
                 "Live Birth"
-              ]
+              ],
+              "inputType": "Option",
+              "multiSelect": false
             },
             {
               "key": "breastfedWithin1Hour",
@@ -2081,7 +2205,9 @@
               ],
               "appliesTo": [
                 "Live Birth"
-              ]
+              ],
+              "inputType": "Option",
+              "multiSelect": false
             },
             {
               "key": "gestation",
@@ -2106,7 +2232,9 @@
                   "isEnabled": true
                 }
               ],
-              "viabilityThresholdWeeks": null
+              "viabilityThresholdWeeks": null,
+              "inputType": "Option",
+              "multiSelect": false
             },
             {
               "key": "congenitalAnomalies",
@@ -2116,93 +2244,81 @@
               "options": [
                 {
                   "value": "Yes",
-                  "isEnabled": true
+                  "isEnabled": true,
+                  "children": [
+                    {
+                      "key": "congenitalAnomalyType",
+                      "isEnabled": true,
+                      "isMandatory": true,
+                      "isEditable": true,
+                      "options": [
+                        {
+                          "value": "Oro-facial clefts (Cleft lip/cleft palate)",
+                          "isEnabled": true
+                        },
+                        {
+                          "value": "Neural tube defects",
+                          "isEnabled": true
+                        },
+                        {
+                          "value": "Congenital talipes equinovarus (CTEV/Clubfoot)",
+                          "isEnabled": true
+                        },
+                        {
+                          "value": "Limb reduction defects",
+                          "isEnabled": true
+                        },
+                        {
+                          "value": "Hypospadias",
+                          "isEnabled": true
+                        },
+                        {
+                          "value": "Exomphalos",
+                          "isEnabled": true
+                        },
+                        {
+                          "value": "Omphalocele",
+                          "isEnabled": true
+                        },
+                        {
+                          "value": "Gastroschisis",
+                          "isEnabled": true
+                        },
+                        {
+                          "value": "Imperforate anus",
+                          "isEnabled": true
+                        },
+                        {
+                          "value": "Other",
+                          "isEnabled": true,
+                          "children": [
+                            {
+                              "key": "congenitalAnomalyOther",
+                              "isEnabled": true,
+                              "isMandatory": true,
+                              "isEditable": true,
+                              "validation": {
+                                "minLength": 1,
+                                "inputType": "Text"
+                              },
+                              "inputType": "Text"
+                            }
+                          ]
+                        }
+                      ],
+                      "codingStandard": null,
+                      "multiSelect": true,
+                      "inputType": "Option"
+                    }
+                  ]
                 },
                 {
                   "value": "No",
                   "isEnabled": true
                 }
-              ]
-            },
-            {
-              "key": "congenitalAnomalyType",
-              "isEnabled": true,
-              "isMandatory": true,
-              "isEditable": true,
-              "options": [
-                {
-                  "value": "Oro-facial clefts (Cleft lip/cleft palate)",
-                  "isEnabled": true
-                },
-                {
-                  "value": "Neural tube defects",
-                  "isEnabled": true
-                },
-                {
-                  "value": "Congenital talipes equinovarus (CTEV/Clubfoot)",
-                  "isEnabled": true
-                },
-                {
-                  "value": "Limb reduction defects",
-                  "isEnabled": true
-                },
-                {
-                  "value": "Hypospadias",
-                  "isEnabled": true
-                },
-                {
-                  "value": "Exomphalos",
-                  "isEnabled": true
-                },
-                {
-                  "value": "Omphalocele",
-                  "isEnabled": true
-                },
-                {
-                  "value": "Gastroschisis",
-                  "isEnabled": true
-                },
-                {
-                  "value": "Imperforate anus",
-                  "isEnabled": true
-                },
-                {
-                  "value": "Other",
-                  "isEnabled": true
-                }
               ],
-              "codingStandard": null,
-              "multiSelect": true
-            },
-            {
-              "key": "congenitalAnomalyOther",
-              "isEnabled": true,
-              "isMandatory": true,
-              "isEditable": true,
-              "validation": {
-                "minLength": 1,
-                "inputType": "Text"
-              }
-            },
-            {
-              "key": "typeOfStillbirth",
-              "isEnabled": true,
-              "isMandatory": false,
-              "isEditable": true,
-              "options": [
-                {
-                  "value": "Fresh",
-                  "isEnabled": true
-                },
-                {
-                  "value": "Macerated",
-                  "isEnabled": true
-                }
-              ],
-              "appliesTo": [
-                "Stillbirth"
-              ],
-              "classificationStandard": null
+              "inputType": "Option",
+              "multiSelect": false
             }
           ],
           "repeat": {
@@ -2220,7 +2336,7 @@
             {
               "key": "pulse",
               "isEnabled": true,
-              "isMandatory": true,
+              "isMandatory": false,
               "isEditable": true,
               "validation": {
                 "min": 30,
@@ -2228,14 +2344,17 @@
                 "unit": "bpm"
               },
               "alert": {
-                "below": 60,
-                "atOrAbove": 120
-              }
+                "min": 60,
+                "minInclusive": true,
+                "max": 120,
+                "maxInclusive": false
+              },
+              "inputType": "Integer"
             },
             {
               "key": "systolicBp",
               "isEnabled": true,
-              "isMandatory": true,
+              "isMandatory": false,
               "isEditable": true,
               "validation": {
                 "min": 30,
@@ -2243,14 +2362,17 @@
                 "unit": "mmHg"
               },
               "alert": {
-                "below": 80,
-                "atOrAbove": 140
-              }
+                "min": 80,
+                "minInclusive": true,
+                "max": 140,
+                "maxInclusive": false
+              },
+              "inputType": "Integer"
             },
             {
               "key": "diastolicBp",
               "isEnabled": true,
-              "isMandatory": true,
+              "isMandatory": false,
               "isEditable": true,
               "validation": {
                 "min": 20,
@@ -2258,13 +2380,15 @@
                 "unit": "mmHg"
               },
               "alert": {
-                "atOrAbove": 90
-              }
+                "max": 90,
+                "maxInclusive": false
+              },
+              "inputType": "Integer"
             },
             {
               "key": "temperature",
               "isEnabled": true,
-              "isMandatory": true,
+              "isMandatory": false,
               "isEditable": true,
               "validation": {
                 "min": 89.6,
@@ -2273,14 +2397,17 @@
                 "decimals": 1
               },
               "alert": {
-                "below": 95,
-                "atOrAbove": 99.5
-              }
+                "min": 95,
+                "minInclusive": true,
+                "max": 99.5,
+                "maxInclusive": false
+              },
+              "inputType": "Decimal"
             },
             {
               "key": "respiratoryRate",
               "isEnabled": true,
-              "isMandatory": true,
+              "isMandatory": false,
               "isEditable": true,
               "validation": {
                 "min": 10,
@@ -2288,13 +2415,15 @@
                 "unit": "perMin"
               },
               "alert": {
-                "above": 30
-              }
+                "max": 30,
+                "maxInclusive": true
+              },
+              "inputType": "Integer"
             },
             {
               "key": "bloodLoss",
               "isEnabled": true,
-              "isMandatory": true,
+              "isMandatory": false,
               "isEditable": true,
               "validation": {
                 "min": 0,
@@ -2302,13 +2431,15 @@
                 "unit": "mL"
               },
               "alert": {
-                "atOrAbove": 500
-              }
+                "max": 500,
+                "maxInclusive": false
+              },
+              "inputType": "Integer"
             },
             {
               "key": "uterusContracted",
               "isEnabled": true,
-              "isMandatory": true,
+              "isMandatory": false,
               "isEditable": true,
               "options": [
                 {
@@ -2320,12 +2451,14 @@
                   "isEnabled": true,
                   "isAlert": true
                 }
-              ]
+              ],
+              "inputType": "Option",
+              "multiSelect": false
             },
             {
               "key": "urinePassedIn2Hours",
               "isEnabled": true,
-              "isMandatory": true,
+              "isMandatory": false,
               "isEditable": true,
               "options": [
                 {
@@ -2337,12 +2470,14 @@
                   "isEnabled": true,
                   "isAlert": true
                 }
-              ]
+              ],
+              "inputType": "Option",
+              "multiSelect": false
             },
             {
               "key": "hematoma",
               "isEnabled": true,
-              "isMandatory": true,
+              "isMandatory": false,
               "isEditable": true,
               "options": [
                 {
@@ -2354,85 +2489,97 @@
                   "value": "N",
                   "isEnabled": true
                 }
-              ]
+              ],
+              "inputType": "Option",
+              "multiSelect": false
             },
             {
               "key": "complicationSigns",
               "isEnabled": true,
-              "isMandatory": true,
+              "isMandatory": false,
               "isEditable": true,
               "options": [
                 {
                   "value": "Y",
                   "isEnabled": true,
-                  "isAlert": true
+                  "isAlert": true,
+                  "children": [
+                    {
+                      "key": "complicationSignsType",
+                      "isEnabled": true,
+                      "isMandatory": true,
+                      "isEditable": true,
+                      "multiSelect": true,
+                      "options": [
+                        {
+                          "value": "Vaginal bleeding (≥300 ml)",
+                          "isEnabled": true
+                        },
+                        {
+                          "value": "Fever (Temp ≥99.5 °F)",
+                          "isEnabled": true
+                        },
+                        {
+                          "value": "High blood pressure",
+                          "isEnabled": true
+                        },
+                        {
+                          "value": "Moderate pallor",
+                          "isEnabled": true
+                        },
+                        {
+                          "value": "Severe pallor",
+                          "isEnabled": true
+                        },
+                        {
+                          "value": "Other",
+                          "isEnabled": true,
+                          "children": [
+                            {
+                              "key": "complicationSignsOther",
+                              "isEnabled": true,
+                              "isMandatory": true,
+                              "isEditable": true,
+                              "validation": {
+                                "minLength": 1,
+                                "inputType": "Text"
+                              },
+                              "inputType": "Text"
+                            }
+                          ]
+                        }
+                      ],
+                      "inputType": "Option"
+                    }
+                  ]
                 },
                 {
                   "value": "N",
                   "isEnabled": true
                 }
-              ]
-            },
-            {
-              "key": "complicationSignsType",
-              "isEnabled": true,
-              "isMandatory": true,
-              "isEditable": true,
-              "multiSelect": true,
-              "options": [
-                {
-                  "value": "Vaginal bleeding (≥300 ml)",
-                  "isEnabled": true
-                },
-                {
-                  "value": "Fever (Temp ≥99.5 °F)",
-                  "isEnabled": true
-                },
-                {
-                  "value": "High blood pressure",
-                  "isEnabled": true
-                },
-                {
-                  "value": "Moderate pallor",
-                  "isEnabled": true
-                },
-                {
-                  "value": "Severe pallor",
-                  "isEnabled": true
-                },
-                {
-                  "value": "Other",
-                  "isEnabled": true
-                }
-              ]
-            },
-            {
-              "key": "complicationSignsOther",
-              "isEnabled": true,
-              "isMandatory": true,
-              "isEditable": true,
-              "validation": {
-                "minLength": 1,
-                "inputType": "Text"
-              }
+              ],
+              "inputType": "Option",
+              "multiSelect": false
             },
             {
               "key": "assessment",
               "isEnabled": true,
-              "isMandatory": true,
+              "isMandatory": false,
               "isEditable": true,
               "validation": {
                 "inputType": "Text"
-              }
+              },
+              "inputType": "Text"
             },
             {
               "key": "plan",
               "isEnabled": true,
-              "isMandatory": true,
+              "isMandatory": false,
               "isEditable": true,
               "validation": {
                 "inputType": "Text"
-              }
+              },
+              "inputType": "Text"
             }
           ]
         },
@@ -2443,7 +2590,7 @@
             {
               "key": "grunting",
               "isEnabled": true,
-              "isMandatory": true,
+              "isMandatory": false,
               "isEditable": true,
               "options": [
                 {
@@ -2455,12 +2602,14 @@
                   "value": "N",
                   "isEnabled": true
                 }
-              ]
+              ],
+              "inputType": "Option",
+              "multiSelect": false
             },
             {
               "key": "chestIndrawing",
               "isEnabled": true,
-              "isMandatory": true,
+              "isMandatory": false,
               "isEditable": true,
               "options": [
                 {
@@ -2472,12 +2621,14 @@
                   "value": "N",
                   "isEnabled": true
                 }
-              ]
+              ],
+              "inputType": "Option",
+              "multiSelect": false
             },
             {
               "key": "fastBreathing",
               "isEnabled": true,
-              "isMandatory": true,
+              "isMandatory": false,
               "isEditable": true,
               "options": [
                 {
@@ -2489,12 +2640,14 @@
                   "value": "N",
                   "isEnabled": true
                 }
-              ]
+              ],
+              "inputType": "Option",
+              "multiSelect": false
             },
             {
               "key": "respiratoryRate",
               "isEnabled": true,
-              "isMandatory": true,
+              "isMandatory": false,
               "isEditable": true,
               "validation": {
                 "min": 10,
@@ -2502,13 +2655,15 @@
                 "unit": "perMin"
               },
               "alert": {
-                "above": 60
-              }
+                "max": 60,
+                "maxInclusive": true
+              },
+              "inputType": "Integer"
             },
             {
               "key": "spo2",
               "isEnabled": true,
-              "isMandatory": true,
+              "isMandatory": false,
               "isEditable": true,
               "validation": {
                 "min": 30,
@@ -2516,13 +2671,15 @@
                 "unit": "percent"
               },
               "alert": {
-                "below": 92
-              }
+                "min": 92,
+                "minInclusive": true
+              },
+              "inputType": "Integer"
             },
             {
               "key": "feetWarm",
               "isEnabled": true,
-              "isMandatory": true,
+              "isMandatory": false,
               "isEditable": true,
               "options": [
                 {
@@ -2534,12 +2691,14 @@
                   "isEnabled": true,
                   "isAlert": true
                 }
-              ]
+              ],
+              "inputType": "Option",
+              "multiSelect": false
             },
             {
               "key": "temperature",
               "isEnabled": true,
-              "isMandatory": true,
+              "isMandatory": false,
               "isEditable": true,
               "validation": {
                 "min": 89.6,
@@ -2548,14 +2707,17 @@
                 "decimals": 1
               },
               "alert": {
-                "below": 97.7,
-                "above": 99.5
-              }
+                "min": 97.7,
+                "minInclusive": true,
+                "max": 99.5,
+                "maxInclusive": true
+              },
+              "inputType": "Decimal"
             },
             {
               "key": "skinCyanosed",
               "isEnabled": true,
-              "isMandatory": true,
+              "isMandatory": false,
               "isEditable": true,
               "options": [
                 {
@@ -2567,12 +2729,14 @@
                   "value": "N",
                   "isEnabled": true
                 }
-              ]
+              ],
+              "inputType": "Option",
+              "multiSelect": false
             },
             {
               "key": "umbilicalCordOozing",
               "isEnabled": true,
-              "isMandatory": true,
+              "isMandatory": false,
               "isEditable": true,
               "options": [
                 {
@@ -2584,14 +2748,20 @@
                   "value": "N",
                   "isEnabled": true
                 }
-              ]
+              ],
+              "inputType": "Option",
+              "multiSelect": false
             },
             {
               "key": "sucklingFeeding",
               "isEnabled": true,
-              "isMandatory": true,
+              "isMandatory": false,
               "isEditable": true,
               "options": [
+                {
+                  "value": "Not yet breastfed",
+                  "isEnabled": true
+                },
                 {
                   "value": "Y",
                   "isEnabled": true
@@ -2601,81 +2771,93 @@
                   "isEnabled": true,
                   "isAlert": true
                 }
-              ]
+              ],
+              "inputType": "Option",
+              "multiSelect": false
             },
             {
               "key": "complicationSigns",
               "isEnabled": true,
-              "isMandatory": true,
+              "isMandatory": false,
               "isEditable": true,
               "options": [
                 {
                   "value": "Y",
                   "isEnabled": true,
-                  "isAlert": true
+                  "isAlert": true,
+                  "children": [
+                    {
+                      "key": "complicationSignsType",
+                      "isEnabled": true,
+                      "isMandatory": true,
+                      "isEditable": true,
+                      "multiSelect": true,
+                      "options": [
+                        {
+                          "value": "Respiratory distress",
+                          "isEnabled": true
+                        },
+                        {
+                          "value": "Hypothermia",
+                          "isEnabled": true
+                        },
+                        {
+                          "value": "Sepsis",
+                          "isEnabled": true
+                        },
+                        {
+                          "value": "Poor feeding",
+                          "isEnabled": true
+                        },
+                        {
+                          "value": "Other",
+                          "isEnabled": true,
+                          "children": [
+                            {
+                              "key": "complicationSignsOther",
+                              "isEnabled": true,
+                              "isMandatory": true,
+                              "isEditable": true,
+                              "validation": {
+                                "minLength": 1,
+                                "inputType": "Text"
+                              },
+                              "inputType": "Text"
+                            }
+                          ]
+                        }
+                      ],
+                      "inputType": "Option"
+                    }
+                  ]
                 },
                 {
                   "value": "N",
                   "isEnabled": true
                 }
-              ]
-            },
-            {
-              "key": "complicationSignsType",
-              "isEnabled": true,
-              "isMandatory": true,
-              "isEditable": true,
-              "multiSelect": true,
-              "options": [
-                {
-                  "value": "Respiratory distress",
-                  "isEnabled": true
-                },
-                {
-                  "value": "Hypothermia",
-                  "isEnabled": true
-                },
-                {
-                  "value": "Sepsis",
-                  "isEnabled": true
-                },
-                {
-                  "value": "Poor feeding",
-                  "isEnabled": true
-                },
-                {
-                  "value": "Other",
-                  "isEnabled": true
-                }
-              ]
-            },
-            {
-              "key": "complicationSignsOther",
-              "isEnabled": true,
-              "isMandatory": true,
-              "isEditable": true,
-              "validation": {
-                "minLength": 1,
-                "inputType": "Text"
-              }
+              ],
+              "inputType": "Option",
+              "multiSelect": false
             },
             {
               "key": "assessment",
               "isEnabled": true,
-              "isMandatory": true,
+              "isMandatory": false,
               "isEditable": true,
               "validation": {
                 "inputType": "Text"
-              }
+              },
+              "inputType": "Text"
             },
             {
               "key": "plan",
               "isEnabled": true,
-              "isMandatory": true,
+              "isMandatory": false,
               "isEditable": true,
               "validation": {
                 "inputType": "Text"
-              }
+              },
+              "inputType": "Text"
             }
           ]
         }

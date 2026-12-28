@@ -33,6 +33,7 @@ GET /api/config/getPublishedConfig            (unauthenticated; whole document; 
 - **A missing key means the fallback value.** Never "on", never "off".
 - **A bad field is skipped on its own; only a document-level fault rejects the document** (ADR-0010). Not an object, unsupported `schemaVersion`, `configVersion` not a whole number ≥ 1 or a bad `profile` block reject the document, and the app keeps the config it has. Any other fault (wrong type in one field, min not below max, a locked field hidden, a locked option disabled, a date limit naming an unknown field, a care team or language list that breaks its rule) puts back just that unit to the app's own value, logs `dropped` with the path, and applies and saves the rest.
 - **Small mistakes don't reject:** a `null` the contract doesn't allow takes the fallback value, or is left out where the fallback has none (a `null` inside a list sent whole, such as languages or medicines, rejects: no other entry's value is borrowed); a bad label key or pattern is dropped; a hidden mandatory field becomes not mandatory; duplicate languages or medicines keep the first. Each is logged.
+- **The server sends `version`; the app reads it as `configVersion`** (ADR-0012). Fields nested under an option are lifted beside their parent, so a path never changes with nesting.
 - **Only a higher `configVersion` replaces the current config.** A rollback is a new, higher version. Versions never reset and are never timestamps.
 
 ## 2. Reading config in a screen or feature

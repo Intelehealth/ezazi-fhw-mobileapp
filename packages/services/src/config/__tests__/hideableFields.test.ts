@@ -4,7 +4,7 @@ import { resolved, serverDoc } from './testDocs';
 
 const personal = (doc: PublishedConfig, key: string) =>
   doc.screens.registration.sections.find((section) => section.key === 'personal')!.fields.find((field) => field.key === key)!;
-const visit = (doc: PublishedConfig, key: string) => doc.screens.visitDetails.fields.find((field) => field.key === key)!;
+const visit = (doc: PublishedConfig, key: string) => doc.screens.visitDetails.sections.flatMap((section) => section.fields).find((field) => field.key === key)!;
 
 describe('form-screen fields the admin may not hide (HIDEABLE_FIELDS)', () => {
   it('keeps a non-hideable field shown, and mandatory when it was sent mandatory', () => {
@@ -16,11 +16,11 @@ describe('form-screen fields the admin may not hide (HIDEABLE_FIELDS)', () => {
       }),
     );
     expect(result.config.fields['registration.personal.firstName']).toMatchObject({ isEnabled: true, isMandatory: true });
-    expect(result.config.fields['visitDetails.totalBirth'].isEnabled).toBe(true);
+    expect(result.config.fields['visitDetails.obstetricHistory.totalBirth'].isEnabled).toBe(true);
     expect(result.issues).toEqual(
       expect.arrayContaining([
         { kind: 'normalised', path: 'registration.personal.firstName', reason: 'notHideable' },
-        { kind: 'normalised', path: 'visitDetails.totalBirth', reason: 'notHideable' },
+        { kind: 'normalised', path: 'visitDetails.obstetricHistory.totalBirth', reason: 'notHideable' },
       ]),
     );
     expect(result.issues).not.toContainEqual(expect.objectContaining({ reason: 'hiddenNotMandatory' }));
@@ -41,7 +41,7 @@ describe('form-screen fields the admin may not hide (HIDEABLE_FIELDS)', () => {
       }),
     );
     expect(result.config.fields['registration.personal.middleName']).toMatchObject({ isEnabled: false, isMandatory: false });
-    expect(result.config.fields['visitDetails.bedNumber'].isEnabled).toBe(false);
+    expect(result.config.fields['visitDetails.admission.bedNumber'].isEnabled).toBe(false);
     expect(result.issues).not.toContainEqual(expect.objectContaining({ reason: 'notHideable' }));
   });
 
@@ -52,9 +52,9 @@ describe('form-screen fields the admin may not hide (HIDEABLE_FIELDS)', () => {
         visit(doc, 'hospitalId').isMandatory = false;
       }),
     );
-    expect(result.config.fields['visitDetails.lmp'].isMandatory).toBe(true);
-    expect(result.config.fields['visitDetails.hospitalId'].isMandatory).toBe(false);
-    expect(result.issues).toContainEqual({ kind: 'normalised', path: 'visitDetails.lmp', reason: 'lockedMandatory' });
+    expect(result.config.fields['visitDetails.obstetricHistory.lmp'].isMandatory).toBe(true);
+    expect(result.config.fields['visitDetails.admission.hospitalId'].isMandatory).toBe(false);
+    expect(result.issues).toContainEqual({ kind: 'normalised', path: 'visitDetails.obstetricHistory.lmp', reason: 'lockedMandatory' });
   });
 
   it('lists only form-screen fields, as the matrix sheet gives them', () => {
@@ -62,8 +62,8 @@ describe('form-screen fields the admin may not hide (HIDEABLE_FIELDS)', () => {
       'registration.personal.middleName',
       'registration.address.addressLine2',
       'registration.address.postalCode',
-      'visitDetails.hospitalId',
-      'visitDetails.bedNumber',
+      'visitDetails.admission.hospitalId',
+      'visitDetails.admission.bedNumber',
     ]);
   });
 });

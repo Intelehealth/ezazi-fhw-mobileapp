@@ -52,8 +52,10 @@ export function checkDocumentRules(document: PublishedConfig): SchemaIssue[] {
     push('oneDefaultLanguage', 'locale.languages');
   }
   checkFields(document, push);
-  for (const section of document.screens.registration.sections) {
-    if (!section.isEnabled) push('notHideable', `registration.${section.key}`);
+  for (const screen of ['registration', 'visitDetails'] as const) {
+    for (const section of document.screens[screen].sections) {
+      if (!section.isEnabled) push('notHideable', `${screen}.${section.key}`);
+    }
   }
   for (const section of document.screens.registration.sections) {
     for (const level of section.addressHierarchy?.levels ?? []) {

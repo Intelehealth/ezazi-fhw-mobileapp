@@ -1,8 +1,12 @@
 import { expect } from 'vitest';
 import type { PublishedConfig } from '@ezazi/schemas';
-import example from '@ezazi/schemas/examples/publishedConfig.example.json';
+import nested from '@ezazi/schemas/examples/publishedConfig.example.json';
+import { liftNestedFields } from '../ingest';
 import { resolveConfig, type ResolveOptions } from '../resolve';
 import type { ConfigIssue } from '../issues';
+
+/** The example with its nested child fields lifted beside their parent: the flat shape these tests look fields up in. */
+export const example = liftNestedFields(nested) as typeof nested;
 
 /** Any valid full document works as the fallback in these tests; the app's own one is tested in the app. */
 export const OPTIONS: ResolveOptions = { profile: 'default', fallback: example };

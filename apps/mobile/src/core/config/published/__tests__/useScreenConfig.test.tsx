@@ -124,7 +124,7 @@ describe('useScreenConfig', () => {
   });
 
   it('requires a mandatory list to have an entry', () => {
-    setConfigForTests({ screens: { visitDetails: { fields: [{ key: 'riskFactors', isMandatory: true }] } } });
+    setConfigForTests({ screens: { visitDetails: { sections: [{ key: 'obstetricHistory', fields: [{ key: 'riskFactors', isMandatory: true }] }] } } });
     const { result } = renderHook(() => useScreenConfig('visitDetails'));
     const schema = result.current.schema(z.object({ riskFactors: z.array(z.string()) }));
     expect(schema.safeParse({ riskFactors: [] }).success).toBe(false);

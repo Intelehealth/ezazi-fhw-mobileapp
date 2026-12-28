@@ -1,7 +1,7 @@
 export {
   publishedConfigSchema,
   publishedConfigResponseSchema,
-  SUPPORTED_SCHEMA_VERSIONS, LANGUAGE_KEY_PATTERN, MAX_OPTIONS, MAX_MEDICINES, INPUT_TYPES, LIMIT_UNITS } from './schema';
+  SUPPORTED_SCHEMA_VERSIONS, LANGUAGE_KEY_PATTERN, MAX_OPTIONS, MAX_MEDICINES, INPUT_TYPES, DATA_TYPES, LIMIT_UNITS } from './schema';
 export type {
   PublishedConfig,
   FieldConfig,

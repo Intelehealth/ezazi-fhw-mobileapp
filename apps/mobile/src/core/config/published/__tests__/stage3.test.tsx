@@ -7,6 +7,7 @@ import { PinnedConfig, deliveryFieldPath, useBirthWeightBounds, useDeliveryField
 import { resetConfigRuntimeForTests, usePublishedConfigStore } from '../runtime/configStore';
 import { resolveWithFallback } from '../runtime/fallback';
 import { resetConfigForTests, setConfigForTests } from '../testing';
+import { listFields, type PublishedConfig } from '@ezazi/schemas';
 import fallbackDocument from '../runtime/default.json';
 
 jest.mock('@/core/api/config.api', () => ({ fetchPublishedConfig: jest.fn() }));
@@ -216,11 +217,9 @@ describe('Stage 3 config, a server document', () => {
 
 describe('default.json Stage 3 equals the clinical-rules package (Android values)', () => {
   type Field = { key: string; isMandatory: boolean; options?: { value: string; isEnabled: boolean }[]; multiSelect?: boolean; validation?: Record<string, unknown> };
-  const stage3 = (fallbackDocument as unknown as { screens: { stage3: { sections: { key: string; fields: Field[] }[] } } }).screens.stage3;
-  const fieldOf = (path: string): Field => {
-    const [, sectionKey, key] = path.split('.');
-    return stage3.sections.find((entry) => entry.key === sectionKey)!.fields.find((entry) => entry.key === key)!;
-  };
+  // A field nested under an option is found by the same path.
+  const byPath = new Map(listFields(fallbackDocument as unknown as PublishedConfig).map((entry) => [entry.path, entry.field]));
+  const fieldOf = (path: string): Field => byPath.get(path)! as Field;
 
   it.each(DELIVERY_FIELDS.map((def) => [def.id, def] as const))('%s: options, multi-select and mandatory flag', (_id, def) => {
     const field = fieldOf(deliveryFieldPath(def.id));

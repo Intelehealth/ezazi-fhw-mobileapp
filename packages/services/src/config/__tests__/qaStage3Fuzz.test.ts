@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import example from '@ezazi/schemas/examples/publishedConfig.example.json';
+import { example } from './testDocs';
 import { FIELD_PATHS, MAX_OPTIONS, type PublishedConfig } from '@ezazi/schemas';
 import { DELIVERY_FIELDS } from '@ezazi/clinical-rules';
 import { resolveConfig } from '../resolve';

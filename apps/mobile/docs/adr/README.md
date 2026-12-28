@@ -26,6 +26,7 @@ HLD asks for is recorded (v3.3: Eng Lead + Clinical Lead + Product for any depar
 | [0009](0009-stage3-delivery-form-config.md) | The Stage 3 delivery form reads its config through one small hook; Android's required inputs are locked mandatory | 2026-12-09 | Proposed (clinical sign-off pending) |
 | [0010](0010-field-level-tolerance.md) | A bad field in a server config is skipped on its own; only a document-level fault rejects the document | 2026-12-09 | Proposed (sign-off pending) |
 | [0011](0011-stage3-delivery-save.md) | The Stage 3 delivery form saves in one transaction, starts only the first postpartum card, and pauses Stage 1/2 cards while it is open | 2026-12-09 | Proposed (sign-off pending) |
+| [0012](0012-contract-follows-the-deployed-response.md) | The contract follows the deployed Phase 1 response: Visit Details sections, data types, nested children, the alert range, `version` | 2026-12-28 | Proposed (web lead sign-off pending) |
 
 ## Template
 

@@ -43,7 +43,7 @@ describe('checkDocumentRules', () => {
     const personal = (doc: PublishedConfig, key: string) =>
       doc.screens.registration.sections.find((section) => section.key === 'personal')!.fields.find((field) => field.key === key)!;
     expect(broken((doc) => (personal(doc, 'middleName').isEnabled = false))).toEqual([]);
-    expect(broken((doc) => (doc.screens.visitDetails.fields.find((field) => field.key === 'bedNumber')!.isEnabled = false))).toEqual([]);
+    expect(broken((doc) => (doc.screens.visitDetails.sections.flatMap((section) => section.fields).find((field) => field.key === 'bedNumber')!.isEnabled = false))).toEqual([]);
     expect(
       broken((doc) => {
         const firstName = personal(doc, 'firstName');
@@ -59,9 +59,9 @@ describe('checkDocumentRules', () => {
   });
 
   it('keeps the Phase 1 "locked mandatory" fields mandatory', () => {
-    const visit = (doc: PublishedConfig, key: string) => doc.screens.visitDetails.fields.find((field) => field.key === key)!;
+    const visit = (doc: PublishedConfig, key: string) => doc.screens.visitDetails.sections.flatMap((section) => section.fields).find((field) => field.key === key)!;
     expect(broken((doc) => (visit(doc, 'lmp').isMandatory = false))).toEqual([
-      { kind: 'invariant', rule: 'lockedMandatory', path: 'visitDetails.lmp' },
+      { kind: 'invariant', rule: 'lockedMandatory', path: 'visitDetails.obstetricHistory.lmp' },
     ]);
     expect(broken((doc) => (visit(doc, 'hospitalId').isMandatory = false))).toEqual([]);
   });
@@ -77,7 +77,8 @@ describe('checkDocumentRules', () => {
 });
 
 describe('date and time limits, care team and parity rule (Phase 1 shape)', () => {
-  const field = (doc: PublishedConfig, key: string) => doc.screens.visitDetails.fields.find((entry) => entry.key === key)!;
+  const field = (doc: PublishedConfig, key: string) =>
+    listFields(doc).find((entry) => entry.path.startsWith('visitDetails.') && entry.path.endsWith(`.${key}`))!.field;
   // Parses the example, applies the change to the parsed copy, then parses it again.
   const rejected = (change: (doc: PublishedConfig) => void) => {
     const doc = parseExample();
@@ -88,7 +89,8 @@ describe('date and time limits, care team and parity rule (Phase 1 shape)', () =
   it('reads a relative limit, a field limit and an interval from the example', () => {
     const doc = parseExample();
     expect(field(doc, 'admissionDate').validation).toMatchObject({ minDate: { value: -10, unit: 'days' }, maxDate: { value: 0, unit: 'days' } });
-    expect(field(doc, 'rupturedMembranesDate').validation?.minDate).toEqual({ field: 'visitDetails.edd', value: -4, unit: 'weeks' });
+    const placentaTime = listFields(doc).find((entry) => entry.path === 'stage3.placentaAndMembranes.placentaDeliveryTime')!.field;
+    expect(placentaTime.validation?.minTime).toEqual({ field: 'stage3.deliveryDetails.deliveryTime' });
     const placenta = doc.screens.stage3.sections.flatMap((section) => section.fields).find((entry) => entry.key === 'placentaDeliveryTime')!;
     expect(placenta.validation?.interval).toEqual({ from: 'stage3.deliveryDetails.deliveryTime', maxMinutes: 60, warnAfterMinutes: 30 });
   });
@@ -102,7 +104,7 @@ describe('date and time limits, care team and parity rule (Phase 1 shape)', () =
   it('rejects a limit that points at a field the app does not have', () => {
     const doc = parseExample();
     field(doc, 'rupturedMembranesDate').validation = { minDate: { field: 'visitDetails.nope' } };
-    expect(checkDocumentRules(doc)).toContainEqual({ kind: 'invariant', rule: 'unknownDateField', path: 'visitDetails.rupturedMembranesDate' });
+    expect(checkDocumentRules(doc)).toContainEqual({ kind: 'invariant', rule: 'unknownDateField', path: 'visitDetails.labourDetails.rupturedMembranesDate' });
   });
 
   it('only accepts the input types Text, Number and Alphanumeric', () => {

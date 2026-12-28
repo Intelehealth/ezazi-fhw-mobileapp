@@ -13,7 +13,7 @@ export interface DateLimitSources {
   deliveryDate: string | null;
 }
 
-const ACTIVE_LABOUR_FIELD: FieldPath = 'visitDetails.activeLabourDate';
+const ACTIVE_LABOUR_FIELD: FieldPath = 'visitDetails.labourDetails.activeLabourDate';
 const DELIVERY_DATE_FIELD: FieldPath = 'stage3.deliveryDetails.deliveryDate';
 
 function referencedDay(field: string, sources: DateLimitSources): string | null {

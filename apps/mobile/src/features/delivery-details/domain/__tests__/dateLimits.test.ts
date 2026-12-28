@@ -20,13 +20,13 @@ describe('resolveDateLimit', () => {
   });
 
   it('reads the visit\'s active-labour day as the delivery date\'s earliest day', () => {
-    const limit = { field: 'visitDetails.activeLabourDate' };
+    const limit = { field: 'visitDetails.labourDetails.activeLabourDate' };
     expect(resolveDateLimit(limit, NOW, { ...NO_SOURCES, activeLabourDiagnosed: '08/12/2026 21:30' })).toBe('2026-12-08');
     expect(resolveDateLimit(limit, NOW, { ...NO_SOURCES, activeLabourDiagnosed: '8/12/2026' })).toBe('2026-12-08');
   });
 
   it('has no limit when the active-labour time is missing or unreadable (the package skips that check too)', () => {
-    const limit = { field: 'visitDetails.activeLabourDate' };
+    const limit = { field: 'visitDetails.labourDetails.activeLabourDate' };
     expect(resolveDateLimit(limit, NOW, NO_SOURCES)).toBeNull();
     expect(resolveDateLimit(limit, NOW, { ...NO_SOURCES, activeLabourDiagnosed: 'not a date' })).toBeNull();
   });
@@ -39,7 +39,7 @@ describe('resolveDateLimit', () => {
 
   it('moves a referenced day, and ignores a field it cannot read or a unit finer than a day', () => {
     expect(resolveDateLimit({ field: 'stage3.deliveryDetails.deliveryDate', value: 1, unit: 'days' }, NOW, { ...NO_SOURCES, deliveryDate: '2026-12-31' })).toBe('2027-01-01');
-    expect(resolveDateLimit({ field: 'visitDetails.edd' }, NOW, NO_SOURCES)).toBeNull();
+    expect(resolveDateLimit({ field: 'visitDetails.obstetricHistory.edd' }, NOW, NO_SOURCES)).toBeNull();
     expect(resolveDateLimit({ value: -30, unit: 'minutes' }, NOW, NO_SOURCES)).toBe('2026-12-09');
   });
 });

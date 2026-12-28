@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import example from '@ezazi/schemas/examples/publishedConfig.example.json';
+import { example } from './testDocs';
 import { OPTIONS, field, resolved, serverDoc } from './testDocs';
 
 const doc = (extra: Record<string, unknown>) => ({ schemaVersion: 1, configVersion: 2, ...extra });

@@ -33,7 +33,7 @@ describe('the client profile (layer 2) in a resolved config', () => {
     const sent = {
       schemaVersion: 1,
       configVersion: 6,
-      screens: { stage1: { fields: [{ key: 'pulse', validation: pulseRange(40), alert: { below: 55, atOrAbove: 120 } }] } },
+      screens: { stage1: { fields: [{ key: 'pulse', validation: pulseRange(40), alert: { min: 55, minInclusive: true, max: 120, maxInclusive: false } }] } },
       riskScore: { highAbove: 4 },
     };
     for (const options of [OPTIONS, SIGNED_OFF]) {
@@ -56,7 +56,7 @@ describe('the server (layer 3) over the profile', () => {
     const sent = {
       schemaVersion: 1,
       configVersion: 6,
-      screens: { stage1: { fields: [{ key: 'pulse', validation: { min: 30, unit: 'bpm', decimals: 0 }, alert: { atOrAbove: 130 } }] } },
+      screens: { stage1: { fields: [{ key: 'pulse', validation: { min: 30, unit: 'bpm', decimals: 0 }, alert: { max: 130, maxInclusive: false } }] } },
     };
     const result = resolved(sent, { ...SIGNED_OFF, fallback });
     expect(result.issues).toEqual([]);
