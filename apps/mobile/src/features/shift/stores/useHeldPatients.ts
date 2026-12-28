@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getDb, onTablesChanged } from '@/core/db';
-import { patient } from '@/core/db/schema';
+import { obs, patient } from '@/core/db/schema';
 import { useActiveVisits } from '@/core/session/activeVisits';
 import { logger } from '@/core/utils/logger';
 import { readHeldPatients, type ShiftPatient } from '../data/shift.repository';
@@ -8,8 +8,9 @@ import { readHeldPatients, type ShiftPatient } from '../data/shift.repository';
 /** Re-exported so a screen can name a row: it may not import data/. */
 export type { ShiftPatient };
 
-// The cards also read the patient table, which the active-visits read does not watch.
-const PATIENT_TABLES = [patient];
+// The cards also read these two, which the active-visits read does not watch: the patient
+// (name and ID) and the obs (the bed End Shift searches).
+const CARD_TABLES = [obs, patient];
 
 /**
  * End Shift's patients: the open visits this nurse holds, read live. Null until those
@@ -31,7 +32,7 @@ export function useHeldPatients(): ShiftPatient[] | null {
       }
     };
     read();
-    return onTablesChanged(PATIENT_TABLES, read);
+    return onTablesChanged(CARD_TABLES, read);
   }, [visits]);
 
   return rows;

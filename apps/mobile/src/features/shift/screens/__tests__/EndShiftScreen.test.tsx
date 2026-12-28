@@ -106,6 +106,13 @@ describe('EndShiftScreen', () => {
     expect(screen.getByText('0 active patients')).toBeTruthy();
   });
 
+  it('says "1 active patient" for one held visit', () => {
+    mockHeldPatients.mockReturnValue([PATIENTS[0]]);
+    renderScreen();
+
+    expect(screen.getByText('1 active patient')).toBeTruthy();
+  });
+
   it('picks a patient on a tap: 1 selected, the card checked, and the Continue bar shown', () => {
     renderScreen();
 

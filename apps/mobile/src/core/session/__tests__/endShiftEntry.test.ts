@@ -48,6 +48,19 @@ describe('checkEndShiftEntry', () => {
     expect(mockFind).not.toHaveBeenCalled();
   });
 
+  it("says 'offline' with no internet even while the database is not ready", async () => {
+    mockHasInternet.mockResolvedValue(false);
+    mockPhase = 'failed';
+
+    await expect(checkEndShiftEntry('provider-1')).resolves.toBe('offline');
+  });
+
+  it("says 'offline' with no internet even with no provider uuid", async () => {
+    mockHasInternet.mockResolvedValue(false);
+
+    await expect(checkEndShiftEntry(null)).resolves.toBe('offline');
+  });
+
   it("says 'noneHeld' when this nurse holds no open visit", async () => {
     await expect(checkEndShiftEntry('provider-1')).resolves.toBe('noneHeld');
     expect(mockFind).toHaveBeenCalledWith('provider-1', DB);
@@ -106,7 +119,7 @@ describe('checkEndShiftEntry', () => {
     expect(mockFind).not.toHaveBeenCalled();
   });
 
-  // Before the first sync makes the tables, the read throws; the legacy only prints it.
+  // A read that throws is logged and gives null; the legacy only prints the error.
   it('logs and returns null when a check fails', async () => {
     mockFind.mockImplementation(() => {
       throw new Error('no such table: tbl_visit');

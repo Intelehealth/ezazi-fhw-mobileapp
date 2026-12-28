@@ -1,6 +1,6 @@
 import { act, render } from '@testing-library/react-native';
 import { onTablesChanged } from '@/core/db';
-import { patient, type Visit } from '@/core/db/schema';
+import { obs, patient, type Visit } from '@/core/db/schema';
 import { useActiveVisits } from '@/core/session/activeVisits';
 import { logger } from '@/core/utils/logger';
 import { readHeldPatients, type ShiftPatient } from '../../data/shift.repository';
@@ -91,10 +91,10 @@ describe('useHeldPatients', () => {
     expect(logger.error).toHaveBeenCalledWith('[EndShift] Patient read failed', failure);
   });
 
-  // A patient's name: the one table the visits read does not watch.
-  it('watches exactly the patient table, and reads again when it changes', () => {
+  // The name and ID (patient) and the bed (obs): the tables the visits read does not watch.
+  it('watches exactly the obs and patient tables, and reads again when they change', () => {
     render(<Probe />);
-    expect(mockOnTablesChanged).toHaveBeenCalledWith([patient], expect.any(Function));
+    expect(mockOnTablesChanged).toHaveBeenCalledWith([obs, patient], expect.any(Function));
 
     mockRead.mockReturnValue([]);
     act(() => {

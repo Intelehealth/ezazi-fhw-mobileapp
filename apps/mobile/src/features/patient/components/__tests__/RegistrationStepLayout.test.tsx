@@ -293,5 +293,16 @@ describe('RegistrationStepLayout', () => {
 
       expect(armedWith()).toBe(true);
     });
+
+    // Once the discard ends the layout leaves; a guard still armed would block its own popTo.
+    it('stands the guard down once the discard has finished', async () => {
+      renderLayout('address');
+
+      fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+      fireEvent.press(screen.getByRole('button', { name: 'Yes' }));
+
+      await waitFor(() => expect(mockPopTo).toHaveBeenCalledWith('Home'));
+      expect(armedWith()).toBe(false);
+    });
   });
 });

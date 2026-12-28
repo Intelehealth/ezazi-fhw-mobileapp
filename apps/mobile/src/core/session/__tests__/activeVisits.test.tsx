@@ -89,6 +89,16 @@ describe('useActiveVisits', () => {
     expect(latest()).toEqual([NEWER, OLDER]);
   });
 
+  it('reads again for the new nurse when the provider changes', () => {
+    const { rerender } = render(<Probe />);
+    expect(mockFind).toHaveBeenLastCalledWith(PROVIDER_UUID, 'db-handle');
+
+    provider = 'provider-next';
+    rerender(<Probe />);
+
+    expect(mockFind).toHaveBeenLastCalledWith('provider-next', 'db-handle');
+  });
+
   it('is empty with no logged-in provider, and reads no visits', () => {
     provider = null;
     render(<Probe />);

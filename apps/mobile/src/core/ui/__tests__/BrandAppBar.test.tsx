@@ -273,27 +273,35 @@ describe('BrandAppBar', () => {
     expect(screen.queryByText('Are you sure you want to Logout?')).toBeNull();
   });
 
-  // The screen may change while the check runs; only the bar on top acts.
-  it('does nothing when its screen lost focus during the check', async () => {
-    const pending: { resolve: (entry: EndShiftEntry | null) => void } = { resolve: () => undefined };
-    mockCheck.mockReturnValue(
-      new Promise<EndShiftEntry | null>((resolve) => {
-        pending.resolve = resolve;
-      }),
-    );
-    render(<BrandAppBar />);
-    tapRow('menu-card-end-shift');
+  // The screen may change while the check runs; only the bar on top acts, on every result.
+  it.each(['open', 'offline', 'noneHeld'] as const)(
+    "does nothing on '%s' when its screen lost focus during the check",
+    async (entry) => {
+      const pending: { resolve: (result: EndShiftEntry | null) => void } = {
+        resolve: () => undefined,
+      };
+      mockCheck.mockReturnValue(
+        new Promise<EndShiftEntry | null>((resolve) => {
+          pending.resolve = resolve;
+        }),
+      );
+      render(<BrandAppBar />);
+      tapRow('menu-card-end-shift');
 
-    // Focused at the tap, so the check ran; then another screen opened on top.
-    expect(mockCheck).toHaveBeenCalledTimes(1);
-    mockFocused = false;
+      // Focused at the tap, so the check ran; then another screen opened on top.
+      expect(mockCheck).toHaveBeenCalledTimes(1);
+      mockFocused = false;
 
-    await act(async () => {
-      pending.resolve('open');
-    });
+      await act(async () => {
+        pending.resolve(entry);
+      });
 
-    expect(mockNavigate).not.toHaveBeenCalled();
-  });
+      expect(mockNavigate).not.toHaveBeenCalled();
+      expect(showToast).not.toHaveBeenCalled();
+      expect(screen.queryByText('Internet connection lost!')).toBeNull();
+      expect(screen.queryByText('Are you sure you want to Logout?')).toBeNull();
+    },
+  );
 
   it('checks only once when End Shift is tapped again while the first check runs', async () => {
     const pending: { resolve: (entry: EndShiftEntry | null) => void } = { resolve: () => undefined };
