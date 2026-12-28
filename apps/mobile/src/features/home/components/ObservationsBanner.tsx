@@ -9,12 +9,10 @@ import { CARD_SHADOW } from './cardShadow';
 import { HOME_TEST_IDS } from '../testIds';
 
 /**
- * The observations banner on Home. Figma 1:23472 (due) and 183:3129 (nothing due).
- *
- * A bell in a white circle, a title, and the patient count under it. With one or
- * more due it is pale red and carries a "View alerts" link; with none it is
- * grey-lilac and carries no link. The counts arrive as props — what is due
- * belongs to the labour module, and nothing here works it out.
+ * The observations banner on Home (Figma 1:23472 due, 183:3129 nothing due): a bell in a white
+ * circle, a title, and the patient count under it. With one or more due it is pale red with a
+ * "View alerts" link; with none it is grey-lilac with no link. The counts arrive as props: what
+ * is due belongs to the labour module, and nothing here works it out.
  */
 
 const MIN_TOUCH = 48; // Android guidance: no touch target smaller than this (UI_CONVENTIONS §11)

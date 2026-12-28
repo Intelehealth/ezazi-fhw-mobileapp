@@ -153,6 +153,16 @@ describe('TransferPatientsScreen', () => {
     expect(within(screen.getByTestId('handover-patients')).getByText('Maya Gurung')).toBeTruthy();
   });
 
+  it('shows the picked nurse in the Confirm dialog when the pick is not the first nurse', () => {
+    renderScreen();
+    fireEvent.press(screen.getByTestId('shift-nurse-provider-sunita'));
+
+    fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+
+    expect(within(screen.getByTestId('handover-nurse')).getByText('Sunita Rai')).toBeTruthy();
+    expect(within(screen.getByTestId('handover-nurse')).queryByText('Asha Thapa')).toBeNull();
+  });
+
   // The handover waits on the web side (Arpan, 2026-12-28): nothing may pretend it happened.
   it('greys out Confirm Handover, and a tap on it does nothing', () => {
     renderScreen();

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { colors, dimens, letterSpacing } from '@/core/config/theme';
 import { Text } from '@/core/ui/Text';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
+import type { PartOfDay } from '../stores/partOfDay';
 
 /**
  * The greeting at the top of Home - "Good afternoon, Payal". Figma 1:23472.
@@ -12,8 +13,6 @@ import { useResponsive } from '@/core/ui/hooks/useResponsive';
  * and passes the user's name. No `numberOfLines`, so a long name wraps instead
  * of being cut off.
  */
-
-export type PartOfDay = 'morning' | 'afternoon' | 'evening';
 
 export interface HomeGreetingProps {
   name: string;

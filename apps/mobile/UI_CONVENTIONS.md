@@ -189,7 +189,7 @@ smaller.
 
 - **Contrast** (WCAG 2.2 AA): text at least 4.5:1 against its background; icons, borders and controls at least 3:1.
 - **Font scaling**: text follows the system font size, up to 1.3× (Arpan, 2026-12-25). Android applies the cap:
-  `core/ui/Text` sends React Native's own `maxFontSizeMultiplier={MAX_TEXT_SCALE}` on every Text, and every `TextInput`
+  `core/ui/Text` sends React Native's own `maxFontSizeMultiplier={MAX_TEXT_SCALE}` on every Text (a caller's own value wins), and every `TextInput`
   sets it too; the app does not grow text itself (Arpan, 2026-12-26). Android 14 and later grows big text less, on its
   own curve. Known gap, accepted by Arpan: above the 1.3 setting React Native still grows line height and letter
   spacing. A Text with `allowFontScaling={false}` keeps its set size and gets no cap. A label in a fixed width that is

@@ -163,6 +163,27 @@ describe('EndShiftScreen', () => {
     expect(cardIds()).toEqual(['shift-patient-visit-1', 'shift-patient-visit-2']);
   });
 
+  // As the legacy's End Shift search: the bed is searched, though the card does not show it.
+  it('finds a patient by bed number', () => {
+    mockHeldPatients.mockReturnValue([PATIENTS[0], { ...PATIENTS[1], bed: '12' }]);
+    renderScreen();
+
+    fireEvent.changeText(screen.getByTestId('shift-search-input'), '12');
+
+    expect(cardIds()).toEqual(['shift-patient-visit-2']);
+    expect(screen.queryByText('12')).toBeNull();
+  });
+
+  // The count is every held visit; a search only hides cards.
+  it('keeps the count at every held visit while a search hides cards', () => {
+    renderScreen();
+
+    fireEvent.changeText(screen.getByTestId('shift-search-input'), 'maya');
+
+    expect(cardIds()).toEqual(['shift-patient-visit-2']);
+    expect(screen.getByText('2 active patients')).toBeTruthy();
+  });
+
   it('keeps a pick that the search hides', () => {
     renderScreen();
 

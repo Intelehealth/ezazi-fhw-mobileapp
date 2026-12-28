@@ -139,25 +139,19 @@ export const RegistrationStepLayout: React.FC<RegistrationStepLayoutProps> = ({
   const hasDraft = useRegistrationDraftStore((s) => s.patientUuid !== null);
 
   /**
-   * AND ONLY WHILE THIS SCREEN IS THE ONE ON SHOW.
-   *
-   * Both steps render this layout, so while the user is on step 2 there are
-   * two of these mounted and two dialog Modals in the tree — step 1 is still
-   * alive underneath. `leavingTo` is local to each, so step 2 deciding to
-   * leave tells step 1 nothing.
-   *
-   * Without `isFocused`, confirming the discard on step 2 showed the dialog
-   * TWICE: the confirm calls `popTo('Home')`, which removes step 1 as well,
-   * and step 1's still-armed guard did exactly what it is written to do and
-   * opened its own copy. Focus is the honest condition — guard the back
-   * gesture on the screen the user is actually looking at, and nowhere else.
-   * While a discard runs, Back is held on every step until the screen leaves.
+   * And only while this screen is on show. Both steps render this layout, so on step 2 step 1's
+   * copy is still mounted with its own guard: without `isFocused`, a discard on step 2 (its
+   * popTo Home removes step 1 too) opened a second dialog from step 1. While a discard runs,
+   * Back is held on every step until the screen leaves.
    */
-  usePreventRemove(isFocused && leavingTo === null && ((guardsBack && hasDraft) || discarding), () => {
-    // Back does nothing during a save or once Yes was pressed: that save or discard is leaving.
-    if (discardingRef.current || useRegistrationDraftStore.getState().isSaving) return;
-    setDiscardVisible(true); // ask first, in create and in edit alike
-  });
+  usePreventRemove(
+    isFocused && leavingTo === null && ((guardsBack && hasDraft) || discarding),
+    () => {
+      // Back does nothing during a save or once Yes was pressed: that save or discard is leaving.
+      if (discardingRef.current || useRegistrationDraftStore.getState().isSaving) return;
+      setDiscardVisible(true); // ask first, in create and in edit alike
+    },
+  );
 
   useEffect(() => {
     // `popTo`, not `navigate` — tripwire 6: navigate() behaves like push() in
@@ -167,15 +161,10 @@ export const RegistrationStepLayout: React.FC<RegistrationStepLayoutProps> = ({
   }, [leavingTo, navigation]);
 
   /**
-   * The one exit that throws the registration away — raised by the X on either
-   * step, and by hardware back on the first. A new registration goes back to
-   * Home. An edit goes back to the screen it was opened from, the popup or the
-   * profile, with that patient's uuid.
-   *
-   * The store clears the draft first, then deletes the photo with the uuid it
-   * read before the clear. That ordering lives in `discardRegistration`
-   * precisely so this call site cannot get it wrong. The same reset empties the
-   * origin and the uuid, so the destination is read before the discard starts.
+   * The one exit that throws the registration away, from the X on either step and hardware back
+   * on the guarded step (step 1 in create, the open step in edit). A new registration goes back
+   * to Home; an edit to the popup or profile it came from, with that patient's uuid. The discard
+   * empties the origin and uuid, so the destination is read first; the store orders the deletes.
    */
   const onDiscardConfirmed = () => {
     if (discardingRef.current) return;

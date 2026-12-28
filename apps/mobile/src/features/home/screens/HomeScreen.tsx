@@ -23,14 +23,13 @@ import { useHomePatients } from '../stores/useHomePatients';
 // shows the app's mark for "no value", as SummaryField and the app bar's time do.
 const NO_COUNT = '—';
 
-/**
- * The Home screen (Figma 1:23472). The stat cards show a dash: what they count
- * waits on the labour module (plan C12). Its mount effect is the database bootstrap
- * trigger (ARCHITECTURE_RULES §6), which also starts the first download; the
- * bootstrap store stops a remount starting it twice.
- */
 type Props = NativeStackScreenProps<RootStackParamList, 'Home'>;
 
+/**
+ * The Home screen (Figma 1:23472). Its mount effect is the database bootstrap trigger
+ * (ARCHITECTURE_RULES §6), which also starts the first download; the bootstrap store
+ * stops a remount starting it twice.
+ */
 export const HomeScreen: React.FC<Props> = ({ navigation }) => {
   const { isTablet, scale } = useResponsive();
   const pick = (token: { phone: number; tablet: number }): number =>
@@ -52,11 +51,17 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
 
   // Home is the stack's root, so `navigate` pushes one screen. Never `popTo` from Home: it
   // would replace Home, whose mount effect is the database bootstrap.
-  const goToSearch = () => navigation.navigate('SearchPatient', { tab: 'OngoingVisits' });
+  const goToSearch = () => {
+    if (!navigation.isFocused()) return; // while a screen opens, a tap would stack another
+    navigation.navigate('SearchPatient', { tab: 'OngoingVisits' });
+  };
 
   // The legacy goes Add Patient → Privacy Notice → registration. Consent is SKIPPED for now
   // (settled 2026-11-23); the screen and route stay, so restoring it changes this destination.
-  const goToAddPatient = () => navigation.navigate('AddPatientPersonal');
+  const goToAddPatient = () => {
+    if (!navigation.isFocused()) return; // never a second registration step in the stack
+    navigation.navigate('AddPatientPersonal');
+  };
 
   // Only while Home is focused: a second quick tap, once Timeline is on top, would hand
   // the open Timeline the other visit (navigate to the focused route's own name reuses it).

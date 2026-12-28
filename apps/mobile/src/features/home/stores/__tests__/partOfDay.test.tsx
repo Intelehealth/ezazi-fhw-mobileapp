@@ -2,8 +2,7 @@ import { act, render } from '@testing-library/react-native';
 import { AppState, type AppStateStatus } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { nowMs } from '@/core/utils/datetime';
-import type { PartOfDay } from '../../components/HomeGreeting';
-import { partOfDayAt, usePartOfDay } from '../partOfDay';
+import { partOfDayAt, usePartOfDay, type PartOfDay } from '../partOfDay';
 
 // The real hook needs a navigator; the test runs the focus callback itself.
 jest.mock('@react-navigation/native', () => ({ useFocusEffect: jest.fn() }));

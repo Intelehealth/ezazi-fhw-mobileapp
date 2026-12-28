@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { nowMs } from '@/core/utils/datetime';
-import type { PartOfDay } from '../components/HomeGreeting';
+
+/** Home's three greetings. */
+export type PartOfDay = 'morning' | 'afternoon' | 'evening';
 
 /**
  * The part of day for Home's greeting, in local time. The legacy has no time-of-day

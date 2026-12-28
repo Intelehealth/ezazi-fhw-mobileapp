@@ -10,12 +10,10 @@ import { useResponsive } from '@/core/ui/hooks/useResponsive';
 import { HOME_TEST_IDS } from '../testIds';
 
 /**
- * One patient card on Home. Figma 1:23472.
- *
- * Initials box, then name, details and stage, then "Observation due" with a
- * pill or a time, then the ring, then a chevron. Every field but the name is
- * optional; a missing one is not drawn. The observation and ring values come
- * from the labour module as props; nothing here works them out.
+ * One patient card on Home (Figma 1:23472): initials box, then name, details and stage, then
+ * "Observation due" with a pill or a time, then the ring, then a chevron. Every field but the
+ * name is optional; a missing one is not drawn. The observation and ring values come from the
+ * labour module as props; nothing here works them out.
  */
 
 export type HomePatientObservation = { kind: 'dueNow' } | { kind: 'inMinutes'; minutes: number };

@@ -1,5 +1,6 @@
 import { WARD_LABOR, WARD_POST_NATAL, type Ward } from '@/core/db/constants/literals';
-import { patientRepo, providerRepo, visitRepo } from '@/core/db/repositories';
+import { OBS_BED_NUMBER } from '@/core/db/constants/obs';
+import { obsRepo, patientRepo, providerRepo, visitRepo } from '@/core/db/repositories';
 import type { Visit } from '@/core/db/schema';
 import { transact, type DbHandle } from '@/core/db/tx';
 import { i18n } from '@/core/i18n';
@@ -12,6 +13,7 @@ export interface ShiftPatient {
   id: string;
   name: string;
   openmrsId?: string; // "ID-…", as the profile screens show it
+  bed?: string; // End Shift's search only; as Pregnancy Details stored it
 }
 
 /** One nurse who can take the patients. `id` is the PROVIDER uuid; `userUuid` the USER uuid. */
@@ -42,7 +44,10 @@ function toShiftPatient(
 export function readHeldPatients(visits: readonly Visit[], on: DbHandle): ShiftPatient[] {
   return visits.flatMap((visit) => {
     const row = toShiftPatient(visit.uuid, visit.patientuuid, on);
-    return row ? [row] : [];
+    if (row === null) return [];
+    // Searched, not drawn: the legacy's End Shift search matches the bed too.
+    const bed = obsRepo.getAdmissionValues(visit.uuid, on)[OBS_BED_NUMBER];
+    return [bed ? { ...row, bed } : row];
   });
 }
 

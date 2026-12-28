@@ -165,23 +165,10 @@ export const useRegistrationDraftStore = create<RegistrationDraftState>((set, ge
   ...EMPTY,
 
   /**
-   * Called once on entry to the flow. The uuid is minted here, not lazily at
-   * first use the way `AddNewPatientActivity.resolveUuid()` does it — the
-   * Activity had no entry hook that owned the draft, and a store does.
-   *
-   * IDEMPOTENT ON CREATE. A second call while a create is already in flight
-   * returns without touching anything. Without that guard a stray call mints a
-   * fresh uuid, and the photo already captured under the old one is orphaned
-   * on disk with nothing left that can name it.
-   *
-   * A CREATE CALL DURING AN EDIT changes nothing either. Step 1's mount calls
-   * create unconditionally, and during a personal-section edit that call would
-   * mint a new uuid and wipe the edit. This is only safe because no draft
-   * outlives its screens: the navigation watcher (src/navigation/registrationWatch.ts)
-   * ends a draft once no registration screen is in the stack.
-   *
-   * EDIT always resets, because re-entering edit for a DIFFERENT patient must
-   * adopt that patient's uuid rather than keep the previous one.
+   * Called once on entry to the flow; the uuid is minted here. A create call while a create
+   * is in flight, or during an edit, changes nothing: a fresh uuid would orphan the captured
+   * photo or wipe the edit. Safe only because the navigation watcher (registrationWatch.ts)
+   * ends every draft whose screens are gone. Edit always resets, to adopt that patient's uuid.
    */
   startRegistration: ({ mode, patientUuid }) => {
     const current = get();
@@ -282,9 +269,8 @@ export const useRegistrationDraftStore = create<RegistrationDraftState>((set, ge
     set({ isSaving: true });
 
     try {
-      // A photo captured in this flow is still in the temp folder. Move it into place
-      // FIRST: if the move fails, nothing is written and the draft is kept for a retry
-      // (unless the screens have left). The time is read once, here, for both places it is stored.
+      // Move a photo captured in this flow into place FIRST: if that fails, nothing is written
+      // and the draft stays for a retry unless its screens left. One timestamp for both places.
       const photo = isCapturedPhoto(personal.photoPath, patientUuid)
         ? { path: await commitPhoto(patientUuid), savedAt: localIsoTimestamp() }
         : null;
@@ -299,7 +285,8 @@ export const useRegistrationDraftStore = create<RegistrationDraftState>((set, ge
       return { ok: false, reason: 'failed' };
     }
 
-    // Clears isSaving too, through EMPTY. Only this draft: a sign-out may already have cleared it.
+    // Clears isSaving too, through EMPTY. The uuid check is only a guard: nothing else can
+    // clear or replace the draft during a save (a sign-out waits for it, endAfterSave).
     if (get().patientUuid === patientUuid) set({ ...EMPTY, mode: 'create' });
 
     // Any save that changes a patient is followed by a sync (Arpan, 2026-12-11).
@@ -310,20 +297,11 @@ export const useRegistrationDraftStore = create<RegistrationDraftState>((set, ge
   },
 
   /**
-   * Abandoning the registration. Clears the draft, then deletes the capture —
-   * and on a new patient, the saved file a failed save may have left.
-   *
-   * THE DELETE KEYS ON THE UUID, never on `personal.photoPath`. Capture writes
-   * the path into React Hook Form and `setPersonal` only runs on a valid
-   * Continue — so on the commonest abandon, take a photo on step 1 and then
-   * close, `personal` is still null and a path-based delete would find nothing
-   * and leave the file behind forever. The uuid is enough, because the photo
-   * service names the file from it.
-   *
-   * The delete happens HERE so it always names the files from the uuid read BEFORE the clear.
-   * The clear comes first so a new registration started at once never meets this one's
-   * clean-up. Both deletes are best effort and never throw, so a locked file cannot trap
-   * the user on a form they asked to leave.
+   * Abandoning the registration: clears the draft, then deletes the capture and, on a new
+   * patient, the saved file a failed save may have left. The deletes key on the uuid read
+   * before the clear, never on `personal.photoPath`: `personal` is still null when a photo was
+   * taken and step 1 closed. Both are best effort and never throw, so a locked file cannot
+   * trap the user on a form they asked to leave.
    */
   discardRegistration: async () => {
     const { mode, patientUuid } = get();
@@ -336,12 +314,8 @@ export const useRegistrationDraftStore = create<RegistrationDraftState>((set, ge
 
     await discardCapturedPhoto(patientUuid);
 
-    // A new patient's save can fail AFTER the photo was moved into place, and
-    // by then the capture is gone. A create's uuid never belongs to a saved
-    // patient — a successful save resets the store before anything else can
-    // run — so the moved file is safe to delete (Arpan, 2026-12-08).
-    // NEVER on an edit: that uuid is a registered patient, and this would
-    // delete their picture while the database still points at it.
+    // A failed create save may already have moved the photo into place; a create's uuid is
+    // never a saved patient's, so delete it (Arpan, 2026-12-08). NEVER on an edit: it is in use.
     if (mode === 'create') {
       await deletePatientPhoto(patientUuid);
     }
@@ -360,11 +334,8 @@ export const useRegistrationDraftStore = create<RegistrationDraftState>((set, ge
   },
 }));
 
-// A registration or an edit never outlives the session it was started in.
-// Without this, a sign-out mid-flow — the server can force one — leaves a
-// patient's details here for whoever signs in next, and with edit mode their
-// "new patient" would open as an edit of this one (Arpan, 2026-12-08).
-// endIfScreensGone, not discardRegistration: a sign-out during a save waits for the save to end.
+// A draft never outlives its session: a sign-out, which the server can force, must not leave
+// a patient's details for the next nurse (Arpan, 2026-12-08). Mid-save it waits for the save.
 useAuthStore.subscribe((state, previous) => {
   if (previous.status === 'authenticated' && state.status !== 'authenticated') {
     useRegistrationDraftStore.getState().endIfScreensGone();

@@ -365,6 +365,23 @@ describe('HomeScreen', () => {
     expect(mockNavigate).toHaveBeenCalledWith('SearchPatient', { tab: 'OngoingVisits' });
   });
 
+  // Home stays mounted under the screens above it: a tap that lands while one opens must
+  // not stack a second screen, or a second registration step, on top.
+  it.each([
+    ['the Add patient banner', 'add-patient-banner'],
+    ["the bottom bar's (+)", 'bottom-bar-add'],
+    ['the search box', 'home-search'],
+    ['View all', 'home-view-all'],
+    ["the bottom bar's Patients item", 'bottom-bar-patients'],
+  ])('does nothing on a tap on %s once Home has lost focus', (_name, testID) => {
+    mockIsFocused.mockReturnValue(false);
+    renderScreen();
+
+    fireEvent.press(screen.getByTestId(testID));
+
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
   // Their replacements are wired: the search box, the banner, the bar's sync icon and its menu.
   it('no longer draws the old temporary Log-out button', () => {
     renderScreen();

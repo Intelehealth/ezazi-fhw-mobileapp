@@ -1,10 +1,12 @@
 import '@/core/i18n';
 
 import { createTestDb, type TestDb } from '@/core/db/__tests__/helpers/testDb';
+import { ENCOUNTER_ADMISSION } from '@/core/db/constants/encounter';
 import { PROVIDER_ROLE_NURSE, WARD_LABOR, WARD_POST_NATAL } from '@/core/db/constants/literals';
+import { OBS_BED_NUMBER } from '@/core/db/constants/obs';
 import { FACILITY, PROVIDER_WARD } from '@/core/db/constants/provider';
-import { providerRepo } from '@/core/db/repositories';
-import { patient, providerAttribute, visit, type Visit } from '@/core/db/schema';
+import { obsRepo, providerRepo } from '@/core/db/repositories';
+import { encounter, patient, providerAttribute, visit, type Visit } from '@/core/db/schema';
 import { VOIDED_YES } from '@/core/db/syncFlags';
 import { secureStorage } from '@/core/services/storage/secure-storage';
 import { readWriterIdentity } from '@/core/session/writerIdentity';
@@ -55,6 +57,33 @@ describe('shift repository', () => {
       expect(readHeldPatients([visitOf('visit-1', 'patient-1')], ctx.db)).toEqual([
         { id: 'visit-1', name: 'Priya Jadhav', openmrsId: 'ID-1002AB-7' },
       ]);
+    });
+
+    // Searched on End Shift, not drawn: the legacy's search (PatientMultiChoiceAdapter.java:31-35).
+    it('adds the bed stored on the Admission encounter, and none without one', () => {
+      addPatient('patient-1');
+      addPatient('patient-2');
+      ctx.db
+        .insert(encounter)
+        .values({
+          uuid: 'adm-1',
+          visituuid: 'visit-1',
+          encounter_type_uuid: ENCOUNTER_ADMISSION,
+          encounter_time: '2026-12-28T08:00:00.000+0000',
+        })
+        .run();
+      obsRepo.insert({ encounteruuid: 'adm-1', conceptuuid: OBS_BED_NUMBER, value: '12' }, ctx.db);
+
+      const rows = readHeldPatients(
+        [visitOf('visit-1', 'patient-1'), visitOf('visit-2', 'patient-2')],
+        ctx.db,
+      );
+
+      expect(rows).toEqual([
+        { id: 'visit-1', name: 'Priya Jadhav', bed: '12' },
+        { id: 'visit-2', name: 'Priya Jadhav' },
+      ]);
+      expect(rows[1]).not.toHaveProperty('bed');
     });
 
     it('leaves out a missing ID, and a visit whose patient is missing or voided', () => {

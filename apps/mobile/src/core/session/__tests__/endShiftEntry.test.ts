@@ -11,6 +11,11 @@ jest.mock('@/core/db/repositories', () => ({
   visitRepo: { findActiveVisitsByProvider: jest.fn() },
 }));
 jest.mock('@/core/sync/networkConnectivityManager', () => ({ hasInternet: jest.fn() }));
+// Only the phase is read; the real store pulls in the sync engine.
+let mockPhase = 'ready';
+jest.mock('@/core/session/dbBootstrap.store', () => ({
+  useDbBootstrapStore: { getState: () => ({ phase: mockPhase }) },
+}));
 jest.mock('@/core/utils/logger', () => ({ logger: { error: jest.fn() } }));
 
 const DB = { name: 'the open database' } as unknown as ReturnType<typeof getDb>;
@@ -28,6 +33,7 @@ type Patient = NonNullable<ReturnType<typeof patientRepo.findByUuid>>;
 describe('checkEndShiftEntry', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockPhase = 'ready';
     mockGetDb.mockReturnValue(DB);
     mockHasInternet.mockResolvedValue(true);
     mockFind.mockReturnValue([]);
@@ -67,6 +73,32 @@ describe('checkEndShiftEntry', () => {
 
     await expect(checkEndShiftEntry('provider-1')).resolves.toBe('noneHeld');
     expect(mockFindPatient).not.toHaveBeenCalled();
+  });
+
+  // End Shift's list waits for a ready database (useActiveVisits), so the check does too.
+  it.each(['idle', 'preparing', 'hydrating', 'failed'])(
+    "says 'noneHeld' while the database is %s, without reading",
+    async (phase) => {
+      mockPhase = phase;
+      mockFind.mockReturnValue([
+        { uuid: 'visit-1', patientuuid: 'patient-1' },
+      ] as unknown as Visits);
+
+      await expect(checkEndShiftEntry('provider-1')).resolves.toBe('noneHeld');
+      expect(mockFind).not.toHaveBeenCalled();
+    },
+  );
+
+  it("says 'open' when any held visit can be listed, not only the first", async () => {
+    mockFind.mockReturnValue([
+      { uuid: 'visit-1', patientuuid: 'patient-gone' },
+      { uuid: 'visit-2', patientuuid: 'patient-2' },
+    ] as unknown as Visits);
+    mockFindPatient.mockImplementation((uuid) =>
+      uuid === 'patient-2' ? ({ uuid: 'patient-2' } as unknown as Patient) : null,
+    );
+
+    await expect(checkEndShiftEntry('provider-1')).resolves.toBe('open');
   });
 
   it("says 'noneHeld' with no provider uuid, without reading", async () => {

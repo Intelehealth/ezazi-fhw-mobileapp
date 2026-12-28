@@ -39,6 +39,15 @@ describe('endRegistrationIfOffStack', () => {
     expect(mockEndIfScreensGone).not.toHaveBeenCalled();
   });
 
+  // An address-only edit opens step 2 on its own, from the popup or the profile.
+  it('does not end the draft while only the address step is in the stack', () => {
+    endRegistrationIfOffStack({
+      routes: [{ name: 'Home' }, { name: 'PatientProfile' }, { name: 'AddPatientAddress' }],
+    });
+
+    expect(mockEndIfScreensGone).not.toHaveBeenCalled();
+  });
+
   it('ends the draft once when no step route is in the stack', () => {
     endRegistrationIfOffStack({ routes: [{ name: 'Home' }, { name: 'SearchPatient' }] });
 

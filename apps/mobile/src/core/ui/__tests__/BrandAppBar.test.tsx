@@ -11,6 +11,7 @@ import { dimens } from '@/core/config/theme';
 import { syncNow } from '@/core/session/manualSync';
 import { checkEndShiftEntry, type EndShiftEntry } from '@/core/session/endShiftEntry';
 import { showToast } from '@/core/utils/toast';
+import * as calendar from '@/core/utils/calendar';
 import { BrandAppBar } from '../BrandAppBar';
 import { MenuCard } from '../MenuCard';
 
@@ -378,6 +379,20 @@ describe('BrandAppBar', () => {
     render(<BrandAppBar />);
 
     expect(screen.getByText('02 Dec 2026 09:05')).toBeTruthy();
+  });
+
+  // The column keeps the legacy's trailing space (see PULL_EPOCH). Node's dates read it
+  // anyway, so this checks what the formatter is given.
+  it('trims the trailing space off the stored cursor before formatting it', () => {
+    mockPhase = 'ready';
+    (useLiveQuery as jest.Mock).mockReturnValue({ data: [{ cursor: '2026-12-02 16:44:49 ' }] });
+    const formatTime = jest.spyOn(calendar, 'format24HourTime');
+
+    render(<BrandAppBar />);
+
+    expect(screen.getByText('02 Dec 2026 16:44')).toBeTruthy();
+    expect(formatTime).toHaveBeenCalledWith('2026-12-02 16:44:49');
+    formatTime.mockRestore();
   });
 
   // The bar belongs to a logged-in session. PrivacyNotice is also reachable before

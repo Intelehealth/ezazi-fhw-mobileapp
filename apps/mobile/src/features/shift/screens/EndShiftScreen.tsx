@@ -38,9 +38,10 @@ export const EndShiftScreen: React.FC<Props> = ({ navigation }) => {
   const [query, setQuery] = useState('');
   const [pickedIds, setPickedIds] = useState<string[]>([]);
 
-  // A search hides cards but keeps their picks; a visit no longer held drops out of both.
+  // A search (name, ID and bed, as the legacy's) hides cards but keeps their picks; a visit
+  // no longer held drops out of both.
   const shown = patients.filter((patient) =>
-    matchesQuery([patient.name, patient.openmrsId], query),
+    matchesQuery([patient.name, patient.openmrsId, patient.bed], query),
   );
   const picked = pickedIds.filter((id) => patients.some((patient) => patient.id === id));
   // While the keyboard is open the Continue bar steps aside, so the list keeps its room.

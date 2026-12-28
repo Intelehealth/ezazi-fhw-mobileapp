@@ -114,6 +114,20 @@ describe('Text scale cap', () => {
     expect(text.props.maxFontSizeMultiplier).toBeUndefined();
     expect(styleOf('A').fontSize).toBe(10);
   });
+
+  // As on the capped inputs that take caller props: the caller's own value comes last and wins.
+  it.each([
+    ['without', { fontSize: 10 }],
+    ['with', { fontFamily: 'DMSans_500Medium', fontSize: 10 }],
+  ])("keeps a caller's own cap, %s its own font family", (_name, style) => {
+    render(
+      <Text maxFontSizeMultiplier={1} style={style}>
+        A
+      </Text>,
+    );
+
+    expect(screen.getByText('A').props.maxFontSizeMultiplier).toBe(1);
+  });
 });
 
 function ShrinkProbe() {

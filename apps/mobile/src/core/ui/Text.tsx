@@ -27,13 +27,13 @@ export const Text: React.FC<TextProps> = ({ style, ...props }) => {
   const flat = StyleSheet.flatten(style);
   const fontFamily = latoFace(flat?.fontWeight);
 
-  // Android caps only the font size: above the 1.3 setting, line height and letter spacing
-  // still grow (accepted). A caller's allowFontScaling={false} keeps the text fixed, no cap.
+  // Android caps only the font size: above 1.3, line height and letter spacing still grow
+  // (accepted). allowFontScaling={false} gets no cap; a caller's own cap wins, as on inputs.
   const cap: Partial<TextProps> =
     props.allowFontScaling === false ? {} : { maxFontSizeMultiplier: MAX_TEXT_SCALE };
 
   // A caller's own fontFamily wins. Otherwise the weight is carried by the font
   // file alone — Android falls back to Roboto if fontWeight is also set.
-  if (flat?.fontFamily) return <RNText {...props} {...cap} style={style} />;
-  return <RNText {...props} {...cap} style={[style, { fontFamily, fontWeight: 'normal' }]} />;
+  if (flat?.fontFamily) return <RNText {...cap} {...props} style={style} />;
+  return <RNText {...cap} {...props} style={[style, { fontFamily, fontWeight: 'normal' }]} />;
 };

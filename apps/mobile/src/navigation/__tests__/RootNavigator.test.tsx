@@ -1,5 +1,6 @@
-import { render, screen } from '@testing-library/react-native';
-import { RootNavigator } from '../RootNavigator';
+import { act, render, screen } from '@testing-library/react-native';
+import { RootNavigator, navigationRef } from '../RootNavigator';
+import { endRegistrationIfOffStack } from '../registrationWatch';
 import { useAuthStore } from '@/core/session/auth.store';
 import type { AuthStatus } from '@/core/session/auth.store';
 import { isValidElement, type ReactNode } from 'react';
@@ -37,6 +38,8 @@ jest.mock('@/features/home/screens/HomeScreen', () => ({ HomeScreen: mockScreen(
 jest.mock('@/core/session/auth.store', () => ({
   useAuthStore: Object.assign(jest.fn(), { subscribe: jest.fn() }),
 }));
+// Only the calls are checked here; registrationWatch.test checks what the watcher does.
+jest.mock('../registrationWatch', () => ({ endRegistrationIfOffStack: jest.fn() }));
 // A fixed 'idle' status keeps the Reset app dialogs closed in these tests.
 jest.mock('@/core/session/resetApp.store', () => ({
   useResetAppStore: (select: (s: Record<string, unknown>) => unknown) =>
@@ -169,5 +172,21 @@ describe('RootNavigator', () => {
 
     expect(optionsOf('EndShift')).toEqual([ownHeader]);
     expect(optionsOf('TransferPatients')).toEqual([ownHeader]);
+  });
+
+  // Ends a draft whose screens left without a save or discard (sign-out is the store's own).
+  it('runs the registration watcher when the container is ready and on each change', () => {
+    const watch = endRegistrationIfOffStack as jest.Mock;
+    watch.mockClear();
+    setStatus('needsLogin');
+    render(<RootNavigator />);
+
+    expect(watch).toHaveBeenCalledTimes(1);
+    expect(watch).toHaveBeenLastCalledWith(navigationRef.getRootState());
+
+    act(() => navigationRef.navigate('Setup'));
+
+    expect(watch).toHaveBeenCalledTimes(2);
+    expect(watch).toHaveBeenLastCalledWith(navigationRef.getRootState());
   });
 });
