@@ -15,6 +15,8 @@ export interface SummaryCell {
 interface SummaryGridProps {
   /** Rows of one or two cells, in reading order. */
   readonly rows: readonly (readonly [SummaryCell, SummaryCell?])[];
+  /** Tablet: where the right column starts, in Figma units from the left one (the DELIVERY RECORDED card, 1:8567: 246); default: two equal columns. */
+  readonly leftColumnFigma?: number;
   readonly testID?: string;
 }
 
@@ -23,26 +25,27 @@ interface SummaryGridProps {
  * 1:8339 and the "DELIVERY RECORDED" card 1:8567; added 2026-12-29). Captions in capitals, values in bold; sizes as
  * the patient-registered summary (Figma 14 / 18). The card around it is the caller's.
  */
-export const SummaryGrid: React.FC<SummaryGridProps> = ({ rows, testID }) => {
+export const SummaryGrid: React.FC<SummaryGridProps> = ({ rows, leftColumnFigma, testID }) => {
   const { fs, isTablet, fromFigma } = useResponsive();
   const rowGap = isTablet ? fromFigma(24) : spacing.md;
   const cellGap = isTablet ? fromFigma(4) : spacing.xs;
   const columnGap = isTablet ? fromFigma(46) : spacing.md;
 
+  const leftWidth = isTablet && leftColumnFigma ? { flex: 0, width: fromFigma(leftColumnFigma) } : null;
   const cell = (item: SummaryCell | undefined, key: string) =>
     item ? (
-      <View key={key} style={[styles.cell, { gap: cellGap }]} testID={item.testID}>
+      <View key={key} style={[styles.cell, key === 'left' && leftWidth, { gap: cellGap }]} testID={item.testID}>
         <Text style={[styles.label, { fontSize: fs('successFieldLabel') }]}>{item.label}</Text>
         <Text style={[styles.value, { fontSize: fs('successFieldValue') }]}>{item.value}</Text>
       </View>
     ) : (
-      <View key={key} style={styles.cell} />
+      <View key={key} style={[styles.cell, key === 'left' && leftWidth]} />
     );
 
   return (
     <View style={{ gap: rowGap }} testID={testID}>
       {rows.map(([left, right], index) => (
-        <View key={index} style={[styles.row, { columnGap }]}>
+        <View key={index} style={[styles.row, { columnGap: leftWidth ? 0 : columnGap }]}>
           {cell(left, 'left')}
           {cell(right, 'right')}
         </View>

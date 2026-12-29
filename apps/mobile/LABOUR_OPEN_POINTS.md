@@ -137,7 +137,7 @@ stopped card engine all passed.
 |---|---|---|
 | Q1 | 12-hour times show "5:31 PM": the phone's time formatter ignores the two-digit hour asked for ("02:45 PM" in Figma) | Kept as it shows now; parked, not a blocker |
 | Q2 | The dialog's OUTCOME value wraps to two lines on the 8.7" tablet | Wrap allowed at the Figma size |
-| Q3 | The rings behind the Set up panel look stronger than in Figma | Match at the Figma pixel check |
+| Q3 | The rings behind the Set up panel look stronger than in Figma | Matched by eye to a Figma screenshot of 1:8567 (2026-12-29), with the title weight, grid columns, panel type sizes, shadow and the gap above the panel; exact values and frame 13 (dialog) still to check when the Figma tool limit allows |
 | Q4 | After a save on a long visit the Early Postpartum view sat above the visible area (blank screen) | Fixed: the list starts at the top when the view switches |
 | Q5 | See P6 | Fixed in labour code |
 | Q7 | Edit: the six locked inputs look like editable ones (a tap does nothing); Figma has no Edit frame | Parked for the Figma check |

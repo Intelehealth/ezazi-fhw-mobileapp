@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { colors, dimens, spacing } from '@/core/config/theme';
+import { colors, deliveryUi, dimens, spacing } from '@/core/config/theme';
 import { Text } from '@/core/ui/Text';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
 
@@ -20,10 +20,10 @@ const RING_SIZES = [96, 144, 192, 240, 288, 336] as const;
  * Figma's inline panel (UI_CONVENTIONS §10, "End First Stage on the Timeline" 1:8661; used by "Set up Early
  * Postpartum Monitoring" 1:8567, added 2026-12-29): a white card inside the screen with a title, one line of
  * supporting text, faint rings behind the title, and one full-width button.
- * Provisional look until the Figma pixel check (the tool limit blocked colours and type on 2026-12-29).
+ * Sizes matched to a Figma screenshot by eye (2026-12-29); exact values to confirm when the Figma tool limit allows.
  */
 export const InlinePanel: React.FC<InlinePanelProps> = ({ title, supporting, buttonLabel, onPress, testID }) => {
-  const { fs, isTablet, fromFigma, cornerRadius } = useResponsive();
+  const { fs, isTablet, fromFigma, fromFigmaExact, cornerRadius } = useResponsive();
   const unit = (figma: number, phone: number) => (isTablet ? fromFigma(figma) : phone);
   const ringBox = unit(336, 240);
 
@@ -44,8 +44,17 @@ export const InlinePanel: React.FC<InlinePanelProps> = ({ title, supporting, but
         })}
       </View>
       <View style={{ gap: unit(14, spacing.sm) }}>
-        <Text style={[styles.title, { fontSize: fs('confirmTitle') }]}>{title}</Text>
-        <Text style={[styles.supporting, { fontSize: fs('dialogSupporting') }]}>{supporting}</Text>
+        {/* Tablet sizes from Figma by eye (2026-12-29): title Lato Black 32, supporting 24, button 20. */}
+        <Text
+          style={[
+            styles.title,
+            { fontSize: isTablet ? fromFigma(32) : fs('confirmTitle') },
+            isTablet && { fontFamily: deliveryUi.blackFont, fontWeight: 'normal', letterSpacing: fromFigmaExact(deliveryUi.titleTracking) },
+          ]}
+        >
+          {title}
+        </Text>
+        <Text style={[styles.supporting, { fontSize: isTablet ? fromFigma(24) : fs('dialogSupporting') }]}>{supporting}</Text>
       </View>
       <Pressable
         accessibilityRole="button"
@@ -56,7 +65,7 @@ export const InlinePanel: React.FC<InlinePanelProps> = ({ title, supporting, but
         ]}
         testID={testID ? `${testID}-button` : undefined}
       >
-        <Text style={[styles.buttonLabel, { fontSize: fs('button') }]}>{buttonLabel}</Text>
+        <Text style={[styles.buttonLabel, { fontSize: isTablet ? fromFigma(20) : fs('button') }]}>{buttonLabel}</Text>
       </Pressable>
     </View>
   );
@@ -68,11 +77,11 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     shadowColor: colors.deliveryShadowChip,
     shadowOpacity: 1,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 3,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 8, // Figma's soft, wide shadow (by eye, 2026-12-29)
   },
-  rings: { position: 'absolute', alignSelf: 'center' },
+  rings: { position: 'absolute', alignSelf: 'center', opacity: 0.45 }, // Figma's rings are barely visible (by eye)
   ring: { position: 'absolute', borderWidth: 1, borderColor: colors.successSectionBorder },
   title: { color: colors.textPrimary, fontWeight: '700' },
   supporting: { color: colors.textSecondary },

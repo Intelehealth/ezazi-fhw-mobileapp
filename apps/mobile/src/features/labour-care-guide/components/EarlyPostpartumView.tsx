@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { DeliverySummary } from '@ezazi/clinical-rules';
 
-import { colors, letterSpacing, radii, spacing } from '@/core/config/theme';
+import { colors, deliveryUi, letterSpacing, radii, spacing } from '@/core/config/theme';
 import { deliverySummaryRows } from '@/core/delivery/summaryCells';
 import { InlinePanel } from '@/core/ui/InlinePanel';
 import { SummaryGrid } from '@/core/ui/SummaryGrid';
@@ -27,24 +27,50 @@ interface EarlyPostpartumViewProps {
  * the green DELIVERY RECORDED card with the Stage 3 details and Edit, and the "Set up Early Postpartum Monitoring"
  * panel. No Stage 1 / 2 history here (Figma); Android shows its first postpartum card instead.
  */
-export const EarlyPostpartumView: React.FC<EarlyPostpartumViewProps> = ({ summary, canEdit, onEdit, onSetUpMonitoring }) => {
+export const EarlyPostpartumView: React.FC<EarlyPostpartumViewProps> = ({
+  summary,
+  canEdit,
+  onEdit,
+  onSetUpMonitoring,
+}) => {
   const { t } = useTranslation();
-  const { fs, isTablet, fromFigma, cornerRadius } = useResponsive();
+  const { fs, isTablet, fromFigma, fromFigmaExact, cornerRadius } = useResponsive();
   const unit = (figma: number, phone: number) => (isTablet ? fromFigma(figma) : phone);
 
   return (
     <View style={{ gap: unit(24, spacing.md) }} testID={LABOUR_TEST_IDS.timeline.earlyPostpartum}>
-      <Text style={[styles.title, { fontSize: isTablet ? fromFigma(32) : fs('registrationTitle') }]}>
+      {/* Figma: Lato Black 32 on the tablet, as the Stage 3 title (pixel check by eye 2026-12-29). */}
+      <Text
+        style={[
+          styles.title,
+          { fontSize: isTablet ? fromFigma(32) : fs('registrationTitle') },
+          isTablet && {
+            fontFamily: deliveryUi.blackFont,
+            fontWeight: 'normal',
+            letterSpacing: fromFigmaExact(deliveryUi.titleTracking),
+          },
+        ]}
+      >
         {t('timeline.earlyPostpartum.title')}
       </Text>
 
       <View
-        style={[styles.card, { borderRadius: cornerRadius, padding: unit(19, spacing.md), gap: unit(16, spacing.sm) }]}
+        style={[
+          styles.card,
+          { borderRadius: cornerRadius, padding: unit(19, spacing.md), gap: unit(16, spacing.sm) },
+        ]}
         testID={LABOUR_TEST_IDS.timeline.deliveryRecorded}
       >
         <View style={styles.cardHeader}>
-          <View style={[styles.chip, { paddingHorizontal: unit(12, spacing.sm), paddingVertical: unit(5, spacing.xs) }]}>
-            <Text style={[styles.chipLabel, { fontSize: fs('timelineCardLabel') }]}>{t('timeline.earlyPostpartum.deliveryRecorded')}</Text>
+          <View
+            style={[
+              styles.chip,
+              { paddingHorizontal: unit(12, spacing.sm), paddingVertical: unit(5, spacing.xs) },
+            ]}
+          >
+            <Text style={[styles.chipLabel, { fontSize: fs('timelineCardLabel') }]}>
+              {t('timeline.earlyPostpartum.deliveryRecorded')}
+            </Text>
           </View>
           {canEdit && (
             <Pressable
@@ -54,22 +80,27 @@ export const EarlyPostpartumView: React.FC<EarlyPostpartumViewProps> = ({ summar
               onPress={onEdit}
               testID={LABOUR_TEST_IDS.timeline.deliveryEdit}
             >
-              <Text style={[styles.edit, { fontSize: fs('successSectionTitle') }]}>{t('timeline.earlyPostpartum.edit')}</Text>
+              <Text style={[styles.edit, { fontSize: fs('successSectionTitle') }]}>
+                {t('timeline.earlyPostpartum.edit')}
+              </Text>
             </Pressable>
           )}
         </View>
         <View style={{ paddingHorizontal: unit(24, spacing.sm) }}>
-          <SummaryGrid rows={deliverySummaryRows(t, summary)} />
+          <SummaryGrid rows={deliverySummaryRows(t, summary)} leftColumnFigma={246} />
         </View>
       </View>
 
-      <InlinePanel
-        title={t('timeline.earlyPostpartum.setUpTitle')}
-        supporting={t('timeline.earlyPostpartum.setUpSupporting')}
-        buttonLabel={t('timeline.earlyPostpartum.setUpButton')}
-        onPress={onSetUpMonitoring}
-        testID={LABOUR_TEST_IDS.timeline.setUpMonitoring}
-      />
+      {/* Figma: 70 between the card and the panel, 24 above the card. */}
+      <View style={{ marginTop: unit(70 - 24, spacing.sm) }}>
+        <InlinePanel
+          title={t('timeline.earlyPostpartum.setUpTitle')}
+          supporting={t('timeline.earlyPostpartum.setUpSupporting')}
+          buttonLabel={t('timeline.earlyPostpartum.setUpButton')}
+          onPress={onSetUpMonitoring}
+          testID={LABOUR_TEST_IDS.timeline.setUpMonitoring}
+        />
+      </View>
     </View>
   );
 };
@@ -83,6 +114,11 @@ const styles = StyleSheet.create({
   },
   cardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   chip: { backgroundColor: colors.timelineCompletedChipBg, borderRadius: radii.pill },
-  chipLabel: { color: colors.timelineCompletedChipText, fontWeight: '700', textTransform: 'uppercase', letterSpacing: letterSpacing.timelineChip },
+  chipLabel: {
+    color: colors.timelineCompletedChipText,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: letterSpacing.timelineChip,
+  },
   edit: { color: colors.deliveryChipSelectedText, fontWeight: '700' },
 });
