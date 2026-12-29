@@ -36,7 +36,12 @@ describe('formatClockTime / format24HourTime', () => {
     const text = formatClockTime(new Date(2026, 9, 27, 21, 5));
 
     expect(text).toBe(text.toUpperCase());
-    expect(text).toMatch(/9:05/);
+    expect(text).toMatch(/09:05/);
+  });
+
+  it('writes a two-digit hour, as the delivery summary in Figma ("02:45 PM")', () => {
+    expect(formatClockTime(new Date(2026, 9, 27, 14, 45))).toMatch(/^02:45\s?PM$/);
+    expect(formatClockTime(new Date(2026, 9, 27, 9, 30))).toMatch(/^09:30\s?AM$/);
   });
 
   it('writes the 24-hour clock time', () => {

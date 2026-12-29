@@ -26,9 +26,13 @@ export const formatDate = (date: Date | string, system?: CalendarSystem): string
   return ad.format('DD MMM YYYY');
 };
 
-/** "9:30 AM": the clock time for display; Figma writes the day period in capitals. */
+/**
+ * "09:30 AM": the clock time for display; Figma writes the day period in capitals. Two-digit hour asked for since
+ * 2026-12-29 (the delivery summary's "02:45 PM", Figma 1:8339), but the phone's formatter ignores it and prints
+ * "9:30 AM"; kept so for now (LABOUR_OPEN_POINTS Q1). The Timeline cards and the capture title use it too.
+ */
 export const formatClockTime = (date: Date | string): string =>
-  new Date(date).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }).toUpperCase();
+  new Date(date).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }).toUpperCase();
 
 /** "21:05": the 24-hour clock time for display (a Date, a date text, or epoch ms). */
 export const format24HourTime = (date: Date | string | number): string => dayjs(date).format('HH:mm');

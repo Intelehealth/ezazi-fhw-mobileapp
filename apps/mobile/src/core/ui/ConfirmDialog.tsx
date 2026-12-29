@@ -39,6 +39,11 @@ interface ConfirmDialogProps {
    * Labour Care Guide and Stage 3 dialogs use it. `default` keeps the look every other screen has always had.
    */
   variant?: 'default' | 'figmaModal';
+  /**
+   * Two full-width buttons stacked, the primary on top (Figma "Delivery recorded successfully" 1:8339, added
+   * 2026-12-29). Default: side by side, Cancel on the left.
+   */
+  stackButtons?: boolean;
 }
 
 const TONE = {
@@ -77,6 +82,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   confirmAccessibilityLabel,
   testID,
   variant = 'default',
+  stackButtons = false,
 }) => {
   const { t } = useTranslation();
   const { isTablet, scale, fs, fromFigma, fromFigmaExact } = useResponsive();
@@ -205,9 +211,15 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             text
           )}
 
-          <View style={[styles.actions, figma && { gap: fromFigma(dialogUi.buttonGap), marginTop: fromFigma(dialogUi.sectionGap + dialogUi.modalActionsTop) }]}>
+          <View
+            style={[
+              styles.actions,
+              stackButtons && styles.actionsStacked,
+              figma && { gap: fromFigma(dialogUi.buttonGap), marginTop: fromFigma(dialogUi.sectionGap + dialogUi.modalActionsTop) },
+            ]}
+          >
             {cancelLabel && onCancel && (
-              <View style={styles.flex1}>
+              <View style={stackButtons ? styles.stackedButton : styles.flex1}>
                 <AppButton
                   label={cancelLabel}
                   onPress={onCancel}
@@ -219,7 +231,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
                 />
               </View>
             )}
-            <View style={styles.flex1}>
+            <View style={stackButtons ? styles.stackedButton : styles.flex1}>
               <AppButton
                 label={confirmLabel}
                 onPress={onConfirm}
@@ -325,5 +337,12 @@ const styles = StyleSheet.create({
   },
   flex1: {
     flex: 1,
+  },
+  // Cancel comes first in the markup (side by side it is on the left); stacked, the primary goes on top.
+  actionsStacked: {
+    flexDirection: 'column-reverse',
+  },
+  stackedButton: {
+    alignSelf: 'stretch',
   },
 });

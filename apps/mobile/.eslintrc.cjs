@@ -250,6 +250,8 @@ module.exports = {
       // core-sync too now; the data-layer policy below is the one that matters.
       { type: 'core-sync', pattern: 'src/core/sync/**' },
       { type: 'core-services', pattern: 'src/core/services/**' },
+      // A visit's saved delivery, read by the delivery screen and the labour Timeline (2026-12-29).
+      { type: 'core-delivery', pattern: 'src/core/delivery/**' },
       // Server-driven config: runtime internals, then the public hooks (CONFIG_CONVENTIONS).
       { type: 'core-config-runtime', pattern: 'src/core/config/published/runtime/**' },
       { type: 'core-config-hooks', pattern: 'src/core/config/published/**' },

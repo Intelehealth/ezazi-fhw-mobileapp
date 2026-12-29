@@ -45,6 +45,7 @@ ezazi-monorepo/
 │           │   │   ├── batteryGuard/ #   low-battery dialog + notifications (ARCHITECTURE_RULES §11)
 │           │   │   ├── files/        #   chunk reader for big files, e.g. the first-sync zip (added 2026-12-13)
 │           │   │   └── storage/      #   secure-store (JWT) + async-storage wrappers
+│           │   ├── delivery/         #   a visit's saved delivery, read by the delivery screen and the labour Timeline (added 2026-12-29)
 │           │   ├── ui/               #   RN design-system primitives (AppButton, …) + screen shells (§3.1)
 │           │   │   ├── icons/        #   one component per Figma icon + the 24×24 AppIcon registry (§2.1)
 │           │   │   ├── illustrations/ #  vector illustrations and background shapes
