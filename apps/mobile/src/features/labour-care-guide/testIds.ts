@@ -19,6 +19,11 @@ export const LABOUR_TEST_IDS = {
     moveToStage2Dialog: 'timeline-move-to-stage2-dialog',
     endStageFailedDialog: 'timeline-end-stage-failed-dialog',
     outcomeConfirmDialog: 'timeline-outcome-confirm-dialog',
+    /** After the delivery is saved (Figma 1:8567): the Early Postpartum view, its card, Edit and the set-up panel. */
+    earlyPostpartum: 'timeline-early-postpartum',
+    deliveryRecorded: 'timeline-delivery-recorded',
+    deliveryEdit: 'timeline-delivery-edit',
+    setUpMonitoring: 'timeline-set-up-monitoring',
   },
   capture: {
     back: 'capture-back',

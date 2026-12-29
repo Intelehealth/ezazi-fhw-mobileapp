@@ -38,6 +38,7 @@ const snapshot = (minutesAgo: number): TimelineSnapshot => ({
   visit: { decisionPending: false, visitComplete: false, isVisitHolder: true },
   currentCardName: 'Stage1_Hour1_1',
   outcome: null,
+  delivery: null,
 });
 
 let tablesChanged: () => void;

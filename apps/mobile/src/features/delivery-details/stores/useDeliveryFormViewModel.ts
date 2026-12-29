@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from 'react-i18next';
 import {
+  buildDeliverySummary,
   DELIVERY_FIELDS,
   DELIVERY_FIELD_ID as F,
   DELIVERY_SECTIONS,
@@ -10,11 +11,12 @@ import {
   getDeliverySectionFields,
   isDeliveryFieldVisible,
 } from '@ezazi/clinical-rules';
-import type { DeliveryFieldId, DeliverySectionId, DeliveryWarning } from '@ezazi/clinical-rules';
+import type { DeliveryFieldId, DeliverySectionId, DeliverySummary, DeliveryWarning } from '@ezazi/clinical-rules';
 
 import { useBirthWeightBounds, useDeliveryFields } from '@/core/config/published';
 import type { FieldView } from '@/core/config/published';
 import { getDb } from '@/core/db';
+import { readDeliveryRecord } from '@/core/delivery/deliveryRecord';
 import { readWriterIdentity } from '@/core/session/writerIdentity';
 import { isoDayOf, nowMs } from '@/core/utils/datetime';
 import { logger } from '@/core/utils/logger';
@@ -84,7 +86,8 @@ export interface DeliveryFormViewModel {
 interface DeliveryFormInput {
   visitUuid: string;
   /** The delivery was saved: leave the form (the screen goes back to the Timeline). */
-  onSaved: () => void;
+  /** The summary of what was saved, read back from the database (for the success dialog, 2026-12-29). */
+  onSaved: (summary: DeliverySummary) => void;
   /** The visit already had a delivery: leave, nothing was written. */
   onAlreadyRecorded: () => void;
 }
@@ -215,9 +218,18 @@ export function useDeliveryFormViewModel({ visitUuid, onSaved, onAlreadyRecorded
         getDb(),
       );
       switch (result.kind) {
-        case 'saved':
-          onSaved();
+        case 'saved': {
+          // What the dialog shows is what is stored: read back, not the form's own copy. A failed read never hides the
+          // save: the dialog then shows dashes.
+          let summary = buildDeliverySummary({});
+          try {
+            summary = readDeliveryRecord(visitUuid, getDb())?.summary ?? summary;
+          } catch (error: unknown) {
+            logger.error('[deliveryDetails] saved, but the summary could not be read back', error);
+          }
+          onSaved(summary);
           return;
+        }
         case 'alreadySaved':
           setAlreadyRecorded(true);
           onAlreadyRecorded();

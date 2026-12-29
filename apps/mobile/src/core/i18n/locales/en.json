@@ -501,7 +501,16 @@
       "editCard": "Edit observation"
     },
     "gravidaShort": "G{{gravida}}",
-    "gravidaMissing": "G-"
+    "gravidaMissing": "G-",
+    "earlyPostpartum": {
+      "title": "Early Postpartum",
+      "deliveryRecorded": "Delivery recorded",
+      "edit": "Edit",
+      "editA11y": "Edit delivery details",
+      "setUpTitle": "Set up Early Postpartum Monitoring",
+      "setUpSupporting": "Choose who needs monitoring after delivery.",
+      "setUpButton": "Set up Monitoring"
+    }
   },
   "capture": {
     "kicker": "SCHEDULED OBSERVATION · {{stage}}",
@@ -1332,6 +1341,31 @@
       "title": "Delivery already recorded",
       "message": "The delivery details of this patient are already saved."
     },
-    "saved": "Delivery outcome details saved successfully"
+    "success": {
+      "title": "Delivery recorded successfully",
+      "message": "Patient details have been saved successfully.",
+      "continue": "Continue to Early Postpartum",
+      "dashboard": "Back to Dashboard",
+      "updatedTitle": "Delivery updated successfully",
+      "updatedMessage": "Delivery details have been updated successfully.",
+      "backToTimeline": "Back to Timeline"
+    }
+  },
+  "deliverySummary": {
+    "patientId": "Patient ID",
+    "name": "Name",
+    "age": "Age",
+    "primaryDoctor": "Primary doctor",
+    "mode": "Mode",
+    "dateOfDelivery": "Date of delivery",
+    "outcome": "Outcome",
+    "noValue": "—",
+    "liveBirth": "Live birth",
+    "stillbirth": "Stillbirth",
+    "stillbirthOf": "Stillbirth ({{kind}})",
+    "weight": "{{grams}}g",
+    "dateTime": "{{date}} · {{time}}",
+    "separator": " · ",
+    "ageYears": "{{age}} years"
   }
 }

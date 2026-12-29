@@ -37,7 +37,12 @@ import type {
 } from '@ezazi/clinical-rules';
 
 import { writeCard } from '@/core/db/card';
-import { encounterTypeName, encounterTypeUuid } from '@/core/db/constants/encounter';
+import {
+  DELIVERY_OUTCOME_STAGE3,
+  encounterTypeName,
+  encounterTypeUuid,
+  LCG_SOS,
+} from '@/core/db/constants/encounter';
 import * as obsConcepts from '@/core/db/constants/obs';
 import { DECISION_PENDING, VISIT_RISK } from '@/core/db/constants/visit';
 import { encounterRepo, obsRepo, visitAttributeRepo, visitRepo } from '@/core/db/repositories';
@@ -89,7 +94,10 @@ export function refreshVisitRisk(visitUuid: string, now: number, on: DbHandle): 
     return at === null ? [] : [{ value: row.value, at }];
   });
 
-  const text = formatVisitRisk(computeVisitRisk(latest, cervix, encounterRepo.isStage3Started(visitUuid, on), now));
+  // The stalled-cervix +2 stops once labour is over: a postpartum card exists (Android) or, since 2026-12-29 when the
+  // save writes no card, the delivery is saved.
+  const labourOver = encounterRepo.isStage3Started(visitUuid, on) || obsRepo.hasStage3ObsForVisit(visitUuid, on);
+  const text = formatVisitRisk(computeVisitRisk(latest, cervix, labourOver, now));
   visitAttributeWrites.rewriteVisitAttribute(visitUuid, VISIT_RISK, text, on);
   return text;
 }
@@ -204,10 +212,25 @@ export function saveCard(input: SaveCardInput, on: DbHandle): { inserted: number
 
 export type SosResult = { kind: 'created'; encounterUuid: string } | { kind: 'blocked'; reason: SosBlockReason };
 
+/**
+ * The visit's newest card. The repository's latest clinical encounter, as Android, except that a saved delivery
+ * encounter is skipped: Android always writes a card right after it, the app no longer does (decided 2026-12-29).
+ */
+function latestCard(visitUuid: string, on: DbHandle) {
+  const latest = encounterRepo.findLatestClinicalByVisit(visitUuid, on);
+  if (latest?.encounter_type_uuid !== DELIVERY_OUTCOME_STAGE3) return latest;
+  return (
+    encounterRepo
+      .findTimelineByVisit(visitUuid, on)
+      .filter((card) => card.encounter_type_uuid && card.encounter_type_uuid !== LCG_SOS)
+      .at(-1) ?? null
+  );
+}
+
 /** Creates an SOS card (`decideSos`): the LCG_SOS encounter and its SOS_STAGE_HOUR label, together. */
 export function captureSos(visitUuid: string, writer: WriterIdentity, now: number, on: DbHandle): SosResult {
   return transact((tx) => {
-    const latest = encounterRepo.findLatestClinicalByVisit(visitUuid, tx);
+    const latest = latestCard(visitUuid, tx);
     const latestName = latest?.encounter_type_uuid ? encounterTypeName(latest.encounter_type_uuid) : null;
     const latestSos = encounterRepo.findLatestSosByVisit(visitUuid, tx);
 

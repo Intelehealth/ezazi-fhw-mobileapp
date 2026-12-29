@@ -13,7 +13,13 @@ import type { RootStackParamList } from '@/navigation/types';
 import { StageProgressBar } from '../components/StageProgressBar';
 import { TimelineCheckpointCard } from '../components/TimelineCheckpointCard';
 import { TimelineActionBar } from '../components/TimelineActionBar';
-import { EndStage1ChoiceDialog, EndStage2Dialog, MotherDeathDialog, ReferHospitalDialog } from '../components/EndStageDialogs';
+import { EarlyPostpartumView } from '../components/EarlyPostpartumView';
+import {
+  EndStage1ChoiceDialog,
+  EndStage2Dialog,
+  MotherDeathDialog,
+  ReferHospitalDialog,
+} from '../components/EndStageDialogs';
 import { VisitOutcomePanel } from '../components/VisitOutcomePanel';
 import { outcomeView, scrollTargetId, stageHeadings } from '../domain/timelineModel';
 import { usePatientHeaderViewModel } from '../stores/usePatientHeaderViewModel';
@@ -55,12 +61,17 @@ export const TimelineScreen: React.FC<Props> = ({ navigation, route }) => {
   const openingDeliveryForm = useRef(false);
   if (!viewModel) return <View style={styles.screen} />;
   const { checkpoints, activeStage } = viewModel;
+  // Delivery saved (2026-12-29): the Early Postpartum view only, as Figma 1:8567.
+  const showEarlyPostpartum = Boolean(viewModel.delivery) && !viewModel.visitComplete;
   const targetId = scrolledOnOpen.current ? null : scrollTargetId(checkpoints);
   const headings = stageHeadings(checkpoints, activeStage);
   const scrollToTarget = (event: LayoutChangeEvent) => {
     if (scrolledOnOpen.current) return;
     scrolledOnOpen.current = true;
-    scrollRef.current?.scrollTo({ y: Math.max(0, event.nativeEvent.layout.y - spacing.lg), animated: false });
+    scrollRef.current?.scrollTo({
+      y: Math.max(0, event.nativeEvent.layout.y - spacing.lg),
+      animated: false,
+    });
   };
   const { visitUuid } = route.params;
 
@@ -88,7 +99,8 @@ export const TimelineScreen: React.FC<Props> = ({ navigation, route }) => {
       stage === 'stage1'
         ? await viewModel.endStage1(outcome as Stage1OutcomeId, details)
         : await viewModel.endStage2(outcome as Stage2OutcomeId, details);
-    if (result?.kind === 'completeVisit' || result?.kind === 'alreadyCompleted') navigation.popTo('Home');
+    if (result?.kind === 'completeVisit' || result?.kind === 'alreadyCompleted')
+      navigation.popTo('Home');
     else setEndStageFailed(true);
   };
 
@@ -96,8 +108,10 @@ export const TimelineScreen: React.FC<Props> = ({ navigation, route }) => {
   // so the referral and the other endings go straight on: the referral's details, or the write.
   const chooseStage1 = (outcome: Stage1OutcomeId) => {
     if (outcome === STAGE1_OUTCOME.MOVE_TO_STAGE2) setStep({ kind: 'confirmStage2' });
-    else if (outcome === STAGE1_OUTCOME.MOTHER_DEATH) setStep({ kind: 'motherDeath', stage: 'stage1' });
-    else if (outcome === STAGE1_OUTCOME.REFER_OTHER_HOSPITAL) setStep({ kind: 'refer', stage: 'stage1' });
+    else if (outcome === STAGE1_OUTCOME.MOTHER_DEATH)
+      setStep({ kind: 'motherDeath', stage: 'stage1' });
+    else if (outcome === STAGE1_OUTCOME.REFER_OTHER_HOSPITAL)
+      setStep({ kind: 'refer', stage: 'stage1' });
     else void complete('stage1', outcome, { otherComment: undefined });
   };
 
@@ -114,7 +128,8 @@ export const TimelineScreen: React.FC<Props> = ({ navigation, route }) => {
     openingDeliveryForm.current = true;
     try {
       const result = await viewModel.endStage2(STAGE2_OUTCOME.STAGE3_EARLY_POSTPARTUM, {});
-      if (result?.kind === 'openDeliveryForm') navigation.navigate('DeliveryDetails', { visitUuid });
+      if (result?.kind === 'openDeliveryForm')
+        navigation.navigate('DeliveryDetails', { visitUuid });
       else setEndStageFailed(true);
     } finally {
       openingDeliveryForm.current = false;
@@ -123,8 +138,10 @@ export const TimelineScreen: React.FC<Props> = ({ navigation, route }) => {
 
   const chooseStage2 = (outcome: Stage2OutcomeId, otherComment: string) => {
     if (outcome === STAGE2_OUTCOME.STAGE3_EARLY_POSTPARTUM) void openDeliveryForm();
-    else if (outcome === STAGE2_OUTCOME.MOTHER_DEATH) setStep({ kind: 'motherDeath', stage: 'stage2' });
-    else if (outcome === STAGE2_OUTCOME.REFER_OTHER_HOSPITAL) setStep({ kind: 'refer', stage: 'stage2' });
+    else if (outcome === STAGE2_OUTCOME.MOTHER_DEATH)
+      setStep({ kind: 'motherDeath', stage: 'stage2' });
+    else if (outcome === STAGE2_OUTCOME.REFER_OTHER_HOSPITAL)
+      setStep({ kind: 'refer', stage: 'stage2' });
     else void complete('stage2', outcome, { otherComment }); // the banner was the question
   };
 
@@ -135,7 +152,11 @@ export const TimelineScreen: React.FC<Props> = ({ navigation, route }) => {
       <View
         style={[
           styles.stageBarWrap,
-          isTablet && { paddingHorizontal: fromFigma(40), paddingTop: fromFigma(26), paddingBottom: fromFigma(28) },
+          isTablet && {
+            paddingHorizontal: fromFigma(40),
+            paddingTop: fromFigma(26),
+            paddingBottom: fromFigma(28),
+          },
         ]}
       >
         <StageProgressBar activeStage={activeStage} />
@@ -143,50 +164,79 @@ export const TimelineScreen: React.FC<Props> = ({ navigation, route }) => {
 
       <ScrollView
         ref={scrollRef}
+        // A new list when the delivery is saved: the Early Postpartum view starts at the top, never at the old
+        // offset of a long card list, where it would sit out of sight (tablet QA 2026-12-29).
+        key={showEarlyPostpartum ? 'earlyPostpartum' : 'labour'}
         style={styles.flex1}
         contentContainerStyle={[
           styles.listContent,
-          isTablet && { paddingHorizontal: fromFigma(40), paddingTop: fromFigma(36), paddingBottom: fromFigma(24) },
+          isTablet && {
+            paddingHorizontal: fromFigma(40),
+            paddingTop: fromFigma(36),
+            paddingBottom: fromFigma(24),
+          },
         ]}
         showsVerticalScrollIndicator={false}
       >
-        {checkpoints.length === 0 && (
-          <Text style={[styles.stageHeading, isTablet && { fontSize: fromFigma(32), marginBottom: fromFigma(14) }]}>
-            {t('timeline.stageHeading', { label: t(`timeline.stages.${activeStage}`) }).toUpperCase()}
-          </Text>
-        )}
-        {checkpoints.map((checkpoint, index) => (
-          <React.Fragment key={checkpoint.id}>
-            {/* Figma 251:408 heading, over the first card of each stage (Android TimelineAdapter tvStage). */}
-            {headings[index] && (
+        {showEarlyPostpartum && viewModel.delivery ? (
+          <EarlyPostpartumView
+            summary={viewModel.delivery}
+            canEdit={!viewModel.visitComplete}
+            // Edit of the saved delivery is the next step of this task; it only logs until then.
+            onEdit={() => logger.debug('[timeline] Edit delivery tapped')}
+            // The postpartum monitoring set-up is the Stage 4 task; it only logs until then.
+            onSetUpMonitoring={() => logger.debug('[timeline] Set up Monitoring tapped')}
+          />
+        ) : (
+          <>
+            {checkpoints.length === 0 && (
               <Text
                 style={[
                   styles.stageHeading,
-                  index > 0 && styles.laterStageHeading,
                   isTablet && { fontSize: fromFigma(32), marginBottom: fromFigma(14) },
                 ]}
               >
-                {t('timeline.stageHeading', { label: t(`timeline.stages.${headings[index]}`) }).toUpperCase()}
+                {t('timeline.stageHeading', {
+                  label: t(`timeline.stages.${activeStage}`),
+                }).toUpperCase()}
               </Text>
             )}
-          <View
-            testID={LABOUR_TEST_IDS.timeline.card(checkpoint.id)}
-            onLayout={checkpoint.id === targetId ? scrollToTarget : undefined}
-          >
-            <TimelineCheckpointCard
-              checkpoint={checkpoint}
-              isFirst={index === 0}
-              isLast={index === checkpoints.length - 1}
-              onOpen={() => {
-                const { encounterUuid, access } = checkpoint;
-                if (encounterUuid && access && access !== 'none') {
-                  navigation.navigate('CardCapture', { visitUuid, encounterUuid, access });
-                }
-              }}
-            />
-          </View>
-          </React.Fragment>
-        ))}
+            {checkpoints.map((checkpoint, index) => (
+              <React.Fragment key={checkpoint.id}>
+                {/* Figma 251:408 heading, over the first card of each stage (Android TimelineAdapter tvStage). */}
+                {headings[index] && (
+                  <Text
+                    style={[
+                      styles.stageHeading,
+                      index > 0 && styles.laterStageHeading,
+                      isTablet && { fontSize: fromFigma(32), marginBottom: fromFigma(14) },
+                    ]}
+                  >
+                    {t('timeline.stageHeading', {
+                      label: t(`timeline.stages.${headings[index]}`),
+                    }).toUpperCase()}
+                  </Text>
+                )}
+                <View
+                  testID={LABOUR_TEST_IDS.timeline.card(checkpoint.id)}
+                  onLayout={checkpoint.id === targetId ? scrollToTarget : undefined}
+                >
+                  <TimelineCheckpointCard
+                    checkpoint={checkpoint}
+                    isFirst={index === 0}
+                    isLast={index === checkpoints.length - 1}
+                    onOpen={() => {
+                      const { encounterUuid, access } = checkpoint;
+                      if (encounterUuid && access && access !== 'none') {
+                        navigation.navigate('CardCapture', { visitUuid, encounterUuid, access });
+                      }
+                    }}
+                  />
+                </View>
+              </React.Fragment>
+            ))}
+          </>
+        )}
       </ScrollView>
 
       {/* Completed: the outcome instead of the End Stage button and the quick actions (Android setVisitOutcome). */}
@@ -203,7 +253,7 @@ export const TimelineScreen: React.FC<Props> = ({ navigation, route }) => {
           onChat={() => logger.debug('[timeline] Chat tapped')}
           onVideoCall={() => logger.debug('[timeline] Video call tapped')}
           onRx={() => logger.debug('[timeline] Rx tapped')}
-          endStageLabel={t(`timeline.endStage.${activeStage}`)}
+          endStageLabel={viewModel.delivery ? undefined : t(`timeline.endStage.${activeStage}`)}
           onEndStage={endStage}
           endStageDisabled={!viewModel.isVisitHolder}
         />
@@ -236,12 +286,18 @@ export const TimelineScreen: React.FC<Props> = ({ navigation, route }) => {
       <ReferHospitalDialog
         visible={step.kind === 'refer'}
         onCancel={() => setStep({ kind: 'none' })}
-        onDone={(details) => step.kind === 'refer' && void complete(step.stage, STAGE1_OUTCOME.REFER_OTHER_HOSPITAL, details)}
+        onDone={(details) =>
+          step.kind === 'refer' &&
+          void complete(step.stage, STAGE1_OUTCOME.REFER_OTHER_HOSPITAL, details)
+        }
       />
       <MotherDeathDialog
         visible={step.kind === 'motherDeath'}
         onCancel={() => setStep({ kind: 'none' })}
-        onDone={(reason) => step.kind === 'motherDeath' && void complete(step.stage, STAGE1_OUTCOME.MOTHER_DEATH, { reason })}
+        onDone={(reason) =>
+          step.kind === 'motherDeath' &&
+          void complete(step.stage, STAGE1_OUTCOME.MOTHER_DEATH, { reason })
+        }
       />
 
       {/* Nothing was saved (storage error, or the visit changed under a stale screen): say so; the timeline stays. */}

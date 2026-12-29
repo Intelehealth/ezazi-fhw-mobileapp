@@ -14,6 +14,10 @@ export interface DeliveryHeaderPatient {
   name: string;
   /** "EZ-10517 · 28 years · G1", already put together. */
   identityLine: string;
+  /** "EZ-10517": the success dialog's PATIENT ID (2026-12-29). */
+  patientId: string;
+  /** "28 years", the same number as the identity line; null without a date of birth. */
+  ageText: string | null;
 }
 
 // Gravida is an Admission obs, so a new obs row can change the line.
@@ -48,6 +52,8 @@ export function useDeliveryHeaderViewModel(visitUuid: string): DeliveryHeaderPat
     const age = ageInYears(row.dateOfBirth, nowMs()); // null: no date of birth, no age shown
     return {
       name: fullName(row),
+      patientId: ezId,
+      ageText: age === null ? null : t('deliverySummary.ageYears', { age }),
       identityLine:
         age === null
           ? t('delivery.header.identityLineNoAge', { ezId, gravida })

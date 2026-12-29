@@ -13,13 +13,15 @@ import { KeyboardSafeView } from '@/core/ui/KeyboardSafeView';
 import { TabPager } from '@/core/ui/TabPager';
 import { Text } from '@/core/ui/Text';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
-import { showToast } from '@/core/utils/toast';
 import type { RootStackParamList } from '@/navigation/types';
+import type { DeliverySummary } from '@ezazi/clinical-rules';
 
 import { DeliveryActionBar } from '../components/DeliveryActionBar';
+import { DeliverySavedDialog } from '../components/DeliverySavedDialog';
 import { DeliveryTabPage } from '../components/DeliveryTabPage';
 import { useDeliveryChrome } from '../components/useDeliveryChrome';
 import { useDeliveryFormViewModel } from '../stores/useDeliveryFormViewModel';
+import { useDeliveryHeaderViewModel } from '../stores/useDeliveryHeaderViewModel';
 import { DELIVERY_TEST_IDS } from '../testIds';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'DeliveryDetails'>;
@@ -55,14 +57,27 @@ const DeliveryDetailsForm: React.FC<Props> = ({ route, navigation }) => {
     else navigation.goBack();
   };
 
+  // After a save: the success dialog with what was stored (Figma 1:8339; decided 2026-12-29, replaces Android's toast).
+  const [savedSummary, setSavedSummary] = useState<DeliverySummary | null>(null);
+  const patient = useDeliveryHeaderViewModel(visitUuid);
   const form = useDeliveryFormViewModel({
     visitUuid,
-    onSaved: () => {
-      showToast(t('delivery.saved'));
-      leave();
+    onSaved: (summary) => {
+      leaving.current = true; // saved: nothing to discard any more, so no "go back?" question
+      setSavedSummary(summary);
     },
     onAlreadyRecorded: leave,
   });
+  // Continue to Early Postpartum, the ✕ and Back: back to the Timeline. Back to Dashboard: Home.
+  const continueToTimeline = () => {
+    setSavedSummary(null);
+    leave();
+  };
+  const backToDashboard = () => {
+    setSavedSummary(null);
+    leaving.current = true;
+    navigation.popTo('Home');
+  };
 
   // Android: toolbar Back and the system Back ask "Are you sure you want to go back?"; Yes discards and returns.
   useEffect(
@@ -194,6 +209,16 @@ const DeliveryDetailsForm: React.FC<Props> = ({ route, navigation }) => {
             }}
             testID={DELIVERY_TEST_IDS.leaveDialog}
           />
+          {savedSummary && (
+            <DeliverySavedDialog
+              visible
+              kind="saved"
+              patient={patient}
+              summary={savedSummary}
+              onContinue={continueToTimeline}
+              onDashboard={backToDashboard}
+            />
+          )}
         </View>
       </KeyboardSafeView>
     </ControlSkinProvider>

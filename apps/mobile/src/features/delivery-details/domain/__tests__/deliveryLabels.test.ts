@@ -33,7 +33,7 @@ describe('English texts for the delivery form', () => {
     ...VALIDATION.map(([id, reason]) => deliveryValidationMessageKey(id, reason)),
     // The inputs whose control shows a placeholder.
     ...DELIVERY_FIELDS.filter((field) => ['date', 'time', 'dropdown', 'multiDropdown', 'weight', 'text'].includes(DELIVERY_CONTROL[field.id])).map((field) => `delivery.placeholder.${field.id}`),
-    'delivery.title', 'delivery.next', 'delivery.continue', 'delivery.back', 'delivery.save', 'delivery.saved',
+    'delivery.title', 'delivery.next', 'delivery.continue', 'delivery.back', 'delivery.save',
     'delivery.header.gravida', 'delivery.header.gravidaMissing', 'delivery.header.identityLine', 'delivery.header.identityLineNoAge', 'delivery.header.close',
     'delivery.range.between', 'delivery.range.atLeast', 'delivery.range.atMost',
     'delivery.warning.prolongedThirdStage',

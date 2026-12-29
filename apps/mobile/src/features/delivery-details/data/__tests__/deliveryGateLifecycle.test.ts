@@ -83,6 +83,7 @@ describe('delivery form gate lifecycle with the real scan', () => {
     await first.close();
     const second = openDeliveryFormSession(DEV_VISIT_UUID);
     expect(isDeliveryFormOpen(DEV_VISIT_UUID)).toBe(true);
+    const lastCardBefore = names().at(-1);
     clock = NOW + 5 * MINUTE;
     const result = saveDelivery({ visitUuid: DEV_VISIT_UUID, input: form(), openedAtMs: NOW, writer: IDENTITY, now: clock }, db);
     expect(result.kind).toBe('saved');
@@ -90,10 +91,16 @@ describe('delivery form gate lifecycle with the real scan', () => {
     const count = names().length;
     for (const hours of [1, 6, 48]) {
       clock = NOW + hours * 60 * MINUTE;
-      expect(scanVisit(DEV_VISIT_UUID, IDENTITY, clock, db).cardsCreated).toBe(0);
+      const scan = scanVisit(DEV_VISIT_UUID, IDENTITY, clock, db);
+      expect(scan.cardsCreated).toBe(0);
+      expect(scan.decisionPendingSet).toBe(0);
+      expect(scan.nextDueAt).toBeNull();
     }
     expect(names()).toHaveLength(count);
-    expect(names().at(-1)).toBe('Stage3_Hour1_1');
+    // 2026-12-29: the save writes no Stage3_Hour1_1 card, so the last card is still the labour card from before it.
+    expect(names().at(-1)).toBe(lastCardBefore);
+    expect(names().at(-1)).toMatch(/^Stage[12]_/);
+    expect(names().some((name) => name?.startsWith('Stage3_'))).toBe(false);
   });
 
   it('StrictMode-style double mount: a stale first session closing does not unpause the live second one', async () => {
@@ -119,7 +126,9 @@ describe('delivery form gate lifecycle with the real scan', () => {
     clock = NOW + 5 * MINUTE;
     expect(saveDelivery({ visitUuid: DEV_VISIT_UUID, input: form(), openedAtMs: NOW, writer: IDENTITY, now: clock }, db).kind).toBe('saved');
     clock = NOW + 600 * MINUTE;
-    expect(scanVisit(DEV_VISIT_UUID, IDENTITY, clock, db).cardsCreated).toBe(0);
+    const scan = scanVisit(DEV_VISIT_UUID, IDENTITY, clock, db);
+    expect(scan.cardsCreated).toBe(0);
+    expect(scan.nextDueAt).toBeNull();
   });
 
   it('logout resets the gate: a leaked session no longer pauses the visit', () => {

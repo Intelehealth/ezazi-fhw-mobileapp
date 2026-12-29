@@ -25,7 +25,7 @@ describe('DeliveryHeader', () => {
 
   it('shows the patient\'s name and identity line, and closes with the ✕', () => {
     const onClose = jest.fn();
-    render(<DeliveryHeader patient={{ name: 'Priya Jadhav', identityLine: 'EZ-10517 · 28 years · G1' }} onClose={onClose} onViewLcg={jest.fn()} onViewPostpartumReport={jest.fn()} />);
+    render(<DeliveryHeader patient={{ name: 'Priya Jadhav', identityLine: 'EZ-10517 · 28 years · G1', patientId: 'EZ-10517', ageText: '28 years' }} onClose={onClose} onViewLcg={jest.fn()} onViewPostpartumReport={jest.fn()} />);
     expect(screen.getByText('Priya Jadhav')).toBeTruthy();
     expect(screen.getByText('EZ-10517 · 28 years · G1')).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'Close delivery details' }));
@@ -33,7 +33,7 @@ describe('DeliveryHeader', () => {
   });
 
   it('draws the patient name in Lato Black on the tablet and in the default Bold on the phone', () => {
-    const patient = { name: 'Priya Jadhav', identityLine: 'EZ-10517 · 28 years · G1' };
+    const patient = { name: 'Priya Jadhav', identityLine: 'EZ-10517 · 28 years · G1', patientId: 'EZ-10517', ageText: '28 years' };
     const nameStyle = () => StyleSheet.flatten(screen.getByText('Priya Jadhav').props.style);
     (useWindowDimensions as jest.Mock).mockReturnValue({ width: 600, height: 1000, scale: 2, fontScale: 1 });
     const tablet = render(<DeliveryHeader patient={patient} onClose={jest.fn()} onViewLcg={jest.fn()} onViewPostpartumReport={jest.fn()} />);

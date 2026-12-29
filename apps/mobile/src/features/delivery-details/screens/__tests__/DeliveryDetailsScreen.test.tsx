@@ -99,6 +99,7 @@ const setup = () => {
       return jest.fn();
     }),
     goBack: jest.fn(),
+    popTo: jest.fn(),
     dispatch: jest.fn(),
     setOptions: jest.fn(),
   };
@@ -400,12 +401,13 @@ describe('DeliveryDetailsScreen: tabs and Next', () => {
 });
 
 describe('DeliveryDetailsScreen: Save', () => {
-  it("saves once with Android's stored values, says so, and goes back to the Timeline", async () => {
+  it("saves once with Android's stored values, then shows the success dialog (no toast, 2026-12-29); Continue goes back to the Timeline", async () => {
     const { navigation } = setup();
     fillEverything();
     await goThroughTabs();
     fireEvent.press(screen.getByTestId(ID.next));
-    await waitFor(() => expect(navigation.goBack).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByText('Delivery recorded successfully')).toBeTruthy());
+    expect(screen.getByText('Patient details have been saved successfully.')).toBeTruthy();
     expect(saveDelivery).toHaveBeenCalledTimes(1);
     const [call] = saveDelivery.mock.calls[0]!;
     expect(call.input).toMatchObject({
@@ -418,7 +420,32 @@ describe('DeliveryDetailsScreen: Save', () => {
       [F.BIRTH_WEIGHT]: '3000',
       [F.GESTATION]: 'Full-term',
     });
-    expect(showToast).toHaveBeenCalledWith('Delivery outcome details saved successfully');
+    expect(showToast).not.toHaveBeenCalled();
+    expect(navigation.goBack).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByText('Continue to Early Postpartum'));
+    expect(navigation.goBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('Back to Dashboard goes Home', async () => {
+    const first = setup();
+    fillEverything();
+    await goThroughTabs();
+    fireEvent.press(screen.getByTestId(ID.next));
+    await waitFor(() => expect(screen.getByText('Back to Dashboard')).toBeTruthy());
+    fireEvent.press(screen.getByText('Back to Dashboard'));
+    expect(first.navigation.popTo).toHaveBeenCalledWith('Home');
+    expect(first.navigation.goBack).not.toHaveBeenCalled();
+  });
+
+  it('the dialog ✕ continues to the Timeline, like Continue', async () => {
+    const { navigation } = setup();
+    fillEverything();
+    await goThroughTabs();
+    fireEvent.press(screen.getByTestId(ID.next));
+    await waitFor(() => expect(screen.getByTestId(`${ID.savedDialog}-close`)).toBeTruthy());
+    fireEvent.press(screen.getByTestId(`${ID.savedDialog}-close`));
+    expect(navigation.goBack).toHaveBeenCalledTimes(1);
+    expect(navigation.popTo).not.toHaveBeenCalled();
   });
 
   it('leaving after the save does not ask again', async () => {
@@ -426,7 +453,9 @@ describe('DeliveryDetailsScreen: Save', () => {
     fillEverything();
     await goThroughTabs();
     fireEvent.press(screen.getByTestId(ID.next));
-    await waitFor(() => expect(navigation.goBack).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByText('Continue to Early Postpartum')).toBeTruthy());
+    fireEvent.press(screen.getByText('Continue to Early Postpartum'));
+    expect(navigation.goBack).toHaveBeenCalled();
     const event = leave();
     expect(event.preventDefault).not.toHaveBeenCalled();
   });

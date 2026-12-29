@@ -33,6 +33,13 @@ const earliest = (a: number | null, b: number | null): number | null =>
   a === null ? b : b === null ? a : Math.min(a, b);
 
 /**
+ * The visit's delivery is saved. Since 2026-12-29 the save writes no postpartum card (cards start at the postpartum
+ * monitoring set-up), so the latest card is still a Stage 2 card: without this the engine would go on with Stage 2.
+ * Reads obsRepo.hasStage3ObsForVisit (the delivery encounter has live obs), unchanged.
+ */
+const deliverySaved = (visitUuid: string, on: DbHandle): boolean => obsRepo.hasStage3ObsForVisit(visitUuid, on);
+
+/**
  * When the visit's next card (or Decision Pending) falls due, from the same latest card the scan reads.
  * Null once Decision Pending is set after the stage's last card, as Android's `nextDueDelayMillis`:
  * otherwise the alarm would be set for a moment that is always already past.
@@ -40,6 +47,8 @@ const earliest = (a: number | null, b: number | null): number | null =>
 export function nextDueAtForVisit(visitUuid: string, on: DbHandle): number | null {
   // Paused while the delivery form is open: no due time, so no alarm is armed for it (deliveryFormGate).
   if (isDeliveryFormOpen(visitUuid)) return null;
+  // A saved delivery ends Stage 2 for good: nothing more is due from Stage 1 or 2 (decided 2026-12-29).
+  if (deliverySaved(visitUuid, on)) return null;
   const latest = encounterRepo.findLatestClinicalByVisit(visitUuid, on);
   const name = latest?.encounter_type_uuid ? encounterTypeName(latest.encounter_type_uuid) : null;
   if (!latest || !name || !latest.encounter_time) return null;
@@ -91,7 +100,8 @@ export function scanVisit(visitUuid: string, identity: WriterIdentity, now: numb
     const latest = encounterRepo.findLatestClinicalByVisit(visitUuid, tx);
     const name = latest?.encounter_type_uuid ? encounterTypeName(latest.encounter_type_uuid) : null;
 
-    if (latest && name && latest.encounter_time) {
+    // Delivery saved: no further Stage 1 / 2 card or Decision Pending; a card left open is still marked missed.
+    if (latest && name && latest.encounter_time && !deliverySaved(visitUuid, tx)) {
       const step = decideNextStep({ name, encounterTime: latest.encounter_time }, now);
       const typeUuid = step.kind === 'createCard' ? encounterTypeUuid(step.card.name) : null;
       // Android's isEncounterAlreadyAvailable (added after b3ddd15): never a second card of the same name.

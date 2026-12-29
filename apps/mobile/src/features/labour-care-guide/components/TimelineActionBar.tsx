@@ -17,8 +17,11 @@ interface TimelineActionBarProps {
   onChat: () => void;
   onVideoCall: () => void;
   onRx: () => void;
-  /** The end-stage button's label: Android's "End First Stage", "End Second Stage" … for the active stage. */
-  endStageLabel: string;
+  /**
+   * The end-stage button's label: Android's "End First Stage", "End Second Stage" … for the active stage. Without it
+   * there is no End button (after the delivery is saved, Figma 1:8567; 2026-12-29).
+   */
+  endStageLabel?: string;
   onEndStage: () => void;
   /** Android disables End Stage for a nurse who does not hold the visit. */
   endStageDisabled?: boolean;
@@ -105,15 +108,17 @@ export const TimelineActionBar: React.FC<TimelineActionBarProps> = ({
         })}
       </View>
 
-      <AppButton
-        label={endStageLabel}
-        onPress={onEndStage}
-        disabled={endStageDisabled}
-        disabledTone="brand"
-        gradient
-        style={{ marginTop: isTablet ? fromFigma(16) : spacing.md }}
-        testID={LABOUR_TEST_IDS.timeline.endStage}
-      />
+      {endStageLabel !== undefined && (
+        <AppButton
+          label={endStageLabel}
+          onPress={onEndStage}
+          disabled={endStageDisabled}
+          disabledTone="brand"
+          gradient
+          style={{ marginTop: isTablet ? fromFigma(16) : spacing.md }}
+          testID={LABOUR_TEST_IDS.timeline.endStage}
+        />
+      )}
     </View>
   );
 };

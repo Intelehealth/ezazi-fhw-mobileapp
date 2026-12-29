@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { MS_PER_MINUTE, STAGE1_OUTCOME } from '@ezazi/clinical-rules';
 import type {
+  DeliverySummary,
   EndStage2Decision,
   EndStage2Details,
   OutcomeDetails,
@@ -56,6 +57,11 @@ export interface TimelineViewModel {
    */
   sosAvailable: boolean;
   outcome: VisitOutcomeSummary | null;
+  /**
+   * The saved delivery's summary, else null. Saved (Stage 3 done, 2026-12-29): the strip shows "4. Very Early PP",
+   * no End button, SOS disabled until the postpartum work, and the Timeline shows the Early Postpartum view.
+   */
+  delivery: DeliverySummary | null;
   /** One End Stage 1 choice (not Move to Stage 2, see startStage2); null when nothing could be written. */
   endStage1: (outcome: Stage1OutcomeId, details: OutcomeDetails) => Promise<EndStage1Result | null>;
   /** One End Stage 2 choice; null when nothing could be written. */
@@ -117,7 +123,12 @@ export function useTimelineViewModel(visitUuid: string): TimelineViewModel | nul
         const writer = await readWriterIdentity();
         if (!writer) return null;
         const current = readTimeline(visitUuid, providerUuid, getDb());
-        if (endStageOf(current.currentCardName) !== stage || current.visit.visitComplete || !current.visit.isVisitHolder) {
+        if (
+          current.delivery ||
+          endStageOf(current.currentCardName) !== stage ||
+          current.visit.visitComplete ||
+          !current.visit.isVisitHolder
+        ) {
           return null;
         }
         const result = write(writer);
@@ -154,18 +165,20 @@ export function useTimelineViewModel(visitUuid: string): TimelineViewModel | nul
     if (!snapshot) return null;
     return {
       checkpoints: buildCheckpoints(snapshot.cards, snapshot.visit, now),
-      activeStage: activeStageOf(snapshot.currentCardName),
+      activeStage: snapshot.delivery ? 'earlyPostpartum' : activeStageOf(snapshot.currentCardName),
       captureSos,
       startStage2,
-      endStage: endStageOf(snapshot.currentCardName),
+      endStage: snapshot.delivery ? null : endStageOf(snapshot.currentCardName),
       visitComplete: snapshot.visit.visitComplete,
       isVisitHolder: snapshot.visit.isVisitHolder,
       sosAvailable:
         !snapshot.visit.visitComplete &&
         snapshot.visit.isVisitHolder &&
         !snapshot.visit.decisionPending &&
+        !snapshot.delivery && // a saved delivery ends Stage 2: no Stage 2 SOS; the postpartum SOS comes later
         endStageOf(snapshot.currentCardName) !== null,
       outcome: snapshot.outcome,
+      delivery: snapshot.delivery?.summary ?? null,
       endStage1: completeStage1,
       endStage2: completeStage2,
     };

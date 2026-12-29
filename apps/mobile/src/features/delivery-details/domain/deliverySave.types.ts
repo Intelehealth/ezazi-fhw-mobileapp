@@ -26,7 +26,6 @@ export type SaveDeliveryResult =
   | {
       kind: 'saved';
       encounterUuid: string;
-      firstCardUuid: string;
       warnings: readonly DeliveryWarning[];
     }
   | { kind: 'alreadySaved' }

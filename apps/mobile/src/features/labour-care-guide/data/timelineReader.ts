@@ -19,6 +19,7 @@ import {
 import { DECISION_PENDING } from '@/core/db/constants/visit';
 import { encounterRepo, obsRepo, patientRepo, visitAttributeRepo, visitRepo } from '@/core/db/repositories';
 import type { DbHandle } from '@/core/db/tx';
+import { readDeliveryRecord, type DeliveryRecord } from '@/core/delivery/deliveryRecord';
 
 import type { CardVitals } from '../domain/timeline.types';
 import type { PatientRow, TimelineCardRow } from '../domain/timelineModel';
@@ -30,6 +31,8 @@ export interface TimelineSnapshot {
   currentCardName: string | null;
   /** A completed visit's outcome (Android `getCompletedVisitType`); null while the visit is open. */
   outcome: VisitOutcomeSummary | null;
+  /** The saved delivery (Stage 3 done), else null: the Timeline then shows Early Postpartum (2026-12-29). */
+  delivery: DeliveryRecord | null;
 }
 
 // The outcome rows of the VISIT_COMPLETE encounter, by the package's concept key.
@@ -120,5 +123,6 @@ export function readTimeline(visitUuid: string, providerUuid: string | null, on:
     },
     currentCardName: encounterRepo.findCurrentStageName(visitUuid, on),
     outcome: visitCompleteUuid ? readOutcome(visitCompleteUuid, on) : null,
+    delivery: readDeliveryRecord(visitUuid, on),
   };
 }

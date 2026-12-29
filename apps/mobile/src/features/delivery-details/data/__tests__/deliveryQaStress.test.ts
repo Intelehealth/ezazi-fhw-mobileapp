@@ -84,10 +84,6 @@ describe('delivery save: QA stress', () => {
     );
   };
   const deliveryEncounters = (visit = DEV_VISIT_UUID) => encounterRepo.findByVisit(visit, db).filter((e) => e.encounter_type_uuid === DELIVERY_OUTCOME_STAGE3);
-  const latestName = (visit = DEV_VISIT_UUID) => {
-    const latest = encounterRepo.findLatestClinicalByVisit(visit, db);
-    return latest?.encounter_type_uuid ? encounterTypeName(latest.encounter_type_uuid) : null;
-  };
 
   describe('a failure at EVERY write statement rolls everything back', () => {
     // Make the Nth INSERT/UPDATE/DELETE statement throw; prove the whole database is byte-identical afterwards.
@@ -105,7 +101,7 @@ describe('delivery save: QA stress', () => {
 
     it('injects a throw at each write statement of a Live Birth save (all of them)', () => {
       const total = countWrites();
-      expect(total).toBeGreaterThanOrEqual(20); // encounter + 18 obs + card + marker + 2 attrs + visit
+      expect(total).toBeGreaterThanOrEqual(20); // encounter + 18 obs + the encounter's sync mark (no card, attrs or visit since 2026-12-29)
       expect(total).toBeLessThanOrEqual(40); // the it.each below covers writes #1..#40
     });
 
@@ -149,24 +145,14 @@ describe('delivery save: QA stress', () => {
     });
 
     it('a named step failing (each repository call) leaves the database untouched', () => {
-      const real = {
-        insertDelivery: encounterRepo.insertDeliveryOutcomeStage3,
-        insertMany: obsRepo.insertMany,
-        insertCard: encounterRepo.insertCard,
-        insertMarker: obsRepo.insertEncounterType,
-        upsert: visitAttributeRepo.upsertAlways,
-        dirty: visitRepo.markDirty,
-      };
+      // 2026-12-29: the card, card marker, Decision Pending, visit-dirty and VISIT_RISK steps are gone from the save; the
+      // encounter's sync mark (set by the obs write) is now its last step, so rollback is proven there.
       const steps: [string, () => jest.SpyInstance][] = [
         ['delivery encounter', () => jest.spyOn(encounterRepo, 'insertDeliveryOutcomeStage3').mockImplementation(() => { throw new Error('x'); })],
         ['obs', () => jest.spyOn(obsRepo, 'insertMany').mockImplementation(() => { throw new Error('x'); })],
-        ['card', () => jest.spyOn(encounterRepo, 'insertCard').mockImplementation(() => { throw new Error('x'); })],
-        ['card marker', () => jest.spyOn(obsRepo, 'insertEncounterType').mockImplementation(() => { throw new Error('x'); })],
-        ['decision pending', () => jest.spyOn(visitAttributeRepo, 'updateValue').mockImplementation(() => { throw new Error('x'); })],
-        ['visit dirty', () => jest.spyOn(visitRepo, 'markDirty').mockImplementation(() => { throw new Error('x'); })],
-        ['visit risk', () => jest.spyOn(visitAttributeRepo, 'upsertAlways').mockImplementation((v, type, val, on) => { if (type === VISIT_RISK) throw new Error('x'); return real.upsert(v, type, val, on); })],
+        ['encounter sync mark', () => jest.spyOn(encounterRepo, 'markDirty').mockImplementation(() => { throw new Error('x'); })],
       ];
-      // Force Decision Pending to differ from 'false' so its write really happens
+      // Decision Pending differs from 'false': the save must leave it as it is (2026-12-29)
       visitAttributeRepo.upsertLocal(DEV_VISIT_UUID, DECISION_PENDING, 'true', db);
       const before = dump();
       for (const [name, inject] of steps) {
@@ -175,7 +161,17 @@ describe('delivery save: QA stress', () => {
         spy.mockRestore();
         expect([name, dump() === before]).toEqual([name, true]);
       }
+      // The removed steps are never reached by a successful save (Android wrote them; dropped 2026-12-29).
+      const removed = [
+        jest.spyOn(encounterRepo, 'insertCard'),
+        jest.spyOn(obsRepo, 'insertEncounterType'),
+        jest.spyOn(visitAttributeRepo, 'updateValue'),
+        jest.spyOn(visitAttributeRepo, 'upsertAlways'),
+        jest.spyOn(visitRepo, 'markDirty'),
+      ];
       expect(save(LIVE).kind).toBe('saved');
+      for (const spy of removed) expect(spy).not.toHaveBeenCalled();
+      expect(visitAttributeRepo.findValue(DEV_VISIT_UUID, DECISION_PENDING, db)).toBe('true');
     });
 
     it('a throw thrown as a non-Error (string / undefined) is still reported as failed and rolled back', () => {
@@ -191,12 +187,12 @@ describe('delivery save: QA stress', () => {
   });
 
   describe('re-entry', () => {
-    it('ten rapid saves: exactly one wins, the others are alreadySaved, one encounter, one card', () => {
+    it('ten rapid saves: exactly one wins, the others are alreadySaved, one encounter, no postpartum card (Android wrote one; dropped 2026-12-29)', () => {
       const kinds = Array.from({ length: 10 }, (_, i) => save(LIVE, { now: NOW + i * 1000 }).kind);
       expect(kinds.filter((k) => k === 'saved')).toHaveLength(1);
       expect(kinds.filter((k) => k === 'alreadySaved')).toHaveLength(9);
       expect(deliveryEncounters()).toHaveLength(1);
-      expect(encounterRepo.findByVisit(DEV_VISIT_UUID, db).filter((e) => encounterTypeName(e.encounter_type_uuid ?? '') === 'Stage3_Hour1_1')).toHaveLength(1);
+      expect(encounterRepo.findByVisit(DEV_VISIT_UUID, db).filter((e) => encounterTypeName(e.encounter_type_uuid ?? '') === 'Stage3_Hour1_1')).toHaveLength(0);
     });
 
     it('an invalid save followed by a valid one: the invalid wrote nothing, the valid saves', () => {
@@ -261,10 +257,16 @@ describe('delivery save: QA stress', () => {
     });
 
     it('a Stage3_Hour1_1 card voided by a sync pull does not mark the postpartum as started', () => {
-      expect(save(LIVE).kind).toBe('saved');
-      const card = encounterRepo.findLatestClinicalByVisit(DEV_VISIT_UUID, db)!;
-      expect(card.uuid).toBeTruthy();
+      // 2026-12-29: the save writes no Stage3_Hour1_1 card any more, so the card is written here, as a pulled row would be.
+      const card = transact((tx) => {
+        const { writeCard } = jest.requireActual('@/core/db/card');
+        return writeCard({ visitUuid: DEV_VISIT_UUID, cardName: 'Stage3_Hour1_1', encounterTime: '2026-10-23 09:59:00', privacyNoticeValue: 'true', marker: 'NORMAL' }, WRITER, tx) as string;
+      }, db);
       expect(readDeliveryContext(DEV_VISIT_UUID, db).postpartumStarted).toBe(true);
+      encounterRepo.markVoidedFromServer(card, db);
+      expect(readDeliveryContext(DEV_VISIT_UUID, db).postpartumStarted).toBe(false);
+      expect(save(LIVE).kind).toBe('saved');
+      expect(readDeliveryContext(DEV_VISIT_UUID, db).postpartumStarted).toBe(false); // the save adds no card of its own
     });
 
     it('two delivery encounters on one visit (pulled row + local): only the saved one gets the new obs', () => {
@@ -297,22 +299,17 @@ describe('delivery save: QA stress', () => {
     });
   });
 
-  describe('what a successful save writes (sync flags, first card, Decision Pending, risk)', () => {
-    it('the first card Stage3_Hour1_1 is exactly one card, NORMAL marker, privacy true, unsynced, timed at the save, with one marker obs', () => {
+  describe('what a successful save writes (sync flags; since 2026-12-29 no first card, Decision Pending or risk)', () => {
+    it('writes no first card: no Stage3_Hour1_1 and no NORMAL marker, only the delivery encounter (Android wrote Stage3_Hour1_1 + NORMAL at the save; dropped 2026-12-29)', () => {
+      const before = encounterRepo.findByVisit(DEV_VISIT_UUID, db).map((e) => e.uuid);
       const result = save(LIVE);
       expect(result.kind).toBe('saved');
+      expect(result).not.toHaveProperty('firstCardUuid');
       const cards = encounterRepo.findByVisit(DEV_VISIT_UUID, db).filter((e) => encounterTypeName(e.encounter_type_uuid ?? '') === 'Stage3_Hour1_1');
-      expect(cards).toHaveLength(1);
-      const card = encounterRepo.findByUuid(cards[0].uuid, db)!;
-      expect(card.encounter_time).toBe('2026-10-23 10:00:00');
-      expect(card.privacynotice_value).toBe('true');
-      expect(card.sync).toBe(SYNC_DIRTY);
-      expect(card.voided).toBe(0);
-      expect(card.provider_uuid).toBe(WRITER.providerUuid);
-      const markers = obsRepo.listByEncounter(card.uuid, db);
-      expect(markers).toHaveLength(1);
-      expect(markers[0].value).toBe('NORMAL');
-      expect(markers[0].sync).toBe(SYNC_DIRTY);
+      expect(cards).toHaveLength(0);
+      const added = encounterRepo.findByVisit(DEV_VISIT_UUID, db).filter((e) => !before.includes(e.uuid));
+      expect(added.map((e) => e.encounter_type_uuid)).toEqual([DELIVERY_OUTCOME_STAGE3]);
+      expect(obsRepo.getEncounterTypeValue(added[0].uuid, db)).toBeNull(); // no NORMAL marker on the delivery encounter
     });
 
     it.each([
@@ -321,43 +318,48 @@ describe('delivery save: QA stress', () => {
       ['false', '3'],
       ['false', '0'],
       ['TRUE', 'x'],
-    ])('Decision Pending %s / VISIT_RISK %s before: false / 0 after, and the visit always marked dirty (VISIT_RISK is always rewritten)', (dp, risk) => {
+    ])('Decision Pending %s / VISIT_RISK %s before: the same after, and the visit stays clean (Android wrote false / 0 and marked the visit; dropped 2026-12-29)', (dp, risk) => {
       visitAttributeRepo.upsertLocal(DEV_VISIT_UUID, DECISION_PENDING, dp, db);
       visitAttributeRepo.upsertLocal(DEV_VISIT_UUID, VISIT_RISK, risk, db);
       visitRepo.markSynced(DEV_VISIT_UUID, db);
       expect(visitRepo.findDirty(db).map((v) => v.uuid)).not.toContain(DEV_VISIT_UUID);
       expect(save(LIVE).kind).toBe('saved');
-      expect(visitAttributeRepo.findValue(DEV_VISIT_UUID, DECISION_PENDING, db)).toBe('false');
-      expect(visitAttributeRepo.findValue(DEV_VISIT_UUID, VISIT_RISK, db)).toBe('0');
-      // VISIT_RISK is always rewritten and the visit marked with it, so the push carries the risk (2026-12-23)
-      expect(visitRepo.findDirty(db).map((v) => v.uuid)).toContain(DEV_VISIT_UUID);
+      expect(visitAttributeRepo.findValue(DEV_VISIT_UUID, DECISION_PENDING, db)).toBe(dp);
+      expect(visitAttributeRepo.findValue(DEV_VISIT_UUID, VISIT_RISK, db)).toBe(risk);
+      // 2026-12-29: VISIT_RISK is no longer rewritten by the save, so the visit is not marked for sync by it
+      expect(visitRepo.findDirty(db).map((v) => v.uuid)).not.toContain(DEV_VISIT_UUID);
     });
 
-    it('when Decision Pending is already false it is left alone, but the visit is still marked dirty for the rewritten VISIT_RISK', () => {
+    it('Decision Pending false is left alone, every visit attribute row is untouched and the visit stays clean (Android rewrote VISIT_RISK and marked the visit; dropped 2026-12-29)', () => {
       visitRepo.markSynced(DEV_VISIT_UUID, db);
       expect(visitAttributeRepo.findValue(DEV_VISIT_UUID, DECISION_PENDING, db)).toBe('false');
+      const attributeRows = () => db.all(sql`SELECT * FROM tbl_visit_attribute WHERE visit_uuid = ${DEV_VISIT_UUID} ORDER BY visit_attribute_type_uuid`);
       const decisionRowBefore = db.all(sql`SELECT * FROM tbl_visit_attribute WHERE visit_uuid = ${DEV_VISIT_UUID} AND visit_attribute_type_uuid = ${DECISION_PENDING}`);
+      const rowsBefore = attributeRows();
       save(LIVE);
-      // Android returns early for Decision Pending: its row is untouched
+      // Decision Pending's row is untouched (Android also returned early here)
       expect(db.all(sql`SELECT * FROM tbl_visit_attribute WHERE visit_uuid = ${DEV_VISIT_UUID} AND visit_attribute_type_uuid = ${DECISION_PENDING}`)).toEqual(decisionRowBefore);
-      expect(visitRepo.findDirty(db).map((v) => v.uuid)).toContain(DEV_VISIT_UUID);
+      expect(attributeRows()).toEqual(rowsBefore);
+      expect(visitRepo.findDirty(db).map((v) => v.uuid)).not.toContain(DEV_VISIT_UUID);
     });
 
-    it('when Decision Pending was not false the visit is marked dirty (a row changed)', () => {
+    it('Decision Pending true stays true and the visit stays clean (Android set it to false and marked the visit; dropped 2026-12-29)', () => {
       visitAttributeRepo.upsertLocal(DEV_VISIT_UUID, DECISION_PENDING, 'true', db);
       visitRepo.markSynced(DEV_VISIT_UUID, db);
       save(LIVE);
-      expect(visitRepo.findDirty(db).map((v) => v.uuid)).toContain(DEV_VISIT_UUID);
+      expect(visitAttributeRepo.findValue(DEV_VISIT_UUID, DECISION_PENDING, db)).toBe('true');
+      expect(visitRepo.findDirty(db).map((v) => v.uuid)).not.toContain(DEV_VISIT_UUID);
     });
 
-    it('a visit with no Decision Pending row gets none (Android updates an existing row only); the visit is marked for VISIT_RISK', () => {
+    it('a visit with no Decision Pending row gets none, and no VISIT_RISK row is written (Android wrote VISIT_RISK 0 and marked the visit; dropped 2026-12-29)', () => {
       db.run(sql`DELETE FROM tbl_visit_attribute WHERE visit_uuid = ${DEV_VISIT_UUID} AND visit_attribute_type_uuid = ${DECISION_PENDING}`);
       expect(visitAttributeRepo.findValue(DEV_VISIT_UUID, DECISION_PENDING, db)).toBeNull();
+      expect(visitAttributeRepo.findValue(DEV_VISIT_UUID, VISIT_RISK, db)).toBeNull();
       visitRepo.markSynced(DEV_VISIT_UUID, db);
       expect(save(LIVE).kind).toBe('saved');
       expect(visitAttributeRepo.findValue(DEV_VISIT_UUID, DECISION_PENDING, db)).toBeNull();
-      expect(visitAttributeRepo.findValue(DEV_VISIT_UUID, VISIT_RISK, db)).toBe('0');
-      expect(visitRepo.findDirty(db).map((v) => v.uuid)).toContain(DEV_VISIT_UUID);
+      expect(visitAttributeRepo.findValue(DEV_VISIT_UUID, VISIT_RISK, db)).toBeNull();
+      expect(visitRepo.findDirty(db).map((v) => v.uuid)).not.toContain(DEV_VISIT_UUID);
     });
 
     it('an invalid or failed save leaves the visit clean', () => {
@@ -369,10 +371,12 @@ describe('delivery save: QA stress', () => {
       expect(SYNC_CLEAN).toBeDefined();
     });
 
-    it('every row the save wrote is dirty and none is voided; only the delivery obs carry created_date = save time', () => {
+    it('every row the save wrote (the delivery encounter and its obs) is dirty and none is voided; the obs carry created_date = save time', () => {
       save(LIVE);
+      // 2026-12-29: the delivery encounter is the only encounter written (Android also wrote Stage3_Hour1_1)
       const enc = encounterRepo.findByVisit(DEV_VISIT_UUID, db).filter((e) => e.encounter_type_uuid === DELIVERY_OUTCOME_STAGE3 || encounterTypeName(e.encounter_type_uuid ?? '') === 'Stage3_Hour1_1');
-      expect(enc).toHaveLength(2);
+      expect(enc).toHaveLength(1);
+      expect(enc[0].encounter_type_uuid).toBe(DELIVERY_OUTCOME_STAGE3);
       for (const e of enc) {
         const row = encounterRepo.findByUuid(e.uuid, db)!;
         expect(row.sync).toBe(SYNC_DIRTY);
@@ -381,6 +385,7 @@ describe('delivery save: QA stress', () => {
           expect(o.sync).toBe(SYNC_DIRTY);
           expect(o.voided).toBe(0);
           expect(o.encounteruuid).toBe(e.uuid);
+          expect(o.created_date).toBe('2026-10-23 10:00:00');
         }
       }
     });
@@ -396,19 +401,29 @@ describe('delivery save: QA stress', () => {
     it('the clock is the caller\'s: openedAtMs and now are written verbatim, in different places', () => {
       save(LIVE, { openedAtMs: Date.UTC(2026, 9, 23, 9, 1, 2), now: Date.UTC(2026, 9, 23, 10, 3, 4) });
       expect(deliveryEncounters()[0].encounter_time).toBe('2026-10-23 09:01:02');
-      expect(encounterRepo.findLatestClinicalByVisit(DEV_VISIT_UUID, db)!.encounter_time).toBe('2026-10-23 10:03:04');
+      // 2026-12-29: `now` is now written only as the obs created_date (it timed the first card before)
+      for (const o of obsRepo.listByEncounter(deliveryEncounters()[0].uuid, db)) expect(o.created_date).toBe('2026-10-23 10:03:04');
     });
   });
 
   describe('Timeline and stage reads after the save', () => {
-    it('the delivery encounter is not on the timeline; the first postpartum card is the last card', () => {
+    it('the delivery encounter is not on the timeline, and the save adds no card: the last labour card stays the last card (Android added Stage3_Hour1_1; dropped 2026-12-29)', () => {
       const before = encounterRepo.findTimelineByVisit(DEV_VISIT_UUID, db).map((e) => e.uuid);
       save(LIVE);
       const after = encounterRepo.findTimelineByVisit(DEV_VISIT_UUID, db);
       expect(after.map((e) => e.encounter_type_uuid)).not.toContain(DELIVERY_OUTCOME_STAGE3);
-      expect(after).toHaveLength(before.length + 1);
-      expect(encounterTypeName(after.at(-1)!.encounter_type_uuid ?? '')).toBe('Stage3_Hour1_1');
-      expect(encounterRepo.findLatestClinicalByVisit(DEV_VISIT_UUID, db)!.uuid).toBe(after.at(-1)!.uuid);
+      expect(after.map((e) => e.uuid)).toEqual(before);
+      expect(encounterTypeName(after.at(-1)!.encounter_type_uuid ?? '')).toBe('Stage1_Hour2_2');
+    });
+
+    // With no card after it, the delivery encounter is the newest row, and the repository's latest clinical read (an
+    // Android port) returns it. The labour callers skip it: the engine stops on a saved delivery, SOS reads the last
+    // card (decided 2026-12-29; labourRepository tests).
+    it('the repository\'s latest clinical encounter is the delivery encounter after the save; the last card is unchanged', () => {
+      save(LIVE);
+      const after = encounterRepo.findTimelineByVisit(DEV_VISIT_UUID, db);
+      expect(encounterRepo.findLatestClinicalByVisit(DEV_VISIT_UUID, db)!.encounter_type_uuid).toBe(DELIVERY_OUTCOME_STAGE3);
+      expect(encounterTypeName(after.at(-1)!.encounter_type_uuid ?? '')).toBe('Stage1_Hour2_2');
     });
 
     it('a voided delivery encounter and an Admission encounter are never on the timeline either', () => {
@@ -420,11 +435,14 @@ describe('delivery save: QA stress', () => {
 
     it('the card engine never writes another card or Decision Pending for the saved visit, at any later time', () => {
       save(LIVE);
+      const timelineAfterSave = encounterRepo.findTimelineByVisit(DEV_VISIT_UUID, db).map((e) => e.uuid);
       for (const hours of [0, 1, 5, 24, 24 * 30]) {
         const r = scanVisit(DEV_VISIT_UUID, WRITER, NOW + hours * 60 * MINUTE, db);
         expect(r).toMatchObject({ cardsCreated: 0, decisionPendingSet: 0, nextDueAt: null });
       }
-      expect(latestName()).toBe('Stage3_Hour1_1');
+      // 2026-12-29: no postpartum card from the save either; the Timeline is as it was after the save
+      expect(encounterRepo.findTimelineByVisit(DEV_VISIT_UUID, db).map((e) => e.uuid)).toEqual(timelineAfterSave);
+      expect(encounterRepo.isStage3Started(DEV_VISIT_UUID, db)).toBe(false);
     });
   });
 
@@ -435,7 +453,7 @@ describe('delivery save: QA stress', () => {
     const saveFor = (visit: string, input: DeliveryInput, extra: Partial<Parameters<typeof saveDelivery>[0]> = {}) =>
       saveDelivery({ visitUuid: visit, input, openedAtMs: OPENED, writer: WRITER, now: NOW, ...extra }, db);
 
-    it('saves for visit A then B: each has its own encounter, obs and card, with no cross-talk', () => {
+    it('saves for visit A then B: each has its own encounter and obs, with no cross-talk and no postpartum card (Android wrote one per visit; dropped 2026-12-29)', () => {
       const a = saveFor(DEV_VISIT_UUID, { ...LIVE, [F.SEX]: 'Female' });
       const b = saveFor(DEV_LIVE_VISIT_UUID, { ...LIVE, [F.SEX]: 'Male' });
       expect([a.kind, b.kind]).toEqual(['saved', 'saved']);
@@ -446,9 +464,9 @@ describe('delivery save: QA stress', () => {
       };
       expect(sexOf(DEV_VISIT_UUID)).toBe('Female');
       expect(sexOf(DEV_LIVE_VISIT_UUID)).toBe('Male');
-      expect(latestName(DEV_VISIT_UUID)).toBe('Stage3_Hour1_1');
-      expect(latestName(DEV_LIVE_VISIT_UUID)).toBe('Stage3_Hour1_1');
-      expect(a.kind === 'saved' && b.kind === 'saved' && a.encounterUuid !== b.encounterUuid && a.firstCardUuid !== b.firstCardUuid).toBe(true);
+      expect(encounterRepo.isStage3Started(DEV_VISIT_UUID, db)).toBe(false);
+      expect(encounterRepo.isStage3Started(DEV_LIVE_VISIT_UUID, db)).toBe(false);
+      expect(a.kind === 'saved' && b.kind === 'saved' && a.encounterUuid !== b.encounterUuid).toBe(true);
     });
 
     it('interleaved: A invalid, B valid, A valid, B again: B second is alreadySaved, A is unaffected by B', () => {

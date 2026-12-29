@@ -18,4 +18,7 @@ export const DELIVERY_TEST_IDS = {
   leaveDialog: 'delivery-leave-dialog',
   saveFailedDialog: 'delivery-save-failed-dialog',
   alreadyRecordedDialog: 'delivery-already-recorded-dialog',
+  /** After the save (Figma 1:8339): the success dialog and its summary card. */
+  savedDialog: 'delivery-saved-dialog',
+  savedSummary: 'delivery-saved-summary',
 } as const;

@@ -96,6 +96,13 @@ let db: DbHandle;
 let clock: number; // the form's "now": real time, fixed per test
 let navigation: { addListener: jest.Mock; goBack: jest.Mock; dispatch: jest.Mock; setOptions: jest.Mock };
 
+/** Since 2026-12-29 a save shows the success dialog; Continue goes back to the Timeline. */
+async function continueAfterSave(): Promise<void> {
+  await waitFor(() => expect(screen.getByTestId(`${ID.savedDialog}-confirm`)).toBeTruthy());
+  fireEvent.press(screen.getByTestId(`${ID.savedDialog}-confirm`));
+  await waitFor(() => expect(navigation.goBack).toHaveBeenCalledTimes(1));
+}
+
 const field = (id: string) => ID.field(id);
 const press = (testID: string) => fireEvent.press(screen.getByTestId(testID));
 const choose = (id: string, value: string) => press(`${field(id)}-${value}`);
@@ -192,7 +199,7 @@ afterEach(() => {
 jest.setTimeout(60000);
 
 describe('screen -> real repository: a FULL Live Birth (all 26 inputs, optional and conditional ones included)', () => {
-  it('stores Android strings, concept uuids, creator null, sync flags, the first card and the visit flags', async () => {
+  it('stores Android strings, concept uuids, creator null and sync flags; no first card and the visit flags unchanged (Android wrote the card, Decision Pending and VISIT_RISK; dropped 2026-12-29)', async () => {
     const { delivery, placenta } = setTimes();
     mount();
     // tab 1: Other mode with text, a tear with its degree
@@ -230,7 +237,7 @@ describe('screen -> real repository: a FULL Live Birth (all 26 inputs, optional 
     type(F.CONGENITAL_ANOMALY_OTHER, 'Webbed fingers');
 
     await pressSave();
-    await waitFor(() => expect(navigation.goBack).toHaveBeenCalledTimes(1));
+    await continueAfterSave();
 
     const obs = obsByConcept();
     expect(obs).toEqual({
@@ -274,26 +281,25 @@ describe('screen -> real repository: a FULL Live Birth (all 26 inputs, optional 
     }
     expect(obsRepo.listByEncounter(encounter.uuid, db)).toHaveLength(20);
 
-    // first postpartum card + NORMAL marker, Decision Pending already false (no row change, visit not unsynced), risk 0
-    expect(cardNames()).toEqual(['Stage3_Hour1_1']);
-    const card = encounterRepo.findLatestClinicalByVisit(DEV_VISIT_UUID, db)!;
-    expect(obsRepo.getEncounterTypeValue(card.uuid, db)).toBe('NORMAL');
-    expect(card.sync).toBe(SYNC_DIRTY);
+    // 2026-12-29: no postpartum card (no Stage3_Hour1_1, no NORMAL marker); Decision Pending and VISIT_RISK keep the
+    // values they had before the save, and the visit is not marked for sync by it
+    expect(cardNames()).toEqual([]);
+    expect(obsRepo.getEncounterTypeValue(encounter.uuid, db)).toBeNull();
     expect(visitAttributeRepo.findValue(DEV_VISIT_UUID, DECISION_PENDING, db)).toBe('false');
-    expect(visitAttributeRepo.findValue(DEV_VISIT_UUID, VISIT_RISK, db)).toBe('0');
-    // VISIT_RISK is always rewritten, so the visit is marked and the push carries it (2026-12-23)
-    expect(visitRepo.findDirty(db).map((v) => v.uuid)).toContain(DEV_VISIT_UUID);
+    expect(visitAttributeRepo.findValue(DEV_VISIT_UUID, VISIT_RISK, db)).toBeNull();
+    expect(visitRepo.findDirty(db).map((v) => v.uuid)).not.toContain(DEV_VISIT_UUID);
   });
 
-  it('Decision Pending "true" is updated to "false" and only then the visit is marked for sync', async () => {
+  it('Decision Pending "true" stays "true" and the visit is not marked for sync (Android set it to "false"; dropped 2026-12-29)', async () => {
     visitAttributeRepo.updateValue(DEV_VISIT_UUID, DECISION_PENDING, 'true', db);
     setTimes();
     mount();
     minimalLive();
     await pressSave();
-    await waitFor(() => expect(navigation.goBack).toHaveBeenCalledTimes(1));
-    expect(visitAttributeRepo.findValue(DEV_VISIT_UUID, DECISION_PENDING, db)).toBe('false');
-    expect(visitRepo.findDirty(db).map((v) => v.uuid)).toContain(DEV_VISIT_UUID);
+    await continueAfterSave();
+    expect(deliveryEncounters()).toHaveLength(1);
+    expect(visitAttributeRepo.findValue(DEV_VISIT_UUID, DECISION_PENDING, db)).toBe('true');
+    expect(visitRepo.findDirty(db).map((v) => v.uuid)).not.toContain(DEV_VISIT_UUID);
   });
 });
 
@@ -327,7 +333,7 @@ describe('screen -> real repository: a FULL Still Birth', () => {
     mount();
     fullStill(kind);
     await pressSave();
-    await waitFor(() => expect(navigation.goBack).toHaveBeenCalledTimes(1));
+    await continueAfterSave();
     const obs = obsByConcept();
     expect(obs[UUID.BIRTH_TYPE]).toBe(storedType);
     expect(obs[UUID.BIRTH_WEIGHT]).toBe('1800');
@@ -380,7 +386,7 @@ describe('screen -> real repository: rejections write nothing', () => {
     mount();
     minimalLive();
     await pressSave();
-    await waitFor(() => expect(navigation.goBack).toHaveBeenCalledTimes(1));
+    await continueAfterSave();
     expect(deliveryEncounters()).toHaveLength(1);
   });
 
@@ -417,7 +423,7 @@ describe('screen -> real repository: rejections write nothing', () => {
     press(field(F.PLACENTA_DATE));
     press(field(F.PLACENTA_TIME));
     await pressSave();
-    await waitFor(() => expect(navigation.goBack).toHaveBeenCalledTimes(1));
+    await continueAfterSave();
   });
 
   it('the caution is gone at exactly 30 minutes and the placenta at 0 minutes is refused', async () => {
@@ -440,7 +446,7 @@ describe('screen -> real repository: second save, rollback, already recorded', (
     const first = mount();
     minimalLive();
     await pressSave();
-    await waitFor(() => expect(navigation.goBack).toHaveBeenCalledTimes(1));
+    await continueAfterSave();
     first.unmount();
     const before = dump();
     mount();
@@ -464,12 +470,12 @@ describe('screen -> real repository: second save, rollback, already recorded', (
     await act(async () => {
       fireEvent.press(screen.getByTestId(ID.next));
     });
-    await waitFor(() => expect(navigation.goBack).toHaveBeenCalledTimes(1));
+    await continueAfterSave();
     expect(deliveryEncounters()).toHaveLength(1);
-    expect(cardNames()).toEqual(['Stage3_Hour1_1']);
+    expect(cardNames()).toEqual([]); // 2026-12-29: the save writes no postpartum card
   });
 
-  it('two taps on Save in one instant: one encounter, one card', async () => {
+  it('two taps on Save in one instant: one encounter, no postpartum card (Android wrote one; dropped 2026-12-29)', async () => {
     setTimes();
     mount();
     minimalLive();
@@ -478,8 +484,8 @@ describe('screen -> real repository: second save, rollback, already recorded', (
       fireEvent.press(screen.getByTestId(ID.next));
       fireEvent.press(screen.getByTestId(ID.next));
     });
-    await waitFor(() => expect(navigation.goBack).toHaveBeenCalled());
+    await continueAfterSave();
     expect(deliveryEncounters()).toHaveLength(1);
-    expect(cardNames()).toEqual(['Stage3_Hour1_1']);
+    expect(cardNames()).toEqual([]);
   });
 });

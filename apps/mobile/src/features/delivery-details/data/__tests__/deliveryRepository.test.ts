@@ -10,7 +10,7 @@ import { DEV_PATIENT, DEV_VISIT_UUID } from '@/core/db/seeds/devPatient.data';
 import { SYNC_DIRTY } from '@/core/db/syncFlags';
 import { transact, type DbHandle } from '@/core/db/tx';
 import { createTestDb, type TestDb } from '@/core/db/__tests__/helpers/testDb';
-import { scanVisit } from '@/core/services/cardGeneration/scan';
+import { nextDueAtForVisit, scanVisit } from '@/core/services/cardGeneration/scan';
 import { utcOffsetMinutesAt } from '@/core/utils/datetime';
 
 import { readDeliveryContext } from '../deliveryReader';
@@ -90,8 +90,17 @@ describe('delivery repository', () => {
     const latest = encounterRepo.findLatestClinicalByVisit(DEV_VISIT_UUID, db);
     return latest?.encounter_type_uuid ? encounterTypeName(latest.encounter_type_uuid) : null;
   };
+  const encounterUuids = () => encounterRepo.findByVisit(DEV_VISIT_UUID, db).map((e) => e.uuid);
+  /** The newest card: the latest clinical encounter other than the delivery encounter (2026-12-29: no card follows it). */
+  const latestCardName = () => {
+    const names = encounterRepo
+      .findByVisit(DEV_VISIT_UUID, db) // newest first
+      .map((e) => (e.encounter_type_uuid ? encounterTypeName(e.encounter_type_uuid) : null));
+    return names.find((name) => name?.startsWith('Stage')) ?? null;
+  };
 
-  it('saves a Live Birth the way Android does: delivery encounter, obs, first postpartum card, flags', () => {
+  it('saves a Live Birth: the delivery encounter and its obs only (Android also wrote the first postpartum card, Decision Pending and VISIT_RISK; dropped 2026-12-29)', () => {
+    const before = encounterUuids();
     const result = save(LIVE);
     expect(result.kind).toBe('saved');
 
@@ -119,19 +128,18 @@ describe('delivery repository', () => {
       expect(row.created_date).toBe('2026-10-23 10:00:00');
     }
 
-    // The first postpartum card, timed at the save, with the NORMAL marker; it is now the latest card.
-    expect(latestName()).toBe('Stage3_Hour1_1');
-    const card = encounterRepo.findLatestClinicalByVisit(DEV_VISIT_UUID, db)!;
-    expect(card.encounter_time).toBe('2026-10-23 10:00:00');
-    expect(card.privacynotice_value).toBe('true');
-    expect(obsRepo.getEncounterTypeValue(card.uuid, db)).toBe('NORMAL');
-    expect(result.kind === 'saved' && result.firstCardUuid).toBe(card.uuid);
+    // 2026-12-29: no postpartum card is written: the delivery encounter is the only new row, and the last labour card
+    // is still the newest card.
+    expect(encounterUuids().filter((uuid) => !before.includes(uuid))).toEqual([encounter.uuid]);
+    expect(encounterRepo.isStage3Started(DEV_VISIT_UUID, db)).toBe(false);
+    expect(latestCardName()).toBe('Stage1_Hour2_2');
+    expect(result).not.toHaveProperty('firstCardUuid');
 
+    // 2026-12-29: Decision Pending and VISIT_RISK keep their values from before the save, and the visit is not marked
+    // for sync by it (Android rewrote VISIT_RISK '0' and unsynced the visit).
     expect(visitAttributeRepo.findValue(DEV_VISIT_UUID, DECISION_PENDING, db)).toBe('false');
-    expect(visitAttributeRepo.findValue(DEV_VISIT_UUID, VISIT_RISK, db)).toBe('0');
-    // Decision Pending was already 'false', so Android's updateVisitDecisionPendingFlag returns early and leaves it; but
-    // VISIT_RISK is always rewritten, and the visit is marked with it so the push carries the risk (2026-12-23).
-    expect(visitRepo.findDirty(db).map((v) => v.uuid)).toContain(DEV_VISIT_UUID);
+    expect(visitAttributeRepo.findValue(DEV_VISIT_UUID, VISIT_RISK, db)).toBeNull();
+    expect(visitRepo.findDirty(db).map((v) => v.uuid)).not.toContain(DEV_VISIT_UUID);
   });
 
   it('a Stillbirth writes only the Stillbirth obs: no APGAR, resuscitation, skin-to-skin or breastfeeding', () => {
@@ -184,16 +192,16 @@ describe('delivery repository', () => {
   });
 
   it('rolls everything back when a late step fails (Android leaves a half-saved visit)', () => {
-    const real = visitAttributeRepo.upsertAlways;
-    jest.spyOn(visitAttributeRepo, 'upsertAlways').mockImplementation((visit, type, value, on) => {
-      if (type === VISIT_RISK) throw new Error('disk full');
-      return real(visit, type, value, on);
+    // 2026-12-29: the last step is now the obs write's parent mark (the VISIT_RISK rewrite that failed here is gone).
+    jest.spyOn(encounterRepo, 'markDirty').mockImplementation(() => {
+      throw new Error('disk full');
     });
     const result = save(LIVE);
     expect(result.kind).toBe('failed');
     expect(deliveryEncounters()).toHaveLength(0);
+    expect(obsRepo.hasStage3ObsForVisit(DEV_VISIT_UUID, db)).toBe(false); // the obs inserted before the failure are gone
     expect(latestName()).toBe('Stage1_Hour2_2'); // no Stage 3 card
-    expect(visitAttributeRepo.findValue(DEV_VISIT_UUID, DECISION_PENDING, db)).toBe('false'); // as seeded, not re-written
+    expect(visitAttributeRepo.findValue(DEV_VISIT_UUID, DECISION_PENDING, db)).toBe('false'); // as seeded
     expect(visitAttributeRepo.findValue(DEV_VISIT_UUID, VISIT_RISK, db)).toBeNull();
     jest.restoreAllMocks();
     expect(save(LIVE).kind).toBe('saved'); // the form can simply be saved again
@@ -263,12 +271,16 @@ describe('delivery repository', () => {
 
   it('after the save the card engine leaves the visit alone: no Stage 1/2 card, no Decision Pending, no alarm', () => {
     save(LIVE);
+    const afterSave = encounterUuids();
     const later = NOW + 20 * 60 * MINUTE;
     const result = scanVisit(DEV_VISIT_UUID, WRITER, later, db);
     expect(result.cardsCreated).toBe(0);
     expect(result.decisionPendingSet).toBe(0);
     expect(result.nextDueAt).toBeNull();
-    expect(latestName()).toBe('Stage3_Hour1_1');
+    // 2026-12-29: the save writes no postpartum card, and the engine adds none: the last labour card stays the newest.
+    expect(encounterUuids()).toEqual(afterSave);
+    expect(latestCardName()).toBe('Stage1_Hour2_2');
+    expect(nextDueAtForVisit(DEV_VISIT_UUID, db)).toBeNull();
   });
 
   describe('readDeliveryContext', () => {
@@ -309,7 +321,7 @@ describe('delivery repository', () => {
       expect(readDeliveryContext(DEV_VISIT_UUID, db)).toEqual({
         activeLabourDiagnosed: '23/10/2026 08:15',
         deliveryExists: true,
-        postpartumStarted: true,
+        postpartumStarted: false, // 2026-12-29: the save writes no Stage3_Hour1_1 card
       });
     });
   });

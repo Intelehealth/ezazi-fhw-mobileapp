@@ -1,14 +1,12 @@
-import { buildDeliveryObs, getPostpartumStart, validateDelivery } from '@ezazi/clinical-rules';
+import { buildDeliveryObs, validateDelivery } from '@ezazi/clinical-rules';
 import type { DeliveryConceptKey } from '@ezazi/clinical-rules';
 
-import { writeCard } from '@/core/db/card';
 import * as obsConcepts from '@/core/db/constants/obs';
-import { DECISION_PENDING, VISIT_RISK } from '@/core/db/constants/visit';
-import { encounterRepo, visitAttributeRepo, visitRepo } from '@/core/db/repositories';
+import { encounterRepo, visitRepo } from '@/core/db/repositories';
 import { SYNC_DIRTY, VOIDED_NO } from '@/core/db/syncFlags';
 import { transact, type DbHandle } from '@/core/db/tx';
 import { newUuid } from '@/core/db/uuid';
-import { obsWrites, visitAttributeWrites } from '@/core/useCases';
+import { obsWrites } from '@/core/useCases';
 import { logger } from '@/core/utils/logger';
 import { utcIsoTimestamp, utcOffsetMinutesAt } from '@/core/utils/datetime';
 
@@ -23,11 +21,9 @@ const CONCEPTS: Readonly<Record<DeliveryConceptKey, string>> = obsConcepts;
  * (A 16-44) but atomic (Android is not: a retry duplicates obs and Decision Pending is set even when the first card
  * fails). In order, parent before child:
  *   1. the DELIVERY_OUTCOME_STAGE3 encounter, timed when the form was opened;
- *   2. one obs per non-empty answer (the package decides which, hidden inputs never);
- *   3. the first postpartum card `Stage3_Hour1_1` with its NORMAL marker, timed now;
- *   4. Decision Pending 'false', only when it differs (Android returns early otherwise);
- *   5. VISIT_RISK '0', only because the first card was created, and the visit marked for sync.
- * Child rows (obs, visit attributes) go through `core/useCases`, which marks their parent in the same transaction
+ *   2. one obs per non-empty answer (the package decides which, hidden inputs never).
+ * Since 2026-12-29 it writes no postpartum card, Decision Pending or VISIT_RISK (see the end of the save).
+ * Child rows (obs) go through `core/useCases`, which marks their parent in the same transaction
  * (DB_CONVENTIONS: the push collects a child only through its parent).
  * Nothing is written when the answers are invalid or the visit already has a delivery. No clock is read: the
  * caller passes `now` and `openedAtMs`.
@@ -84,31 +80,11 @@ export function saveDelivery(input: SaveDeliveryInput, on: DbHandle): SaveDelive
         tx,
       );
 
-      const start = getPostpartumStart(input.now);
-      const firstCardUuid = writeCard(
-        {
-          visitUuid: input.visitUuid,
-          cardName: start.cardName,
-          encounterTime: start.encounterTime,
-          privacyNoticeValue: start.privacyNoticeValue,
-          marker: start.marker,
-        },
-        input.writer,
-        tx,
-      );
-
-      // Android (VisitsDAO.updateVisitDecisionPendingFlag 646-657) returns early when Decision Pending already has this
-      // value, UPDATES an existing row only (never inserts one) and unsyncs the visit only when a row changed.
-      const currentDecision = visitAttributeRepo.findValue(input.visitUuid, DECISION_PENDING, tx);
-      if (currentDecision !== start.decisionPending) {
-        visitAttributeWrites.updateVisitAttribute(input.visitUuid, DECISION_PENDING, start.decisionPending, tx);
-      }
-      // Android DeliveryDetailsRepository 39: upsertVisitAttribute always rewrites VISIT_RISK "0" and marks it for sync,
-      // even when it is already "0" (decided 2026-12-15). The visit is marked with it: the push sends a visit's
-      // attributes only with a dirty visit, so a risk written under a clean visit would never reach the server.
-      visitAttributeWrites.rewriteVisitAttribute(input.visitUuid, VISIT_RISK, start.visitRisk, tx);
-
-      return { kind: 'saved', encounterUuid, firstCardUuid, warnings: validation.warnings };
+      // 2026-12-29: no postpartum card, Decision Pending or VISIT_RISK here any more. The first card of each person is
+      // written at the postpartum monitoring set-up, for a Yes only, and Decision Pending / VISIT_RISK with it; until
+      // then the visit keeps its score. Android wrote Stage3_Hour1_1 + NORMAL, Decision Pending 'false' and VISIT_RISK
+      // '0' here (DeliveryDetailsRepository 16-44).
+      return { kind: 'saved', encounterUuid, warnings: validation.warnings };
     }, on);
   } catch (error: unknown) {
     logger.error('[deliveryDetails] save failed and was rolled back', input.visitUuid, error);

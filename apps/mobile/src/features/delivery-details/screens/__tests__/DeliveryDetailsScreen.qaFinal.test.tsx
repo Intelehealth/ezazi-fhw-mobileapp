@@ -471,6 +471,9 @@ describe('Save: double tap, failure, retry', () => {
     await act(async () => {
       fireEvent.press(screen.getByTestId(ID.next));
     });
+    // 2026-12-29: a save shows the success dialog; Continue goes back to the Timeline.
+    await waitFor(() => expect(screen.getByTestId(`${ID.savedDialog}-confirm`)).toBeTruthy());
+    fireEvent.press(screen.getByTestId(`${ID.savedDialog}-confirm`));
     await waitFor(() => expect(navigation.goBack).toHaveBeenCalledTimes(1));
     expect(saveDelivery).toHaveBeenCalledTimes(2);
     expect(saveDelivery.mock.calls[1]![0].input).toEqual(saveDelivery.mock.calls[0]![0].input);

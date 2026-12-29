@@ -41,13 +41,18 @@ describe('useDeliveryHeaderViewModel', () => {
   it('gives the name and the identity line Figma shows: EZ id, age, gravida', () => {
     const { result } = renderHook(() => useDeliveryHeaderViewModel('visit-1'));
     expect(readDeliveryHeader).toHaveBeenCalledWith('visit-1', 'db-handle');
-    expect(result.current).toEqual({ name: 'Priya Jadhav', identityLine: 'EZ-10517 · 29 years · G1' });
+    expect(result.current).toEqual({
+      name: 'Priya Jadhav',
+      identityLine: 'EZ-10517 · 29 years · G1',
+      patientId: 'EZ-10517',
+      ageText: '29 years',
+    });
   });
 
   it('drops the age when there is no date of birth, and shows G- when no gravida is recorded', () => {
     (readDeliveryHeader as jest.Mock).mockReturnValue({ ...ROW, dateOfBirth: null, gravida: null });
     const { result } = renderHook(() => useDeliveryHeaderViewModel('visit-1'));
-    expect(result.current).toEqual({ name: 'Priya Jadhav', identityLine: 'EZ-10517 · G-' });
+    expect(result.current).toEqual({ name: 'Priya Jadhav', identityLine: 'EZ-10517 · G-', patientId: 'EZ-10517', ageText: null });
   });
 
   it('joins the middle name only when there is one', () => {
