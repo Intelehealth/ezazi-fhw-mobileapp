@@ -307,6 +307,10 @@ export { isDeliveryFieldVisible, getVisibleDeliveryFields } from './delivery/vis
 export { validateDelivery, placentaIntervalMinutes, isProlongedThirdStage } from './delivery/validateDelivery';
 export { buildDeliveryObs } from './delivery/buildDeliveryObs';
 export { getPostpartumStart } from './delivery/postpartumStart';
+export { readDeliveryObs } from './delivery/readDeliveryObs';
+export type { StoredDeliveryObs } from './delivery/readDeliveryObs';
+export { buildDeliverySummary } from './delivery/deliverySummary';
+export type { DeliverySummary } from './delivery/deliverySummary';
 export type { DeliveryObsDraft } from './delivery/buildDeliveryObs';
 export type { PostpartumStart } from './delivery/postpartumStart';
 export type {
