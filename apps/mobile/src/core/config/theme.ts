@@ -464,7 +464,6 @@ export const dimens = {
   dialogNoteIcon: 16, // the info icon in a dialog note, phone
 
   // Shared core/ui and sign-in sizes. Where a component has a tablet size, it is set in place through scale().
-  statusBarFallback: 24, // BrandAppBar, ScreenHeader, ForgotPasswordHeader: status bar height when Android reports none
   inputHPad: 14, // AppTextField row and the phone-number box: inner horizontal padding
   inputSlotGap: 10, // AppTextField: gap after the left icon
   fieldIcon: 20, // the icon in a sign-in field: person, lock, location pin, chevron

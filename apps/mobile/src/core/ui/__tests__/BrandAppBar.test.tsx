@@ -1,5 +1,6 @@
 import '@/core/i18n';
-import { Modal, Platform, StatusBar, StyleSheet, useWindowDimensions } from 'react-native';
+import { Modal, Platform, StyleSheet, useWindowDimensions } from 'react-native';
+import * as SafeAreaContext from 'react-native-safe-area-context';
 import { act, render, screen, fireEvent, within } from '@testing-library/react-native';
 import type { ReactTestRendererJSON } from 'react-test-renderer';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
@@ -14,6 +15,11 @@ import { showToast } from '@/core/utils/toast';
 import * as calendar from '@/core/utils/calendar';
 import { BrandAppBar } from '../BrandAppBar';
 import { MenuCard } from '../MenuCard';
+
+// The bar's top padding is the safe-area top (jest.setup.js mocks the library; top is 0 there).
+const insetsMock = SafeAreaContext.useSafeAreaInsets as jest.Mock;
+const defaultInsets = insetsMock.getMockImplementation();
+const STATUS_BAR_INSETS = { top: 24, right: 0, bottom: 0, left: 0 };
 
 // Every <Path> the bar draws, read off the host tree — as icons.test.tsx does.
 const paths = (): Record<string, unknown>[] => {
@@ -538,16 +544,15 @@ describe('BrandAppBar', () => {
   describe('on Android', () => {
     const platform = Platform as { OS: string };
     const realOS = platform.OS;
-    const realHeight = StatusBar.currentHeight;
 
     beforeEach(() => {
       platform.OS = 'android';
-      StatusBar.currentHeight = 24;
+      insetsMock.mockReturnValue(STATUS_BAR_INSETS);
     });
 
     afterEach(() => {
       platform.OS = realOS;
-      StatusBar.currentHeight = realHeight;
+      insetsMock.mockImplementation(defaultInsets);
     });
 
     it('keeps the status bar height while logged out', () => {
@@ -570,19 +575,18 @@ describe('BrandAppBar', () => {
   describe('menu card on an Android phone', () => {
     const platform = Platform as { OS: string };
     const realOS = platform.OS;
-    const realHeight = StatusBar.currentHeight;
     const window = useWindowDimensions as unknown as jest.Mock;
     const realWindow = window.getMockImplementation();
 
     beforeEach(() => {
       platform.OS = 'android';
-      StatusBar.currentHeight = 24;
+      insetsMock.mockReturnValue(STATUS_BAR_INSETS);
       window.mockReturnValue({ width: 360, height: 800, scale: 2, fontScale: 1 });
     });
 
     afterEach(() => {
       platform.OS = realOS;
-      StatusBar.currentHeight = realHeight;
+      insetsMock.mockImplementation(defaultInsets);
       window.mockImplementation(realWindow);
     });
 

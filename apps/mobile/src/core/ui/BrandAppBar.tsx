@@ -2,11 +2,11 @@ import React, { useRef, useState } from 'react';
 import {
   Image,
   Platform,
-  StatusBar,
   StyleSheet,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useNavigation } from '@react-navigation/native';
 import { AppIcon } from '@/core/ui/icons';
@@ -119,7 +119,10 @@ export const BrandAppBar: React.FC = () => {
     }
   };
 
-  const statusBarH = Platform.OS === 'android' ? (StatusBar.currentHeight ?? dimens.statusBarFallback) : 0;
+  // The safe-area top, not StatusBar.currentHeight: that is read once, and is 0 when read
+  // before Android has measured the bars (edge-to-edge), which left this under the status bar.
+  const insets = useSafeAreaInsets();
+  const statusBarH = Platform.OS === 'android' ? insets.top : 0;
 
   // Logged out, the bar keeps only the status bar's height (Android's INVISIBLE, not GONE):
   // it holds the screen below the status bar, and ScreenLayout counts on that.

@@ -1,11 +1,11 @@
 import React from 'react';
 import {
   Platform,
-  StatusBar,
   StyleSheet,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { AppIcon } from '@/core/ui/icons';
 import { Text } from './Text';
@@ -26,7 +26,10 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({ title, onBack }) => 
   const { t } = useTranslation();
   const { isTablet, scale } = useResponsive();
 
-  const statusBarH = Platform.OS === 'android' ? (StatusBar.currentHeight ?? dimens.statusBarFallback) : 0;
+  // The safe-area top, not StatusBar.currentHeight: that is read once, and is 0 when read
+  // before Android has measured the bars (edge-to-edge), which left this under the status bar.
+  const insets = useSafeAreaInsets();
+  const statusBarH = Platform.OS === 'android' ? insets.top : 0;
   const btnSize    = isTablet ? scale(48) : dimens.screenHeaderButton;
   const iconSize   = isTablet ? scale(22) : dimens.screenHeaderIcon;
   const barHeight  = isTablet ? scale(64) : dimens.screenHeaderHeight;
