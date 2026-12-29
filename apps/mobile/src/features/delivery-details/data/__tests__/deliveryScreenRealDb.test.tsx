@@ -171,11 +171,11 @@ const dump = (): string => {
   return JSON.stringify(tables.map((t) => [t, ctx.client.exec(`select * from "${t}" order by 1, 2`)[0]?.values ?? []]));
 };
 
-const mount = () => {
+const mount = (mode?: 'edit') => {
   navigation = { addListener: jest.fn(() => jest.fn()), goBack: jest.fn(), dispatch: jest.fn(), setOptions: jest.fn() };
   const props = {
     navigation,
-    route: { key: 'DeliveryDetails-1', name: 'DeliveryDetails', params: { visitUuid: DEV_VISIT_UUID } },
+    route: { key: 'DeliveryDetails-1', name: 'DeliveryDetails', params: { visitUuid: DEV_VISIT_UUID, ...(mode ? { mode } : {}) } },
   } as unknown as NativeStackScreenProps<RootStackParamList, 'DeliveryDetails'>;
   return render(<DeliveryDetailsScreen {...props} />);
 };
@@ -487,5 +487,74 @@ describe('screen -> real repository: second save, rollback, already recorded', (
     await continueAfterSave();
     expect(deliveryEncounters()).toHaveLength(1);
     expect(cardNames()).toEqual([]);
+  });
+});
+
+describe('Edit of a saved delivery (2026-12-29): the same form over the real repository', () => {
+  /** Saves a minimal Live Birth through the screen, then opens the form again in Edit. */
+  const saveThenEdit = async () => {
+    setTimes();
+    const first = mount();
+    minimalLive();
+    await pressSave();
+    await continueAfterSave();
+    first.unmount();
+    mount('edit');
+    await waitFor(() => expect(screen.getByDisplayValue('3100')).toBeTruthy());
+  };
+  const nextButton = () => screen.getByTestId(ID.next);
+  /** The beforeRemove guard the screen registered; returns whether it stopped the leave. */
+  const tryToLeave = () => {
+    const [, listener] = navigation.addListener.mock.calls.find(([event]) => event === 'beforeRemove')!;
+    const event = { preventDefault: jest.fn(), data: { action: { type: 'GO_BACK' } } };
+    act(() => listener(event));
+    return event.preventDefault.mock.calls.length > 0;
+  };
+
+  it('opens on the stored answers; Update is disabled until an answer changes, and leaving asks nothing until then', async () => {
+    await saveThenEdit();
+    expect(screen.queryByTestId(ID.alreadyRecordedDialog)).toBeNull();
+    openTab(2);
+    expect(screen.getByText('Update')).toBeTruthy();
+    expect(nextButton().props.accessibilityState?.disabled).toBe(true);
+    expect(tryToLeave()).toBe(false);
+    choose(F.SEX, 'Male');
+    await waitFor(() => expect(nextButton().props.accessibilityState?.disabled).toBe(false));
+    expect(tryToLeave()).toBe(true);
+  });
+
+  it('Update rewrites the changed row in place and shows "Delivery updated successfully" with one Back to Timeline', async () => {
+    await saveThenEdit();
+    const [encounter] = deliveryEncounters();
+    const sexRow = () => obsRepo.listByEncounter(encounter!.uuid, db).find((row) => row.conceptuuid === UUID.BABY_GENDER)!;
+    const before = sexRow();
+    openTab(2);
+    choose(F.SEX, 'Male');
+    await pressSave();
+    await waitFor(() => expect(screen.getByText('Delivery updated successfully')).toBeTruthy());
+    expect(screen.getByText('Delivery details have been updated successfully.')).toBeTruthy();
+    expect(screen.queryByText('Back to Dashboard')).toBeNull();
+    expect(screen.getByText('Live birth · Male · 3,100g')).toBeTruthy();
+    expect(sexRow().uuid).toBe(before.uuid);
+    expect(sexRow().value).toBe('Male');
+    expect(deliveryEncounters()).toHaveLength(1);
+    fireEvent.press(screen.getByTestId(`${ID.savedDialog}-confirm`));
+    await waitFor(() => expect(navigation.goBack).toHaveBeenCalledTimes(1));
+  });
+
+  it('the delivery and placenta date and time and the birth type stay as stored (locked)', async () => {
+    await saveThenEdit();
+    const before = obsByConcept();
+    mockPicks[field(F.TIME_OF_DELIVERY)] = '00:01';
+    press(field(F.TIME_OF_DELIVERY));
+    openTab(2);
+    choose(F.BIRTH_TYPE, V.STILLBIRTH);
+    choose(F.SEX, 'Male');
+    await pressSave();
+    await waitFor(() => expect(screen.getByText('Delivery updated successfully')).toBeTruthy());
+    const after = obsByConcept();
+    expect(after[UUID.TIME_OF_DELIVERY]).toBe(before[UUID.TIME_OF_DELIVERY]);
+    expect(after[UUID.BIRTH_TYPE]).toBe(before[UUID.BIRTH_TYPE]);
+    expect(after[UUID.BABY_GENDER]).toBe('Male');
   });
 });

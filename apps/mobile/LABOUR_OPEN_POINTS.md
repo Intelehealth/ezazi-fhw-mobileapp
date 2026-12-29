@@ -124,7 +124,9 @@ in **Settled** 2026-12-29.
 | P1 | **HIGH, PO:** Edit of the delivery date / time (and placenta date / time): the first postpartum card's time is based on it | Locked (read-only) in Edit | Ask the PO (2026-12-30) |
 | P2 | **HIGH, PO:** Edit of the birth type (Live Birth ↔ Stillbirth): the newborn fields and newborn monitoring follow it | Locked (read-only) in Edit | Ask the PO (2026-12-30) |
 | P3 | Primary doctor in the summary: stored by Pregnancy Details as "uuid + separator + name"; the separator constant is in that feature, which labour code may not import | "—" shown | Parked |
-| P4 | Delivery Edit (same 3-tab form, prefilled, "Update", until the visit closes) | Edit link only logs | Next step |
+| P4 | Delivery Edit | Built 2026-12-29: the Edit link (visit holder, open visit) opens the same 3-tab form on the saved answers; the six inputs of P1/P2 read-only; "Update" disabled until an answer changes; changed rows rewritten in place, a cleared answer voided; "Delivery updated successfully" with one "Back to Timeline" | Done |
+| P7 | **PO:** the config's `isEditable` flag on Stage 3 inputs ("read-only when editing a saved record") | Ignored for Stage 3, as before; only the six locks of P1/P2 apply | Ask the PO |
+| P8 | **PO:** a saved value of an input the admin config hides later | Cannot happen yet (Stage 3 visibility never comes from the config); when it can, the edit leaves that row untouched | Ask the PO |
 | P5 | Set up Monitoring sheet, Mother / Baby tabs, first card per "Yes", outcome per "No" (Figma list vs Android's End Stage 3 list to be compared), postpartum SOS, VISIT_RISK and Decision Pending at the first postpartum encounter, renamed Stage 4 names (concept uuids unchanged), Stage 4 as an installable module | Button only logs | Stage 4 task |
 | P6 | The repository's latest clinical encounter (an Android port) returns the saved delivery encounter, since no card follows it now. Handled in labour code: the card engine stops on a saved delivery, SOS reads the last card | Handled in our callers | Look again in Stage 4 |
 
@@ -138,6 +140,8 @@ stopped card engine all passed.
 | Q3 | The rings behind the Set up panel look stronger than in Figma | Match at the Figma pixel check |
 | Q4 | After a save on a long visit the Early Postpartum view sat above the visible area (blank screen) | Fixed: the list starts at the top when the view switches |
 | Q5 | See P6 | Fixed in labour code |
+| Q7 | Edit: the six locked inputs look like editable ones (a tap does nothing); Figma has no Edit frame | Parked for the Figma check |
+| Q8 | Edit: the form's strip shows "3. Delivery Outcome" while the Timeline shows "4. Very Early PP" | Kept: the form is the Stage 3 form |
 | Q6 | Delivery form captions "TYPE OF STILL BIRTH" and "BIRTH WEIGHT (G)" come from the server's published config (app text: "Type of Stillbirth", "Birth weight (in grams)") | Server label kept; **to report to the admin / backend team** to correct the config |
 
 ## Before merging with the sprint 55 branch
@@ -185,6 +189,7 @@ stopped card engine all passed.
 
 | Date | Point | Decision (who) |
 |---|---|---|
+| 2026-12-29 | Delivery Edit: visit holder only; birth type locked with its stillbirth type; Update disabled until a change; Back asks only when an answer changed; same title, last button "Update"; opened with the route param `mode: 'edit'` | Module owner |
 | 2026-12-29 | After the delivery save: the Figma "Delivery recorded successfully" dialog instead of Android's toast; Continue, ✕ and Back return to the Timeline, Back to Dashboard goes Home | Module owner |
 | 2026-12-29 | The delivery save writes only the delivery: no first postpartum card or NORMAL marker, VISIT_RISK and Decision Pending unchanged (Android writes all three); they come with the first postpartum encounter after the monitoring set-up | Module owner |
 | 2026-12-29 | A saved delivery ends Stage 2: no Stage 1 / 2 card, Decision Pending or alarm after it; a card left open is still marked missed, as Android; the stalled-cervix risk stops counting | Module owner |

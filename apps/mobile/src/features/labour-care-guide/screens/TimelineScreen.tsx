@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Vibration, View, type LayoutChangeEvent } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
@@ -59,6 +59,9 @@ export const TimelineScreen: React.FC<Props> = ({ navigation, route }) => {
   const [endStageFailed, setEndStageFailed] = useState(false);
   // 2026-12-11 QA (L-1): one delivery form at a time, whatever hands Stage 3 on twice (Nav v7 navigate pushes).
   const openingDeliveryForm = useRef(false);
+  // One delivery Edit at a time (Nav v7 navigate pushes): released when the Timeline is shown again.
+  const openingDeliveryEdit = useRef(false);
+  useEffect(() => navigation.addListener('focus', () => (openingDeliveryEdit.current = false)), [navigation]);
   if (!viewModel) return <View style={styles.screen} />;
   const { checkpoints, activeStage } = viewModel;
   // Delivery saved (2026-12-29): the Early Postpartum view only, as Figma 1:8567.
@@ -181,9 +184,14 @@ export const TimelineScreen: React.FC<Props> = ({ navigation, route }) => {
         {showEarlyPostpartum && viewModel.delivery ? (
           <EarlyPostpartumView
             summary={viewModel.delivery}
-            canEdit={!viewModel.visitComplete}
-            // Edit of the saved delivery is the next step of this task; it only logs until then.
-            onEdit={() => logger.debug('[timeline] Edit delivery tapped')}
+            // Only the visit holder, while the visit is open (decided 2026-12-29).
+            canEdit={!viewModel.visitComplete && viewModel.isVisitHolder}
+            // The delivery form opens on the saved answers (reached by name: no import of the delivery feature).
+            onEdit={() => {
+              if (openingDeliveryEdit.current) return;
+              openingDeliveryEdit.current = true;
+              navigation.navigate('DeliveryDetails', { visitUuid, mode: 'edit' });
+            }}
             // The postpartum monitoring set-up is the Stage 4 task; it only logs until then.
             onSetUpMonitoring={() => logger.debug('[timeline] Set up Monitoring tapped')}
           />

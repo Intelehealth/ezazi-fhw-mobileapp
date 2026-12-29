@@ -5,6 +5,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/navigation/types';
 
 import { useTimelineViewModel } from '../../stores/useTimelineViewModel';
+import { LABOUR_TEST_IDS } from '../../testIds';
 import { TimelineScreen } from '../TimelineScreen';
 
 jest.mock('../../stores/useTimelineViewModel', () => ({ useTimelineViewModel: jest.fn() }));
@@ -16,8 +17,13 @@ const endStage1 = jest.fn();
 const endStage2 = jest.fn();
 const navigate = jest.fn();
 const popTo = jest.fn();
+const focusListeners: (() => void)[] = [];
+const addListener = jest.fn((event: string, listener: () => void) => {
+  if (event === 'focus') focusListeners.push(listener);
+  return jest.fn();
+});
 const props = {
-  navigation: { navigate, popTo },
+  navigation: { navigate, popTo, addListener },
   route: { key: 'Timeline-1', name: 'Timeline', params: { visitUuid: 'visit-1' } },
 } as unknown as NativeStackScreenProps<RootStackParamList, 'Timeline'>;
 
@@ -579,5 +585,43 @@ describe('TimelineScreen', () => {
     expect(screen.getByText('Reason: PPH')).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'View more' }));
     expect(screen.getByText('Maternal Mortality Reason:\nPPH')).toBeTruthy();
+  });
+
+  describe('after the delivery is saved (2026-12-29)', () => {
+    const DELIVERED = {
+      ...viewModel,
+      activeStage: 'earlyPostpartum' as const,
+      endStage: null,
+      sosAvailable: false,
+      delivery: {
+        modeText: 'Normal Vaginal Delivery',
+        deliveredOn: '29/12/2026',
+        deliveredAt: '22:05',
+        birthKind: 'Live Birth',
+        stillbirthKind: null,
+        babySex: 'Female',
+        birthWeightGrams: '3100',
+      },
+    };
+    const editLink = () => screen.queryByTestId(LABOUR_TEST_IDS.timeline.deliveryEdit);
+
+    it('Edit opens the delivery form on the saved delivery, once per visit to the form', () => {
+      (useTimelineViewModel as jest.Mock).mockReturnValue(DELIVERED);
+      render(<TimelineScreen {...props} />);
+      fireEvent.press(editLink()!);
+      fireEvent.press(editLink()!);
+      expect(navigate).toHaveBeenCalledTimes(1);
+      expect(navigate).toHaveBeenCalledWith('DeliveryDetails', { visitUuid: 'visit-1', mode: 'edit' });
+      focusListeners.forEach((listener) => listener()); // back on the Timeline
+      fireEvent.press(editLink()!);
+      expect(navigate).toHaveBeenCalledTimes(2);
+    });
+
+    it('has no Edit for a nurse who does not hold the visit', () => {
+      (useTimelineViewModel as jest.Mock).mockReturnValue({ ...DELIVERED, isVisitHolder: false });
+      render(<TimelineScreen {...props} />);
+      expect(screen.getByTestId(LABOUR_TEST_IDS.timeline.deliveryRecorded)).toBeTruthy();
+      expect(editLink()).toBeNull();
+    });
   });
 });

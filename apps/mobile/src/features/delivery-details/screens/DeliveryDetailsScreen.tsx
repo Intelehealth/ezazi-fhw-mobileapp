@@ -40,6 +40,8 @@ const DeliveryDetailsForm: React.FC<Props> = ({ route, navigation }) => {
   const { t } = useTranslation();
   const { isTablet, fs, fromFigma, fromFigmaExact } = useResponsive();
   const { visitUuid } = route.params;
+  // Edit of the saved delivery, from the Timeline's DELIVERY RECORDED card (2026-12-29).
+  const mode = route.params.mode ?? 'new';
   // With the soft keyboard open, or turned sideways, the bottom bar and the strip + title give way; sideways with the
   // keyboard up the patient app bar too (useDeliveryChrome). The app bar is the navigator's (preset `deliveryAppBar`).
   const { keyboardVisible, sideways, compactChrome, headerHidden } = useDeliveryChrome();
@@ -62,6 +64,7 @@ const DeliveryDetailsForm: React.FC<Props> = ({ route, navigation }) => {
   const patient = useDeliveryHeaderViewModel(visitUuid);
   const form = useDeliveryFormViewModel({
     visitUuid,
+    mode,
     onSaved: (summary) => {
       leaving.current = true; // saved: nothing to discard any more, so no "go back?" question
       setSavedSummary(summary);
@@ -80,10 +83,13 @@ const DeliveryDetailsForm: React.FC<Props> = ({ route, navigation }) => {
   };
 
   // Android: toolbar Back and the system Back ask "Are you sure you want to go back?"; Yes discards and returns.
+  // Edit asks only when an answer was changed (decided 2026-12-29).
+  const hasChanges = useRef(form.hasChanges);
+  hasChanges.current = form.hasChanges;
   useEffect(
     () =>
       navigation.addListener('beforeRemove', (event) => {
-        if (leaving.current) return;
+        if (leaving.current || !hasChanges.current) return;
         event.preventDefault();
         pendingLeave.current = event.data.action;
         setAskToLeave(true);
@@ -212,7 +218,7 @@ const DeliveryDetailsForm: React.FC<Props> = ({ route, navigation }) => {
           {savedSummary && (
             <DeliverySavedDialog
               visible
-              kind="saved"
+              kind={form.isEdit ? 'updated' : 'saved'}
               patient={patient}
               summary={savedSummary}
               onContinue={continueToTimeline}

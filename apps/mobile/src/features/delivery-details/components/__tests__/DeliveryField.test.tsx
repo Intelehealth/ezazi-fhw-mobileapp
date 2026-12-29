@@ -23,6 +23,7 @@ const formWith = (overrides: Partial<DeliveryFormViewModel> = {}, values: Partia
     error: () => undefined,
     warning: () => undefined,
     dateLimits: () => ({ minDate: '2025-12-31', maxDate: '2026-12-09' }),
+    locked: () => false,
     ...overrides,
   } as unknown as DeliveryFormViewModel;
   return { form, setValue };
@@ -71,6 +72,13 @@ describe('DeliveryField: the control each input gets (Figma)', () => {
     render(<DeliveryField id={F.PERINEAL_TEAR} form={form} />);
     fireEvent.press(screen.getByTestId(`${ID.field(F.PERINEAL_TEAR)}-Yes`));
     expect(setValue).toHaveBeenCalledWith(F.PERINEAL_TEAR, V.YES);
+  });
+
+  it('a locked input (Edit of a saved delivery) is read-only: a tap reports nothing', () => {
+    const { form, setValue } = formWith({ locked: (id) => id === F.BIRTH_TYPE }, { [F.BIRTH_TYPE]: V.LIVE_BIRTH });
+    render(<DeliveryField id={F.BIRTH_TYPE} form={form} />);
+    fireEvent.press(screen.getByTestId(`${ID.field(F.BIRTH_TYPE)}-${V.STILLBIRTH}`));
+    expect(setValue).not.toHaveBeenCalled();
   });
 
   it('draws the APGAR score as the 0 to 10 grid', () => {

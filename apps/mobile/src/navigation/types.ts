@@ -56,7 +56,8 @@ export type RootStackParamList = {
   // `access`: how the Timeline opens the card (Record Now = write; Show = edit or read).
   CardCapture: VisitRouteParams & { encounterUuid: string; access: Exclude<CardAccess, 'none'> };
   /** Stage 3: the delivery details of that visit, opened when the nurse ends Stage 2 with "Stage 3 & early postpartum". */
-  DeliveryDetails: VisitRouteParams;
+  // `mode: 'edit'`: change the saved delivery, from the Timeline's DELIVERY RECORDED card (2026-12-29).
+  DeliveryDetails: VisitRouteParams & { mode?: 'new' | 'edit' };
 };
 
 /** Every labour route names its visit; the patient app bar reads it from here. */

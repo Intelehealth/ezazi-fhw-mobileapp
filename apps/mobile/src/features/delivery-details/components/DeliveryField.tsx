@@ -47,7 +47,7 @@ export const DeliveryField: React.FC<DeliveryFieldProps> = ({ id, form, style })
   const text = typeof value === 'string' ? value : '';
   const list = Array.isArray(value) ? value : [];
   const hasError = !!error;
-  const readOnly = !view.editable;
+  const readOnly = !view.editable || form.locked(id); // locked: Edit of a saved delivery (LOCKED_IN_EDIT)
 
   const control_ = (() => {
     switch (control) {

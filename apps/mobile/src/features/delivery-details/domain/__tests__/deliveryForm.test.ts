@@ -1,6 +1,17 @@
 import { DELIVERY_FIELDS, DELIVERY_FIELD_ID as F, DELIVERY_SECTION_ID as S, DELIVERY_VALUE as V } from '@ezazi/clinical-rules';
 
-import { DELIVERY_TAB_IDS, initialDeliveryValues, isDateInput, isListInput, tabOfField, toDeliveryInput, withoutHiddenAnswers, type DeliveryFormValues } from '../deliveryForm';
+import {
+  DELIVERY_TAB_IDS,
+  deliveryValuesDiffer,
+  fromDeliveryInput,
+  initialDeliveryValues,
+  LOCKED_IN_EDIT,   isDateInput,
+  isListInput,
+  tabOfField,
+  toDeliveryInput,
+  withoutHiddenAnswers,
+  type DeliveryFormValues,
+} from '../deliveryForm';
 
 const filled = (answers: Partial<DeliveryFormValues>): DeliveryFormValues => ({ ...initialDeliveryValues(), ...answers });
 
@@ -101,5 +112,37 @@ describe('tabs', () => {
     for (const field of DELIVERY_FIELDS) expect(DELIVERY_TAB_IDS).toContain(tabOfField(field.id));
     expect(tabOfField(F.PLACENTA_DATE)).toBe(S.PLACENTA_AND_MEMBRANES);
     expect(tabOfField(F.BIRTH_WEIGHT)).toBe(S.NEWBORN_DETAILS);
+  });
+});
+
+describe('Edit of a saved delivery (2026-12-29)', () => {
+  const filled: DeliveryFormValues = {
+    ...initialDeliveryValues(),
+    [F.DATE_OF_DELIVERY]: '2026-12-09',
+    [F.TIME_OF_DELIVERY]: '22:05',
+    [F.MODE_OF_DELIVERY]: V.OTHER,
+    [F.MODE_OF_DELIVERY_OTHER]: 'Home birth',
+    [F.AMTSL]: ['Oxytocin 10 IU intramuscular (IM)', 'Misoprostol 200 µg Oral'],
+    [F.BIRTH_TYPE]: V.STILLBIRTH,
+    [F.STILLBIRTH_TYPE]: V.FRESH,
+  };
+
+  it('fromDeliveryInput is the inverse of toDeliveryInput: stored dates back to the picker day, lists kept, the rest empty', () => {
+    const input = toDeliveryInput(filled);
+    expect(input[F.DATE_OF_DELIVERY]).toBe('09/12/2026');
+    expect(fromDeliveryInput(input)).toEqual(filled);
+    expect(fromDeliveryInput({})).toEqual(initialDeliveryValues());
+  });
+
+  it('deliveryValuesDiffer sees any changed input, list order included', () => {
+    expect(deliveryValuesDiffer(filled, { ...filled })).toBe(false);
+    expect(deliveryValuesDiffer(filled, { ...filled, [F.SEX]: 'Male' })).toBe(true);
+    expect(deliveryValuesDiffer(filled, { ...filled, [F.AMTSL]: [...(filled[F.AMTSL] as string[])].reverse() })).toBe(true);
+  });
+
+  it('locks the delivery and placenta date and time and the birth type with its stillbirth type', () => {
+    expect([...LOCKED_IN_EDIT].sort()).toEqual(
+      [F.DATE_OF_DELIVERY, F.TIME_OF_DELIVERY, F.PLACENTA_DATE, F.PLACENTA_TIME, F.BIRTH_TYPE, F.STILLBIRTH_TYPE].sort(),
+    );
   });
 });

@@ -7,7 +7,7 @@ import {
 } from '@ezazi/clinical-rules';
 import type { DeliveryFieldId, DeliveryInput, DeliverySectionId } from '@ezazi/clinical-rules';
 
-import { isoDayToStored } from '@/core/utils/datetime';
+import { isoDayToStored, storedDayToIso } from '@/core/utils/datetime';
 
 /**
  * What the form holds while the nurse fills it: text for every input, a list for the two multi-selects. Empty is `''`
@@ -55,3 +55,36 @@ export function withoutHiddenAnswers(values: DeliveryFormValues): DeliveryFormVa
 export const DELIVERY_TAB_IDS: readonly DeliverySectionId[] = DELIVERY_SECTIONS.map((section) => section.id);
 
 export const tabOfField = (id: DeliveryFieldId): DeliverySectionId => getDeliveryField(id).section;
+
+/**
+ * A saved delivery as form values, for Edit (2026-12-29): stored `dd/MM/yyyy` dates back to the picker's `YYYY-MM-DD`,
+ * an unanswered input empty. The inverse of `toDeliveryInput`.
+ */
+export function fromDeliveryInput(input: DeliveryInput): DeliveryFormValues {
+  const values = initialDeliveryValues();
+  for (const field of DELIVERY_FIELDS) {
+    const value = input[field.id];
+    if (value === undefined) continue;
+    if (isListInput(field.id)) values[field.id] = Array.isArray(value) ? [...value] : value === '' ? [] : [value];
+    else if (typeof value === 'string') values[field.id] = isDateInput(field.id) ? (storedDayToIso(value) ?? value) : value;
+  }
+  return values;
+}
+
+/**
+ * Read-only when editing a saved delivery (decided 2026-12-29, parked for the PO): the delivery and placenta date and
+ * time (the postpartum card times follow them) and the birth type with its stillbirth type (newborn monitoring follows it).
+ */
+export const LOCKED_IN_EDIT: readonly DeliveryFieldId[] = [
+  F.DATE_OF_DELIVERY,
+  F.TIME_OF_DELIVERY,
+  F.PLACENTA_DATE,
+  F.PLACENTA_TIME,
+  F.BIRTH_TYPE,
+  F.STILLBIRTH_TYPE,
+];
+
+/** Do two sets of answers differ in any input (list order counts, as it is stored)? */
+export function deliveryValuesDiffer(a: DeliveryFormValues, b: DeliveryFormValues): boolean {
+  return DELIVERY_FIELDS.some((field) => JSON.stringify(a[field.id] ?? '') !== JSON.stringify(b[field.id] ?? ''));
+}

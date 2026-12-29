@@ -43,3 +43,27 @@ export interface DeliveryContextRead {
   /** The first postpartum card (`Stage3_Hour1_1`) exists. */
   postpartumStarted: boolean;
 }
+
+/** What Edit hands over when the nurse taps Update (2026-12-29). The delivery encounter keeps its time. */
+export interface UpdateDeliveryInput {
+  visitUuid: string;
+  /** All the answers as the form now holds them; the locked inputs are taken from the stored delivery. */
+  input: DeliveryInput;
+  birthWeightBounds?: BirthWeightBounds;
+  writer: WriterIdentity;
+  /** The update moment: `created_date` of a newly answered input; rewritten rows keep theirs. */
+  now: number;
+}
+
+/**
+ * - `updated`: the changed rows were rewritten, new answers added, answers now hidden voided, in one transaction.
+ * - `unchanged`: the answers are the stored ones; nothing was written.
+ * - `notEditable`: no saved delivery, the visit is closed, or the writer does not hold the visit; nothing was written.
+ * - `invalid` / `failed`: as for a save.
+ */
+export type UpdateDeliveryResult =
+  | { kind: 'updated'; rewritten: number; added: number; voided: number; warnings: readonly DeliveryWarning[] }
+  | { kind: 'unchanged' }
+  | { kind: 'notEditable'; reason: 'noDelivery' | 'visitClosed' | 'notVisitHolder' }
+  | { kind: 'invalid'; errors: readonly DeliveryValidationError[] }
+  | { kind: 'failed'; error: unknown };

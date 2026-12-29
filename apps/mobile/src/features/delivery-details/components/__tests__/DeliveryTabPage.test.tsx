@@ -22,6 +22,7 @@ const formShowing = (tab: DeliverySectionId, shown?: DeliveryFieldId[]) => {
     error: () => undefined,
     warning: () => undefined,
     dateLimits: () => ({ minDate: null, maxDate: null }),
+    locked: () => false,
     visibleFieldsOf: () => shown ?? getDeliverySectionFields(tab).filter((field) => !field.visibleWhen).map((field) => field.id),
     focusRequest: null,
   } as unknown as DeliveryFormViewModel;

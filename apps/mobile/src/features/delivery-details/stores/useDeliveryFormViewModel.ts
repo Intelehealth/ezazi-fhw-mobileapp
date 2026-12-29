@@ -23,11 +23,14 @@ import { logger } from '@/core/utils/logger';
 
 import { readDeliveryContext } from '../data/deliveryReader';
 import { openDeliveryFormSession } from '../data/deliveryFormSession';
-import { saveDelivery } from '../data/deliveryRepository';
+import { saveDelivery, updateDelivery } from '../data/deliveryRepository';
 import { activeLabourDay, clampDateLimits, resolveDateLimit } from '../domain/dateLimits';
 import {
   DELIVERY_TAB_IDS,
+  deliveryValuesDiffer,
+  fromDeliveryInput,
   initialDeliveryValues,
+  LOCKED_IN_EDIT,
   isListInput,
   tabOfField,
   toDeliveryInput,
@@ -73,8 +76,14 @@ export interface DeliveryFormViewModel {
   goBack: () => void;
   /** Next / Continue: checks this tab, then moves on; on the last tab: the full check and Save. */
   goNext: () => void;
-  nextLabelKey: 'delivery.next' | 'delivery.continue' | 'delivery.save';
+  nextLabelKey: 'delivery.next' | 'delivery.continue' | 'delivery.save' | 'delivery.update';
   nextDisabled: boolean;
+  /** Edit of a saved delivery (2026-12-29): the form opens with the stored answers. */
+  isEdit: boolean;
+  /** Read-only in Edit (`LOCKED_IN_EDIT`). */
+  locked: (id: DeliveryFieldId) => boolean;
+  /** Edit: an answer differs from the stored one (Update is enabled, leaving asks first). New form: always true. */
+  hasChanges: boolean;
   saveState: SaveState;
   dismissSaveError: () => void;
   /** The visit already has a delivery (opened twice, or saved on another path): the form has nothing to do. */
@@ -85,6 +94,8 @@ export interface DeliveryFormViewModel {
 
 interface DeliveryFormInput {
   visitUuid: string;
+  /** 'edit': change the visit's saved delivery instead of saving a new one (2026-12-29). */
+  mode?: 'new' | 'edit';
   /** The delivery was saved: leave the form (the screen goes back to the Timeline). */
   /** The summary of what was saved, read back from the database (for the success dialog, 2026-12-29). */
   onSaved: (summary: DeliverySummary) => void;
@@ -100,7 +111,13 @@ const fieldsOf = (tab: DeliverySectionId): DeliveryFieldId[] => getDeliverySecti
  * the form is open (`openDeliveryFormSession`) and releases them when it goes away, saved or not. Next checks only its
  * own tab; the last tab's button runs every rule and saves, or jumps to the first tab in error.
  */
-export function useDeliveryFormViewModel({ visitUuid, onSaved, onAlreadyRecorded }: DeliveryFormInput): DeliveryFormViewModel {
+export function useDeliveryFormViewModel({
+  visitUuid,
+  mode = 'new',
+  onSaved,
+  onAlreadyRecorded,
+}: DeliveryFormInput): DeliveryFormViewModel {
+  const isEdit = mode === 'edit';
   const { t } = useTranslation();
   const fields = useDeliveryFields();
   const birthWeightBounds = useBirthWeightBounds();
@@ -126,13 +143,13 @@ export function useDeliveryFormViewModel({ visitUuid, onSaved, onAlreadyRecorded
     try {
       const context = readDeliveryContext(visitUuid, getDb());
       setActiveLabourDiagnosed(context.activeLabourDiagnosed);
-      if (context.deliveryExists || context.postpartumStarted) {
+      if (!isEdit && (context.deliveryExists || context.postpartumStarted)) {
         setAlreadyRecorded(true);
       }
     } catch (error: unknown) {
       logger.error('[deliveryDetails] context read failed', visitUuid, error);
     }
-  }, [visitUuid]);
+  }, [visitUuid, isEdit]);
 
   const ruleContext: DeliveryRuleContext = useMemo(
     () => ({ activeLabourDiagnosed, birthWeightBounds, fields }),
@@ -141,6 +158,27 @@ export function useDeliveryFormViewModel({ visitUuid, onSaved, onAlreadyRecorded
   const schema = useMemo(() => createDeliveryFormSchema(ruleContext, t), [ruleContext, t]);
   const form = useForm<DeliveryFormValues>({ defaultValues: initialDeliveryValues(), resolver: zodResolver(schema) });
   const values = form.watch();
+
+  // Edit: the stored answers, read once; the form starts from them and Update compares against them.
+  const [storedValues, setStoredValues] = useState<DeliveryFormValues | null>(null);
+  useEffect(() => {
+    if (!isEdit) return;
+    try {
+      const record = readDeliveryRecord(visitUuid, getDb());
+      if (!record) {
+        logger.warn('[deliveryDetails] edit opened, but the visit has no saved delivery', visitUuid);
+        return;
+      }
+      const stored = fromDeliveryInput(record.input);
+      setStoredValues(stored);
+      form.reset(stored);
+    } catch (error: unknown) {
+      logger.error('[deliveryDetails] the saved delivery could not be read for edit', visitUuid, error);
+    }
+    // form is stable (react-hook-form); read once per visit
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visitUuid, isEdit]);
+  const hasChanges = !isEdit || (storedValues !== null && deliveryValuesDiffer(values, storedValues));
   const errors = form.formState.errors as Partial<Record<DeliveryFieldId, { message?: string }>>;
 
   const input = useMemo(() => toDeliveryInput(values), [values]);
@@ -161,6 +199,7 @@ export function useDeliveryFormViewModel({ visitUuid, onSaved, onAlreadyRecorded
   };
 
   const setValue = (id: DeliveryFieldId, value: string | string[]) => {
+    if (isEdit && LOCKED_IN_EDIT.includes(id)) return;
     const typed = id === F.BIRTH_WEIGHT && typeof value === 'string' ? filterDigits(value) : value;
     const next = withoutHiddenAnswers({ ...form.getValues(), [id]: typed });
     for (const definition of DELIVERY_FIELDS) {
@@ -206,6 +245,10 @@ export function useDeliveryFormViewModel({ visitUuid, onSaved, onAlreadyRecorded
     try {
       const writer = await readWriterIdentity();
       if (!writer) throw new Error('no logged-in writer');
+      if (isEdit) {
+        update(submitted, writer);
+        return;
+      }
       const result = saveDelivery(
         {
           visitUuid,
@@ -221,13 +264,7 @@ export function useDeliveryFormViewModel({ visitUuid, onSaved, onAlreadyRecorded
         case 'saved': {
           // What the dialog shows is what is stored: read back, not the form's own copy. A failed read never hides the
           // save: the dialog then shows dashes.
-          let summary = buildDeliverySummary({});
-          try {
-            summary = readDeliveryRecord(visitUuid, getDb())?.summary ?? summary;
-          } catch (error: unknown) {
-            logger.error('[deliveryDetails] saved, but the summary could not be read back', error);
-          }
-          onSaved(summary);
+          onSaved(readBackSummary());
           return;
         }
         case 'alreadySaved':
@@ -249,6 +286,41 @@ export function useDeliveryFormViewModel({ visitUuid, onSaved, onAlreadyRecorded
       logger.error('[deliveryDetails] save failed', error);
       saveLock.current = false;
       setSaveState('failed');
+    }
+  };
+
+  const readBackSummary = () => {
+    // What the dialog shows is what is stored: read back, not the form's own copy. A failed read never hides the save:
+    // the dialog then shows dashes.
+    try {
+      return readDeliveryRecord(visitUuid, getDb())?.summary ?? buildDeliverySummary({});
+    } catch (error: unknown) {
+      logger.error('[deliveryDetails] saved, but the summary could not be read back', error);
+      return buildDeliverySummary({});
+    }
+  };
+
+  const update = (submitted: DeliveryFormValues, writer: NonNullable<Awaited<ReturnType<typeof readWriterIdentity>>>) => {
+    const result = updateDelivery(
+      { visitUuid, input: toDeliveryInput(submitted), birthWeightBounds, writer, now: nowMs() },
+      getDb(),
+    );
+    switch (result.kind) {
+      case 'updated':
+      case 'unchanged':
+        onSaved(readBackSummary());
+        return;
+      case 'invalid':
+        logger.error('[deliveryDetails] the package refused edited answers the form accepted', result.errors);
+        for (const error of result.errors) form.setError(error.id, { type: 'custom', message: deliveryErrorMessage(error, t) });
+        saveLock.current = false;
+        setSaveState('idle');
+        jumpToFirstTabInError(result.errors.map((error) => error.id));
+        return;
+      case 'notEditable':
+        throw new Error(`delivery not editable: ${result.reason}`);
+      case 'failed':
+        throw result.error;
     }
   };
 
@@ -304,8 +376,12 @@ export function useDeliveryFormViewModel({ visitUuid, onSaved, onAlreadyRecorded
     dateLimits,
     goBack: () => setTabIndex((index) => Math.max(0, index - 1)),
     goNext,
-    nextLabelKey: isLastTab ? 'delivery.save' : tabIndex === 0 ? 'delivery.next' : 'delivery.continue',
-    nextDisabled: saveState === 'saving',
+    nextLabelKey: isLastTab ? (isEdit ? 'delivery.update' : 'delivery.save') : tabIndex === 0 ? 'delivery.next' : 'delivery.continue',
+    // Edit: Update waits for a change (decided 2026-12-29); Next and Continue never do.
+    nextDisabled: saveState === 'saving' || (isLastTab && !hasChanges),
+    isEdit,
+    locked: (id) => isEdit && LOCKED_IN_EDIT.includes(id),
+    hasChanges,
     saveState,
     dismissSaveError: () => setSaveState('idle'),
     alreadyRecorded,

@@ -1063,6 +1063,7 @@
     "continue": "Continue",
     "back": "Back",
     "save": "Save",
+    "update": "Update",
     "header": {
       "gravida": "G{{gravida}}",
       "gravidaMissing": "G-",
