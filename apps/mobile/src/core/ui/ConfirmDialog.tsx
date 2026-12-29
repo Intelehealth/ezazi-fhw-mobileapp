@@ -3,7 +3,7 @@ import { Modal, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Text } from './Text';
 import { AppButton } from './AppButton';
-import { AppIcon, CheckCircleIcon, DangerTriangleIcon } from './icons';
+import { AppIcon, CheckCircleIcon, DangerTriangleIcon, type IconName } from './icons';
 import { colors, dimens, radii, spacing } from '@/core/config/theme';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
 
@@ -17,6 +17,8 @@ export type ConfirmDialogTone = 'danger' | 'warning' | 'success' | 'info' | 'err
 interface ConfirmDialogProps {
   visible: boolean;
   tone: ConfirmDialogTone;
+  /** Draws this icon on the tone's badge in place of the tone's own (Logout's arrow, Figma). */
+  icon?: IconName;
   title: string;
   message: string;
   /** Content under the message, e.g. a list (UI_CONVENTIONS §5). */
@@ -73,6 +75,7 @@ const RINGS = [
 export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   visible,
   tone,
+  icon,
   title,
   message,
   children,
@@ -115,11 +118,17 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
 
           <View style={styles.topRow}>
             <View style={[styles.badge, { width: badge, height: badge, borderRadius: badge / 2, backgroundColor: look.bg }]}>
-              {tone === 'danger' && <DangerTriangleIcon size={iconSize} color={look.icon} />}
-              {tone === 'warning' && <AppIcon name="dangerCircle" size={iconSize} color={look.icon} />}
-              {tone === 'success' && <CheckCircleIcon size={iconSize} color={look.icon} />}
-              {tone === 'info' && <AppIcon name="refresh" size={iconSize} color={look.icon} />}
-              {tone === 'error' && <AppIcon name="dangerCircle" size={iconSize} color={look.icon} />}
+              {icon ? (
+                <AppIcon name={icon} size={iconSize} color={look.icon} />
+              ) : (
+                <>
+                  {tone === 'danger' && <DangerTriangleIcon size={iconSize} color={look.icon} />}
+                  {tone === 'warning' && <AppIcon name="dangerCircle" size={iconSize} color={look.icon} />}
+                  {tone === 'success' && <CheckCircleIcon size={iconSize} color={look.icon} />}
+                  {tone === 'info' && <AppIcon name="refresh" size={iconSize} color={look.icon} />}
+                  {tone === 'error' && <AppIcon name="dangerCircle" size={iconSize} color={look.icon} />}
+                </>
+              )}
             </View>
             {onClose && !hideClose && (
               <TouchableOpacity

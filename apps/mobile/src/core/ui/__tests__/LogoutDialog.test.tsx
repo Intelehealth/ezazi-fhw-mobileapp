@@ -1,10 +1,13 @@
 import '@/core/i18n';
-import { Modal, Text } from 'react-native';
+import { Modal } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { colors } from '@/core/config/theme';
 import { LogoutDialog } from '../LogoutDialog';
 import { AppIcon } from '../icons';
 
-const QUESTION = 'Are you sure you want to Logout?';
+const TITLE = 'Logout of eZazi?';
+const MESSAGE =
+  'You will need to sign in again to continue. Patient records and saved drafts stay on this device.';
 const onConfirm = jest.fn();
 const onDismiss = jest.fn();
 
@@ -17,40 +20,43 @@ describe('LogoutDialog', () => {
     jest.clearAllMocks();
   });
 
-  it('asks the legacy question with Cancel and Yes', () => {
+  it('asks with the Figma title and line, and Go Back and Logout', () => {
     renderDialog();
 
-    expect(screen.getByText(QUESTION)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Yes' })).toBeTruthy();
+    expect(screen.getByText(TITLE)).toBeTruthy();
+    expect(screen.getByText(MESSAGE)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Go Back' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Logout' })).toBeTruthy();
   });
 
-  it('draws no title, as the legacy: the only text is the question and the two buttons', () => {
+  // Figma: the logout arrow on the lavender badge, the menu's own Logout icon.
+  it('draws the logout arrow on the lavender badge', () => {
     renderDialog();
 
-    const texts = screen.UNSAFE_getAllByType(Text).map((node) => node.props.children);
-    expect(texts).toEqual([QUESTION, 'Cancel', 'Yes']);
+    const icon = screen.UNSAFE_getAllByType(AppIcon).find((node) => node.props.name === 'login');
+    expect(icon).toBeTruthy();
+    expect(icon!.props.color).toBe(colors.dialogInfoIcon);
   });
 
-  it('confirms only on Yes', () => {
+  it('logs out only on Logout', () => {
     renderDialog();
 
-    fireEvent.press(screen.getByRole('button', { name: 'Yes' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Logout' }));
 
     expect(onConfirm).toHaveBeenCalledTimes(1);
     expect(onDismiss).not.toHaveBeenCalled();
   });
 
-  it('dismisses on Cancel without confirming', () => {
+  it('goes back on Go Back without logging out', () => {
     renderDialog();
 
-    fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Go Back' }));
 
     expect(onDismiss).toHaveBeenCalledTimes(1);
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
-  it('dismisses on the ✕ without confirming', () => {
+  it('goes back on the ✕ without logging out', () => {
     renderDialog();
 
     fireEvent.press(screen.getByRole('button', { name: 'Close dialog' }));
@@ -59,7 +65,7 @@ describe('LogoutDialog', () => {
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
-  it('cancels on the back button, as the legacy dialog does', () => {
+  it('goes back on the device Back button', () => {
     renderDialog();
 
     screen.UNSAFE_getByType(Modal).props.onRequestClose();
@@ -71,14 +77,6 @@ describe('LogoutDialog', () => {
   it('renders nothing while it is not visible', () => {
     renderDialog(false);
 
-    expect(screen.queryByText(QUESTION)).toBeNull();
-  });
-
-  // The warning circle, as Reset app: the menu's dialogs look alike.
-  it('asks in the warning tone', () => {
-    renderDialog();
-
-    const icons = screen.UNSAFE_getAllByType(AppIcon);
-    expect(icons.find((icon) => icon.props.name === 'dangerCircle')).toBeTruthy();
+    expect(screen.queryByText(TITLE)).toBeNull();
   });
 });

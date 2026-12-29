@@ -197,7 +197,7 @@ describe('BrandAppBar', () => {
     tapRow('menu-card-logout');
 
     expect(screen.queryByTestId('menu-card')).toBeNull();
-    expect(screen.getByText('Are you sure you want to Logout?')).toBeTruthy();
+    expect(screen.getByText('Logout of eZazi?')).toBeTruthy();
     expect(mockLogout).not.toHaveBeenCalled();
   });
 
@@ -208,7 +208,7 @@ describe('BrandAppBar', () => {
     fireEvent.press(screen.getByTestId('logout-dialog-confirm'));
 
     expect(mockLogout).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText('Are you sure you want to Logout?')).toBeNull();
+    expect(screen.queryByText('Logout of eZazi?')).toBeNull();
   });
 
   it('stays logged in on Cancel and closes the question', () => {
@@ -218,7 +218,7 @@ describe('BrandAppBar', () => {
     fireEvent.press(screen.getByTestId('logout-dialog-cancel'));
 
     expect(mockLogout).not.toHaveBeenCalled();
-    expect(screen.queryByText('Are you sure you want to Logout?')).toBeNull();
+    expect(screen.queryByText('Logout of eZazi?')).toBeNull();
   });
 
   // Plan C3.2: the row only starts the store; its dialogs are mounted once, in RootNavigator.
@@ -240,7 +240,7 @@ describe('BrandAppBar', () => {
     expect(screen.queryByTestId('menu-card')).toBeNull();
     expect(mockCheck).toHaveBeenCalledTimes(1);
     expect(mockNavigate).toHaveBeenCalledWith('EndShift');
-    expect(screen.queryByText('Are you sure you want to Logout?')).toBeNull();
+    expect(screen.queryByText('Logout of eZazi?')).toBeNull();
   });
 
   it('shows the Internet connection lost dialog when offline, and Ok closes it', async () => {
@@ -266,7 +266,7 @@ describe('BrandAppBar', () => {
     expect(mockNavigate).not.toHaveBeenCalled();
     expect(showToast).not.toHaveBeenCalled();
     expect(screen.queryByText('Internet connection lost!')).toBeNull();
-    expect(screen.queryByText('Are you sure you want to Logout?')).toBeNull();
+    expect(screen.queryByText('Logout of eZazi?')).toBeNull();
   });
 
   // The screen may change while the check runs; only the bar on top acts, on every result.
@@ -295,7 +295,7 @@ describe('BrandAppBar', () => {
       expect(mockNavigate).not.toHaveBeenCalled();
       expect(showToast).not.toHaveBeenCalled();
       expect(screen.queryByText('Internet connection lost!')).toBeNull();
-      expect(screen.queryByText('Are you sure you want to Logout?')).toBeNull();
+      expect(screen.queryByText('Logout of eZazi?')).toBeNull();
     },
   );
 

@@ -262,7 +262,10 @@
     }
   },
   "home": {
-    "logoutConfirm": "Are you sure you want to Logout?",
+    "logoutTitle": "Logout of eZazi?",
+    "logoutMessage": "You will need to sign in again to continue. Patient records and saved drafts stay on this device.",
+    "logoutGoBack": "Go Back",
+    "logoutButton": "Logout",
     "yes": "Yes",
     "exitConfirm": "Are you sure you want to EXIT?",
     "greetingMorning": "Good morning, {{name}}",

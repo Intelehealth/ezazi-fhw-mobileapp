@@ -3,16 +3,15 @@ import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '@/core/ui/ConfirmDialog';
 
 /**
- * The legacy logout question (HomeActivity.java:1579-1583): no title, Cancel
- * and Yes. Back cancels; a tap outside does nothing (BaseDialogFragment.java:77).
- * Drawn on ConfirmDialog in the warning tone, so the menu's three dialogs look
- * alike; its ✕ cancels too.
+ * The logout question as Figma draws it: the logout arrow on the lavender badge, "Logout of eZazi?",
+ * a line on what stays on the device, then Go Back and Logout. The ✕ and Back go back too; a tap
+ * outside does nothing. Logout deletes no data (ARCHITECTURE_RULES §6).
  */
 interface LogoutDialogProps {
   visible: boolean;
-  /** "Yes" — the only way to log out. */
+  /** "Logout" — the only way to log out. */
   onConfirm: () => void;
-  /** "Cancel", the ✕ and hardware back. */
+  /** "Go Back", the ✕ and hardware back. */
   onDismiss: () => void;
 }
 
@@ -22,12 +21,13 @@ export const LogoutDialog: React.FC<LogoutDialogProps> = ({ visible, onConfirm, 
   return (
     <ConfirmDialog
       visible={visible}
-      tone="warning"
-      title=""
-      message={t('home.logoutConfirm')}
-      cancelLabel={t('common.cancel')}
+      tone="info"
+      icon="login"
+      title={t('home.logoutTitle')}
+      message={t('home.logoutMessage')}
+      cancelLabel={t('home.logoutGoBack')}
       onCancel={onDismiss}
-      confirmLabel={t('home.yes')}
+      confirmLabel={t('home.logoutButton')}
       onConfirm={onConfirm}
       testID="logout-dialog"
     />

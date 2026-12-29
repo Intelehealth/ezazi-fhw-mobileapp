@@ -231,6 +231,14 @@ describe('ConfirmDialog', () => {
     expect(backgroundAbove(icon!)).toBe(colors.dialogInfoBg);
   });
 
+  it("draws the given icon on the tone's badge, in place of the tone's own", () => {
+    render(<ConfirmDialog visible tone="info" icon="login" title="Logout" message="Sure?" />);
+
+    const names = screen.UNSAFE_getAllByType(AppIcon).map((node) => node.props.name);
+    expect(names).toContain('login');
+    expect(names).not.toContain('refresh');
+  });
+
   it('error tone draws the red alert circle on the danger badge', () => {
     render(<ConfirmDialog visible tone="error" title="Sync Failed" message="Try again." />);
 
