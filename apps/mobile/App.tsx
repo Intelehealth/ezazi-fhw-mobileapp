@@ -1,5 +1,4 @@
 import { useEffect } from 'react';
-import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { useFonts, Lato_400Regular, Lato_700Bold, Lato_900Black } from '@expo-google-fonts/lato';
 import { DMSans_400Regular, DMSans_500Medium } from '@expo-google-fonts/dm-sans';
@@ -56,7 +55,7 @@ export default function App() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <ThemeProvider>
-          <StatusBar style="auto" />
+          {/* No StatusBar here: each screen sets its own icon colour (navigation/screenOptions.tsx). */}
           <RootNavigator />
         </ThemeProvider>
       </SafeAreaProvider>

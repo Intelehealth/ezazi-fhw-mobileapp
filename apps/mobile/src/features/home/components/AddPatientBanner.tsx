@@ -69,13 +69,9 @@ export const AddPatientBanner: React.FC<AddPatientBannerProps> = ({ onPress }) =
       accessibilityState={{ disabled: isDisabled }}
       style={[styles.banner, { minHeight, borderRadius: radius, paddingHorizontal: padX }]}
     >
-      {/* The gradient Rect is square-cornered; the banner's own radius clips it. */}
-      <Svg
-        width="100%"
-        height="100%"
-        style={StyleSheet.absoluteFill}
-        testID={HOME_TEST_IDS.addPatientBanner.gradient}
-      >
+      {/* Sized by absoluteFill only: React Native measures a "100%" width here without the
+          banner's padding, so the gradient stopped short and the arrow sat past its end. */}
+      <Svg style={StyleSheet.absoluteFill} testID={HOME_TEST_IDS.addPatientBanner.gradient}>
         <Defs>
           <LinearGradient id={gradientId} x1="0" y1="0" x2="1" y2="0">
             <Stop offset="0" stopColor={colors.ctaGradientStart} />

@@ -292,16 +292,23 @@
   },
   "resetApp": {
     "menuItem": "Reset app",
-    "networkErrorTitle": "Network Error",
-    "networkError": "You are not connected to the internet. Please try again later.",
-    "syncing": "Syncing App..",
-    "syncFailedTitle": "Error",
-    "syncFailed": "Sync Failed! Please try again later.",
-    "confirm": "Are you sure you want to reset app?",
-    "yes": "Yes",
-    "ok": "OK",
-    "resetting": "Resetting App",
-    "done": "App Reset is done!"
+    "askTitle": "Reset App?",
+    "askMessage": "All pending data will be synced before you exit the application. Please ensure you have an active internet connection.",
+    "askNote": "Note : Patient records and app data will be deleted from this phone.",
+    "goBack": "Go Back",
+    "syncAndExit": "Sync & Exit",
+    "syncingTitle": "Syncing Your Data",
+    "syncingMessage": "Please wait while we sync your pending data.",
+    "syncingNote": "Keep eZazi open until syncing finishes.",
+    "syncedTitle": "Data Synced Successfully",
+    "syncedMessage": "All your pending data has been synced. You can now safely exit the application.",
+    "exitApp": "Exit App",
+    "failedTitle": "Sync Failed",
+    "failedMessage": "Some data could not be synced. Check your internet connection and try again.",
+    "failedNote": "Pending data is kept on this device. The app has not exited.",
+    "retrySync": "Retry Sync",
+    "nothingTitle": "No Pending Data",
+    "nothingMessage": "All your data is already synced. Would you like to exit the application?"
   },
   "menu": {
     "resetAppDescription": "clear local data and restart the app",
@@ -311,8 +318,7 @@
     "endShiftDescription": "Complete your current shift",
     "endShiftOfflineTitle": "Internet connection lost!",
     "endShiftOfflineMessage": "You can access patient records, but adding or updating information is not possible until you are back online.",
-    "endShiftOfflineOk": "Ok",
-    "noVisitsToAssign": "No more visits/patients to assign other nurse."
+    "endShiftOfflineOk": "Ok"
   },
   "bottomBar": {
     "home": "Home",

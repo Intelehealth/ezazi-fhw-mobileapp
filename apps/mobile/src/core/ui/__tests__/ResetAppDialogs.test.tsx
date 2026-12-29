@@ -1,5 +1,5 @@
 import '@/core/i18n';
-import { Modal, Text as RNText } from 'react-native';
+import { Modal } from 'react-native';
 import type { ReactTestInstance } from 'react-test-renderer';
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 
@@ -8,11 +8,21 @@ import type { ResetStatus } from '@/core/session/resetApp.store';
 import { ResetAppDialogs } from '../ResetAppDialogs';
 import { AppIcon } from '../icons';
 
-const onConfirm = jest.fn();
+const onSync = jest.fn();
+const onExit = jest.fn();
 const onDismiss = jest.fn();
 
-function show(status: ResetStatus) {
-  render(<ResetAppDialogs status={status} onConfirm={onConfirm} onDismiss={onDismiss} />);
+function show(status: ResetStatus, { progress = 0, exiting = false } = {}) {
+  render(
+    <ResetAppDialogs
+      status={status}
+      progress={progress}
+      exiting={exiting}
+      onSync={onSync}
+      onExit={onExit}
+      onDismiss={onDismiss}
+    />,
+  );
 }
 
 /** The one open dialog: the others render nothing while their status does not match. */
@@ -32,11 +42,11 @@ describe('ResetAppDialogs', () => {
   });
 
   const DIALOG_IDS: [ResetStatus, string][] = [
-    ['offline', 'reset-app-offline'],
-    ['sendFailed', 'reset-app-send-failed'],
-    ['confirming', 'reset-app-confirm'],
-    ['sending', 'reset-app-sending'],
-    ['resetting', 'reset-app-resetting'],
+    ['asking', 'reset-app-ask'],
+    ['syncing', 'reset-app-syncing'],
+    ['synced', 'reset-app-synced'],
+    ['syncFailed', 'reset-app-failed'],
+    ['nothingToSync', 'reset-app-nothing'],
   ];
 
   it.each(DIALOG_IDS)('shows only its own dialog while the reset is %s', (status, testID) => {
@@ -48,154 +58,151 @@ describe('ResetAppDialogs', () => {
     }
   });
 
-  it('asks the are-you-sure question in the warning tone', () => {
-    show('confirming');
-
-    const icons = within(screen.getByTestId('reset-app-confirm')).UNSAFE_getAllByType(AppIcon);
-    expect(icons.find((icon) => icon.props.name === 'dangerCircle')).toBeTruthy();
-  });
-
   it('draws nothing while the reset is idle', () => {
     show('idle');
 
     expect(screen.queryAllByRole('button')).toHaveLength(0);
-    expect(screen.UNSAFE_getAllByType(Modal).filter((modal) => modal.props.visible)).toHaveLength(0);
+    const open = screen.UNSAFE_getAllByType(Modal).filter((modal) => modal.props.visible);
+    expect(open).toHaveLength(0);
   });
 
-  describe('offline', () => {
-    beforeEach(() => show('offline'));
+  describe('Reset App?', () => {
+    beforeEach(() => show('asking'));
 
-    it('shows the network error', () => {
-      expect(screen.getByText('Network Error')).toBeTruthy();
+    // Figma's note says the opposite; Reset app deletes everything (Arpan, 2026-12-29).
+    it('asks with the Figma words, and says the data will be deleted', () => {
+      expect(screen.getByText('Reset App?')).toBeTruthy();
       expect(
-        screen.getByText('You are not connected to the internet. Please try again later.'),
+        screen.getByText(
+          'All pending data will be synced before you exit the application. Please ensure you have an active internet connection.',
+        ),
+      ).toBeTruthy();
+      expect(
+        screen.getByText('Note : Patient records and app data will be deleted from this phone.'),
       ).toBeTruthy();
     });
 
-    it('closes on OK', () => {
-      fireEvent.press(screen.getByRole('button', { name: 'OK' }));
+    it('syncs on Sync & Exit', () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Sync & Exit' }));
+
+      expect(onSync).toHaveBeenCalledTimes(1);
+      expect(onDismiss).not.toHaveBeenCalled();
+    });
+
+    it('closes on Go Back and on the device Back button', () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Go Back' }));
+      pressBack();
+
+      expect(onDismiss).toHaveBeenCalledTimes(2);
+      expect(onSync).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Syncing Your Data', () => {
+    it('shows the progress it is given, the note, and no buttons', () => {
+      show('syncing', { progress: 0.5 });
+
+      expect(screen.getByText('Syncing Your Data')).toBeTruthy();
+      expect(screen.getByText('Please wait while we sync your pending data.')).toBeTruthy();
+      expect(screen.getByText('Keep eZazi open until syncing finishes.')).toBeTruthy();
+      expect(screen.getByTestId('reset-app-progress').props.accessibilityValue.now).toBe(50);
+      expect(screen.queryByTestId('reset-app-syncing-confirm')).toBeNull();
+    });
+
+    it('closes on the ✕', () => {
+      show('syncing');
+
+      fireEvent.press(screen.getByTestId('reset-app-syncing-close'));
 
       expect(onDismiss).toHaveBeenCalledTimes(1);
-      expect(onConfirm).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Data Synced Successfully', () => {
+    it('leaves on Exit App', () => {
+      show('synced');
+
+      expect(
+        screen.getByText(
+          'All your pending data has been synced. You can now safely exit the application.',
+        ),
+      ).toBeTruthy();
+      fireEvent.press(screen.getByRole('button', { name: 'Exit App' }));
+
+      expect(onExit).toHaveBeenCalledTimes(1);
+    });
+
+    it('cannot be closed or tapped again while the wipe runs', () => {
+      show('synced', { exiting: true });
+
+      expect(screen.queryByTestId('reset-app-synced-close')).toBeNull();
+      pressBack();
+      fireEvent.press(screen.getByRole('button', { name: 'Exit App' }));
+
+      expect(onDismiss).not.toHaveBeenCalled();
+      expect(onExit).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Sync Failed', () => {
+    beforeEach(() => show('syncFailed'));
+
+    it('shows the red alert and says the data is kept', () => {
+      const icons = within(screen.getByTestId('reset-app-failed')).UNSAFE_getAllByType(AppIcon);
+      expect(icons.find((icon) => icon.props.name === 'dangerCircle')).toBeTruthy();
+      expect(
+        screen.getByText(
+          'Some data could not be synced. Check your internet connection and try again.',
+        ),
+      ).toBeTruthy();
+      expect(
+        screen.getByText('Pending data is kept on this device. The app has not exited.'),
+      ).toBeTruthy();
+    });
+
+    it('syncs again on Retry Sync', () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Retry Sync' }));
+
+      expect(onSync).toHaveBeenCalledTimes(1);
     });
 
     it('closes on Cancel', () => {
       fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
 
       expect(onDismiss).toHaveBeenCalledTimes(1);
-      expect(onConfirm).not.toHaveBeenCalled();
-    });
-
-    it('closes on the back button', () => {
-      pressBack();
-
-      expect(onDismiss).toHaveBeenCalledTimes(1);
-      expect(onConfirm).not.toHaveBeenCalled();
+      expect(onSync).not.toHaveBeenCalled();
     });
   });
 
-  describe('sendFailed', () => {
-    beforeEach(() => show('sendFailed'));
+  describe('No Pending Data', () => {
+    it('offers to leave, and leaves on Exit App', () => {
+      show('nothingToSync');
 
-    it('shows the sync failure', () => {
-      expect(screen.getByText('Error')).toBeTruthy();
-      expect(screen.getByText('Sync Failed! Please try again later.')).toBeTruthy();
-    });
+      expect(screen.getByText('No Pending Data')).toBeTruthy();
+      expect(
+        screen.getByText(
+          'All your data is already synced. Would you like to exit the application?',
+        ),
+      ).toBeTruthy();
+      fireEvent.press(screen.getByRole('button', { name: 'Exit App' }));
 
-    it('closes on OK', () => {
-      fireEvent.press(screen.getByRole('button', { name: 'OK' }));
-
-      expect(onDismiss).toHaveBeenCalledTimes(1);
-      expect(onConfirm).not.toHaveBeenCalled();
+      expect(onExit).toHaveBeenCalledTimes(1);
     });
 
     it('closes on Cancel', () => {
+      show('nothingToSync');
+
       fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
 
       expect(onDismiss).toHaveBeenCalledTimes(1);
-      expect(onConfirm).not.toHaveBeenCalled();
+      expect(onExit).not.toHaveBeenCalled();
     });
 
-    it('closes on the back button', () => {
-      pressBack();
+    it('drops Cancel and the ✕ while the wipe runs', () => {
+      show('nothingToSync', { exiting: true });
 
-      expect(onDismiss).toHaveBeenCalledTimes(1);
-      expect(onConfirm).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('confirming', () => {
-    beforeEach(() => show('confirming'));
-
-    it('asks the question, with no title', () => {
-      const card = within(screen.getByTestId('reset-app-confirm'));
-
-      expect(card.getByText('Are you sure you want to reset app?')).toBeTruthy();
-
-      // Every string drawn inside the card, each counted once in case a label is drawn by nested Text.
-      const drawn = card.UNSAFE_getAllByType(RNText).flatMap((text) => {
-        const children: unknown = text.props.children;
-        return (Array.isArray(children) ? children : [children]).filter(
-          (child): child is string => typeof child === 'string',
-        );
-      });
-
-      expect([...new Set(drawn)].sort()).toEqual(
-        ['Are you sure you want to reset app?', 'Cancel', 'Yes'].sort(),
-      );
-    });
-
-    it('resets on Yes', () => {
-      fireEvent.press(screen.getByRole('button', { name: 'Yes' }));
-
-      expect(onConfirm).toHaveBeenCalledTimes(1);
-      expect(onDismiss).not.toHaveBeenCalled();
-    });
-
-    it('closes on Cancel without resetting', () => {
-      fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
-
-      expect(onDismiss).toHaveBeenCalledTimes(1);
-      expect(onConfirm).not.toHaveBeenCalled();
-    });
-
-    it('closes on the back button without resetting', () => {
-      pressBack();
-
-      expect(onDismiss).toHaveBeenCalledTimes(1);
-      expect(onConfirm).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('sending', () => {
-    beforeEach(() => show('sending'));
-
-    it('shows the spinner with no button', () => {
-      expect(screen.getByText('Syncing App..')).toBeTruthy();
-      expect(screen.queryAllByRole('button')).toHaveLength(0);
-    });
-
-    it('ignores the back button', () => {
-      pressBack();
-
-      expect(onDismiss).not.toHaveBeenCalled();
-      expect(onConfirm).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('resetting', () => {
-    beforeEach(() => show('resetting'));
-
-    it('shows the spinner with no button', () => {
-      expect(screen.getByText('Resetting App')).toBeTruthy();
-      expect(screen.queryAllByRole('button')).toHaveLength(0);
-    });
-
-    it('ignores the back button', () => {
-      pressBack();
-
-      expect(onDismiss).not.toHaveBeenCalled();
-      expect(onConfirm).not.toHaveBeenCalled();
+      expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
+      expect(screen.queryByTestId('reset-app-nothing-close')).toBeNull();
     });
   });
 });

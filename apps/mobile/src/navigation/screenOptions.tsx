@@ -7,7 +7,8 @@ import type { VisitRouteParams } from './types';
 /**
  * Header presets (MOBILE_STACK §3.1): a navigator group picks a default; a screen overrides it with
  * `options={…}`. Each sets its status bar style: once any screen sets one, a screen that sets none
- * gets white icons (Home after End Shift: white on white). 'dark' = App.tsx's "auto" in light mode.
+ * gets white icons (Home after End Shift: white on white). These are the only setting: App.tsx's
+ * old StatusBar "auto" turned the icons white whenever the phone was in dark mode.
  */
 export const brandAppBar: NativeStackNavigationOptions = {
   headerShown: true,
@@ -18,6 +19,12 @@ export const brandAppBar: NativeStackNavigationOptions = {
 export const noHeader: NativeStackNavigationOptions = {
   headerShown: false,
   statusBarStyle: 'dark',
+};
+
+/** The splash screen: no header, and white icons on its brand purple. */
+export const noHeaderOnPurple: NativeStackNavigationOptions = {
+  headerShown: false,
+  statusBarStyle: 'light', // dark icons vanish on the purple
 };
 
 /** A screen that draws its own header on white (End Shift and Transfer Patients To). */

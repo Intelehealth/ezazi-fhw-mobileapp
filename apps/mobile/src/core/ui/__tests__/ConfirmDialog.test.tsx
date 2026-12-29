@@ -231,6 +231,17 @@ describe('ConfirmDialog', () => {
     expect(backgroundAbove(icon!)).toBe(colors.dialogInfoBg);
   });
 
+  it('error tone draws the red alert circle on the danger badge', () => {
+    render(<ConfirmDialog visible tone="error" title="Sync Failed" message="Try again." />);
+
+    const icon = screen
+      .UNSAFE_getAllByType(AppIcon)
+      .find((node) => node.props.name === 'dangerCircle');
+    expect(icon).toBeTruthy();
+    expect(icon!.props.color).toBe(colors.timelineSos);
+    expect(backgroundAbove(icon!)).toBe(colors.dialogDangerBg);
+  });
+
   it('with no buttons and no close handler: no button at all, and Back has a handler', () => {
     render(
       <ConfirmDialog visible tone="info" title="Transferring Patients" message="Please wait." />,

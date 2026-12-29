@@ -224,16 +224,17 @@ describe('BrandAppBar', () => {
     expect(mockStartReset).toHaveBeenCalledTimes(1);
   });
 
-  // Plan C3.4: End Shift checks first, in the legacy order.
-  it('opens End Shift when the nurse is online and holds a visit', async () => {
+  // Plan C3.4: End Shift checks the internet first, then opens, with or without held visits.
+  it('opens End Shift when the nurse is online', async () => {
     mockCheck.mockResolvedValue('open');
     render(<BrandAppBar />);
     tapRow('menu-card-end-shift');
     await act(async () => {});
 
     expect(screen.queryByTestId('menu-card')).toBeNull();
-    expect(mockCheck).toHaveBeenCalledWith('provider-1');
+    expect(mockCheck).toHaveBeenCalledTimes(1);
     expect(mockNavigate).toHaveBeenCalledWith('EndShift');
+    expect(screen.queryByText('Are you sure you want to Logout?')).toBeNull();
   });
 
   it('shows the Internet connection lost dialog when offline, and Ok closes it', async () => {
@@ -250,18 +251,7 @@ describe('BrandAppBar', () => {
     expect(screen.queryByText('Internet connection lost!')).toBeNull();
   });
 
-  it('toasts, then asks to log out, when the nurse holds no visit', async () => {
-    mockCheck.mockResolvedValue('noneHeld');
-    render(<BrandAppBar />);
-    tapRow('menu-card-end-shift');
-    await act(async () => {});
-
-    expect(showToast).toHaveBeenCalledWith('No more visits/patients to assign other nurse.');
-    expect(screen.getByText('Are you sure you want to Logout?')).toBeTruthy();
-    expect(mockNavigate).not.toHaveBeenCalled();
-  });
-
-  it('shows nothing when the check could not read the visits', async () => {
+  it('shows nothing when the check failed', async () => {
     mockCheck.mockResolvedValue(null);
     render(<BrandAppBar />);
     tapRow('menu-card-end-shift');
@@ -274,7 +264,7 @@ describe('BrandAppBar', () => {
   });
 
   // The screen may change while the check runs; only the bar on top acts, on every result.
-  it.each(['open', 'offline', 'noneHeld'] as const)(
+  it.each(['open', 'offline'] as const)(
     "does nothing on '%s' when its screen lost focus during the check",
     async (entry) => {
       const pending: { resolve: (result: EndShiftEntry | null) => void } = {

@@ -6,7 +6,14 @@ import { useAuthStore } from '@/core/session/auth.store';
 import { ApiProgressOverlay } from '@/core/ui/ApiProgressOverlay';
 import { LowBatteryDialog } from '@/core/ui/LowBatteryDialog';
 import { ResetAppDialogsHost } from '@/core/ui/ResetAppDialogsHost';
-import { brandAppBar, noHeader, ownHeader, patientAppBar, patientCaptureAppBar } from './screenOptions';
+import {
+  brandAppBar,
+  noHeader,
+  noHeaderOnPurple,
+  ownHeader,
+  patientAppBar,
+  patientCaptureAppBar,
+} from './screenOptions';
 import { endRegistrationIfOffStack } from './registrationWatch';
 
 import { SplashScreen } from '@/features/auth/screens/SplashScreen';
@@ -56,7 +63,9 @@ export const RootNavigator: React.FC = () => {
         // in-stack navigation between them still works either way.
         initialRouteName={needsAuthStack ? (status === 'needsSetup' ? 'Setup' : 'Login') : undefined}
       >
-        {status === 'unknown' && <Stack.Screen name="Splash" component={SplashScreen} />}
+        {status === 'unknown' && (
+          <Stack.Screen name="Splash" component={SplashScreen} options={noHeaderOnPurple} />
+        )}
 
         {/* initialRouteName is read on the first mount only, while the status is still
             'unknown'. When Splash goes, the stack opens its FIRST registered screen, so

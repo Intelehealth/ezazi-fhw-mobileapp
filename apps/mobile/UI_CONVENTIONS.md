@@ -80,8 +80,7 @@ tokens rather than a screen's own gradient colours or `primary` as a stop, so th
 | A sign-in request failed (credentials, network, server) | Error banner above the main button (§7) | Figma | `ApiErrorBanner` |
 | One field is missing, wrong or out of range | Field error (§8) | Figma | `AppTextField`, the capture form fields |
 | A short note after a successful action ("Login successful") | Android toast (§9) | Android | `showToast` (`core/utils/toast.ts`) |
-| A step the person must wait out and cannot cancel (Reset app's sync and its wipe) | Progress dialog: the confirm dialog's card with a spinner and one line, no buttons; Back does not close it | Android (the legacy's non-cancelable spinners) | `ProgressDialog` |
-| A step to wait out that Figma draws as a dialog, with a badge, title, message and progress bar (End Shift's "Transferring Patients") | Confirm dialog with no buttons (§5); no ✕ and Back does nothing unless the caller passes `onClose` | Figma (`172:4750`) | `ConfirmDialog` without `confirmLabel` / `onConfirm` |
+| A step to wait out that Figma draws as a dialog, with a badge, title, message and progress bar (End Shift's "Transferring Patients", Reset app's "Syncing Your Data") | Confirm dialog with no buttons (§5); no ✕ and Back does nothing unless the caller passes `onClose`. Reset app passes it: its ✕ only hides the dialog, and the sync goes on (2026-12-29) | Figma (`172:4750`, `172:4722`) | `ConfirmDialog` without `confirmLabel` / `onConfirm`, with `ProgressBar` |
 | Waiting for a request | Full-screen progress | App decision (Figma has only the splash "Loading") | `ApiProgressOverlay` |
 | Picking from a longer list | Dropdown card under the field (§6) | Figma | `PickerField` (today a bottom sheet; see §14) |
 
@@ -95,17 +94,18 @@ Figma "Modal": 26 dialogs share one anatomy (for example `1:7100`, `1:7140`, `1:
    - **Warning** (orange): the default, used by most confirms, including leaving and discarding.
    - **Danger** (red): SOS in Figma. Any other use is an app decision.
    - **Success** (green): an action completed.
-   - **Info** (purple `refresh` icon on a lavender badge, #F0ECFF / #3721C2): the End Shift handover and transfer (Figma `172:4650`, `172:4750`; added 2026-12-25, Home Screen U13).
+   - **Info** (purple `refresh` icon on a lavender badge, #F0ECFF / #3721C2): the End Shift handover and transfer (Figma `172:4650`, `172:4750`; added 2026-12-25, Home Screen U13), and Reset app's question and sync (`172:4610`, `172:4722`; 2026-12-29).
+   - **Error** (red alert circle on the danger badge): Reset app's Sync Failed (Figma `172:4876`; added 2026-12-29).
 2. **✕** at the top right, on every Figma dialog. It does what the cancel button does; so does the device Back button.
    A gate has no ✕ (app decision).
 3. **Title**: a question for a confirm ("Close patient registration?"), the result for a success ("Successful").
 4. **Message**: one or two sentences on what happens next.
-5. **Note** (optional; one Figma dialog, SOS): a lavender box with an info icon, for one line the person must not miss.
+5. **Note** (optional; SOS, and Reset app's Reset App?, Syncing Your Data and Sync Failed, 2026-12-29): a lavender box with an info icon, for one line the person must not miss.
 6. **Buttons**, 80 units tall on the Figma frame: secondary on the left (cancel or stay), primary on the right (do it).
    An acknowledgement has one full-width primary button. A success dialog that shows a summary card stacks two
    full-width buttons (`1:8490`).
 
-`ConfirmDialog` draws this in all four tones. Content such as a list goes in its `children`, under the message; a
+`ConfirmDialog` draws this in all five tones. Content such as a list goes in its `children`, under the message; a
 gate sets `hideClose`; a step the person waits out (End Shift's "Transferring Patients", with its progress bar)
 leaves out `confirmLabel` and `onConfirm` and gets no buttons, and with no `onClose` no ✕ and a Back button that does
 nothing (2026-12-25, U13); `confirmDisabled` draws Confirm greyed out and ignores a tap on it (End Shift's Confirm

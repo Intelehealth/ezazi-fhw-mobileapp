@@ -23,7 +23,6 @@ import { useAuthStore } from '@/core/session/auth.store';
 import { syncNow } from '@/core/session/manualSync';
 import { checkEndShiftEntry } from '@/core/session/endShiftEntry';
 import { useResetAppStore } from '@/core/session/resetApp.store';
-import { showToast } from '@/core/utils/toast';
 import { MenuCard } from './MenuCard';
 import { LogoutDialog } from './LogoutDialog';
 import { EndShiftOfflineDialog } from './EndShiftOfflineDialog';
@@ -72,7 +71,6 @@ export const BrandAppBar: React.FC = () => {
   const dbReady = useDbBootstrapStore((s) => s.phase === 'ready');
 
   const loggedIn = useAuthStore((s) => s.status === 'authenticated');
-  const providerUuid = useAuthStore((s) => s.userUuid);
   const logout = useAuthStore((s) => s.logout);
   const startReset = useResetAppStore((s) => s.startReset);
   // The header sits inside its screen's navigation context, so this is that screen's navigation.
@@ -101,24 +99,21 @@ export const BrandAppBar: React.FC = () => {
     void startReset(); // its dialogs are mounted once, in RootNavigator
   };
 
-  // The legacy order (HomeActivity.java:535-597): offline, then no visit held, then open.
+  // Offline stops it, as the legacy (HomeActivity.java:538); otherwise End Shift opens.
   const onEndShiftRow = async () => {
     setMenuOpen(false);
     if (checkingEndShift.current) return;
     checkingEndShift.current = true;
     try {
-      const entry = await checkEndShiftEntry(providerUuid);
+      const entry = await checkEndShiftEntry();
       // The screen may have changed while the check ran; only the bar on top acts.
       if (!navigation.isFocused()) return;
       if (entry === 'open') {
-        navigation.navigate('EndShift');
+        navigation.navigate('EndShift'); // with no held visit too: its list is then empty
       } else if (entry === 'offline') {
         setEndShiftOffline(true);
-      } else if (entry === 'noneHeld') {
-        showToast(t('menu.noVisitsToAssign')); // short, as the legacy
-        setAskingLogout(true); // then the logout question, as the legacy
       }
-      // null: the read failed and was logged; nothing shows, as the legacy.
+      // null: the check failed and was logged; nothing shows.
     } finally {
       checkingEndShift.current = false;
     }

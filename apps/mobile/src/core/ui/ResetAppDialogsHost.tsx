@@ -9,10 +9,20 @@ import { ResetAppDialogs } from './ResetAppDialogs';
  */
 export const ResetAppDialogsHost: React.FC = () => {
   const status = useResetAppStore((s) => s.status);
-  const confirmReset = useResetAppStore((s) => s.confirmReset);
+  const progress = useResetAppStore((s) => s.progress);
+  const exiting = useResetAppStore((s) => s.exiting);
+  const syncAndExit = useResetAppStore((s) => s.syncAndExit);
+  const exitApp = useResetAppStore((s) => s.exitApp);
   const dismiss = useResetAppStore((s) => s.dismiss);
 
   return (
-    <ResetAppDialogs status={status} onConfirm={() => void confirmReset()} onDismiss={dismiss} />
+    <ResetAppDialogs
+      status={status}
+      progress={progress}
+      exiting={exiting}
+      onSync={() => void syncAndExit()}
+      onExit={() => void exitApp()}
+      onDismiss={dismiss}
+    />
   );
 };

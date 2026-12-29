@@ -1,103 +1,201 @@
 import { resetApp } from '@/core/session/resetApp';
 import { hasInternet } from '@/core/sync/networkConnectivityManager';
-import { pushBeforeReset } from '@/core/sync/syncUtils';
-import { showToast } from '@/core/utils/toast';
+import { hasPendingPush, pushBeforeReset } from '@/core/sync/syncUtils';
 
 jest.mock('@/core/sync/networkConnectivityManager', () => ({ hasInternet: jest.fn() }));
-jest.mock('@/core/sync/syncUtils', () => ({ pushBeforeReset: jest.fn() }));
+jest.mock('@/core/sync/syncUtils', () => ({
+  hasPendingPush: jest.fn(),
+  pushBeforeReset: jest.fn(),
+}));
 jest.mock('@/core/session/resetApp', () => ({ resetApp: jest.fn() }));
-jest.mock('@/core/utils/toast', () => ({ showToast: jest.fn() }));
-jest.mock('@/core/i18n', () => ({ i18n: { t: (key: string) => key } }));
 
 import { useResetAppStore } from '../resetApp.store';
 
 const online = hasInternet as jest.MockedFunction<typeof hasInternet>;
+const pending = hasPendingPush as jest.MockedFunction<typeof hasPendingPush>;
 const push = pushBeforeReset as jest.MockedFunction<typeof pushBeforeReset>;
 const wipe = resetApp as jest.MockedFunction<typeof resetApp>;
-const toast = showToast as jest.MockedFunction<typeof showToast>;
+const state = () => useResetAppStore.getState();
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe('useResetAppStore', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    useResetAppStore.setState({ status: 'idle' });
+    // Sync & Exit is tapped on Reset App?, so most tests start there.
+    useResetAppStore.setState({ status: 'asking', progress: 0, exiting: false });
     online.mockResolvedValue(true);
+    pending.mockResolvedValue(true);
     push.mockResolvedValue(true);
     wipe.mockResolvedValue(undefined);
   });
 
-  it('says offline and pushes nothing when there is no internet', async () => {
-    online.mockImplementation(async () => {
-      expect(useResetAppStore.getState().status).toBe('idle');
-      return false;
-    });
+  it('asks first, and checks and sends nothing yet', async () => {
+    useResetAppStore.setState({ status: 'idle' });
 
-    await useResetAppStore.getState().startReset();
+    await state().startReset();
 
-    expect(useResetAppStore.getState().status).toBe('offline');
+    expect(state().status).toBe('asking');
+    expect(pending).not.toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
-    expect(wipe).not.toHaveBeenCalled();
   });
 
-  it('says the send failed and does not reset when the push did not go through', async () => {
-    push.mockResolvedValue(false);
-
-    await useResetAppStore.getState().startReset();
-
-    expect(useResetAppStore.getState().status).toBe('sendFailed');
-    expect(wipe).not.toHaveBeenCalled();
-  });
-
-  it('asks after a good push instead of wiping at once', async () => {
-    await useResetAppStore.getState().startReset();
-
-    expect(useResetAppStore.getState().status).toBe('confirming');
-    expect(wipe).not.toHaveBeenCalled();
-  });
-
-  it('toasts, then wipes, when the question is answered yes', async () => {
-    wipe.mockImplementation(async () => {
-      expect(useResetAppStore.getState().status).toBe('resetting');
-    });
-
-    await useResetAppStore.getState().confirmReset();
-
-    expect(toast).toHaveBeenCalledWith('resetApp.done', 'long');
-    expect(toast.mock.invocationCallOrder[0]).toBeLessThan(wipe.mock.invocationCallOrder[0]);
-    expect(wipe).toHaveBeenCalledTimes(1);
-    expect(useResetAppStore.getState().status).toBe('idle');
-  });
-
-  it('goes back to idle, and wipes nothing, when the question is cancelled', () => {
-    useResetAppStore.setState({ status: 'confirming' });
-
-    useResetAppStore.getState().dismiss();
-
-    expect(useResetAppStore.getState().status).toBe('idle');
-    expect(wipe).not.toHaveBeenCalled();
-  });
-
-  it('shows sending while the push is still running', async () => {
-    push.mockImplementation(async () => {
-      expect(useResetAppStore.getState().status).toBe('sending');
+  it('shows the sync and its progress, then success, after Sync & Exit', async () => {
+    push.mockImplementation(async (onRowsSent) => {
+      expect(state()).toMatchObject({ status: 'syncing', progress: 0 });
+      onRowsSent?.();
+      expect(state().progress).toBe(0.5);
       return true;
     });
 
-    await useResetAppStore.getState().startReset();
+    await state().syncAndExit();
+
+    expect(state()).toMatchObject({ status: 'synced', progress: 1 });
+    expect(wipe).not.toHaveBeenCalled();
   });
 
-  it('goes back to idle when the offline message is dismissed', () => {
-    useResetAppStore.setState({ status: 'offline' });
+  it('says nothing waits, and sends nothing, when nothing waits', async () => {
+    pending.mockResolvedValue(false);
 
-    useResetAppStore.getState().dismiss();
+    await state().syncAndExit();
 
-    expect(useResetAppStore.getState().status).toBe('idle');
+    expect(state().status).toBe('nothingToSync');
+    expect(push).not.toHaveBeenCalled();
   });
 
-  it('goes back to idle when the send-failed message is dismissed', () => {
-    useResetAppStore.setState({ status: 'sendFailed' });
+  // Offline never resets, even with nothing to send (Arpan, 2026-12-09).
+  it('says the sync failed with no internet, even when nothing waits', async () => {
+    online.mockResolvedValue(false);
+    pending.mockResolvedValue(false);
 
-    useResetAppStore.getState().dismiss();
+    await state().syncAndExit();
 
-    expect(useResetAppStore.getState().status).toBe('idle');
+    expect(state().status).toBe('syncFailed');
+  });
+
+  it('stays closed when Go Back is tapped during the checks', async () => {
+    online.mockImplementation(async () => {
+      state().dismiss();
+      return true;
+    });
+
+    await state().syncAndExit();
+
+    expect(state().status).toBe('idle');
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('says the sync failed, and sends nothing, with no internet', async () => {
+    online.mockResolvedValue(false);
+
+    await state().syncAndExit();
+
+    expect(state().status).toBe('syncFailed');
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('says the sync failed, and wipes nothing, when the push did not go through', async () => {
+    push.mockResolvedValue(false);
+
+    await state().syncAndExit();
+
+    expect(state().status).toBe('syncFailed');
+    expect(wipe).not.toHaveBeenCalled();
+  });
+
+  it('succeeds on Retry Sync after a failed sync', async () => {
+    push.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+
+    await state().syncAndExit();
+    expect(state().status).toBe('syncFailed');
+
+    await state().syncAndExit();
+    expect(state().status).toBe('synced');
+  });
+
+  it('runs one sync when Sync & Exit is tapped twice', async () => {
+    let finish: (sent: boolean) => void = () => undefined;
+    push.mockReturnValue(
+      new Promise<boolean>((resolve) => {
+        finish = resolve;
+      }),
+    );
+
+    const first = state().syncAndExit();
+    await state().syncAndExit();
+    await settle();
+    finish(true);
+    await first;
+
+    expect(pending).toHaveBeenCalledTimes(1);
+    expect(push).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the running sync again when Reset app is reopened during it', async () => {
+    push.mockImplementation(async () => {
+      state().dismiss();
+      await state().startReset();
+      expect(state().status).toBe('syncing');
+      return true;
+    });
+
+    await state().syncAndExit();
+
+    expect(state().status).toBe('synced');
+  });
+
+  it('shows nothing more when the dialog was closed during the sync', async () => {
+    push.mockImplementation(async () => {
+      state().dismiss();
+      return true;
+    });
+
+    await state().syncAndExit();
+
+    expect(state().status).toBe('idle');
+  });
+
+  it('wipes, and so leaves the app, on Exit App', async () => {
+    useResetAppStore.setState({ status: 'synced' });
+    wipe.mockImplementation(async () => {
+      expect(state().exiting).toBe(true);
+    });
+
+    await state().exitApp();
+
+    expect(wipe).toHaveBeenCalledTimes(1);
+  });
+
+  it('wipes once when Exit App is tapped twice', async () => {
+    useResetAppStore.setState({ status: 'synced' });
+    let finish: () => void = () => undefined;
+    wipe.mockReturnValue(
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+    );
+
+    const first = state().exitApp();
+    await state().exitApp();
+    finish();
+    await first;
+
+    expect(wipe).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes on Go Back, Cancel or the ✕, and wipes nothing', () => {
+    useResetAppStore.setState({ status: 'asking' });
+
+    state().dismiss();
+
+    expect(state().status).toBe('idle');
+    expect(wipe).not.toHaveBeenCalled();
+  });
+
+  it('does not close while the wipe runs', () => {
+    useResetAppStore.setState({ status: 'synced', exiting: true });
+
+    state().dismiss();
+
+    expect(state().status).toBe('synced');
   });
 });

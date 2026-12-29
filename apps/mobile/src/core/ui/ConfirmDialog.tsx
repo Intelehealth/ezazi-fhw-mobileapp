@@ -9,9 +9,10 @@ import { useResponsive } from '@/core/ui/hooks/useResponsive';
 
 /**
  * `danger`: red triangle (Capture SOS); `warning`: orange circle (Save & Exit); `success`: green check-circle;
- * `info`: purple refresh icon on a lavender badge (End Shift handover and transfer).
+ * `info`: purple refresh icon on a lavender badge (End Shift handover and transfer, Reset app); `error`: red
+ * alert circle on the danger badge (Reset app's Sync Failed, Figma 172:4876).
  */
-export type ConfirmDialogTone = 'danger' | 'warning' | 'success' | 'info';
+export type ConfirmDialogTone = 'danger' | 'warning' | 'success' | 'info' | 'error';
 
 interface ConfirmDialogProps {
   visible: boolean;
@@ -52,6 +53,7 @@ const TONE = {
   warning: { bg: colors.dialogWarningBg, icon: colors.dialogWarningIcon },
   success: { bg: colors.dialogSuccessBg, icon: colors.dialogSuccessIcon },
   info: { bg: colors.dialogInfoBg, icon: colors.dialogInfoIcon },
+  error: { bg: colors.dialogDangerBg, icon: colors.timelineSos },
 } as const;
 
 // Figma's rings around the badge: diameter as a multiple of the badge's, and colour.
@@ -117,6 +119,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
               {tone === 'warning' && <AppIcon name="dangerCircle" size={iconSize} color={look.icon} />}
               {tone === 'success' && <CheckCircleIcon size={iconSize} color={look.icon} />}
               {tone === 'info' && <AppIcon name="refresh" size={iconSize} color={look.icon} />}
+              {tone === 'error' && <AppIcon name="dangerCircle" size={iconSize} color={look.icon} />}
             </View>
             {onClose && !hideClose && (
               <TouchableOpacity

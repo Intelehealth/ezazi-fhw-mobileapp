@@ -4,7 +4,14 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { usePatientHeaderViewModel } from '@/features/labour-care-guide/stores/usePatientHeaderViewModel';
 
-import { brandAppBar, noHeader, ownHeader, patientAppBar, patientCaptureAppBar } from '../screenOptions';
+import {
+  brandAppBar,
+  noHeader,
+  noHeaderOnPurple,
+  ownHeader,
+  patientAppBar,
+  patientCaptureAppBar,
+} from '../screenOptions';
 
 jest.mock('@/features/labour-care-guide/stores/usePatientHeaderViewModel', () => ({
   usePatientHeaderViewModel: jest.fn(),
@@ -33,6 +40,11 @@ describe('status bar style', () => {
   it('sets dark icons on the patient app bar presets', () => {
     expect(patientAppBar.statusBarStyle).toBe('dark');
     expect(patientCaptureAppBar.statusBarStyle).toBe('dark');
+  });
+
+  it('sets white icons, and no header, on the splash preset over the brand purple', () => {
+    expect(noHeaderOnPurple.statusBarStyle).toBe('light');
+    expect(noHeaderOnPurple.headerShown).toBe(false);
   });
 });
 

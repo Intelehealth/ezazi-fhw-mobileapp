@@ -1,6 +1,6 @@
 import '@/core/i18n';
 import { render, screen, fireEvent } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, type ViewStyle } from 'react-native';
 import { LinearGradient, Rect } from 'react-native-svg';
 import { colors } from '@/core/config/theme';
 import { AddPatientBanner } from '../AddPatientBanner';
@@ -63,6 +63,18 @@ describe('AddPatientBanner', () => {
       overflow?: string;
     };
     expect(style.overflow).toBe('hidden');
+  });
+
+  // With a "100%" width the gradient left out the banner's padding and stopped short of the arrow.
+  it('fills the whole banner with the gradient, padding included', () => {
+    render(<AddPatientBanner onPress={jest.fn()} />);
+
+    const style = StyleSheet.flatten(
+      screen.getByTestId('add-patient-banner-gradient').props.style,
+    ) as ViewStyle;
+    expect(style).toMatchObject({ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 });
+    expect(style.width).toBeUndefined();
+    expect(style.height).toBeUndefined();
   });
 
   it('reports the button role', () => {

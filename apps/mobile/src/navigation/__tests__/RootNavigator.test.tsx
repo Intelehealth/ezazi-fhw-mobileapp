@@ -4,7 +4,7 @@ import { endRegistrationIfOffStack } from '../registrationWatch';
 import { useAuthStore } from '@/core/session/auth.store';
 import type { AuthStatus } from '@/core/session/auth.store';
 import { isValidElement, type ReactNode } from 'react';
-import { ownHeader } from '../screenOptions';
+import { noHeaderOnPurple, ownHeader } from '../screenOptions';
 import { ResetAppDialogs } from '@/core/ui/ResetAppDialogs';
 
 // RootNavigator only cares about `status` — every screen it can render is
@@ -43,7 +43,15 @@ jest.mock('../registrationWatch', () => ({ endRegistrationIfOffStack: jest.fn() 
 // A fixed 'idle' status keeps the Reset app dialogs closed in these tests.
 jest.mock('@/core/session/resetApp.store', () => ({
   useResetAppStore: (select: (s: Record<string, unknown>) => unknown) =>
-    select({ status: 'idle', startReset: jest.fn(), confirmReset: jest.fn(), dismiss: jest.fn() }),
+    select({
+      status: 'idle',
+      progress: 0,
+      exiting: false,
+      startReset: jest.fn(),
+      syncAndExit: jest.fn(),
+      exitApp: jest.fn(),
+      dismiss: jest.fn(),
+    }),
 }));
 
 function setStatus(status: AuthStatus) {
@@ -154,6 +162,13 @@ describe('RootNavigator', () => {
 
     // One app bar is on screen here; a copy inside it would make this 2.
     expect(screen.UNSAFE_getAllByType(ResetAppDialogs)).toHaveLength(1);
+  });
+
+  // The splash is brand purple, so its status bar icons are white.
+  it('gives Splash the white-icon preset', () => {
+    setStatus('unknown');
+
+    expect(optionsOf('Splash')).toEqual([noHeaderOnPurple]);
   });
 
   it('shows only Home when authenticated', () => {
