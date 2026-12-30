@@ -750,6 +750,18 @@
     "title": "Alert!",
     "body": "Time to collect the History data!"
   },
+  "notifications": {
+    "serverMessage": {
+      "channelName": "Messages"
+    },
+    "patientsShifted": {
+      "channelName": "Patients shifted to you",
+      "titleOne": "New patient shifted to you",
+      "titleMany": "New patients shifted to you",
+      "bodyOne": "{{nurse}} has shifted a patient to you",
+      "bodyMany": "{{nurse}} has shifted some patients to you"
+    }
+  },
   "dialog": {
     "a11y": {
       "close": "Close dialog"

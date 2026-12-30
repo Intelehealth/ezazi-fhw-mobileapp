@@ -15,6 +15,11 @@ AppRegistry.registerHeadlessTask(CARD_SCAN_TASK, () => runCardScanTask);
 import { registerNotificationEvents } from '@/core/services/notifications';
 registerNotificationEvents();
 
+// Firebase's one background push handler (pushes that arrive with the app in the background or closed),
+// set before the app mounts. A second call would replace it.
+import { registerBackgroundHandler } from '@/core/services/fcm';
+registerBackgroundHandler();
+
 // `expo/AppEntry`'s hardcoded `../../App` import breaks once node_modules is
 // hoisted to the monorepo root, so register the root component directly.
 import { registerRootComponent } from 'expo';

@@ -39,6 +39,8 @@ function foregroundListener(): (event: { type: number; detail: unknown }) => voi
 describe('the public exports', () => {
   it('exports the hook and never the private engine', () => {
     expect(Object.keys(publicApi).sort()).toEqual([
+      'PATIENTS_SHIFTED_KIND',
+      'SERVER_MESSAGE_KIND',
       'cancelOldScheduledAlarms',
       'clearLowBattery',
       'isExactAlarmAllowed',
@@ -46,6 +48,8 @@ describe('the public exports', () => {
       'registerNotificationEvents',
       'showLowBattery',
       'showNewCardAlert',
+      'showPatientsShifted',
+      'showServerMessage',
       'useNotifications',
     ]);
     expect(publicApi).toHaveProperty('useNotifications');

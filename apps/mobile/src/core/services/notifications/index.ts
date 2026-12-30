@@ -11,6 +11,8 @@ export { showNewCardAlert } from './newCardAlert';
 export { clearLowBattery, showLowBattery } from './lowBattery';
 export { cancelOldScheduledAlarms, isExactAlarmAllowed, openExactAlarmSettings } from './alarmSettings';
 export { registerNotificationEvents } from './events';
+export { SERVER_MESSAGE_KIND, showServerMessage } from './serverMessage';
+export { PATIENTS_SHIFTED_KIND, showPatientsShifted } from './patientsShifted';
 
 /**
  * App.tsx: while enabled (logged in, database ready), hands each tapped notification to onTap once.

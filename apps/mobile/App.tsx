@@ -8,7 +8,8 @@ import { RootNavigator, openNotificationScreen } from '@/navigation/RootNavigato
 import { ThemeProvider } from '@/core/ui/ThemeContext';
 import { useMonitorService } from '@/core/services/monitor';
 import { useBatteryGuard } from '@/core/services/batteryGuard';
-import { useNotifications } from '@/core/services/notifications';
+import { handleFcmTap, useFcm } from '@/core/services/fcm';
+import { useNotifications, type NotificationTap } from '@/core/services/notifications';
 import { useDbDevTools } from '@/core/db/devtools';
 import { useAuthStore } from '@/core/session/auth.store';
 import { useDbBootstrapStore } from '@/core/session/dbBootstrap.store';
@@ -17,6 +18,12 @@ import '@/core/i18n';
 // Keep the native splash up until the fonts load — core/ui/Text.tsx assumes the
 // Lato faces (and DM Sans, for callers that set it with fontFamily) are registered before anything renders.
 void SplashScreen.preventAutoHideAsync();
+
+/** Every notification tap, ours or a push Android showed: a patients-shifted one also syncs; then its screen opens. */
+function onNotificationTap(tap: NotificationTap): void {
+  handleFcmTap(tap);
+  openNotificationScreen(tap);
+}
 
 // Note: Drizzle needs no DB provider — import `db` from '@/core/db' and read via
 // `useLiveQuery` in components. Do NOT gate the app on `useMigrations` here: migrations
@@ -37,7 +44,10 @@ export default function App() {
   useMonitorService(authStatus === 'authenticated');
   useBatteryGuard(authStatus === 'authenticated');
   // Taps open their screen only once the tables exist; logout clears every notification.
-  useNotifications(authStatus === 'authenticated' && dbPhase === 'ready', openNotificationScreen);
+  const notificationsOn = authStatus === 'authenticated' && dbPhase === 'ready';
+  useNotifications(notificationsOn, onNotificationTap);
+  // Push: the token upload, pushes with the app open, and taps on pushes Android showed itself.
+  useFcm(notificationsOn, onNotificationTap);
 
   // Drizzle Studio, dev builds only. `dbPhase` is passed as a re-render
   // trigger and is never read — core/db/devtools.ts says why the handle
