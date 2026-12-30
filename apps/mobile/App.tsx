@@ -4,10 +4,11 @@ import { useFonts, Lato_400Regular, Lato_700Bold, Lato_900Black } from '@expo-go
 import { DMSans_400Regular, DMSans_500Medium } from '@expo-google-fonts/dm-sans';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { RootNavigator } from '@/navigation/RootNavigator';
+import { RootNavigator, openNotificationScreen } from '@/navigation/RootNavigator';
 import { ThemeProvider } from '@/core/ui/ThemeContext';
 import { useMonitorService } from '@/core/services/monitor';
 import { useBatteryGuard } from '@/core/services/batteryGuard';
+import { useNotifications } from '@/core/services/notifications';
 import { useDbDevTools } from '@/core/db/devtools';
 import { useAuthStore } from '@/core/session/auth.store';
 import { useDbBootstrapStore } from '@/core/session/dbBootstrap.store';
@@ -35,6 +36,8 @@ export default function App() {
 
   useMonitorService(authStatus === 'authenticated');
   useBatteryGuard(authStatus === 'authenticated');
+  // Taps open their screen only once the tables exist; logout clears every notification.
+  useNotifications(authStatus === 'authenticated' && dbPhase === 'ready', openNotificationScreen);
 
   // Drizzle Studio, dev builds only. `dbPhase` is passed as a re-render
   // trigger and is never read — core/db/devtools.ts says why the handle

@@ -1,5 +1,5 @@
 import { act, render, screen } from '@testing-library/react-native';
-import { RootNavigator, navigationRef } from '../RootNavigator';
+import { RootNavigator, navigationRef, openNotificationScreen } from '../RootNavigator';
 import { endRegistrationIfOffStack } from '../registrationWatch';
 import { useAuthStore } from '@/core/session/auth.store';
 import type { AuthStatus } from '@/core/session/auth.store';
@@ -203,5 +203,54 @@ describe('RootNavigator', () => {
 
     expect(watch).toHaveBeenCalledTimes(2);
     expect(watch).toHaveBeenLastCalledWith(navigationRef.getRootState());
+  });
+});
+
+describe('openNotificationScreen', () => {
+  let isReady: jest.SpyInstance;
+  let dispatch: jest.SpyInstance;
+
+  beforeEach(() => {
+    isReady = jest.spyOn(navigationRef, 'isReady').mockReturnValue(true);
+    dispatch = jest.spyOn(navigationRef, 'dispatch').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    isReady.mockRestore();
+    dispatch.mockRestore();
+  });
+
+  const tap = { kind: 'testKind', shownAt: '1', buttonId: 'default', opens: 'Home', params: { patientUuid: 'p1' } };
+
+  it('goes back to the screen the tap names, or opens it, with its params', () => {
+    openNotificationScreen(tap);
+
+    expect(dispatch).toHaveBeenCalledWith({
+      type: 'NAVIGATE',
+      payload: { name: 'Home', params: { patientUuid: 'p1' }, pop: true },
+    });
+  });
+
+  it('passes on the button a button press came from', () => {
+    openNotificationScreen({ ...tap, buttonId: 'open' });
+
+    expect(dispatch).toHaveBeenCalledWith({
+      type: 'NAVIGATE',
+      payload: { name: 'Home', params: { patientUuid: 'p1', button: 'open' }, pop: true },
+    });
+  });
+
+  it('does nothing for a tap that names no screen', () => {
+    openNotificationScreen({ ...tap, opens: undefined });
+
+    expect(dispatch).not.toHaveBeenCalled();
+  });
+
+  it('does nothing before navigation is ready', () => {
+    isReady.mockReturnValue(false);
+
+    openNotificationScreen(tap);
+
+    expect(dispatch).not.toHaveBeenCalled();
   });
 });

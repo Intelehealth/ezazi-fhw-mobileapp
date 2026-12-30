@@ -1,7 +1,8 @@
 import React from 'react';
-import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
+import { CommonActions, NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { RootStackParamList } from './types';
+import type { NotificationTap } from '@/core/services/notifications';
 import { useAuthStore } from '@/core/session/auth.store';
 import { ApiProgressOverlay } from '@/core/ui/ApiProgressOverlay';
 import { LowBatteryDialog } from '@/core/ui/LowBatteryDialog';
@@ -39,6 +40,13 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 
 /** Module level, not a hook: RootNavigator.test calls RootNavigator as a plain function. */
 export const navigationRef = createNavigationContainerRef<RootStackParamList>();
+
+/** Opens the screen a notification tap names: back to it if it is in the stack, otherwise on top. */
+export function openNotificationScreen(tap: NotificationTap): void {
+  if (!tap.opens || !navigationRef.isReady()) return;
+  const params = tap.buttonId === 'default' ? tap.params : { ...tap.params, button: tap.buttonId };
+  navigationRef.dispatch(CommonActions.navigate(tap.opens, params, { pop: true }));
+}
 
 const onNavigationReady = () => endRegistrationIfOffStack(navigationRef.getRootState());
 
