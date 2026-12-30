@@ -1,8 +1,5 @@
 # Labour module: open points
 
-**The one list of open points and issues (2026-12-28).** Points about the config API, and issues found in device tests of
-other screens, are kept here too, in their own sections, so there is one place to look.
-
 Points in the labour module (Timeline, card engine, capture, save) that are still to be decided or
 checked. Each one says what RN does today, so nothing here is hidden behaviour. When a point is
 settled, move it to **Settled** with the date and who decided, and update the deviation sheet
@@ -41,8 +38,6 @@ A decision that shapes the architecture, a data format or a rule many files foll
 | 27 | A session from before the creator uuid was stored (PR #17 review) | `creatorUuid` is stored at login since 2026-10-23; a tablet still logged in from an older build has none, so cards are not generated, Save shows "Not saved", SOS and End Stage do nothing, until the nurse logs in again | — | Treat a missing `creatorUuid` as "needs login" at startup · leave it (only test tablets; no release yet; test data is dummy) · **parked (2026-11-25)** |
 | 28 | A server pull can overwrite an offline edit (PR #17 review) | Edits rewrite rows in place; `obs.ts` `upsertManyFromServer` marks the server row clean without checking for unsent local changes. Not called yet (no pull engine) | — | Skip rows with unsent local changes · **check after the sync branch is merged whether it still exists (2026-11-25)** |
 | 29 | Battery check with no labour open (PR #17 review) | The 5-minute battery check runs whenever a nurse is logged in, even with no open visit (288 wakes a day). Not needed when no woman is in labour | — (Android has no battery alert) | Run it only while a visit is open · keep it while logged in · **parked for a double check (2026-11-25)** |
-| 30 | `created_date` on the End Stage outcome obs (REFER_TYPE, refer hospital / doctor / note, Mother Death flag and reason, Other comment; 2026-12-14) | Filled with the write time in UTC, like every obs (`obs.ts` `writeOne`) | NULL: `insert_Obs` never sets it and `insertObsToDb` copies a NULL `createdDate` (ObsDAO 696-715, 263); the push then leaves `obsDatetime` out (Gson drops nulls, `PatientsFrameJson` 249) | Leave NULL as Android · keep · **not changed: the sync branch pushes `obsDatetime: created_date ?? ''` (an empty string, not left out) and DB_CONVENTIONS §9 says `writeOne` always sets it; needs the sync owner first.** The VISIT_COMPLETE encounter's `modified_date` was moved to Android's NULL (Settled 2026-12-14) |
-| 31 | `modified_date` on the VISIT_COMPLETE encounter written by End Stage (2026-12-28) | The write time in UTC, as every encounter (`encounter.ts` `writeLocal`). An option that left it empty was added on 2026-12-14 and removed on 2026-12-28, so the shared database file stays as its owner wrote it | Empty: the line is commented out (`EncounterDAO.insertVisitCompleteEncounterToDb` 637) | Keep · leave it empty as Android, agreed with the database module owner · **parked (2026-12-28).** Nothing in the app or the sync reads it on this row |
 <!-- 2026-11-06: settled, see Settled 2026-11-06
 | 13 | "−" on an empty stepper | Fills the starting value, as "+" | (no steppers) | Keep · do nothing |
 -->
@@ -77,80 +72,6 @@ A decision that shapes the architecture, a data format or a rule many files foll
 | 21 | Assessment / Plan typed but not added | Dropped on save; only notes added with "+ Add" are saved | Not yet checked | Check Android, then match |
 -->
 
-## Config API: open points (2026-12-28)
-
-| # | Point | Now | Who |
-|---|---|---|---|
-| C1 | One base URL and port for every API; staging and production URLs | Login 3030, config 4004, sync no port. India development uses 4004; staging and production are placeholders, so a release build cannot reach the config | Backend team |
-| C2 | Stage 3 delivery date: the earliest-date path in the live response | Sent as `visitDetails.activeLabourDate`, so the app ignores that limit; must be `visitDetails.labourDetails.activeLabourDate` | Web team |
-| C3 | `version` must go up on every publish | The app applies only a higher version. The response is still version 1. Whether a rollback to a lower version should work is open | Web team |
-| C4 | First launch when the config server cannot be reached | Splash shows "No internet connection" with Retry and Setup does not open. Decided: continue on the built-in config; not built | Mobile |
-| C5 | Stage 3: congenital anomaly "Other" text | Optional when another anomaly is picked too (Android's rule). Decided: always mandatory, as the response says; not built | Mobile |
-| C6 | Registration and Pregnancy Details do not read the config yet | Labels, mandatory flags, lengths and the letters-only name rule have no effect ("Test123" was saved as a name). Pregnancy Details keeps its limits and risk factors in code on purpose | Owner of those modules to agree |
-| C7 | Time format | The response says 12-hour; the time pickers are 24-hour | Mobile |
-| C8 | `themeConfig` | Received, not applied: the app's colours are fixed in code | Mobile |
-| C9 | Nepal | This API sends only India's document. A Nepal build on it would get +91, 10-digit phones and 6-digit postal codes; Nepal's URL is unchanged | Backend team |
-| C10 | Hospital / Maternity | Removed from the response and the app until confirmed | Product owner |
-| C11 | Approval: shared packages changed (ADR-0012); hooks and store stay in the app, not in the HLD's `@ezazi/hooks` / `@ezazi/store` (ADR-0002); configurability is outside the HLD v3.3 lift-and-shift scope | Waiting | Web lead, tech lead |
-| C12 | Hindi and Nepali | Both translation files are empty and there is no language switch, so every text is English | Team |
-
-## Issues found on the tablet (2026-12-28, SM-X135G, Android 16)
-
-No crash or freeze. The labour flow was run on the built-in test patient.
-
-| # | Issue | Severity | Who |
-|---|---|---|---|
-| T1 | Pregnancy Details: Primary Doctor cannot be picked. The list closes at once and the cursor jumps to Hospital ID, so no visit can be started | Blocker | Pregnancy Details owner |
-| T2 | Search Patients shows sample bed, stage and due time, not the patient's own | High before release | Search owner |
-| T3 | Debug logs print the login password (debug builds only) | Medium | API layer owner |
-| T4 | "Last Refreshed" shows UTC, not local time | Medium | App bar / sync owner |
-| T5 | Registration: after a wrong mobile number the keyboard covers the field and its message | Low | Registration owner |
-| T6 | Capture card: when one vital shows an error, the box beside it drops out of line | Low | Mobile (labour) |
-| T7 | Labour dialogs: titles use Android's font, not Lato; the "g" in "Move to Stage 2" is cut off | Low | Mobile (labour) |
-| T8 | Stage 3: the Newborn tab's error count is cut off | Low | Mobile (labour) |
-| T9 | Registration: picked state, district and date of birth are grey, like empty fields | Low | Registration owner |
-
-**Not tested:** Pregnancy Details after step 1 (T1), delivery after active labour (the test patient has no active labour date),
-video call, offline use, card alarms, sync of labour data. **Not built:** Stage 4 card, End Third Stage, View LCG, Postpartum
-Report, Chat, Rx.
-
-## Stage 3 after the save: success dialog, Early Postpartum view, Edit (2026-12-29)
-
-Figma 1:8339 (dialog) and 1:8567 (Timeline). Decided with the module owner, one by one; the RN differences from Android are
-in **Settled** 2026-12-29.
-
-| # | Point | RN today | Status |
-|---|---|---|---|
-| P1 | **HIGH, PO:** Edit of the delivery date / time (and placenta date / time): the first postpartum card's time is based on it | Locked (read-only) in Edit | Ask the PO (2026-12-30) |
-| P2 | **HIGH, PO:** Edit of the birth type (Live Birth ↔ Stillbirth): the newborn fields and newborn monitoring follow it | Locked (read-only) in Edit | Ask the PO (2026-12-30) |
-| P3 | Primary doctor in the summary: stored by Pregnancy Details as "uuid + separator + name"; the separator constant is in that feature, which labour code may not import | "—" shown | Parked |
-| P4 | Delivery Edit | Built 2026-12-29: the Edit link (visit holder, open visit) opens the same 3-tab form on the saved answers; the six inputs of P1/P2 read-only; "Update" disabled until an answer changes; changed rows rewritten in place, a cleared answer voided; "Delivery updated successfully" with one "Back to Timeline" | Done |
-| P7 | **PO:** the config's `isEditable` flag on Stage 3 inputs ("read-only when editing a saved record") | Ignored for Stage 3, as before; only the six locks of P1/P2 apply | Ask the PO |
-| P8 | **PO:** a saved value of an input the admin config hides later | Cannot happen yet (Stage 3 visibility never comes from the config); when it can, the edit leaves that row untouched | Ask the PO |
-| P5 | Set up Monitoring sheet, Mother / Baby tabs, first card per "Yes", outcome per "No" (Figma list vs Android's End Stage 3 list to be compared), postpartum SOS, VISIT_RISK and Decision Pending at the first postpartum encounter, renamed Stage 4 names (concept uuids unchanged), Stage 4 as an installable module | Button only logs | Stage 4 task |
-| P6 | The repository's latest clinical encounter (an Android port) returns the saved delivery encounter, since no card follows it now. Handled in labour code: the card engine stops on a saved delivery, SOS reads the last card | Handled in our callers | Look again in Stage 4 |
-
-**Tablet QA 2026-12-29 (SM-X135G):** the dialog, its buttons, the Early Postpartum view, the strip, SOS off, no End button and the
-stopped card engine all passed.
-
-| # | Issue | Decision |
-|---|---|---|
-| Q1 | 12-hour times show "5:31 PM": the phone's time formatter ignores the two-digit hour asked for ("02:45 PM" in Figma) | Kept as it shows now; parked, not a blocker |
-| Q2 | The dialog's OUTCOME value wraps to two lines on the 8.7" tablet | Wrap allowed at the Figma size |
-| Q3 | The rings behind the Set up panel look stronger than in Figma | Matched by eye to a Figma screenshot of 1:8567 (2026-12-29), with the title weight, grid columns, panel type sizes, shadow and the gap above the panel; exact values and frame 13 (dialog) still to check when the Figma tool limit allows |
-| Q4 | After a save on a long visit the Early Postpartum view sat above the visible area (blank screen) | Fixed: the list starts at the top when the view switches |
-| Q5 | See P6 | Fixed in labour code |
-| Q7 | Edit: the six locked inputs look like editable ones (a tap does nothing); Figma has no Edit frame | Parked for the Figma check |
-| Q8 | Edit: the form's strip shows "3. Delivery Outcome" while the Timeline shows "4. Very Early PP" | Kept: the form is the Stage 3 form |
-| Q6 | Delivery form captions "TYPE OF STILL BIRTH" and "BIRTH WEIGHT (G)" come from the server's published config (app text: "Type of Stillbirth", "Birth weight (in grams)") | Server label kept; **to report to the admin / backend team** to correct the config |
-
-## Before merging with the sprint 55 branch
-
-- 13 files conflict: `theme.ts`, `AppButton`, `ConfirmDialog`, `ControlTextInput`, `iconPaths.ts`, `RootNavigator`, four of their tests
-  and three docs. Two versions of an icon named `magnifier`. Every conflict is asked, none settled alone. Test dialogs and buttons after.
-- To tell the owner of the shared files: `encounter.ts` `findTimelineByVisit` now leaves out the Stage 3 delivery encounter (the new Home
-  screen reads it; its order should not change), a comment on `insertDeliveryOutcomeStage3` was rewritten, and `auth.store.ts` trims the username.
-
 ## Android features not built yet
 
 | Feature | Android |
@@ -178,9 +99,7 @@ stopped card engine all passed.
 -->
 - Parked (2026-11-18): sizes from the theme; double tap on Record Now; code tidy-ups (refreshVisitRisk transaction, comment length, Timeline queries per card, form re-renders); dev-seed creator uuids; edit quirks (newest vs oldest row rewritten, same medicine's added time) with points 1-2; sync after a new card (Android now syncs after creating it).
 - To check in Android: does picking a catalogue medicine clear Dose, Duration and Remark?
-<!-- 2026-12-29: out of date, the save no longer writes the first postpartum card; see the Stage 3 after the save section
-- Stage 3 delivery form: built (`features/delivery-details`, app ADR-0011) and opened from the Timeline (End Second Stage → Stage-3 & Early Postpartum). After a save the strip shows Very Early PP and the first postpartum card is pending but opens nothing. Open: HLD §10 analytics columns skipped; Nepal's active-labour time (patient attribute) not modelled; Stage 4: the schedule after `Stage3_Hour1_1`, End Third Stage, SOS on postpartum cards (disabled after a delivery today; Android allows it), the first card's heading wording (Android "Stage 3", the app "Very Early PP" as Figma), the "View LCG" and "Postpartum Report" screens (neither exists: the header shortcuts only log), and mother deceased + labour completed (parked: same as Android).
--->
+- With the delivery form: leave DELIVERY_OUTCOME_STAGE3 out of the Timeline, as Android.
 - The sync branch (logout keeps the database, Reset app): checked while merging.
 - Decision Pending banner and prolonged-labour warning: parked (2026-11-06).
 - Login screen: "Something went wrong" and no locations once, right after a logout (2026-11-06); a restart loaded them. Login flow, outside this module.
@@ -189,14 +108,6 @@ stopped card engine all passed.
 
 | Date | Point | Decision (who) |
 |---|---|---|
-| 2026-12-29 | Delivery Edit: visit holder only; birth type locked with its stillbirth type; Update disabled until a change; Back asks only when an answer changed; same title, last button "Update"; opened with the route param `mode: 'edit'` | Module owner |
-| 2026-12-29 | After the delivery save: the Figma "Delivery recorded successfully" dialog instead of Android's toast; Continue, ✕ and Back return to the Timeline, Back to Dashboard goes Home | Module owner |
-| 2026-12-29 | The delivery save writes only the delivery: no first postpartum card or NORMAL marker, VISIT_RISK and Decision Pending unchanged (Android writes all three); they come with the first postpartum encounter after the monitoring set-up | Module owner |
-| 2026-12-29 | A saved delivery ends Stage 2: no Stage 1 / 2 card, Decision Pending or alarm after it; a card left open is still marked missed, as Android; the stalled-cervix risk stops counting | Module owner |
-| 2026-12-29 | Timeline after delivery: the Early Postpartum view only (Figma 1:8567), strip step 4 active, no End button, SOS disabled until Stage 4 | Module owner |
-| 2026-12-29 | A saved delivery can be edited until the visit closes (Android cannot edit it); rows rewritten as card edits | Module owner |
-| 2026-12-14 | End Stage 1 and 2 as Android: both dialogs open with nothing picked (also after a cancel and reopen) and a neutral "Confirm"; Confirm with nothing picked keeps the sheet open with Android's "Please select item" (Stage 1, `SingleChoiceDialogFragment` 46) or "Please select an option" (Stage 2, `CompleteVisitOnEnd2StageDialog` 133); a blank "Other" is no choice either. The End Stage text boxes use Android's per-edit first-letter filter (`filterFreeTextEdit`). The VISIT_COMPLETE encounter leaves `modified_date` NULL, as `EncounterDAO.insertVisitCompleteEncounterToDb`; the outcome obs `created_date` stays filled (point 30). The look stays Figma | Module owner |
-| 2026-12-09 | The Timeline opens Delivery Details straight from End Second Stage → Stage-3 & Early Postpartum → Yes (Android: no second confirmation, nothing written until Save); the view model re-reads the visit first, so a stale screen, a nurse who is not the visit holder, a completed visit or an already saved delivery opens nothing | Module owner |
 | 2026-11-25 | Backspacing Systolic clears Diastolic (PR #17 review, `useCaptureForm.ts`): kept as Android | Module owner |
 | 2026-11-24 | End Stage 1 and 2 dialogs: follow the Figma "Complete Stage" design (Backend-Developer-file, section Stage 3 & 4) instead of Android's dialogs. The Figma file "Backend-Developer-file" is the design source from now on | Module owner |
 | 2026-11-24 | Toasts: Android's system toast, as Android (Figma has no toast design) | Module owner |
