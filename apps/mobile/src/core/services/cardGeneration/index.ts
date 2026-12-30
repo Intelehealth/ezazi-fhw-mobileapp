@@ -4,7 +4,7 @@ import { secureStorage } from '@/core/services/storage/secure-storage';
 import { readWriterIdentity } from '@/core/session/writerIdentity';
 import { logger } from '@/core/utils/logger';
 
-import { alertNewCards } from './newCardAlert';
+import { showNewCardAlert } from '@/core/services/notifications';
 import { scanAllVisits, type ScanResult } from './scan';
 import { nowMs } from '@/core/utils/datetime';
 
@@ -27,7 +27,7 @@ async function scanWithSession(now: number): Promise<ScanResult | null> {
   logger.debug('[cardGeneration] scan', result);
   if (result.cardsCreated > 0) {
     // The cards are already saved; a failed alert must not fail the scan.
-    await alertNewCards().catch((error: unknown) => logger.error('[cardGeneration] new-card alert failed', error));
+    await showNewCardAlert().catch((error: unknown) => logger.error('[cardGeneration] new-card alert failed', error));
   }
   return result;
 }

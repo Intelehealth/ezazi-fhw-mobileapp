@@ -1,17 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Battery from 'expo-battery';
-import notifee, { AndroidImportance } from 'react-native-notify-kit';
-import { i18n } from '@/core/i18n';
 import { cardAlarm } from '@/core/services/monitor/cardAlarmNative';
+import { clearLowBattery, showLowBattery } from '@/core/services/notifications';
 import { logger } from '@/core/utils/logger';
 import { useBatteryGuardStore } from './batteryGuard.store';
 import {
-  BATTERY_ALERT_CHANNEL_ID,
   BATTERY_DIALOG_PENDING_KEY,
   BATTERY_DIALOG_SHOWN_KEY,
   BATTERY_LAST_NOTIFIED_PERCENT_KEY,
-  BATTERY_NOTIFICATION_ID,
-  BATTERY_SILENT_CHANNEL_ID,
   DIALOG_THRESHOLD_PERCENT,
   ONGOING_THRESHOLD_PERCENT,
   SOUND_MILESTONE_PERCENTS,
@@ -34,21 +30,6 @@ const RUNNING_FLAG_KEY = 'battery_guard_running';
 
 const CHECK_INTERVAL_MS = 5 * 60_000;
 
-async function ensureChannels(): Promise<void> {
-  await notifee.createChannel({
-    id: BATTERY_SILENT_CHANNEL_ID,
-    name: i18n.t('batteryGuard.channel.silent'),
-    importance: AndroidImportance.LOW,
-  });
-  await notifee.createChannel({
-    id: BATTERY_ALERT_CHANNEL_ID,
-    name: i18n.t('batteryGuard.channel.urgent'),
-    importance: AndroidImportance.DEFAULT,
-    sound: 'default',
-    vibration: true,
-  });
-}
-
 function armNextCheck(): void {
   try {
     cardAlarm?.armBattery(nowMs() + CHECK_INTERVAL_MS);
@@ -58,7 +39,7 @@ function armNextCheck(): void {
 }
 
 async function clearAlertState(): Promise<void> {
-  await notifee.cancelNotification(BATTERY_NOTIFICATION_ID);
+  await clearLowBattery();
   await AsyncStorage.multiSet([[BATTERY_DIALOG_SHOWN_KEY, 'false']]);
   await AsyncStorage.multiRemove([BATTERY_DIALOG_PENDING_KEY, BATTERY_LAST_NOTIFIED_PERCENT_KEY]);
 }
@@ -129,21 +110,8 @@ export async function evaluateBatteryNow(): Promise<void> {
     (milestone) => percent === milestone || (lastNotified !== null && lastNotified > milestone && percent < milestone),
   );
 
-  try {
-    await notifee.displayNotification({
-      id: BATTERY_NOTIFICATION_ID,
-      title: i18n.t('batteryGuard.notification.title'),
-      body: i18n.t('batteryGuard.notification.body', { percent }),
-      android: {
-        channelId: playSound ? BATTERY_ALERT_CHANNEL_ID : BATTERY_SILENT_CHANNEL_ID,
-        ongoing: isCritical,
-        autoCancel: !isCritical,
-        smallIcon: 'ic_launcher',
-      },
-    });
-  } catch (error) {
-    logger.error('[batteryGuard] displayNotification failed', error);
-  }
+  // The notifications module picks the loud or quiet channel, and never throws (it logs a failed post).
+  await showLowBattery(percent, { loud: playSound, ongoing: isCritical });
 }
 
 /** The battery alarm rang (monitor/cardScanTask.ts): check, then arm the next check while still running. */
@@ -159,7 +127,6 @@ export async function handleBatteryWake(): Promise<void> {
 let activeStateSubscription: ReturnType<typeof Battery.addBatteryStateListener> | null = null;
 
 export async function startBatteryGuard(): Promise<void> {
-  await ensureChannels();
   await AsyncStorage.setItem(RUNNING_FLAG_KEY, 'true');
   try {
     cardAlarm?.start(); // idempotent: the monitor starts it too, on the same login

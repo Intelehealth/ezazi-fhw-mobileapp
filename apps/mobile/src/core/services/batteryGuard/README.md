@@ -25,7 +25,7 @@ Thresholds are inclusive (`constants.ts`). Applies only while **unplugged**; plu
 
 | File | Role |
 |---|---|
-| `constants.ts` | Thresholds, channel ids, notification id, AsyncStorage keys. |
+| `constants.ts` | Thresholds and AsyncStorage keys. The two channels and the notification id live in `core/services/notifications/lowBattery.ts`. |
 <!-- 2026-11-06: the 1-minute notify-kit chain was replaced by the card-alarm module's 5-minute battery alarm.
 | `batteryGuard.ts` | `evaluateBatteryNow()` (the state machine above), the 1-minute alarm chain, start/stop, pending-dialog persistence. |
 -->
@@ -46,7 +46,7 @@ Thresholds are inclusive (`constants.ts`). Applies only while **unplugged**; plu
 
 ## Lifecycle
 
-Login → `useBatteryGuard(true)` from `App.tsx`: create channels, set the running flag, evaluate once, schedule the next check, listen for plug changes, show any pending dialog.
+Login → `useBatteryGuard(true)` from `App.tsx`: set the running flag, evaluate once, schedule the next check, listen for plug changes, show any pending dialog. Each warning's channel is made right before it is posted (`showLowBattery`, `core/services/notifications`).
 <!-- 2026-11-06: no notify-kit trigger any more.
 Each check → dismiss the trigger notification, evaluate, re-arm if still running (background: `index.js`; foreground: listener in `index.ts`).
 -->
@@ -64,7 +64,7 @@ Logout → remove the plug listener, clear the running flag *first*, cancel the 
 
 ## Tests
 
-`__tests__/evaluateBatteryNow.test.ts` (every threshold, plug states, unknown level, de-duplication, failure),
+`__tests__/evaluateBatteryNow.test.ts` (every threshold, plug states, unknown level, de-duplication; a failed post is checked in `core/services/notifications/__tests__/lowBattery.test.ts`),
 `useBatteryGuard.test.tsx` (enable/disable, pending dialog, foreground delivery routing, dismiss),
 <!-- 2026-11-06: the trigger test was replaced with handleBatteryWake.test.ts.
 `handleCheckTriggerDelivered.test.ts`, `stopBatteryGuard.test.ts`. Real discharge behaviour still needs a device test.

@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import notifee from 'react-native-notify-kit';
+import { clearLowBattery } from '@/core/services/notifications';
 import { cardAlarm } from '@/core/services/monitor/cardAlarmNative';
 import { stopBatteryGuard } from '../batteryGuard';
 
@@ -7,14 +7,10 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 
-jest.mock('react-native-notify-kit', () => ({
-  __esModule: true,
-  default: {
-    cancelNotification: jest.fn().mockResolvedValue(undefined),
-  },
-  AndroidImportance: {},
+jest.mock('@/core/services/notifications', () => ({
+  showLowBattery: jest.fn().mockResolvedValue(undefined),
+  clearLowBattery: jest.fn().mockResolvedValue(undefined),
 }));
-
 jest.mock('@/core/services/monitor/cardAlarmNative', () => ({ cardAlarm: { disarmBattery: jest.fn() } }));
 
 jest.mock('expo-battery', () => ({}));
@@ -37,7 +33,7 @@ describe('stopBatteryGuard', () => {
     await stopBatteryGuard();
 
     expect(cardAlarm!.disarmBattery).toHaveBeenCalledTimes(1);
-    expect(notifee.cancelNotification).toHaveBeenCalledTimes(1);
+    expect(clearLowBattery).toHaveBeenCalledTimes(1);
   });
 
   it('clears the running flag before cancelling the alarm (an in-flight check then does not re-arm)', async () => {

@@ -5,8 +5,10 @@ import { onAppForeground } from '@/core/utils/permissions';
 
 import { clearAllNotifications, openSavedTap, openTapOnce, type NotificationTap } from './notifications';
 
-// Public: the hook, the tap type, and (from later categories) one function per type. The engine stays private.
+// Public: the hook, the tap type, and one function per notification type. The engine stays private.
 export type { NotificationTap } from './notifications';
+export { showNewCardAlert } from './newCardAlert';
+export { clearLowBattery, showLowBattery } from './lowBattery';
 
 /**
  * App.tsx: while enabled (logged in, database ready), hands each tapped notification to onTap once.

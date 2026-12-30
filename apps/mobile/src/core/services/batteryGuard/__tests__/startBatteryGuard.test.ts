@@ -1,6 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Battery from 'expo-battery';
-import notifee from 'react-native-notify-kit';
 
 import { cardAlarm } from '@/core/services/monitor/cardAlarmNative';
 
@@ -9,14 +8,9 @@ import { startBatteryGuard, stopBatteryGuard } from '../batteryGuard';
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
-jest.mock('react-native-notify-kit', () => ({
-  __esModule: true,
-  default: {
-    createChannel: jest.fn().mockResolvedValue(undefined),
-    displayNotification: jest.fn().mockResolvedValue(undefined),
-    cancelNotification: jest.fn().mockResolvedValue(undefined),
-  },
-  AndroidImportance: { LOW: 2, DEFAULT: 3 },
+jest.mock('@/core/services/notifications', () => ({
+  showLowBattery: jest.fn().mockResolvedValue(undefined),
+  clearLowBattery: jest.fn().mockResolvedValue(undefined),
 }));
 jest.mock('expo-battery', () => ({
   BatteryState: { UNKNOWN: 0, UNPLUGGED: 1, CHARGING: 2, FULL: 3, NOT_CHARGING: 4 },
@@ -30,7 +24,7 @@ jest.mock('@/core/utils/logger', () => ({ logger: { debug: jest.fn(), info: jest
 
 const NOW = Date.UTC(2026, 10, 18, 10, 0, 0);
 
-/** Login: channels from en.json, the running flag, a first check, and the 5-minute alarm. */
+/** Login: the running flag, a first check, and the 5-minute alarm (channels are made before each post). */
 describe('startBatteryGuard', () => {
   beforeEach(async () => {
     jest.clearAllMocks();
@@ -41,11 +35,9 @@ describe('startBatteryGuard', () => {
 
   afterEach(() => jest.useRealTimers());
 
-  it('creates the two warning channels with translated names, checks once and arms the next check', async () => {
+  it('sets the running flag, checks once and arms the next check', async () => {
     await startBatteryGuard();
 
-    const names = (notifee.createChannel as jest.Mock).mock.calls.map((call) => call[0].name);
-    expect(names).toEqual(['Battery warnings', 'Battery warnings (urgent)']);
     expect(await AsyncStorage.getItem('battery_guard_running')).toBe('true');
     expect(Battery.getPowerStateAsync).toHaveBeenCalledTimes(1);
     expect(cardAlarm!.start).toHaveBeenCalled();

@@ -30,7 +30,7 @@ Why: `src/features/labour-care-guide/docs/adr/0005-due-time-alarms-and-a-short-s
 | The Missed marker's `creatoruuid` and `created_date` are NULL | Both filled | Written through `writeOne` like every obs (decided 2026-10-27) |
 | One failing visit throws and aborts the whole tick, so no visit gets a card that minute | The failing visit is logged and skipped; the others still get their cards | One bad visit must not block every patient's cards (decided 2026-10-27) |
 
-When at least one card was created, `newCardAlert.ts` posts Android's "Alert!" notification with the `al_1` sound.
+When at least one card was created, `runCardScan` calls `showNewCardAlert()` from `core/services/notifications`, which posts Android's "Alert!" notification with the `al_1` sound.
 
 ## Files
 
@@ -38,4 +38,3 @@ When at least one card was created, `newCardAlert.ts` posts Android's "Alert!" n
 |---|---|
 | `index.ts` | `runCardScan`: session check, single-flight, the alert |
 | `scan.ts` | `scanVisit`, `scanAllVisits`: the database writes |
-| `newCardAlert.ts`, `constants.ts` | Notification channel `labour-new-card-v1`, sound `al_1` |

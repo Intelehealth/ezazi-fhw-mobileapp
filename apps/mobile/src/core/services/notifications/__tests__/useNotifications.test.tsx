@@ -11,6 +11,8 @@ jest.mock('react-native-notify-kit', () => ({
   __esModule: true,
   default: { onForegroundEvent: jest.fn() },
   EventType: { DISMISSED: 0, PRESS: 1, ACTION_PRESS: 2, DELIVERED: 3 },
+  // The type files index.ts re-exports read it when they load.
+  AndroidImportance: { LOW: 2, DEFAULT: 3, HIGH: 4 },
 }));
 jest.mock('@/core/utils/permissions', () => ({ onAppForeground: jest.fn() }));
 jest.mock('../notifications', () => ({
@@ -36,7 +38,12 @@ function foregroundListener(): (event: { type: number; detail: unknown }) => voi
 
 describe('the public exports', () => {
   it('exports the hook and never the private engine', () => {
-    expect(Object.keys(publicApi)).toEqual(['useNotifications']);
+    expect(Object.keys(publicApi).sort()).toEqual([
+      'clearLowBattery',
+      'showLowBattery',
+      'showNewCardAlert',
+      'useNotifications',
+    ]);
     expect(publicApi).toHaveProperty('useNotifications');
     for (const engine of [
       'showNotification',

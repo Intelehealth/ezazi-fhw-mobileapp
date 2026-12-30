@@ -8,10 +8,9 @@ import { handleBatteryWake } from '../batteryGuard';
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
-jest.mock('react-native-notify-kit', () => ({
-  __esModule: true,
-  default: { displayNotification: jest.fn(), cancelNotification: jest.fn().mockResolvedValue(undefined) },
-  AndroidImportance: {},
+jest.mock('@/core/services/notifications', () => ({
+  showLowBattery: jest.fn().mockResolvedValue(undefined),
+  clearLowBattery: jest.fn().mockResolvedValue(undefined),
 }));
 jest.mock('expo-battery', () => ({
   BatteryState: { UNKNOWN: 0, UNPLUGGED: 1, CHARGING: 2, FULL: 3, NOT_CHARGING: 4 },
