@@ -35,6 +35,7 @@ export const DEFAULT_CLIENT_CONFIG: ClientConfig = {
       // the server answers 404, which the app treats as an answer: it runs on its built-in config.
       configUrl: 'https://erevamp.intelehealth.org:3004',
       serverUrl: 'https://erevamp.intelehealth.org',
+      socketUrl: 'https://erevamp.intelehealth.org:3004',
     },
     // Placeholder hosts — replace with this client's real staging endpoints.
     preview: {
@@ -43,6 +44,7 @@ export const DEFAULT_CLIENT_CONFIG: ClientConfig = {
       webrtcUrl: 'https://staging-webrtc.ezazi.example.org',
       configUrl: 'https://staging-config.ezazi.example.org',
       serverUrl: 'https://erevamp.intelehealth.org',
+      socketUrl: 'https://erevamp.intelehealth.org:3004',
     },
     // Placeholder hosts — replace with this client's real production endpoints.
     production: {
@@ -51,6 +53,7 @@ export const DEFAULT_CLIENT_CONFIG: ClientConfig = {
       webrtcUrl: 'https://webrtc.ezazi.example.org',
       configUrl: 'https://config.ezazi.example.org',
       serverUrl: 'https://ezazi.intelehealth.org',
+      socketUrl: 'https://ezazi.intelehealth.org:3004',
     },
   },
 };

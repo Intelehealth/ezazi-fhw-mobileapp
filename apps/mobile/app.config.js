@@ -60,6 +60,8 @@ module.exports = {
     android: {
       package: 'org.intelehealth.ezazi',
       versionCode: 1,
+      // Firebase (push): the legacy project's file, copied by hand and kept out of git (.gitignore).
+      googleServicesFile: './google-services.json',
       adaptiveIcon: {
         foregroundImage: client.adaptiveIcon,
         backgroundColor: client.themeColor,
@@ -117,6 +119,11 @@ module.exports = {
       './plugins/withAlertSound',
       // The white status-bar icon into res/drawable, for every notification (smallIcon 'ic_notification').
       './plugins/withNotificationIcon',
+      // Firebase Cloud Messaging (push), app before messaging. Needs android.googleServicesFile above.
+      '@react-native-firebase/app',
+      '@react-native-firebase/messaging',
+      // The legacy's FCM tap target on MainActivity (click_action FCM_PLUGIN_HOME_ACTIVITY).
+      './plugins/withFcmTapTarget',
     ],
     extra: {},
   },

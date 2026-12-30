@@ -184,7 +184,7 @@ describe('DEFAULT_CLIENT_CONFIG', () => {
   describe('servers', () => {
     const URL_PATTERN = /^https?:\/\/.+/;
     const ENVS = ['development', 'preview', 'production'] as const;
-    const URL_KEYS = ['authGatewayUrl', 'portalUrl', 'webrtcUrl', 'configUrl', 'serverUrl'] as const;
+    const URL_KEYS = ['authGatewayUrl', 'portalUrl', 'webrtcUrl', 'configUrl', 'serverUrl', 'socketUrl'] as const;
 
     it('all three environment tiers are present', () => {
       ENVS.forEach(env => {
@@ -192,7 +192,7 @@ describe('DEFAULT_CLIENT_CONFIG', () => {
       });
     });
 
-    it('every environment has all five URL keys', () => {
+    it('every environment has all six URL keys', () => {
       ENVS.forEach(env => {
         URL_KEYS.forEach(key => {
           expect(DEFAULT_CLIENT_CONFIG.servers[env][key]).toBeDefined();
@@ -230,6 +230,13 @@ describe('DEFAULT_CLIENT_CONFIG', () => {
       Object.values(DEFAULT_CLIENT_CONFIG.servers).forEach(({ serverUrl }) => {
         expect(serverUrl).not.toMatch(/:\d+$/);
         expect(serverUrl).not.toMatch(/\/$/);
+      });
+    });
+
+    // The legacy builds the socket / user-settings address as {serverUrl}:3004 (klivekit Constants.java).
+    it("socketUrl is this tier's server on port 3004, as the legacy builds it", () => {
+      Object.values(DEFAULT_CLIENT_CONFIG.servers).forEach(({ serverUrl, socketUrl }) => {
+        expect(socketUrl).toBe(`${serverUrl}:3004`);
       });
     });
 
