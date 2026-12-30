@@ -115,6 +115,8 @@ module.exports = {
       'react-native-notify-kit',
       // Android's new-card alert sound (al_1) into res/raw, for the notification channel.
       './plugins/withAlertSound',
+      // The white status-bar icon into res/drawable, for every notification (smallIcon 'ic_notification').
+      './plugins/withNotificationIcon',
     ],
     extra: {},
   },
