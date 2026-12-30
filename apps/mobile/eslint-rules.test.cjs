@@ -23,6 +23,43 @@ async function ruleIds(code, file) {
 const PROPS = 'no-restricted-properties';
 const SYNTAX = 'no-restricted-syntax';
 const LABOUR_TEST = 'src/features/labour-care-guide/stores/__tests__/useCaptureFormViewModel.test.tsx';
+const NOTIFICATION_EVENTS = 'src/core/services/notifications/events.ts';
+
+/** ruleIds, but first checks the sample parsed: a failed parse reports no rule and would pass an "allowed" check. */
+async function parsedRuleIds(code, file) {
+  const [result] = await eslint.lintText(code, { filePath: path.join(__dirname, file) });
+  const fatal = result.messages.filter((m) => m.fatal);
+  assert.equal(fatal.length, 0, `${file}: ${fatal.map((m) => m.message).join('; ')}`);
+  return result.messages.map((m) => m.ruleId);
+}
+
+const NOTIFY_KIT_BAN = '@typescript-eslint/no-restricted-imports';
+
+test('only src/core/services/notifications imports react-native-notify-kit, types included', async () => {
+  const value = "import notifee from 'react-native-notify-kit';\nexport { notifee };\n";
+  const typeOnly = "import type { AndroidChannel } from 'react-native-notify-kit';\nexport type { AndroidChannel };\n";
+  for (const code of [value, typeOnly]) {
+    for (const file of [OUTSIDE_LABOUR, CARD_SCAN, LABOUR_SCREEN, LABOUR_TEST, 'App.tsx']) {
+      assert.ok((await parsedRuleIds(code, file)).includes(NOTIFY_KIT_BAN), file);
+    }
+    for (const file of [
+      'src/core/services/notifications/notifications.ts',
+      'src/core/services/notifications/__tests__/notifications.test.ts',
+    ]) {
+      assert.ok(!(await parsedRuleIds(code, file)).includes(NOTIFY_KIT_BAN), file);
+    }
+  }
+});
+
+test('onBackgroundEvent is refused everywhere in src except the one listener in notifications/events.ts', async () => {
+  const code =
+    'declare const notifee: { onBackgroundEvent(listener: () => Promise<void>): void };\n' +
+    'notifee.onBackgroundEvent(async () => {});\n';
+  for (const file of [OUTSIDE_LABOUR, CARD_SCAN, LABOUR_SCREEN]) {
+    assert.ok((await parsedRuleIds(code, file)).includes(SYNTAX), file);
+  }
+  assert.ok(!(await parsedRuleIds(code, NOTIFICATION_EVENTS)).includes(SYNTAX));
+});
 
 test('Date.now() is refused in labour and the card services, allowed elsewhere', async () => {
   const code = 'export const at = Date.now();\n';

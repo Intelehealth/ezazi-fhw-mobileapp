@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
-import notifee from 'react-native-notify-kit';
+import { cancelOldScheduledAlarms } from '@/core/services/notifications';
 import { i18n } from '@/core/i18n';
 import { logger } from '@/core/utils/logger';
 
@@ -11,7 +11,7 @@ import { LEGACY_TRIGGER_IDS } from './constants';
 /** The old monitor's alarms (an app updated mid-labour still has them): cancelled, or they show a stray notification. */
 async function cancelLegacyMonitor(): Promise<void> {
   try {
-    await notifee.cancelTriggerNotifications(LEGACY_TRIGGER_IDS);
+    await cancelOldScheduledAlarms(LEGACY_TRIGGER_IDS);
   } catch (error) {
     logger.error('[monitor] could not cancel the old monitor triggers', error);
   }

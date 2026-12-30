@@ -128,7 +128,7 @@ const NO_GLOBAL_FETCH_UNDER_SYNC = {
 const ONE_BACKGROUND_EVENT = {
   selector: "CallExpression[callee.property.name='onBackgroundEvent']",
   message:
-    'onBackgroundEvent may only be registered once, in index.js — a second registration replaces the first and silently kills the other alarm chains. Add an `else if` branch for your trigger id there (ARCHITECTURE_RULES §11).',
+    'onBackgroundEvent may only be registered once, in src/core/services/notifications/events.ts — a second registration replaces the first. Add a branch there (ARCHITECTURE_RULES §11).',
 };
 
 // ── LABOUR_CONVENTIONS rules (added 2026-11-24) ──
@@ -279,12 +279,27 @@ module.exports = {
       { paths: [NO_DIRECT_API_CLIENT], patterns: [...REJECTED_DEPENDENCIES, ...PACKAGE_ROOT_ONLY] },
     ],
 
+    // ── notify-kit: only src/core/services/notifications may import it (NOTIFICATIONS plan, decision 8) ──
+    // On its own rule id (the @typescript-eslint copy of no-restricted-imports): the overrides below that set
+    // no-restricted-imports replace those lists for their files, and can never drop this one. Types included.
+    '@typescript-eslint/no-restricted-imports': [
+      'error',
+      {
+        patterns: [
+          {
+            group: ['react-native-notify-kit', 'react-native-notify-kit/*'],
+            message:
+              'Only src/core/services/notifications may import react-native-notify-kit. Call the function that module exports for your notification.',
+          },
+        ],
+      },
+    ],
+
     // ── Background services: one onBackgroundEvent, app-wide (ARCHITECTURE_RULES §11) ──
-    // notify-kit keeps only ONE onBackgroundEvent handler per app — registering
-    // a second silently replaces the first, which kills the other service's
-    // self-rescheduling alarm chain with no error. The single handler lives in
-    // index.js (outside src/, so this rule never fires on it); a new service
-    // adds a branch there instead of registering its own.
+    // notify-kit keeps only ONE onBackgroundEvent handler per app — registering a second silently
+    // replaces the first. The single handler is registerNotificationEvents() in
+    // src/core/services/notifications/events.ts (index.js calls it); the override for that one file
+    // drops ONE_BACKGROUND_EVENT. A new need adds a branch there instead of registering its own.
 
     // ── Architecture boundaries (ARCHITECTURE_RULES §4 · MOBILE_STACK §3) ──
     // This rule is the enforcement that lets the docs stop describing which
@@ -481,6 +496,14 @@ module.exports = {
       },
     },
     {
+      // The app's one onBackgroundEvent is registered here, so this one file runs the set above without
+      // ONE_BACKGROUND_EVENT. After the src/core/services/** entry: an override REPLACES, the later one wins.
+      files: ['src/core/services/notifications/events.ts'],
+      rules: {
+        'no-restricted-syntax': ['error', ...SRC_SYNTAX.filter((rule) => rule !== ONE_BACKGROUND_EVENT), NO_NEW_DATE_NOW],
+      },
+    },
+    {
       // The one card writer.
       files: ['src/core/db/card.ts'],
       rules: {
@@ -528,6 +551,11 @@ module.exports = {
       rules: {
         'no-restricted-imports': ['error', { patterns: [...REJECTED_DEPENDENCIES, ...PACKAGE_ROOT_ONLY] }],
       },
+    },
+    {
+      // The one folder that may import notify-kit, and its own tests.
+      files: ['src/core/services/notifications/**'],
+      rules: { '@typescript-eslint/no-restricted-imports': 'off' },
     },
   ],
   ignorePatterns: [

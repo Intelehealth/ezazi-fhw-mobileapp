@@ -1,19 +1,11 @@
 import { AppState } from 'react-native';
-import notifee, { AndroidNotificationSetting } from 'react-native-notify-kit';
+import { isExactAlarmAllowed, openExactAlarmSettings } from '@/core/services/notifications';
 import { logger } from '@/core/utils/logger';
 import { MONITOR_SETTINGS_OPEN_TIMEOUT_MS } from './constants';
 
-/**
- * Exact alarms ("Alarms & reminders"). Without them every card alarm is inexact and can be minutes late
- * (2026-11-01 device run). It is not a runtime permission: Android only lets the user switch it on in its
- * settings page, which Play allows an app to open. The splash screen requires it, as Android does since
- * da07197 (2026-11-03).
- */
-export async function isExactAlarmAllowed(): Promise<boolean> {
-  const settings = await notifee.getNotificationSettings();
-  // NOT_SUPPORTED: an Android version without the setting, where exact alarms are always allowed.
-  return settings.android.alarm !== AndroidNotificationSetting.DISABLED;
-}
+// The exact-alarm check is the notifications module's (the only code that may use notify-kit).
+// Re-exported so the splash screen keeps importing it from here.
+export { isExactAlarmAllowed };
 
 /** Resolves when the app is back in front after leaving it, or at once if it never left within the timeout. */
 function waitForReturnToApp(): { done: Promise<void>; cancel: () => void } {
@@ -48,7 +40,7 @@ export async function askForExactAlarms(): Promise<void> {
     if (await isExactAlarmAllowed()) return;
     const returnToApp = waitForReturnToApp();
     try {
-      await notifee.openAlarmPermissionSettings();
+      await openExactAlarmSettings();
     } catch (error) {
       returnToApp.cancel();
       throw error;

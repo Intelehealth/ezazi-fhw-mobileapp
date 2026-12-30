@@ -1,30 +1,25 @@
 import { AppState, type AppStateStatus } from 'react-native';
-import notifee from 'react-native-notify-kit';
+import { isExactAlarmAllowed as checkInModule, openExactAlarmSettings } from '@/core/services/notifications';
 import { logger } from '@/core/utils/logger';
 import { askForExactAlarms, isExactAlarmAllowed } from '../monitorAccess';
 import { MONITOR_SETTINGS_OPEN_TIMEOUT_MS } from '../constants';
 
-jest.mock('react-native-notify-kit', () => ({
-  __esModule: true,
-  default: {
-    getNotificationSettings: jest.fn(),
-    openAlarmPermissionSettings: jest.fn().mockResolvedValue(undefined),
-  },
-  AndroidNotificationSetting: { NOT_SUPPORTED: -1, DISABLED: 0, ENABLED: 1 },
+jest.mock('@/core/services/notifications', () => ({
+  isExactAlarmAllowed: jest.fn(),
+  openExactAlarmSettings: jest.fn().mockResolvedValue(undefined),
 }));
 
 jest.mock('@/core/utils/logger', () => ({
   logger: { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() },
 }));
 
-const alarm = (value: number) =>
-  (notifee.getNotificationSettings as jest.Mock).mockResolvedValue({ android: { alarm: value } });
+const allowed = (value: boolean) => (checkInModule as jest.Mock).mockResolvedValue(value);
 
 let appStateListener: ((state: AppStateStatus) => void) | null = null;
 const removeListener = jest.fn();
 const flush = () => new Promise<void>((resolve) => jest.requireActual<typeof globalThis>('timers').setImmediate(resolve));
 
-/** Exact alarms: allowed check, and the splash-time trip to "Alarms & reminders" that never blocks the app. */
+/** The splash-time trip to "Alarms & reminders" that never blocks the app; the check is the notifications module's. */
 describe('monitorAccess', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -38,28 +33,23 @@ describe('monitorAccess', () => {
 
   afterEach(() => jest.useRealTimers());
 
-  it('treats only DISABLED as not allowed (NOT_SUPPORTED is an Android without the setting)', async () => {
-    alarm(0);
-    expect(await isExactAlarmAllowed()).toBe(false);
-    alarm(1);
-    expect(await isExactAlarmAllowed()).toBe(true);
-    alarm(-1);
-    expect(await isExactAlarmAllowed()).toBe(true);
+  it("re-exports the notifications module's exact-alarm check, for the splash screen", () => {
+    expect(isExactAlarmAllowed).toBe(checkInModule);
   });
 
   it('does nothing when exact alarms are already allowed', async () => {
-    alarm(1);
+    allowed(true);
     await askForExactAlarms();
-    expect(notifee.openAlarmPermissionSettings).not.toHaveBeenCalled();
+    expect(openExactAlarmSettings).not.toHaveBeenCalled();
   });
 
   it('opens the settings page and resolves once the user is back in the app', async () => {
-    alarm(0);
+    allowed(false);
     let done = false;
     void askForExactAlarms().then(() => (done = true));
     await flush();
 
-    expect(notifee.openAlarmPermissionSettings).toHaveBeenCalledTimes(1);
+    expect(openExactAlarmSettings).toHaveBeenCalledTimes(1);
     appStateListener?.('background');
     jest.advanceTimersByTime(MONITOR_SETTINGS_OPEN_TIMEOUT_MS * 10);
     await flush();
@@ -72,7 +62,7 @@ describe('monitorAccess', () => {
   });
 
   it('goes on when the settings page never opened', async () => {
-    alarm(0);
+    allowed(false);
     let done = false;
     void askForExactAlarms().then(() => (done = true));
     await flush();
@@ -83,14 +73,13 @@ describe('monitorAccess', () => {
   });
 
   it('never rejects: a failed check or a failed open is logged and the app goes on', async () => {
-    (notifee.getNotificationSettings as jest.Mock).mockRejectedValueOnce(new Error('no module'));
+    (checkInModule as jest.Mock).mockRejectedValueOnce(new Error('no module'));
     await expect(askForExactAlarms()).resolves.toBeUndefined();
 
-    alarm(0);
-    (notifee.openAlarmPermissionSettings as jest.Mock).mockRejectedValueOnce(new Error('no activity'));
+    allowed(false);
+    (openExactAlarmSettings as jest.Mock).mockRejectedValueOnce(new Error('no activity'));
     await expect(askForExactAlarms()).resolves.toBeUndefined();
     expect(removeListener).toHaveBeenCalled();
     expect(logger.error).toHaveBeenCalledTimes(2);
   });
 });
-

@@ -39,7 +39,11 @@ function foregroundListener(): (event: { type: number; detail: unknown }) => voi
 describe('the public exports', () => {
   it('exports the hook and never the private engine', () => {
     expect(Object.keys(publicApi).sort()).toEqual([
+      'cancelOldScheduledAlarms',
       'clearLowBattery',
+      'isExactAlarmAllowed',
+      'openExactAlarmSettings',
+      'registerNotificationEvents',
       'showLowBattery',
       'showNewCardAlert',
       'useNotifications',

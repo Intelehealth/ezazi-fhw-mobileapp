@@ -10,10 +10,10 @@ import { AppRegistry } from 'react-native';
 import { CARD_SCAN_TASK, runCardScanTask } from '@/core/services/monitor';
 AppRegistry.registerHeadlessTask(CARD_SCAN_TASK, () => runCardScanTask);
 
-// notify-kit: only one onBackgroundEvent may exist app-wide. No alarm runs through notify-kit any more;
-// this only receives taps on notifications (new card, low battery), which need no background work.
-import notifee from 'react-native-notify-kit';
-notifee.onBackgroundEvent(async () => {});
+// notify-kit's one app-wide background listener, registered by the notifications module (the only code
+// that may use notify-kit). It needs no background work: taps are read once the app is open.
+import { registerNotificationEvents } from '@/core/services/notifications';
+registerNotificationEvents();
 
 // `expo/AppEntry`'s hardcoded `../../App` import breaks once node_modules is
 // hoisted to the monorepo root, so register the root component directly.
