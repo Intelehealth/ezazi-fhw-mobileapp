@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rejectedWith, resolved } from './testDocs';
+import { resolved } from './testDocs';
 
 /** A partial server document: only what the test names, the rest comes from the fallback. */
 const sent = (screens: Record<string, unknown>) => ({ schemaVersion: 1, configVersion: 2, screens });
@@ -35,10 +35,9 @@ describe('form-screen text rules: rule by rule, the server wins', () => {
     });
   });
 
-  it('still rejects a server document that contradicts itself', () => {
-    expect(rejectedWith(personalField('mobileNumber', { validation: { minLength: 9, maxLength: 8 } }))).toContainEqual(
-      expect.objectContaining({ rule: 'minLengthAboveMaxLength' }),
-    );
+  it('a server document that contradicts itself puts back that field\'s two lengths (not the document)', () => {
+    const result = resolved(personalField('mobileNumber', { validation: { minLength: 9, maxLength: 8 } }));
+    expect(result.issues).toContainEqual(expect.objectContaining({ kind: 'dropped', reason: 'minLengthAboveMaxLength' }));
   });
 
   it('leaves the clinical screens as they were (no bound is dropped there)', () => {

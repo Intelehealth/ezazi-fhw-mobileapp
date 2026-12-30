@@ -45,6 +45,7 @@ ezazi-monorepo/
 │           │   │   ├── batteryGuard/ #   low-battery dialog + notifications (ARCHITECTURE_RULES §11)
 │           │   │   ├── files/        #   chunk reader for big files, e.g. the first-sync zip (added 2026-12-13)
 │           │   │   └── storage/      #   secure-store (JWT) + async-storage wrappers
+│           │   ├── delivery/         #   a visit's saved delivery, read by the delivery screen and the labour Timeline (added 2026-12-29)
 │           │   ├── ui/               #   RN design-system primitives (AppButton, …) + screen shells (§3.1)
 │           │   │   ├── icons/        #   one component per Figma icon + the 24×24 AppIcon registry (§2.1)
 │           │   │   ├── illustrations/ #  vector illustrations and background shapes
@@ -140,7 +141,10 @@ package (ARCHITECTURE.md, commit 3083a9e), so web and mobile use one copy. Origi
 
 Android shares a toolbar by having activities extend `BaseActivity`. In React Navigation the standard equivalent is the **navigator's `header` option**: set once on a navigator or group, every screen in it gets the app bar, and a screen that doesn't want it opts out with one line. Screens never render the app bar themselves.
 
+<!-- 2026-12-15: the Stage 3 form's bar moved into the navigator as a fifth preset. Original line kept for reference:
 **Header presets** — `src/navigation/screenOptions.tsx` (the only four; the labour pair added 2026-10-27):
+-->
+**Header presets** — `src/navigation/screenOptions.tsx` (the only five; the labour pair added 2026-10-27, the delivery bar 2026-12-15):
 
 | Preset | Gives |
 |---|---|
@@ -148,6 +152,7 @@ Android shares a toolbar by having activities extend `BaseActivity`. In React Na
 | `noHeader` | no header — the root navigator's default |
 | `patientAppBar` | labour `PatientAppBar` for the route's `visitUuid`: patient line, View LCG / Postpartum Report, close (Timeline) |
 | `patientCaptureAppBar` | the same bar with back first instead of close (card capture) |
+| `deliveryAppBar` | the same factory (`patientHeader('close', 'delivery')`) with the Stage 3 look: `DeliveryAppBar` (Figma "Delivery Details" 1:10966: Lato Black name on tablets, the four-step strip in the white block), close; the screen hides it sideways with the keyboard up (`setOptions({ headerShown })`) |
 
 **How to apply** (`src/navigation/RootNavigator.tsx`):
 
@@ -245,7 +250,8 @@ Enforcing it immediately surfaced a real violation: `HomeScreen` imported `featu
 | `activities/admission` (`AdmissionDataActivity`) | `features/pregnancy-details` |
 | `visitSummaryActivity`, `ui/visit` | `features/visit` |
 | `ui/elcg` (WHO LCG), `partogram/`, `epartogramActivity` | `features/labour-care-guide` |
-| `stage3/` (delivery, postpartum) | `features/postpartum` |
+| `stage3/` (delivery form) | `features/delivery-details` |
+| `stage3/` (postpartum monitoring, report) | `features/postpartum` (Stage 4, not built) |
 | `ui/prescription` | `features/prescription` |
 | `ui/rtc`, `:klivekit` | `features/teleconsult` + `core/services/{livekit,socket}` |
 | `database/` + DAOs | `core/db` (expo-sqlite + Drizzle) |
@@ -254,6 +260,10 @@ Enforcing it immediately surfaced a real violation: `HomeScreen` imported `featu
 | `networkApiCalls/ApiClient` | `@ezazi/api-client` (shared) |
 | `AppConstants`, whitelabel config | `@ezazi/config` (shared) |
 | shared DTOs / models | `@ezazi/types` (shared) |
+
+<!-- Superseded 2026-12-09: Stage 3 (delivery form) and Stage 4 (postpartum) are separate features. Original table row kept for reference:
+| `stage3/` (delivery, postpartum) | `features/postpartum` |
+-->
 
 ## 9. How to add a new feature (checklist)
 

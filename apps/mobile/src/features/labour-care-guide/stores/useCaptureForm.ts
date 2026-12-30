@@ -12,7 +12,7 @@ import {
   checkInfusionRateOnBlur,
   checkInfusionRateTyping,
   checkStrengthTyping,
-  filterFreeText,
+  filterFreeTextEdit,
   getAlertCode,
   getCardErrors,
   getStepperSpec,
@@ -140,7 +140,8 @@ export function useCaptureForm(
   };
 
   const setValue = (id: FieldId, typed: string) => {
-    const value = id === FIELD_ID.SUPERVISOR_DOCTOR ? filterFreeText(typed) : typed;
+    // Android's first-letter filter upper-cases only text typed at position 0, not the first letter on every edit (2026-12-11).
+    const value = id === FIELD_ID.SUPERVISOR_DOCTOR ? filterFreeTextEdit(form.getValues(`values.${id}`) ?? '', typed) : typed;
     if (id === FIELD_ID.DIASTOLIC_BP) {
       const check = checkDiastolicTyping(fieldValue(FIELD_ID.SYSTOLIC_BP), value);
       showTyping(id, check);
@@ -158,7 +159,9 @@ export function useCaptureForm(
 
   const setInfusionInput = (id: InfusionFieldId, input: InfusionInputId, typed: string) => {
     let value = typed;
-    if (input === INFUSION_INPUT_ID.OTHER_TYPE) value = filterFreeText(typed).slice(0, OTHER_TYPE_MAX);
+    if (input === INFUSION_INPUT_ID.OTHER_TYPE) {
+      value = filterFreeTextEdit(form.getValues(id).entry.otherType ?? '', typed).slice(0, OTHER_TYPE_MAX);
+    }
     if (input === INFUSION_INPUT_ID.STRENGTH || input === INFUSION_INPUT_ID.INFUSION_RATE) {
       const check =
         input === INFUSION_INPUT_ID.STRENGTH ? checkStrengthTyping(typed, profile) : checkInfusionRateTyping(typed, profile);

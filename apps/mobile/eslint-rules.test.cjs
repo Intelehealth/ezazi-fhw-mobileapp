@@ -11,6 +11,8 @@ const eslint = new ESLint({ cwd: __dirname });
 const LABOUR_SCREEN = 'src/features/labour-care-guide/screens/TimelineScreen.tsx';
 const LABOUR_DOMAIN = 'src/features/labour-care-guide/domain/timelineModel.ts';
 const LABOUR_REPOSITORY = 'src/features/labour-care-guide/data/labourRepository.ts';
+const DELIVERY_REPOSITORY = 'src/features/delivery-details/data/deliveryRepository.ts';
+const DELIVERY_TEST = 'src/features/delivery-details/data/__tests__/deliveryRepository.test.ts';
 const CARD_WRITER = 'src/core/db/card.ts';
 const CARD_SCAN = 'src/core/services/cardGeneration/scan.ts';
 const OUTSIDE_LABOUR = 'src/core/utils/jwt.ts';
@@ -139,4 +141,23 @@ test('@ezazi/services may use schemas and clinical-rules, never UI, native, netw
   for (const from of ['@ezazi/schemas', '@ezazi/clinical-rules']) {
     assert.ok(!(await rootRuleIds(`import * as x from '${from}';\nexport { x };\n`, SERVICES_FILE)).includes(RESTRICTED_IMPORTS), from);
   }
+});
+
+test('Stage 3 delivery: the clock is read through nowMs() only, as in labour (tests are exempt)', async () => {
+  assert.ok((await ruleIds('export const at = Date.now();\n', DELIVERY_REPOSITORY)).includes(PROPS));
+  assert.ok((await ruleIds('export const at = new Date();\n', DELIVERY_REPOSITORY)).includes(SYNTAX));
+  assert.ok(!(await ruleIds('export const at = new Date(0);\n', DELIVERY_REPOSITORY)).includes(SYNTAX));
+  assert.ok(!(await ruleIds('export const at = new Date();\n', DELIVERY_TEST)).includes(SYNTAX));
+});
+
+test('Stage 3 delivery writes its first card only through writeCard, not insertCard', async () => {
+  const call = 'declare const encounterRepo: { insertCard(): void };\nencounterRepo.insertCard();\n';
+  assert.ok((await ruleIds(call, DELIVERY_REPOSITORY)).includes(SYNTAX));
+});
+
+test('Stage 3 delivery is isolated from labour: it may not import labour internals', async () => {
+  const code = "import { saveCard } from '@/features/labour-care-guide/data/labourRepository';\nexport { saveCard };\n";
+  assert.ok((await ruleIds(code, DELIVERY_REPOSITORY)).includes('boundaries/dependencies'));
+  const reverse = "import { saveDelivery } from '@/features/delivery-details/data/deliveryRepository';\nexport { saveDelivery };\n";
+  assert.ok((await ruleIds(reverse, LABOUR_REPOSITORY)).includes('boundaries/dependencies'));
 });

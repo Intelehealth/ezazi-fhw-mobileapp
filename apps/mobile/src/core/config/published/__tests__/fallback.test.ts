@@ -50,16 +50,15 @@ describe('the fallback document', () => {
       'registration.personal.alternateMobileNumber',
       'registration.address.villageTownCity',
       'registration.address.postalCode',
-      'visitDetails.riskFactorsOther',
-      'visitDetails.hospitalMaternityOther',
-      'visitDetails.hospitalId',
-      'visitDetails.bedNumber',
+      'visitDetails.admission.hospitalId',
+      'visitDetails.admission.bedNumber',
+      'visitDetails.obstetricHistory.riskFactorsOther',
     ]);
     expect(india['registration.address.villageTownCity']).toEqual({ pattern: "^\\p{L}[\\p{L}\\p{M} '-]*$" });
     expect(india['registration.personal.mobileNumber']).toEqual({ inputType: 'Number', minLength: 10, maxLength: 10, callingCode: '+91' });
     expect(india['registration.address.postalCode']).toEqual({ inputType: 'Number', minLength: 6, maxLength: 6 });
-    expect(india['visitDetails.hospitalId']).toMatchObject({ inputType: 'Alphanumeric', minLength: 1, maxLength: 10 });
-    expect(india['visitDetails.bedNumber']).toMatchObject({ inputType: 'Alphanumeric', minLength: 1, maxLength: 3 });
+    expect(india['visitDetails.admission.hospitalId']).toMatchObject({ inputType: 'Alphanumeric', minLength: 1, maxLength: 10 });
+    expect(india['visitDetails.admission.bedNumber']).toMatchObject({ inputType: 'Alphanumeric', minLength: 1, maxLength: 3 });
     const nepal = rules('nepal');
     expect(nepal['registration.personal.mobileNumber']).toEqual({ inputType: 'Number', minLength: 10, maxLength: 10, callingCode: '+977' });
     expect(textOnly(nepal['registration.address.postalCode'] ?? {})).toEqual({ inputType: 'Number', minLength: 5, maxLength: 5 });

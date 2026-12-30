@@ -6,6 +6,7 @@ import type { FieldConfig, PublishedConfig } from './schema';
  */
 export const FIELD_PATHS = [
   'setup.location',
+  'registration.personal.profilePhoto',
   'registration.personal.firstName',
   'registration.personal.middleName',
   'registration.personal.lastName',
@@ -18,25 +19,25 @@ export const FIELD_PATHS = [
   'registration.address.addressLine1',
   'registration.address.addressLine2',
   'registration.address.postalCode',
-  'visitDetails.admissionDate',
-  'visitDetails.admissionTime',
-  'visitDetails.totalBirth',
-  'visitDetails.totalAbortion',
-  'visitDetails.gravida',
-  'visitDetails.labourOnset',
-  'visitDetails.lmp',
-  'visitDetails.edd',
-  'visitDetails.activeLabourDate',
-  'visitDetails.activeLabourTime',
-  'visitDetails.ruptureMembraneStatus',
-  'visitDetails.rupturedMembranesDate',
-  'visitDetails.rupturedMembranesTime',
-  'visitDetails.riskFactors',
-  'visitDetails.riskFactorsOther',
-  'visitDetails.hospitalMaternity',
-  'visitDetails.hospitalMaternityOther',
-  'visitDetails.hospitalId',
-  'visitDetails.bedNumber',
+  'visitDetails.admission.admissionDate',
+  'visitDetails.admission.admissionTime',
+  'visitDetails.admission.hospitalId',
+  'visitDetails.admission.bedNumber',
+  'visitDetails.admission.primaryDoctor',
+  'visitDetails.admission.secondaryDoctor',
+  'visitDetails.obstetricHistory.totalBirth',
+  'visitDetails.obstetricHistory.totalAbortion',
+  'visitDetails.obstetricHistory.gravida',
+  'visitDetails.obstetricHistory.lmp',
+  'visitDetails.obstetricHistory.edd',
+  'visitDetails.obstetricHistory.riskFactors',
+  'visitDetails.obstetricHistory.riskFactorsOther',
+  'visitDetails.labourDetails.labourOnset',
+  'visitDetails.labourDetails.activeLabourDate',
+  'visitDetails.labourDetails.activeLabourTime',
+  'visitDetails.labourDetails.ruptureMembraneStatus',
+  'visitDetails.labourDetails.rupturedMembranesDate',
+  'visitDetails.labourDetails.rupturedMembranesTime',
   'stage1.companion',
   'stage1.painRelief',
   'stage1.oralFluid',
@@ -104,6 +105,7 @@ export const FIELD_PATHS = [
   'stage3.placentaAndMembranes.amtslMedications',
   'stage3.placentaAndMembranes.amtslMedicationsOther',
   'stage3.newbornDetails.typeOfBirth',
+  'stage3.newbornDetails.typeOfStillbirth',
   'stage3.newbornDetails.sex',
   'stage3.newbornDetails.apgar1',
   'stage3.newbornDetails.apgar5',
@@ -115,7 +117,6 @@ export const FIELD_PATHS = [
   'stage3.newbornDetails.congenitalAnomalies',
   'stage3.newbornDetails.congenitalAnomalyType',
   'stage3.newbornDetails.congenitalAnomalyOther',
-  'stage3.newbornDetails.typeOfStillbirth',
   'stage4.womanMonitoring.pulse',
   'stage4.womanMonitoring.systolicBp',
   'stage4.womanMonitoring.diastolicBp',
@@ -157,14 +158,30 @@ export interface FieldEntry {
   readonly field: FieldConfig;
 }
 
-/** Every field of a document with its path: `screen.field`, or `screen.section.field` in a sectioned screen. */
+/** A field, then the fields nested under its options (`options[].children`), in document order. */
+function withChildren(field: FieldConfig): FieldConfig[] {
+  const found: FieldConfig[] = [field];
+  for (const option of field.options ?? []) {
+    for (const child of option.children ?? []) found.push(...withChildren(child));
+  }
+  return found;
+}
+
+/**
+ * Every field of a document with its path: `screen.field`, or `screen.section.field` in a sectioned screen. A field
+ * nested under an option has the path it would have beside its parent: nesting says when it shows, not where it is.
+ */
 export function listFields(document: PublishedConfig): FieldEntry[] {
   const entries: FieldEntry[] = [];
   for (const [screen, config] of Object.entries(document.screens)) {
-    if ('fields' in config) for (const field of config.fields) entries.push({ path: `${screen}.${field.key}`, field });
+    if ('fields' in config) {
+      for (const top of config.fields) for (const field of withChildren(top)) entries.push({ path: `${screen}.${field.key}`, field });
+    }
     if ('sections' in config) {
       for (const section of config.sections) {
-        for (const field of section.fields) entries.push({ path: `${screen}.${section.key}.${field.key}`, field });
+        for (const top of section.fields) {
+          for (const field of withChildren(top)) entries.push({ path: `${screen}.${section.key}.${field.key}`, field });
+        }
       }
     }
   }

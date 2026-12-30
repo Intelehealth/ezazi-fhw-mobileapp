@@ -120,7 +120,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
    *  authenticated on success; the caller maps a failed ApiResult to whatever
    *  it wants to show (field errors, an error banner, …). */
   login: async (username: string, password: string, location?: SetupLocation) => {
-    const result = await sessionApi.login({ username, password });
+    // A stray leading/trailing space (keyboard autocomplete adds one) is never part of a username, and it would
+    // fail the login and count toward the server's account lock (device-tested 2026-12-11). Trimmed once, so the
+    // sync credential below carries the same name the server accepted.
+    const name = username.trim();
+    const result = await sessionApi.login({ username: name, password });
 
     if (result.ok) {
       const { accessToken, refreshToken, sessionId, user, provider } = result.data;
@@ -130,7 +134,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       // This is the only moment the password exists, so everything derived
       // from it is minted here or not at all. The credential is what every
       // sync call authenticates with.
-      await secureStorage.set('basicCredential', basicAuthHeader(username, password));
+      await secureStorage.set('basicCredential', basicAuthHeader(name, password));
 
       // The rest is a handoff. tbl_user_credentials cannot be written here —
       // the database does not exist until Home runs ensureSchema() — so the

@@ -1,5 +1,5 @@
 import type { MonitoringStage, ValidationRange } from '@ezazi/clinical-rules';
-import type { FieldPath, FieldValidation, OptionConfig } from '@ezazi/schemas';
+import type { FieldConfig, FieldPath, FieldValidation, OptionConfig } from '@ezazi/schemas';
 import { MONITORING_STAGES, hasPackageRange, type ResolvedConfig } from '@ezazi/services';
 
 /** The text rules a screen may use. Numbers (min, max, unit, decimals) come only from `range`. */
@@ -15,10 +15,17 @@ function limitsOf(validation: FieldValidation | undefined): FieldLimits | null {
   return { minDate, maxDate, minTime, maxTime, interval };
 }
 
-function textValidationOf(validation: FieldValidation | undefined): TextValidation | null {
+/**
+ * The text rules of a field. A `Text` or `Alphanumeric` field accepts those characters, and a `Number` with a length
+ * (a phone number, a PIN code) digits only: what the field holds wins over `validation.inputType`. A measured number,
+ * date, time, option or photo gets no character rule: numbers are checked by `range` and clinical-rules.
+ */
+function textValidationOf({ inputType: held, validation }: FieldConfig): TextValidation | null {
+  const isDigitText = held === 'Number' && (validation?.minLength !== undefined || typeof validation?.maxLength === 'number');
+  const heldText = held === 'Text' || held === 'Alphanumeric' || isDigitText ? held : undefined;
   if (!validation) return null;
   const { inputType, allowedSymbols, minLength, maxLength, pattern } = validation;
-  return { inputType, allowedSymbols, minLength, maxLength, pattern };
+  return { inputType: heldText ?? inputType, allowedSymbols, minLength, maxLength, pattern };
 }
 
 /** What a screen needs to render one configured field. */
@@ -32,6 +39,14 @@ export interface FieldView {
   readonly editable: boolean;
   /** The server label for the current language; null means use the screen's translation key. */
   readonly labelOverride: string | null;
+  /** What the field holds (text, number, date, option, photo ...); the screen chooses the widget. Null when not sent. */
+  readonly inputType: FieldConfig['inputType'] | null;
+  /** Option fields: may more than one option be picked. */
+  readonly multiSelect: boolean | null;
+  /** A value worked out from other fields (`totalBirth + totalAbortion + 1`); null when the field has none. */
+  readonly formula: string | null;
+  /** The parent options that reveal this field (`options[].children` of the config); empty: no parent. Use `isFieldShown`. */
+  readonly shownWhen: NonNullable<FieldConfig['shownWhen']>;
   /** Enabled options only, in code order. */
   readonly options: readonly OptionConfig[];
   /** Text rules (length, input type, pattern) for `textRule`. Numbers use `range`, never these. */
@@ -69,8 +84,12 @@ export function toFieldView(config: ResolvedConfig, path: FieldPath, language: s
     required: field.isEnabled && field.isMandatory,
     editable: field.isEditable,
     labelOverride: labelFor(field.label, language),
+    inputType: field.inputType ?? null,
+    multiSelect: field.multiSelect ?? null,
+    formula: field.formula ?? null,
+    shownWhen: field.shownWhen ?? [],
     options: (field.options ?? []).filter((option) => option.isEnabled),
-    validation: textValidationOf(field.validation),
+    validation: textValidationOf(field),
     limits: limitsOf(field.validation),
     range,
   };

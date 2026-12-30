@@ -61,7 +61,7 @@ Every field has the same shape. Only `key`, `isEnabled` and `isMandatory` are al
 |---|---|
 | `key` | Stable id. Stage 1 and Stage 2 keys equal `FIELD_ID` in `@ezazi/clinical-rules`. |
 | `label` | Label per language code, e.g. `{ "en": "Pulse", "ne": "नाडी" }`. Falls back to the app's own string when a language is missing. |
-| `isEnabled` | Show or hide the field. Hidden fields are skipped by validation. On Setup, Registration and Visit Details only the fields in `HIDEABLE_FIELDS` (`@ezazi/schemas`) may be hidden: Setup Location, Middle Name, Address Line 2, Postal code, Hospital ID, Bed number (the matrix rows marked "Yes - toggle" or "Visibility"). The admin panel greys out the toggle for every other field; if a document hides one anyway, the app keeps it shown and logs it. Registration sections can't be hidden. Clinical screens have their own locks. |
+| `isEnabled` | Show or hide the field. Hidden fields are skipped by validation. On Setup, Registration and Visit Details only the fields in `HIDEABLE_FIELDS` (`@ezazi/schemas`) may be hidden: Middle Name, Address Line 2, Postal code, Hospital ID, Bed number (the matrix rows marked "Yes - toggle" or "Visibility"). The admin panel greys out the toggle for every other field; if a document hides one anyway, the app keeps it shown and logs it. Setup Location can never be hidden or made optional: the device's setup key and every sync depend on it. Registration sections can't be hidden. Clinical screens have their own locks. |
 | `isMandatory` | Required on save, only while the field is shown: a hidden field is never mandatory. For conditional fields (e.g. *Other*, rupture date) it applies only while the field is shown. |
 | `isEditable` | Whether a saved value can be changed (Registration first: after the mother is registered). Absent: editable, as Android. |
 | `validation` | Entry rules: `min` / `max` / `unit` / `decimals` for numbers; `inputType` / `allowedSymbols` / `minLength` / `maxLength` / `pattern` for text; `minDate` / `maxDate` / `minTime` / `maxTime` / `interval` for dates and times; `belowMinAge` and `callingCode` where the field has one. For numbers, `min` / `max` must be sent with `unit` and `decimals`, and both must equal the field's own (e.g. `degF`, 1 decimal); the app never converts units, and a range in another unit or without one is not used. |
@@ -69,6 +69,7 @@ Every field has the same shape. Only `key`, `isEnabled` and `isMandatory` are al
 | `options` | Allowed values: `value` (what is stored), `label`, `isEnabled`, and `isAlert` when Android raises an alert for it. Options are never deleted, only disabled. |
 | `inputs` | Sub-inputs of a composite field (oxytocin strength and rate, IV fluid type and rate, medicine dose). |
 | `multiSelect`, `source`, `derivation`, `appliesTo`, `defaultValue` | Field-specific extras. `source` is `freeText` or `masterData`; `derivation` says how the app calculates the field (`method`, `allowManualOverride`); `appliesTo` limits a newborn field to a type of birth. |
+<!-- 2026-12-23: Setup Location removed from the hideable list and locked mandatory (no-sync loop when hidden or optional). Old row: | `isEnabled` | Show or hide the field. Hidden fields are skipped by validation. On Setup, Registration and Visit Details only the fields in `HIDEABLE_FIELDS` (`@ezazi/schemas`) may be hidden: Setup Location, Middle Name, Address Line 2, Postal code, Hospital ID, Bed number (the matrix rows marked "Yes - toggle" or "Visibility"). The admin panel greys out the toggle for every other field; if a document hides one anyway, the app keeps it shown and logs it. Registration sections can't be hidden. Clinical screens have their own locks. | -->
 
 Array order is display order, so reordering a field means moving it in the array.
 
@@ -93,7 +94,7 @@ Kept from the FHW app:
 Changed, because the FHW version has these bugs:
 
 1. **The default profile ships inside the app.** A fresh install works offline; the server may send the whole document or only what it changes.
-2. **The whole document is validated before it is used.** Parse it with a schema (zod). If it fails, keep the previous copy and log the error. Never wipe the old copy first.
+2. **The whole document is validated before it is used.** Parse it with a schema (zod). A fault in one field puts back only that field and logs it (ADR-0010); a document-level fault (envelope, version, profile) keeps the previous copy and logs the error. Never wipe the old copy first.
 3. **Missing means default, not off and not crash.** Each key the app knows has a default in the bundled profile, and keys the app does not know are ignored.
 4. **Replace in one step, only when `configVersion` goes up.** Built in `src/core/config/published/runtime/configStore.ts`.
 5. **Product guardrails live in the app, not in the document.** A configured range outside the app's outer bounds is clamped and logged, and server clinical numbers apply only after clinical sign-off (ADR-0004). No field or section of a clinical screen may be hidden, nor an option disabled (interim, until the core fields are named): a document that does it is rejected whole.
@@ -123,9 +124,11 @@ Changed, because the FHW version has these bugs:
 | Additional | Chat, Video call, View LCG, View Postpartum report | `features` |
 | Cross-field Rules | Parity vs age; date and time orders and windows | `visitDetails.parityVsAge`, and `validation` on each date field (`minDate`, `maxDate`, `interval`) |
 
+APGAR at 1 and 5 minutes is in the document (`stage3.newbornDetails.apgar1` and `apgar5`, options 0 to 10, live birth only; ADR-0007 addendum). The Stage 3 locks are in [ADR-0009](../docs/adr/0009-stage3-delivery-form-config.md).
+
 The still-birth rows repeat the live-birth fields (sex, weight, gestation, anomalies). They are the same field keys; `typeOfBirth` decides which appear, and `appliesTo` marks the fields only one type uses.
 
-**Not in the document on purpose** (sheet says *No*, tier T7): Username, Cervix Plot, Descent Plot, APGAR at 1 and 5 minutes, OpenMRS concept ids, and the LCG section structure. These stay fixed in the app.
+**Not in the document on purpose** (sheet says *No*, tier T7): Username, Cervix Plot, Descent Plot, OpenMRS concept ids, and the LCG section structure. These stay fixed in the app.
 
 **Added beyond the sheet**, because Android's admission form needs them to save: `gravida`, `labourOnset`, `ruptureMembraneStatus`, `riskFactorsOther`, `hospitalMaternityOther`. Asking for them to be added to the sheet is parked in [SHEET_OWNER_QUESTIONS.md](SHEET_OWNER_QUESTIONS.md).
 
@@ -137,7 +140,7 @@ The default profile copies Android exactly, except for the text rules of the for
 |---|---|---|
 | Name fields, Village/Town/City | names: no text rule (mandatory only); village: letters in any script plus space, hyphen, apostrophe, starting with a letter (a fixed `pattern`) | letters in any script plus space, hyphen, apostrophe |
 | DOB / Age under 13 | `belowMinAge: "block"` | soft warning |
-| Birth weight | 0–90000 g | about 300–7000 g, plus an LBW alert |
+| Birth weight | no range in code (Android has none); the admin's min/max is applied when sent (decided 2026-12-09) | about 300–7000 g, plus an LBW alert (no alert is built) |
 | Temperature (all) | °F, 89.6–109 | per-country unit (°C for NP, IN, BD) |
 | Location (Setup) | shown | hidden, taken from the user profile |
 | Video call | on | off by default, enabled per deployment |

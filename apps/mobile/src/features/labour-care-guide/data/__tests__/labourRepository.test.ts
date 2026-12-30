@@ -1,6 +1,6 @@
 import { FIELD_ID, STAGE1_OUTCOME, STAGE2_OUTCOME } from '@ezazi/clinical-rules';
 
-import { encounterTypeName } from '@/core/db/constants/encounter';
+import { DELIVERY_OUTCOME_STAGE3, encounterTypeName } from '@/core/db/constants/encounter';
 import { BASELINE_FHR, END_2ND_STAGE_OTHER, MISSED_ENCOUNTER, MOTHER_DECEASED, MOTHER_DECEASED_FLAG, REFER_TYPE } from '@/core/db/constants/obs';
 import { DECISION_PENDING, VISIT_READ_STATUS, VISIT_RISK } from '@/core/db/constants/visit';
 import { encounterRepo, obsRepo, providerRepo, visitAttributeRepo, visitRepo } from '@/core/db/repositories';
@@ -185,6 +185,22 @@ describe('labour repository', () => {
       expect(readStatus).toMatchObject({ value: '$', sync: SYNC_DIRTY });
     });
 
+    it('rewrites VISIT_RISK and marks it for sync even when the score is unchanged, as Android upsertVisitAttribute', () => {
+      save('150');
+      visitAttributeRepo.markSyncedByUuid(
+        visitAttributeRepo.listByVisit(DEV_VISIT_UUID, db).map((row) => row.uuid),
+        db,
+      );
+
+      save('150');
+
+      const risk = visitAttributeRepo
+        .listByVisit(DEV_VISIT_UUID, db)
+        .filter((row) => row.visit_attribute_type_uuid === VISIT_RISK);
+      expect(risk).toHaveLength(1);
+      expect(risk[0]).toMatchObject({ value: '1.0', voided: 0, sync: SYNC_DIRTY });
+    });
+
     it('edits in place as Android: the same row takes the new value and its alert code', () => {
       save('165');
       const fhrRows = () => obsRepo.listByEncounter(dueCard, db).filter((row) => row.conceptuuid === BASELINE_FHR);
@@ -204,6 +220,21 @@ describe('labour repository', () => {
       const result = captureSos(DEV_VISIT_UUID, WRITER, NOW, db);
       expect(result.kind).toBe('created');
       if (result.kind !== 'created') return;
+      expect(obsRepo.getSosStageHourValue(result.encounterUuid, db)).toBe('Stage1_Hour2_SOS2');
+    });
+
+    it('labels the SOS from the last card, not from a newer saved delivery encounter (decided 2026-12-29)', () => {
+      const lastCard = encounterRepo.findLatestClinicalByVisit(DEV_VISIT_UUID, db)!;
+      encounterRepo.insertDeliveryOutcomeStage3(
+        { uuid: 'delivery', visituuid: DEV_VISIT_UUID, encounter_time: '2099-01-01 00:00:00', provider_uuid: WRITER.providerUuid, voided: 0, sync: false },
+        db,
+      );
+      // The repository read is Android's: the delivery encounter is now the newest one it returns.
+      expect(encounterRepo.findLatestClinicalByVisit(DEV_VISIT_UUID, db)!.encounter_type_uuid).toBe(DELIVERY_OUTCOME_STAGE3);
+      const result = captureSos(DEV_VISIT_UUID, WRITER, NOW, db);
+      expect(result.kind).toBe('created');
+      if (result.kind !== 'created') return;
+      expect(encounterTypeName(lastCard.encounter_type_uuid!)).toBe('Stage1_Hour2_2');
       expect(obsRepo.getSosStageHourValue(result.encounterUuid, db)).toBe('Stage1_Hour2_SOS2');
     });
 

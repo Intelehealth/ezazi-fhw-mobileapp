@@ -21,7 +21,7 @@ describe('createCaptureFormSchema', () => {
     const issue = result.error?.issues[0];
     expect(issue?.path).toEqual(['values', 'pulse']);
     expect(issue?.message).toContain('partogram.validation.pulse.outOfRange');
-    expect(issue?.message).toContain('"min":30');
+    expect(issue?.message).toContain('"min":"30"'); // printed as Android prints it (%d), 2026-12-11
   });
 
   it('reports an Oxytocin Yes without its inputs on the Oxytocin answer', () => {

@@ -5,7 +5,7 @@ import { RootStackParamList } from './types';
 import { useAuthStore } from '@/core/session/auth.store';
 import { ApiProgressOverlay } from '@/core/ui/ApiProgressOverlay';
 import { LowBatteryDialog } from '@/core/ui/LowBatteryDialog';
-import { brandAppBar, noHeader, patientAppBar, patientCaptureAppBar } from './screenOptions';
+import { brandAppBar, deliveryAppBar, noHeader, patientAppBar, patientCaptureAppBar } from './screenOptions';
 
 import { SplashScreen } from '@/features/auth/screens/SplashScreen';
 import { SetupScreen } from '@/features/auth/screens/SetupScreen';
@@ -14,6 +14,7 @@ import { PrivacyNoticeScreen } from '@/features/auth/screens/PrivacyNoticeScreen
 import { ForgotPasswordRequestOtpScreen } from '@/features/auth/screens/ForgotPasswordRequestOtpScreen';
 import { ForgotPasswordVerifyOtpScreen } from '@/features/auth/screens/ForgotPasswordVerifyOtpScreen';
 import { ForgotPasswordResetScreen } from '@/features/auth/screens/ForgotPasswordResetScreen';
+import { DeliveryDetailsScreen } from '@/features/delivery-details/screens/DeliveryDetailsScreen';
 import { HomeScreen } from '@/features/home/screens/HomeScreen';
 import { PatientPersonalInfoScreen } from '@/features/patient/screens/PatientPersonalInfoScreen';
 import { PatientAddressInfoScreen } from '@/features/patient/screens/PatientAddressInfoScreen';
@@ -113,6 +114,7 @@ export const RootNavigator: React.FC = () => {
             <Stack.Screen name="PregnancyDetails" component={PregnancyDetailsScreen} />
             <Stack.Screen name="Timeline" component={TimelineScreen} options={patientAppBar} />
             <Stack.Screen name="CardCapture" component={CardCaptureScreen} options={patientCaptureAppBar} />
+            <Stack.Screen name="DeliveryDetails" component={DeliveryDetailsScreen} options={deliveryAppBar} />
           </Stack.Group>
         )}
       </Stack.Navigator>

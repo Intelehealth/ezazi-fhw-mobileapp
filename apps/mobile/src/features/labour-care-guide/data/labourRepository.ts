@@ -9,6 +9,8 @@ import {
   buildNewCardObs,
   computeVisitRisk,
   DECISION_PENDING_CLEARED,
+  STAGE1_OUTCOME,
+  STAGE2_OUTCOME,
   decideEndStage1,
   decideEndStage2,
   decideSos,
@@ -35,7 +37,12 @@ import type {
 } from '@ezazi/clinical-rules';
 
 import { writeCard } from '@/core/db/card';
-import { encounterTypeName } from '@/core/db/constants/encounter';
+import {
+  DELIVERY_OUTCOME_STAGE3,
+  encounterTypeName,
+  encounterTypeUuid,
+  LCG_SOS,
+} from '@/core/db/constants/encounter';
 import * as obsConcepts from '@/core/db/constants/obs';
 import { DECISION_PENDING, VISIT_RISK } from '@/core/db/constants/visit';
 import { encounterRepo, obsRepo, visitAttributeRepo, visitRepo } from '@/core/db/repositories';
@@ -43,6 +50,7 @@ import { SYNC_DIRTY, VOIDED_NO } from '@/core/db/syncFlags';
 import { transact, type DbHandle } from '@/core/db/tx';
 import { newUuid } from '@/core/db/uuid';
 import type { WriterIdentity } from '@/core/session/writerIdentity';
+import { obsWrites, visitAttributeWrites } from '@/core/useCases';
 import { localIsoTimestamp, utcIsoTimestamp } from '@/core/utils/datetime';
 
 const CONCEPTS = obsConcepts as unknown as Readonly<
@@ -69,7 +77,11 @@ const obsRow = (
   voided: VOIDED_NO,
 });
 
-/** Recomputes VISIT_RISK as Android does after every save; marks the visit for sync when it changed. */
+/**
+ * Recomputes VISIT_RISK as Android does after every save (PartogramDataCaptureActivity 769-773): the attribute is
+ * always rewritten and marked for sync, even when the score is unchanged, and the visit is marked for sync
+ * (upsertVisitAttribute + updateVisitSync; decided 2026-12-15).
+ */
 export function refreshVisitRisk(visitUuid: string, now: number, on: DbHandle): string {
   const latest = obsRepo
     .getLatestObsByVisitAndConcepts(visitUuid, RISK_FIELD_IDS.map((id) => CONCEPTS[FIELD_CONCEPT_KEY[id]]), on)
@@ -82,8 +94,11 @@ export function refreshVisitRisk(visitUuid: string, now: number, on: DbHandle): 
     return at === null ? [] : [{ value: row.value, at }];
   });
 
-  const text = formatVisitRisk(computeVisitRisk(latest, cervix, encounterRepo.isStage3Started(visitUuid, on), now));
-  if (visitAttributeRepo.upsertLocal(visitUuid, VISIT_RISK, text, on) !== null) visitRepo.markDirty(visitUuid, on);
+  // The stalled-cervix +2 stops once labour is over: a postpartum card exists (Android) or, since 2026-12-29 when the
+  // save writes no card, the delivery is saved.
+  const labourOver = encounterRepo.isStage3Started(visitUuid, on) || obsRepo.hasStage3ObsForVisit(visitUuid, on);
+  const text = formatVisitRisk(computeVisitRisk(latest, cervix, labourOver, now));
+  visitAttributeWrites.rewriteVisitAttribute(visitUuid, VISIT_RISK, text, on);
   return text;
 }
 
@@ -157,7 +172,7 @@ export function saveCard(input: SaveCardInput, on: DbHandle): { inserted: number
         : { insert: buildNewCardObs(input.card, input.notes), update: [], voidUuids: [] };
 
     const addedAt = addedAtLookup(input);
-    obsRepo.insertMany(
+    obsWrites.recordObsMany(
       insert.map((draft: ObsDraft) => ({
         ...obsRow(input.encounterUuid, draft.conceptKey, draft.value, draft.comment, input.writer),
         creator: hasAndroidCreator(draft) ? input.writer.creatorUuid : null,
@@ -190,17 +205,32 @@ export function saveCard(input: SaveCardInput, on: DbHandle): { inserted: number
     encounterRepo.markDirty(input.encounterUuid, tx);
     refreshVisitRisk(input.visitUuid, input.now, tx);
     visitRepo.markDirty(input.visitUuid, tx);
-    visitAttributeRepo.markRead(input.visitUuid, tx);
+    visitAttributeWrites.markVisitRead(input.visitUuid, tx);
     return { inserted: insert.length, updated: update.length, voided: toVoid.length };
   }, on);
 }
 
 export type SosResult = { kind: 'created'; encounterUuid: string } | { kind: 'blocked'; reason: SosBlockReason };
 
+/**
+ * The visit's newest card. The repository's latest clinical encounter, as Android, except that a saved delivery
+ * encounter is skipped: Android always writes a card right after it, the app no longer does (decided 2026-12-29).
+ */
+function latestCard(visitUuid: string, on: DbHandle) {
+  const latest = encounterRepo.findLatestClinicalByVisit(visitUuid, on);
+  if (latest?.encounter_type_uuid !== DELIVERY_OUTCOME_STAGE3) return latest;
+  return (
+    encounterRepo
+      .findTimelineByVisit(visitUuid, on)
+      .filter((card) => card.encounter_type_uuid && card.encounter_type_uuid !== LCG_SOS)
+      .at(-1) ?? null
+  );
+}
+
 /** Creates an SOS card (`decideSos`): the LCG_SOS encounter and its SOS_STAGE_HOUR label, together. */
 export function captureSos(visitUuid: string, writer: WriterIdentity, now: number, on: DbHandle): SosResult {
   return transact((tx) => {
-    const latest = encounterRepo.findLatestClinicalByVisit(visitUuid, tx);
+    const latest = latestCard(visitUuid, tx);
     const latestName = latest?.encounter_type_uuid ? encounterTypeName(latest.encounter_type_uuid) : null;
     const latestSos = encounterRepo.findLatestSosByVisit(visitUuid, tx);
 
@@ -232,7 +262,7 @@ export function captureSos(visitUuid: string, writer: WriterIdentity, now: numbe
       },
       tx,
     );
-    obsRepo.insert(
+    obsWrites.recordObs(
       {
         encounteruuid: encounterUuid,
         conceptuuid: obsConcepts.SOS_STAGE_HOUR,
@@ -247,12 +277,33 @@ export function captureSos(visitUuid: string, writer: WriterIdentity, now: numbe
   }, on);
 }
 
-/** Decision Pending "false" on a stage change or a completion, as Android; the visit then needs a sync. */
-function clearDecisionPending(visitUuid: string, on: DbHandle): void {
-  if (visitAttributeRepo.upsertLocal(visitUuid, DECISION_PENDING, DECISION_PENDING_CLEARED, on) !== null) {
-    visitRepo.markDirty(visitUuid, on);
-  }
+/**
+ * Sets Decision Pending as Android's `VisitsDAO.updateVisitDecisionPendingFlag` (646-657): nothing when it already has
+ * the value, an UPDATE of the existing row only (never a new row; 2026-12-11 QA, as the Stage 3 save), and the visit
+ * needs a sync only when a row changed.
+ */
+function updateDecisionPending(visitUuid: string, value: string, on: DbHandle): void {
+  if (visitAttributeRepo.findValue(visitUuid, DECISION_PENDING, on) === value) return;
+  visitAttributeWrites.updateVisitAttribute(visitUuid, DECISION_PENDING, value, on);
 }
+
+/**
+ * How Android writes an outcome's obs (2026-12-11 QA, L-4): the Refer to other Hospital rows through `insertObsToDb`
+ * (creator NULL, comment NULL; `ReferTypeHelper.createObs` sets only the creator uuid), every other outcome through
+ * `insert_Obs` (creator set, comment ""; ObsDAO 696-715). No reader uses either column of these rows: the comment holds an
+ * alert code only on coded card obs (DB_CONVENTIONS), and ownership reads `creatoruuid`.
+ */
+type OutcomeObsWriter = 'insertObsToDb' | 'insertObs';
+
+const outcomeObsRow = (
+  encounterUuid: string,
+  o: Stage2OutcomeObs,
+  via: OutcomeObsWriter,
+  writer: WriterIdentity,
+) =>
+  via === 'insertObsToDb'
+    ? { ...obsRow(encounterUuid, o.conceptKey, o.value, null, writer), creator: null }
+    : obsRow(encounterUuid, o.conceptKey, o.value, '', writer);
 
 /**
  * Completes a visit (Android `VisitCompletionHelper.insertVisitCompleteEncounter` + the outcome obs), shared by
@@ -264,24 +315,37 @@ function clearDecisionPending(visitUuid: string, on: DbHandle): void {
 function completeVisit(
   visitUuid: string,
   completion: { visitCompleteTime: string; obs: readonly Stage2OutcomeObs[] },
+  via: OutcomeObsWriter,
   writer: WriterIdentity,
   now: number,
   tx: DbHandle,
 ): boolean {
   if (encounterRepo.findVisitCompleteUuid(visitUuid, tx)) return false;
   const uuid = newUuid();
+  // The VISIT_COMPLETE encounter gets the write time in modified_date; Android leaves it empty.
+  // The outcome obs keep created_date: the sync push sends it as obsDatetime and DB_CONVENTIONS section 9 relies on it (point 30).
   encounterRepo.insertVisitComplete(
-    { uuid, visitUuid, providerUuid: writer.providerUuid, encounterTime: completion.visitCompleteTime },
+    {
+      uuid,
+      visitUuid,
+      providerUuid: writer.providerUuid,
+      encounterTime: completion.visitCompleteTime,
+    },
     tx,
   );
-  obsRepo.insertMany(completion.obs.map((o) => obsRow(uuid, o.conceptKey, o.value, null, writer)), tx);
+  obsWrites.recordObsMany(completion.obs.map((o) => outcomeObsRow(uuid, o, via, writer)), tx);
   visitRepo.closeVisit(visitUuid, localIsoTimestamp(now), tx);
-  visitAttributeRepo.markRead(visitUuid, tx);
-  clearDecisionPending(visitUuid, tx);
+  visitAttributeWrites.markVisitRead(visitUuid, tx);
+  updateDecisionPending(visitUuid, DECISION_PENDING_CLEARED, tx);
   return true;
 }
 
 export type EndStageResult<D> = D | { kind: 'alreadyCompleted' };
+
+/** End Stage 1's result; `stage2AlreadyStarted`: Move to Stage 2 found Stage 2's first card and wrote nothing. */
+export type EndStage1Result = EndStageResult<EndStage1Decision> | { kind: 'stage2AlreadyStarted' };
+
+const viaFor = (referOtherHospital: boolean): OutcomeObsWriter => (referOtherHospital ? 'insertObsToDb' : 'insertObs');
 
 /** Writes one End Stage 1 choice (`decideEndStage1`): Stage 2's first card, or the visit's completion. */
 export function endStage1(
@@ -291,13 +355,18 @@ export function endStage1(
   writer: WriterIdentity,
   now: number,
   on: DbHandle,
-): EndStageResult<EndStage1Decision> {
+): EndStage1Result {
   const decision = decideEndStage1(outcome, details, now);
   if (decision.kind === 'reasonRequired') return decision;
 
-  return transact((tx): EndStageResult<EndStage1Decision> => {
+  return transact((tx): EndStage1Result => {
     if (decision.kind === 'startStage2') {
       const { start } = decision;
+      // 2026-12-11 QA (L-2): guarded here too, not only in the view model: a completed visit gets no Stage 2 card, and a
+      // second call (double tap, a stale screen) does not write a second first card and marker.
+      if (encounterRepo.findVisitCompleteUuid(visitUuid, tx)) return { kind: 'alreadyCompleted' };
+      const stage2Type = encounterTypeUuid(start.card.name);
+      if (stage2Type && encounterRepo.findUuidByVisitAndType(visitUuid, stage2Type, tx)) return { kind: 'stage2AlreadyStarted' };
       writeCard(
         {
           visitUuid,
@@ -309,18 +378,18 @@ export function endStage1(
         writer,
         tx,
       );
-      if (visitAttributeRepo.upsertLocal(visitUuid, DECISION_PENDING, start.decisionPending, tx) !== null) {
-        visitRepo.markDirty(visitUuid, tx);
-      }
+      updateDecisionPending(visitUuid, start.decisionPending, tx);
       return decision;
     }
-    return completeVisit(visitUuid, decision, writer, now, tx) ? decision : { kind: 'alreadyCompleted' };
+    const via = viaFor(outcome === STAGE1_OUTCOME.REFER_OTHER_HOSPITAL);
+    return completeVisit(visitUuid, decision, via, writer, now, tx) ? decision : { kind: 'alreadyCompleted' };
   }, on);
 }
 
 /**
  * Writes one End Stage 2 choice (`decideEndStage2`): a referral, Mother Death or "Other" completes the visit as
- * End Stage 1. "Stage-3 & Early Postpartum" writes nothing here: the delivery form does (not built yet).
+ * End Stage 1. "Stage-3 & Early Postpartum" writes nothing here: it returns `openDeliveryForm` and the Timeline opens the
+ * delivery form, whose save (features/delivery-details) writes the delivery and the first postpartum card.
  */
 export function endStage2(
   visitUuid: string,
@@ -334,7 +403,9 @@ export function endStage2(
   if (decision.kind !== 'completeVisit') return decision;
   return transact(
     (tx): EndStageResult<EndStage2Decision> =>
-      completeVisit(visitUuid, decision, writer, now, tx) ? decision : { kind: 'alreadyCompleted' },
+      completeVisit(visitUuid, decision, viaFor(outcome === STAGE2_OUTCOME.REFER_OTHER_HOSPITAL), writer, now, tx)
+        ? decision
+        : { kind: 'alreadyCompleted' },
     on,
   );
 }

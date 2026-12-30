@@ -198,7 +198,7 @@ const SRC_SYNTAX = [ONE_BACKGROUND_EVENT, ...DB_RULES, NO_RAW_UUID, ...ONE_CARD_
 /** @type {import("eslint").Linter.Config} */
 // Rejected dependencies; composed into the no-restricted-imports rule and its date-utils override.
 // 2026-12-01: the date-library rule (dayjs / nepali-date-converter only in core/utils/datetime.ts and calendar.ts,
-// added 2026-10-28) was removed, to be checked again later. The helpers stay; using them is guidance (ADR-0010).
+// added 2026-10-28) was removed, to be checked again later. The helpers stay; using them is guidance (labour ADR-0010).
 
 module.exports = {
   root: true,
@@ -250,6 +250,8 @@ module.exports = {
       // core-sync too now; the data-layer policy below is the one that matters.
       { type: 'core-sync', pattern: 'src/core/sync/**' },
       { type: 'core-services', pattern: 'src/core/services/**' },
+      // A visit's saved delivery, read by the delivery screen and the labour Timeline (2026-12-29).
+      { type: 'core-delivery', pattern: 'src/core/delivery/**' },
       // Server-driven config: runtime internals, then the public hooks (CONFIG_CONVENTIONS).
       { type: 'core-config-runtime', pattern: 'src/core/config/published/runtime/**' },
       { type: 'core-config-hooks', pattern: 'src/core/config/published/**' },
@@ -472,8 +474,8 @@ module.exports = {
 
     // ── UI_CONVENTIONS / LABOUR_CONVENTIONS exemptions. General first; later entries win. ──
     {
-      // One clock read per action: labour and the card services read the time through nowMs().
-      files: ['src/features/labour-care-guide/**', 'src/core/services/**', 'src/core/db/card.ts'],
+      // One clock read per action: labour, Stage 3 delivery and the card services read the time through nowMs().
+      files: ['src/features/labour-care-guide/**', 'src/features/delivery-details/**', 'src/core/services/**', 'src/core/db/card.ts'],
       excludedFiles: ['src/**/__tests__/**'],
       rules: {
         'no-restricted-properties': ['error', NO_DATE_NOW],

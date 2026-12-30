@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { publishedConfigSchema, type PublishedConfig } from '@ezazi/schemas';
-import example from '@ezazi/schemas/examples/publishedConfig.example.json';
+import { example } from './testDocs';
 import { MAX_PATTERN_LENGTH, resolveConfig, resolveFallbackConfig } from '../resolve';
 import type { ConfigIssue } from '../issues';
 
@@ -19,6 +19,8 @@ function serverDoc(change: (doc: PublishedConfig) => void = () => {}): Published
 
 const field = (doc: PublishedConfig, screen: 'stage1' | 'stage2' | 'setup', key: string) =>
   doc.screens[screen].fields.find((entry) => entry.key === key)!;
+const visitField = (doc: PublishedConfig, key: string) =>
+  doc.screens.visitDetails.sections.flatMap((section) => section.fields).find((entry) => entry.key === key)!;
 
 function resolved(sent: unknown) {
   const result = resolveConfig(sent, OPTIONS);
@@ -120,9 +122,54 @@ describe('rejecting a document', () => {
     expect(rejectedWith({ configVersion: 9 })).toEqual([{ kind: 'unsupportedSchemaVersion', schemaVersion: undefined }]);
   });
 
-  it('rejects a wrong type, naming the path', () => {
-    const issues = rejectedWith({ schemaVersion: 1, configVersion: 2, features: { stage4: { isEnabled: 'yes' } } });
-    expect(issues).toEqual([expect.objectContaining({ kind: 'structure', path: 'features.stage4.isEnabled' })]);
+  it('a wrong type puts back only that block, logged, and the rest of the document is used (ADR-0010)', () => {
+    const result = resolved({
+      schemaVersion: 1,
+      configVersion: 2,
+      features: { stage4: { isEnabled: 'yes' }, chat: { isEnabled: false } },
+    });
+    expect(result.issues).toEqual([{ kind: 'dropped', path: 'features.stage4', reason: 'structure' }]);
+    expect(result.config.document.features.stage4.isEnabled).toBe(example.features.stage4.isEnabled);
+    expect(result.config.document.features.chat.isEnabled).toBe(false);
+  });
+
+  it('a wrong type in one field puts back that field only', () => {
+    const result = resolved(
+      serverDoc((doc) => {
+        (field(doc, 'stage1', 'pulse') as unknown as { isMandatory: string }).isMandatory = 'sometimes';
+        field(doc, 'stage1', 'posture').label = { en: 'Position' };
+      }),
+    );
+    expect(result.issues).toEqual([expect.objectContaining({ kind: 'dropped', reason: 'structure' })]);
+    expect(result.issues[0]).toMatchObject({ path: expect.stringMatching(/^screens\.stage1\.fields\.\d+$/) });
+    expect(result.config.fields['stage1.pulse']).toEqual(resolveFallback().fields['stage1.pulse']);
+    expect(result.config.fields['stage1.posture'].label).toEqual({ en: 'Position' });
+  });
+
+  it('a wrong type in a list the server sends whole drops that entry; a whole bad list goes back to the app list', () => {
+    const bad = { ...example.masterData.medicines[0], name: 'Odd', isEnabled: 'maybe' };
+    const result = resolved(serverDoc((doc) => (doc.masterData.medicines = [...doc.masterData.medicines, bad as never])));
+    expect(result.issues).toEqual([{ kind: 'dropped', path: `masterData.medicines.${example.masterData.medicines.length}`, reason: 'structure' }]);
+    expect(result.config.document.masterData.medicines).toHaveLength(example.masterData.medicines.length);
+    const notAList = resolved({ schemaVersion: 1, configVersion: 2, masterData: { medicines: 'none' } });
+    expect(notAList.issues).toEqual([{ kind: 'dropped', path: 'masterData.medicines', reason: 'structure' }]);
+    expect(notAList.config.document.masterData.medicines).toEqual(example.masterData.medicines);
+  });
+
+  it('several faults at once: each unit is put back, everything else is applied', () => {
+    const result = resolved(
+      serverDoc((doc) => {
+        field(doc, 'stage1', 'pulse').validation = { min: 200, max: 100 };
+        doc.screens.visitDetails.careTeam.maxSlots = 1;
+        field(doc, 'stage2', 'posture').isEnabled = false;
+        (doc.features.chat as unknown as { isEnabled: string }).isEnabled = 'x';
+        doc.features.stage4.isEnabled = false;
+      }),
+    );
+    expect(result.issues.filter((issue) => issue.kind === 'dropped').map((issue) => (issue as { reason: string }).reason).sort()).toEqual(
+      ['careTeamSlots', 'lockedFieldHidden', 'minNotBelowMax', 'structure'].sort(),
+    );
+    expect(result.config.document.features.stage4.isEnabled).toBe(false);
   });
 
   it('rejects today\'s FHW-shaped response', () => {
@@ -132,35 +179,61 @@ describe('rejecting a document', () => {
   });
 
   it('treats a hidden mandatory field as not mandatory, and says so (never rejects for it)', () => {
+    const result = resolved(
+      serverDoc((doc) => {
+        const bed = visitField(doc, 'bedNumber');
+        bed.isMandatory = true;
+        bed.isEnabled = false;
+      }),
+    );
+    expect(result.issues).toEqual([{ kind: 'normalised', path: 'visitDetails.admission.bedNumber', reason: 'hiddenNotMandatory' }]);
+    expect(result.config.fields['visitDetails.admission.bedNumber']).toMatchObject({ isEnabled: false, isMandatory: false });
+  });
+
+  it('keeps Setup LOCATION shown and mandatory when a document hides it: the setup key and every sync hang on it', () => {
     const result = resolved(serverDoc((doc) => (field(doc, 'setup', 'location').isEnabled = false)));
-    expect(result.issues).toEqual([{ kind: 'normalised', path: 'setup.location', reason: 'hiddenNotMandatory' }]);
-    expect(result.config.fields['setup.location']).toMatchObject({ isEnabled: false, isMandatory: false });
+    expect(result.issues).toContainEqual({ kind: 'normalised', path: 'setup.location', reason: 'notHideable' });
+    expect(result.config.fields['setup.location']).toMatchObject({ isEnabled: true, isMandatory: true });
   });
 
-  it('rejects hiding a locked Stage 1/2 field or disabling its option', () => {
-    expect(rejectedWith(serverDoc((doc) => (field(doc, 'stage2', 'posture').isEnabled = false)))).toContainEqual({
-      kind: 'invariant',
-      rule: 'lockedFieldHidden',
-      path: 'stage2.posture',
-    });
-    const companion = rejectedWith(serverDoc((doc) => (field(doc, 'stage1', 'companion').options![0].isEnabled = false)));
-    expect(companion).toEqual([expect.objectContaining({ rule: 'lockedOptionDisabled' })]);
+  it('keeps Setup LOCATION mandatory when a document hides it the usual way, or leaves it shown but optional', () => {
+    const hiddenOptional = resolved(
+      serverDoc((doc) => {
+        const location = field(doc, 'setup', 'location');
+        location.isEnabled = false;
+        location.isMandatory = false;
+      }),
+    );
+    expect(hiddenOptional.config.fields['setup.location']).toMatchObject({ isEnabled: true, isMandatory: true });
+    const shownOptional = resolved(serverDoc((doc) => (field(doc, 'setup', 'location').isMandatory = false)));
+    expect(shownOptional.issues).toContainEqual({ kind: 'normalised', path: 'setup.location', reason: 'lockedMandatory' });
+    expect(shownOptional.config.fields['setup.location']).toMatchObject({ isEnabled: true, isMandatory: true });
   });
 
-  it('rejects hiding any field on a clinical screen (interim lock), e.g. the maternal-death reason', () => {
-    const deathReason = rejectedWith(
+  it('hiding a locked Stage 1/2 field, or disabling its option, is ignored for that flag only', () => {
+    const hidden = resolved(serverDoc((doc) => (field(doc, 'stage2', 'posture').isEnabled = false)));
+    expect(hidden.issues).toContainEqual({ kind: 'dropped', path: 'stage2.posture', reason: 'lockedFieldHidden' });
+    expect(hidden.config.fields['stage2.posture'].isEnabled).toBe(true);
+    const companion = resolved(serverDoc((doc) => (field(doc, 'stage1', 'companion').options![0].isEnabled = false)));
+    expect(companion.issues).toEqual([expect.objectContaining({ kind: 'dropped', reason: 'lockedOptionDisabled' })]);
+    expect(companion.config.fields['stage1.companion'].options![0].isEnabled).toBe(true);
+  });
+
+  it('hiding any field on a clinical screen (interim lock) is ignored, e.g. the maternal-death reason', () => {
+    const deathReason = resolved(
       serverDoc((doc) => {
         const reason = doc.screens.stage1End.fields.find((entry) => entry.key === 'endFirstStageMotherDeathReason')!;
         reason.isEnabled = false;
       }),
     );
-    expect(deathReason).toContainEqual({ kind: 'invariant', rule: 'lockedFieldHidden', path: 'stage1End.endFirstStageMotherDeathReason' });
-    const stage3Option = rejectedWith(
+    expect(deathReason.issues).toContainEqual({ kind: 'dropped', path: 'stage1End.endFirstStageMotherDeathReason', reason: 'lockedFieldHidden' });
+    expect(deathReason.config.fields['stage1End.endFirstStageMotherDeathReason'].isEnabled).toBe(true);
+    const stage3Option = resolved(
       serverDoc((doc) => {
         doc.screens.stage3.sections[0].fields.find((entry) => entry.key === 'modeOfDelivery')!.options![0].isEnabled = false;
       }),
     );
-    expect(stage3Option).toEqual([expect.objectContaining({ rule: 'lockedOptionDisabled' })]);
+    expect(stage3Option.issues).toEqual([expect.objectContaining({ kind: 'dropped', reason: 'lockedOptionDisabled' })]);
   });
 
   it('allows hiding a field that is not locked', () => {
@@ -173,37 +246,44 @@ describe('rejecting a document', () => {
     expect(result.config.fields['registration.personal.middleName'].isEnabled).toBe(false);
   });
 
-  it('rejects min not below max, and minLength above maxLength', () => {
-    expect(rejectedWith(serverDoc((doc) => (field(doc, 'stage1', 'pulse').validation = { min: 200, max: 100 })))).toEqual([
-      { kind: 'invariant', rule: 'minNotBelowMax', path: 'stage1.pulse' },
-    ]);
-    const lengths = rejectedWith(
+  it('min not below max puts back both bounds of that field only; minLength above maxLength puts back both lengths', () => {
+    const range = resolved(serverDoc((doc) => (field(doc, 'stage1', 'pulse').validation = { min: 200, max: 100 })));
+    expect(range.issues).toEqual([{ kind: 'dropped', path: 'stage1.pulse', reason: 'minNotBelowMax' }]);
+    expect(range.config.fields['stage1.pulse'].validation).toEqual(resolveFallback().fields['stage1.pulse'].validation);
+    const lengths = resolved(
       serverDoc((doc) => {
-        const name = doc.screens.registration.sections[0].fields[0];
-        name.validation = { ...name.validation, minLength: 5, maxLength: 2 };
+        const name = doc.screens.registration.sections[0].fields.find((entry) => entry.key === 'firstName')!;
+        name.validation = { ...name.validation, minLength: 5, maxLength: 2, pattern: '^[A-Z]' };
       }),
     );
-    expect(lengths).toEqual([{ kind: 'invariant', rule: 'minLengthAboveMaxLength', path: 'registration.personal.firstName' }]);
+    expect(lengths.issues).toEqual([{ kind: 'dropped', path: 'registration.personal.firstName', reason: 'minLengthAboveMaxLength' }]);
+    const first = lengths.config.fields['registration.personal.firstName'].validation;
+    expect(first?.minLength).toBe(resolveFallback().fields['registration.personal.firstName'].validation?.minLength);
+    expect(first?.pattern).toBe('^[A-Z]');
   });
 
-  it('rejects a care team with more slots than maxSlots', () => {
-    const issues = rejectedWith(serverDoc((doc) => (doc.screens.visitDetails.careTeam.maxSlots = 1)));
-    expect(issues).toEqual([{ kind: 'invariant', rule: 'careTeamSlots', path: 'screens.visitDetails.careTeam' }]);
+  it('a care team with more slots than maxSlots goes back to the app care team', () => {
+    const result = resolved(serverDoc((doc) => (doc.screens.visitDetails.careTeam.maxSlots = 1)));
+    expect(result.issues).toEqual([{ kind: 'dropped', path: 'screens.visitDetails.careTeam', reason: 'careTeamSlots' }]);
+    expect(result.config.document.screens.visitDetails.careTeam).toEqual(resolveFallback().document.screens.visitDetails.careTeam);
   });
 
-  it('rejects a date limit that points at a field the app does not have', () => {
-    const issues = rejectedWith(
+  it('a date limit that points at a field the app does not have is put back; the field\'s other rules stay', () => {
+    const result = resolved(
       serverDoc((doc) => {
-        const date = doc.screens.visitDetails.fields.find((field) => field.key === 'rupturedMembranesDate')!;
-        date.validation = { minDate: { field: 'visitDetails.nope' } };
+        const date = doc.screens.visitDetails.sections.flatMap((section) => section.fields).find((field) => field.key === 'rupturedMembranesDate')!;
+        date.validation = { ...date.validation, maxDate: { value: -1, unit: 'days' }, minDate: { field: 'visitDetails.nope' } };
       }),
     );
-    expect(issues).toContainEqual({ kind: 'invariant', rule: 'unknownDateField', path: 'visitDetails.rupturedMembranesDate' });
+    expect(result.issues).toContainEqual({ kind: 'dropped', path: 'visitDetails.labourDetails.rupturedMembranesDate', reason: 'unknownDateField' });
+    const kept = result.config.fields['visitDetails.labourDetails.rupturedMembranesDate'].validation;
+    expect(kept?.minDate).toEqual(resolveFallback().fields['visitDetails.labourDetails.rupturedMembranesDate'].validation?.minDate);
   });
 
-  it('rejects a document without exactly one default language', () => {
-    const issues = rejectedWith(serverDoc((doc) => doc.locale.languages.forEach((language) => (language.isDefault = true))));
-    expect(issues).toEqual([{ kind: 'invariant', rule: 'oneDefaultLanguage', path: 'locale.languages' }]);
+  it('a document without exactly one default language: the language list goes back to the app list', () => {
+    const result = resolved(serverDoc((doc) => doc.locale.languages.forEach((language) => (language.isDefault = true))));
+    expect(result.issues).toEqual([{ kind: 'dropped', path: 'locale.languages', reason: 'oneDefaultLanguage' }]);
+    expect(result.config.document.locale.languages).toEqual(example.locale.languages);
   });
 });
 
@@ -211,7 +291,7 @@ describe('values used with a warning', () => {
   it('drops a pattern that does not compile', () => {
     const result = resolved(
       serverDoc((doc) => {
-        doc.screens.registration.sections[0].fields[0].validation!.pattern = '([a-z';
+        doc.screens.registration.sections[0].fields.find((entry) => entry.key === 'firstName')!.validation!.pattern = '([a-z';
       }),
     );
     expect(result.issues).toEqual([{ kind: 'invalidPattern', path: 'registration.personal.firstName' }]);
@@ -227,7 +307,7 @@ describe('values used with a warning', () => {
   it('says when a changed value is not applied by this app version', () => {
     const result = resolved(
       serverDoc((doc) => {
-        field(doc, 'stage1', 'pulse').alert = { below: 50, atOrAbove: 120 };
+        field(doc, 'stage1', 'pulse').alert = { min: 50, minInclusive: true, max: 120, maxInclusive: false };
         field(doc, 'stage1', 'contractionsPer10Min').validation = { min: 1, max: 8 };
       }),
     );
@@ -264,7 +344,7 @@ describe('tolerating small server mistakes without rejecting the document', () =
   it('drops a pattern that is too long, and checks the patterns of inputs too', () => {
     const result = resolved(
       serverDoc((doc) => {
-        doc.screens.registration.sections[0].fields[0].validation!.pattern = `^${'a'.repeat(MAX_PATTERN_LENGTH)}$`;
+        doc.screens.registration.sections[0].fields.find((entry) => entry.key === 'firstName')!.validation!.pattern = `^${'a'.repeat(MAX_PATTERN_LENGTH)}$`;
         field(doc, 'stage1', 'oxytocin').inputs![0].validation = { ...field(doc, 'stage1', 'oxytocin').inputs![0].validation, pattern: '([a-z' };
       }),
     );
@@ -345,12 +425,12 @@ describe('clinical numbers once signed off (applyClinicalOverrides: true)', () =
   });
 
   it('applies an alert number inside the stage range, and refuses one outside it', () => {
-    const ok = resolvedSignedOff(serverDoc((doc) => (field(doc, 'stage1', 'pulse').alert = { below: 60, atOrAbove: 130 })));
+    const ok = resolvedSignedOff(serverDoc((doc) => (field(doc, 'stage1', 'pulse').alert = { min: 60, minInclusive: true, max: 130, maxInclusive: false })));
     expect(ok.issues).toEqual([]);
     expect(ok.config.alerts.stage1.pulse).toMatchObject({ below: 60, atOrAbove: 130 });
     expect(ok.config.alerts.stage2.pulse).toMatchObject({ atOrAbove: 120 });
 
-    const outside = resolvedSignedOff(serverDoc((doc) => (field(doc, 'stage1', 'pulse').alert = { below: 60, atOrAbove: 300 })));
+    const outside = resolvedSignedOff(serverDoc((doc) => (field(doc, 'stage1', 'pulse').alert = { min: 60, minInclusive: true, max: 300, maxInclusive: false })));
     expect(outside.issues).toEqual([
       { kind: 'alert', stage: 'stage1', issue: expect.objectContaining({ kind: 'outsideInputRange', id: 'pulse', value: 300 }) },
     ]);
@@ -394,6 +474,12 @@ describe('fallbackIsParsed', () => {
       { schemaVersion: 1, configVersion: 2, features: { stage4: { isEnabled: 'yes' } } },
       { profile: 'default', fallback: parsedFallback, fallbackIsParsed: true },
     );
+    // Still validated (the wrong type is found and put back), not trusted.
+    expect(result).toMatchObject({ kind: 'resolved', issues: [{ kind: 'dropped', path: 'features.stage4', reason: 'structure' }] });
+  });
+
+  it('a document-level fault still rejects', () => {
+    const result = resolveConfig({ schemaVersion: 1, configVersion: 'x' }, { profile: 'default', fallback: parsedFallback, fallbackIsParsed: true });
     expect(result.kind).toBe('rejected');
   });
 });

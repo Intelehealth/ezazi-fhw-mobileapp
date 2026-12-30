@@ -19,6 +19,10 @@ const optionSchema = z.object({
   label: labelSchema.optional(),
   isEnabled: z.boolean(),
   isAlert: z.boolean().optional(),
+  /** Fields that show when this option is picked (for example Other, then its text box). Same field shape. */
+  get children() {
+    return z.array(fieldSchema).optional();
+  },
 });
 
 /**
@@ -27,6 +31,12 @@ const optionSchema = z.object({
  * A fixed rule of the app (for example, letters only in a name) stays in the app, not in the document.
  */
 export const INPUT_TYPES = ['Text', 'Number', 'Alphanumeric'] as const;
+
+/**
+ * What a field holds (its data type, not the widget the app draws for it). `Integer` and `Decimal` are numbers,
+ * `Option` is one or many choices (`multiSelect`), `Photo` is a picture.
+ */
+export const DATA_TYPES = ['Text', 'Number', 'Integer', 'Decimal', 'Alphanumeric', 'Date', 'Time', 'Option', 'Photo'] as const;
 
 /** Units of a date or time limit. */
 export const LIMIT_UNITS = ['minutes', 'hours', 'days', 'weeks', 'months', 'years'] as const;
@@ -78,14 +88,17 @@ const validationSchema = z.object({
 });
 
 /**
- * Alert thresholds for a field (the three-layer rule: a number here wins over the client profile and
- * the Android base in `@ezazi/clinical-rules`, only for a bound the field already has).
+ * The normal range of a field; a value outside it raises the alert (the three-layer rule: a number here wins over
+ * the client profile and the Android base in `@ezazi/clinical-rules`, only for a bound the field already has).
+ * `min` is where the normal range starts, `max` where it ends; `minInclusive` / `maxInclusive` say whether that
+ * number itself is normal (`{ min: 60, minInclusive: true, max: 120, maxInclusive: false }`: 60 is normal, 120 alerts).
+ * A side that is not sent has no alert.
  */
 const alertSchema = z.object({
-  below: z.number().optional(),
-  atOrBelow: z.number().optional(),
-  above: z.number().optional(),
-  atOrAbove: z.number().optional(),
+  min: z.number().optional(),
+  minInclusive: z.boolean().optional(),
+  max: z.number().optional(),
+  maxInclusive: z.boolean().optional(),
 });
 
 const inputSchema = z.object({
@@ -111,7 +124,12 @@ export const fieldSchema = z.object({
   entryMode: z.string().optional(),
   captureMode: z.enum(['dob', 'age', 'dobOrAge']).optional(),
   derivedFrom: z.string().optional(),
-  derivation: z.object({ method: z.string(), allowManualOverride: z.boolean() }).optional(),
+  /** Not sent: the resolver writes it from `options[].children`. The field shows when any of these options is picked. */
+  shownWhen: z.array(z.object({ field: z.string().min(1), option: z.string().min(1) })).optional(),
+  /** What the field holds; see `DATA_TYPES`. The app picks the widget. */
+  inputType: z.enum(DATA_TYPES).optional(),
+  /** A value the app works out from other fields, for example `totalBirth + totalAbortion + 1`. */
+  formula: z.string().optional(),
   defaultValue: z.union([z.string(), z.number(), z.boolean()]).nullable().optional(),
   defaultFromUserProfile: z.boolean().optional(),
   appliesTo: z.array(z.string()).optional(),
@@ -128,6 +146,9 @@ const addressLevelSchema = z.object({
   source: z.enum(['freeText', 'masterData']),
   defaultValue: z.string().nullable().optional(),
   hideWhenSingleOption: z.boolean().optional(),
+  inputType: z.enum(DATA_TYPES).optional(),
+  isEditable: z.boolean().optional(),
+  multiSelect: z.boolean().optional(),
 });
 
 const sectionSchema = z.object({
@@ -156,6 +177,9 @@ const careTeamSchema = z.object({
 /** Parity vs age (soft warning only): on or off, and the two numbers it uses. */
 const parityRuleSchema = z.object({
   isEnabled: z.boolean(),
+  enforcement: z.enum(['softWarning', 'hardBlock']).optional(),
+  /** The warning condition in words, for the admin screen; the app applies its own fixed formula. */
+  warnWhen: z.string().optional(),
   minAgeOfFirstPregnancyYears: z.number().int().min(0),
   minIntervalBetweenPregnanciesMonths: z.number().int().min(1),
 });
@@ -184,7 +208,12 @@ export const publishedConfigSchema = z.object({
     calendar: z.enum(['AD', 'BS']).nullable(),
     dateFormat: z.string().nullable(),
     timeFormat: z.enum(['12h', '24h']),
+    temperatureUnit: z.enum(['degC', 'degF']).optional(),
   }),
+  /** The admin's look and name as a key/value list (primaryColor, secondaryColor, appName, logo ...). */
+  themeConfig: z.array(z.object({ key: z.string().min(1), value: z.unknown().optional(), defaultValue: z.unknown().optional() })).optional(),
+  publishedAt: z.string().optional(),
+  publishedBy: z.string().optional(),
   branding: z.object({
     appName: z.string().nullable(),
     logos: z.array(
@@ -231,7 +260,7 @@ export const publishedConfigSchema = z.object({
   screens: z.object({
     setup: fieldScreen,
     registration: sectionScreen,
-    visitDetails: fieldScreen.extend({ careTeam: careTeamSchema, parityVsAge: parityRuleSchema }),
+    visitDetails: sectionScreen.extend({ careTeam: careTeamSchema, parityVsAge: parityRuleSchema }),
     stage1: fieldScreen,
     stage1End: fieldScreen,
     stage2: fieldScreen,

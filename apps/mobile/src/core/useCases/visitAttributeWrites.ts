@@ -34,6 +34,25 @@ export function upsertVisitAttribute(
   }, on);
 }
 
+/**
+ * Always writes the pair, even when the value is unchanged, and always marks the visit: Android
+ * `VisitAttributeListDAO.upsertVisitAttribute` (313-353) rewrites the row and unsyncs it every time. Only for a
+ * value Android rewrites on every save, such as VISIT_RISK (decided 2026-12-15); everything else uses
+ * `upsertVisitAttribute`, which skips an unchanged value.
+ */
+export function rewriteVisitAttribute(
+  visitUuid: string,
+  typeUuid: string,
+  value: string,
+  on?: DbHandle,
+): string {
+  return transact((tx) => {
+    const uuid = visitAttributeRepo.upsertAlways(visitUuid, typeUuid, value, tx);
+    visitRepo.markDirty(visitUuid, tx);
+    return uuid;
+  }, on);
+}
+
 /** False when the pair has no row to update. */
 export function updateVisitAttribute(
   visitUuid: string,

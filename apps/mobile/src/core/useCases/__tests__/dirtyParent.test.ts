@@ -116,6 +116,15 @@ describe('the dirty-parent rule', () => {
       expect(written).toBe(false);
       expect(visitSync()).toBe(SYNC_CLEAN);
     });
+
+    it('a rewrite (Android upsertVisitAttribute, e.g. VISIT_RISK) wakes it even when the value is unchanged', () => {
+      visitAttributeWrites.upsertVisitAttribute(VISIT, ATTR_TYPE, '0', db);
+      visitRepo.markSynced(VISIT, db);
+
+      visitAttributeWrites.rewriteVisitAttribute(VISIT, ATTR_TYPE, '0', db);
+
+      expect(visitSync()).toBe(SYNC_DIRTY);
+    });
   });
 
   it('rolls back BOTH writes when the surrounding transaction throws', () => {

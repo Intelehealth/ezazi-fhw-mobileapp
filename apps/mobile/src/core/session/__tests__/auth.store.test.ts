@@ -241,6 +241,14 @@ describe('useAuthStore', () => {
     const written = (key: string): unknown =>
       (secureStorage.set as jest.Mock).mock.calls.find(([k]) => k === key)?.[1];
 
+    it('sends the username without stray leading or trailing spaces', async () => {
+      (sessionApi.login as jest.Mock).mockResolvedValue({ ok: false, error: { kind: 'api' } });
+
+      await useAuthStore.getState().login('  nurse1 ', 'fixture-pw1');
+
+      expect(sessionApi.login).toHaveBeenCalledWith({ username: 'nurse1', password: 'fixture-pw1' });
+    });
+
     it('persists tokens and marks the store authenticated on success', async () => {
       succeeds();
 
@@ -266,6 +274,14 @@ describe('useAuthStore', () => {
         'basicCredential',
         'Basic nurse1:fixture-pw1',
       );
+    });
+
+    it('mints the sync credential with the same trimmed username the login sent', async () => {
+      succeeds();
+
+      await useAuthStore.getState().login(' nurse1  ', 'fixture-pw1');
+
+      expect(secureStorage.set).toHaveBeenCalledWith('basicCredential', 'Basic nurse1:fixture-pw1');
     });
 
     it('leaves the whole credentials row for Home, hashed', async () => {

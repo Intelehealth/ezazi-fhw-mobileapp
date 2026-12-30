@@ -24,3 +24,22 @@ export function validationMessageKey(id: string, reason: string): string {
 export function outcomeLabelKey(outcomeId: string): string {
   return `${ROOT}.outcome.${outcomeId}`;
 }
+
+/** Stage 3 (Delivery Details) translation keys: one root, the same shapes as the partogram's. */
+const DELIVERY_ROOT = 'delivery';
+
+export function deliveryFieldLabelKey(fieldId: string): string {
+  return `${DELIVERY_ROOT}.field.${fieldId}`;
+}
+
+export function deliveryOptionLabelKey(ownerId: string, slug: string): string {
+  return `${DELIVERY_ROOT}.option.${ownerId}.${slug}`;
+}
+
+export function deliverySectionLabelKey(sectionId: string): string {
+  return `${DELIVERY_ROOT}.section.${sectionId}`;
+}
+
+export function deliveryValidationMessageKey(id: string, reason: string): string {
+  return `${DELIVERY_ROOT}.validation.${id}.${reason}`;
+}

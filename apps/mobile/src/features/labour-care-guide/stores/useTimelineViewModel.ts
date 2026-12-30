@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { MS_PER_MINUTE, STAGE1_OUTCOME } from '@ezazi/clinical-rules';
 import type {
-  EndStage1Decision,
+  DeliverySummary,
   EndStage2Decision,
   EndStage2Details,
   OutcomeDetails,
@@ -22,6 +22,7 @@ import {
   captureSos as writeSosCard,
   endStage1,
   endStage2,
+  type EndStage1Result,
   type EndStageResult,
   type SosResult,
 } from '../data/labourRepository';
@@ -40,7 +41,8 @@ export interface TimelineViewModel {
   captureSos: () => Promise<SosResult | null>;
   /**
    * End First Stage, after its confirm: Stage 2's first card, as Android's "Move to Stage 2" choice
-   * (`cancelStage1ConfirmationDialog`). The other End Stage 1 choices come later. False when nothing was written.
+   * (`cancelStage1ConfirmationDialog`). The other End Stage 1 choices come later. False when nothing was written; true
+   * also when Stage 2 had already started (a second call writes nothing and is no failure).
    */
   startStage2: () => Promise<boolean>;
   /** Which End Stage the button does; null: a tap does nothing (Android stage 0). */
@@ -55,8 +57,13 @@ export interface TimelineViewModel {
    */
   sosAvailable: boolean;
   outcome: VisitOutcomeSummary | null;
+  /**
+   * The saved delivery's summary, else null. Saved (Stage 3 done, 2026-12-29): the strip shows "4. Very Early PP",
+   * no End button, SOS disabled until the postpartum work, and the Timeline shows the Early Postpartum view.
+   */
+  delivery: DeliverySummary | null;
   /** One End Stage 1 choice (not Move to Stage 2, see startStage2); null when nothing could be written. */
-  endStage1: (outcome: Stage1OutcomeId, details: OutcomeDetails) => Promise<EndStageResult<EndStage1Decision> | null>;
+  endStage1: (outcome: Stage1OutcomeId, details: OutcomeDetails) => Promise<EndStage1Result | null>;
   /** One End Stage 2 choice; null when nothing could be written. */
   endStage2: (outcome: Stage2OutcomeId, details: EndStage2Details) => Promise<EndStageResult<EndStage2Decision> | null>;
 }
@@ -116,7 +123,12 @@ export function useTimelineViewModel(visitUuid: string): TimelineViewModel | nul
         const writer = await readWriterIdentity();
         if (!writer) return null;
         const current = readTimeline(visitUuid, providerUuid, getDb());
-        if (endStageOf(current.currentCardName) !== stage || current.visit.visitComplete || !current.visit.isVisitHolder) {
+        if (
+          current.delivery ||
+          endStageOf(current.currentCardName) !== stage ||
+          current.visit.visitComplete ||
+          !current.visit.isVisitHolder
+        ) {
           return null;
         }
         const result = write(writer);
@@ -130,13 +142,12 @@ export function useTimelineViewModel(visitUuid: string): TimelineViewModel | nul
     [visitUuid, providerUuid, dbReady],
   );
 
-  const startStage2 = useCallback(
-    async (): Promise<boolean> =>
-      (await runEndStage('stage1', (writer) =>
-        endStage1(visitUuid, STAGE1_OUTCOME.MOVE_TO_STAGE2, {}, writer, nowMs(), getDb()),
-      ))?.kind === 'startStage2',
-    [runEndStage, visitUuid],
-  );
+  const startStage2 = useCallback(async (): Promise<boolean> => {
+    const result = await runEndStage('stage1', (writer) =>
+      endStage1(visitUuid, STAGE1_OUTCOME.MOVE_TO_STAGE2, {}, writer, nowMs(), getDb()),
+    );
+    return result?.kind === 'startStage2' || result?.kind === 'stage2AlreadyStarted';
+  }, [runEndStage, visitUuid]);
 
   const completeStage1 = useCallback(
     (outcome: Stage1OutcomeId, details: OutcomeDetails) =>
@@ -154,18 +165,20 @@ export function useTimelineViewModel(visitUuid: string): TimelineViewModel | nul
     if (!snapshot) return null;
     return {
       checkpoints: buildCheckpoints(snapshot.cards, snapshot.visit, now),
-      activeStage: activeStageOf(snapshot.currentCardName),
+      activeStage: snapshot.delivery ? 'earlyPostpartum' : activeStageOf(snapshot.currentCardName),
       captureSos,
       startStage2,
-      endStage: endStageOf(snapshot.currentCardName),
+      endStage: snapshot.delivery ? null : endStageOf(snapshot.currentCardName),
       visitComplete: snapshot.visit.visitComplete,
       isVisitHolder: snapshot.visit.isVisitHolder,
       sosAvailable:
         !snapshot.visit.visitComplete &&
         snapshot.visit.isVisitHolder &&
         !snapshot.visit.decisionPending &&
+        !snapshot.delivery && // a saved delivery ends Stage 2: no Stage 2 SOS; the postpartum SOS comes later
         endStageOf(snapshot.currentCardName) !== null,
       outcome: snapshot.outcome,
+      delivery: snapshot.delivery?.summary ?? null,
       endStage1: completeStage1,
       endStage2: completeStage2,
     };

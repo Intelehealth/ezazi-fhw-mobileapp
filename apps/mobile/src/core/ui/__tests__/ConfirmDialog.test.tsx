@@ -1,6 +1,7 @@
 import '@/core/i18n';
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Modal, Text } from 'react-native';
+import * as RN from 'react-native';
+import { Modal, StyleSheet, Text } from 'react-native';
 import { ConfirmDialog } from '../ConfirmDialog';
 
 const setup = (overrides: Partial<React.ComponentProps<typeof ConfirmDialog>> = {}) => {
@@ -129,5 +130,36 @@ describe('ConfirmDialog', () => {
     expect(screen.getByRole('button', { name: 'Retry permission request' })).toBeTruthy();
     screen.UNSAFE_getByType(Modal).props.onRequestClose();
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  /** The Figma "Modal" look is for the Labour Care Guide and Stage 3 only; everything else keeps its look (600 wide tablet). */
+  describe('variant on a tablet', () => {
+    afterEach(() => jest.restoreAllMocks());
+    const tablet = () => {
+      const dims = { width: 600, height: 1000, scale: 2, fontScale: 1 };
+      jest.spyOn(RN.Dimensions, 'get').mockReturnValue(dims);
+      jest.spyOn(RN, 'useWindowDimensions').mockReturnValue(dims);
+    };
+
+    it('the default keeps the near square card with the compact buttons and no Figma shadow', () => {
+      tablet();
+      setup({ testID: 'dlg' });
+      const card = StyleSheet.flatten(screen.getByTestId('dlg').props.style);
+      expect(card.maxWidth).toBe(300); // scale(300), as before the Figma restyle
+      expect(card.boxShadow).toBeUndefined();
+      const confirm = StyleSheet.flatten(screen.getByTestId('dlg-confirm').props.style);
+      expect(confirm.height).not.toBe(60);
+    });
+
+    it('figmaModal draws the 560 wide Figma card, radius 16, shadow-xl and 80 tall buttons', () => {
+      tablet();
+      setup({ testID: 'dlg', variant: 'figmaModal' });
+      const card = StyleSheet.flatten(screen.getByTestId('dlg').props.style);
+      expect(card.maxWidth).toBe(420); // 560 Figma units at 0.75 dp
+      expect(card.borderRadius).toBe(12);
+      expect(card.boxShadow).toBeDefined();
+      const confirm = StyleSheet.flatten(screen.getByTestId('dlg-confirm').props.style);
+      expect(confirm.height).toBe(60);
+    });
   });
 });

@@ -193,7 +193,11 @@ export function insertSos(row: EncounterRow, on: DbHandle): void {
   writeLocal({ ...row, encounter_type_uuid: LCG_SOS }, on);
 }
 
-/** One per visit: look up with `findUuidByVisitAndType` first; mint only on a miss. */
+/**
+ * Always replaces by uuid, NEVER deduped by (visit, type) — Android's `EncounterDAO` does the same (CONFLICT_REPLACE,
+ * 867-888). The caller writes obs under the uuid it passed, so the row must keep exactly that uuid: a dedupe would
+ * silently keep an older (voided, obs-less or pulled) delivery row under ITS uuid and leave the new obs orphaned.
+ */
 export function insertDeliveryOutcomeStage3(
   row: Omit<EncounterRow, 'encounter_type_uuid'>,
   on: DbHandle,
@@ -247,7 +251,10 @@ export function findAll(on: DbHandle): Encounter[] {
   return on.select().from(encounter).orderBy(desc(encounter.encounter_time)).all();
 }
 
-/** The visit timeline, ascending, with the bookkeeping encounters filtered out. */
+/**
+ * The visit timeline, ascending, with the bookkeeping encounters filtered out. The Stage 3 delivery encounter
+ * (DELIVERY_OUTCOME_STAGE3) is not a card either, as Android's timeline.
+ */
 export function findTimelineByVisit(visitUuid: string, on: DbHandle): Encounter[] {
   return on
     .select()
@@ -259,6 +266,7 @@ export function findTimelineByVisit(visitUuid: string, on: DbHandle): Encounter[
         notInArray(encounter.encounter_type_uuid, [
           ENCOUNTER_VISIT_COMPLETE,
           ENCOUNTER_ADMISSION,
+          DELIVERY_OUTCOME_STAGE3,
         ]),
       ),
     )

@@ -9,4 +9,7 @@ export * from './sections';
 export * from './stages';
 export * from './storedValues';
 export * from './outcomes';
+export * from './delivery';
 export * from './i18nKeys';
+export * from './postpartum';
+export * from './risk';

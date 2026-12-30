@@ -26,9 +26,29 @@ export {
   sectionLabelKey,
   infusionInputLabelKey,
   validationMessageKey,
+  DELIVERY_FIELD_ID,
+  DELIVERY_SECTION_ID,
+  DELIVERY_CONCEPT_KEY,
+  DELIVERY_VALUE,
+  DELIVERY_STORED_KEY,
+  VISIT_RISK_AFTER_DELIVERY,
+  deliveryFieldLabelKey,
+  deliveryOptionLabelKey,
+  deliverySectionLabelKey,
+  deliveryValidationMessageKey,
 } from './constants';
 export type { FieldId, ConceptKey, InfusionInputId, SectionId, StageId, AlertCode, Stage1OutcomeId, OutcomeConceptKey } from './constants';
 export type { Stage2OutcomeId } from './constants';
+export type { DeliveryFieldId, DeliverySectionId, DeliveryConceptKey } from './constants';
+export {
+  POSTPARTUM_FIELD_ID,
+  POSTPARTUM_SECTION_ID,
+  POSTPARTUM_FIELD_CONCEPT_KEY,
+  POSTPARTUM_ANSWER,
+  ONGOING_COMPLICATION_JSON,
+  RISK_GROUP,
+} from './constants';
+export type { PostpartumFieldId, PostpartumSectionId, PostpartumConceptKey, RiskGroupId } from './constants';
 
 export {
   STAGE1_SCHEDULE,
@@ -100,7 +120,7 @@ export type { FieldControl } from './fields/fieldControls';
 export { LOCKED_FIELD_IDS, isLockedField } from './fields/lockedFields';
 export { getStepperSpec } from './fields/stepper';
 export type { StepperSpec } from './fields/stepper';
-export { filterFreeText, filterDigits } from './fields/textInput';
+export { filterFreeText, filterFreeTextEdit, filterDigits } from './fields/textInput';
 export type {
   FieldFrequency,
   OptionDefinition,
@@ -164,9 +184,37 @@ export type {
   RiskScoreOverrideInput,
   ResolvedRiskScore,
   RiskIssue,
+  PostpartumAlertThresholdId,
+  PostpartumAlertThresholdTable,
+  PostpartumRangeId,
+  PostpartumRangeUnit,
+  PostpartumValidationRange,
+  PostpartumRangeTable,
 } from './ranges/types';
+export { POSTPARTUM_ALERT_THRESHOLDS, POSTPARTUM_VALIDATION_RANGES } from './ranges/postpartum';
 
 export { getAlertCode } from './alerts/alertCode';
+export { getPostpartumAlertCode } from './alerts/postpartumAlertCode';
+export { LABOUR_RISK_MAP } from './risk/labourRiskMap';
+export { POSTPARTUM_RISK_MAP, POSTPARTUM_WOMAN_RISK_MAP, POSTPARTUM_NEWBORN_RISK_MAP } from './risk/postpartumRiskMap';
+export {
+  getRiskMap,
+  ALL_RISK_MAP,
+  ALL_RISK_FIELD_IDS,
+  POSTPARTUM_RISK_FIELD_IDS,
+  getRiskConceptKey,
+  findRiskEntry,
+} from './risk/riskMaps';
+export type {
+  RiskFieldId,
+  RiskWeightKey,
+  LabourRedRule,
+  LabourRiskEntry,
+  PostpartumRedRule,
+  PostpartumRiskEntry,
+  RiskMapEntry,
+  PostpartumRiskMap,
+} from './risk/types';
 export { RISK_FIELD_IDS, computeVisitRisk, formatVisitRisk } from './alerts/riskScore';
 export type { RiskObs, CervixReading } from './alerts/riskScore';
 export { RISK_SCORE, RISK_PROFILES, getRiskScore } from './ranges/riskScore';
@@ -189,7 +237,7 @@ export type { ObsDraft, CardNotes } from './save/newCardObs';
 export { buildEditedCardObs } from './save/editedCardObs';
 export type { StoredObs, CardEdit, ObsRewrite } from './save/editedCardObs';
 
-export { encodeInfusion, decodeInfusion } from './storage/infusionJson';
+export { encodeInfusion, decodeInfusion, strengthForEditing } from './storage/infusionJson';
 export type { InfusionEntry } from './storage/infusionJson';
 export { encodeMedicine, decodeMedicine, MEDICINE_REQUIRED_FIELDS, MEDICINE_ADD_REQUIRED_FIELDS } from './storage/medicineText';
 // Java's String.trim() (what Android trims stored values with): the app must match values the same way.
@@ -217,6 +265,7 @@ export type {
 } from './sos/types';
 
 export { getCardErrors } from './validation/saveRules';
+export { formatRangeBound, rangeMessageValues } from './validation/validationError';
 export {
   checkDiastolicTyping,
   systolicClearsDiastolic,
@@ -241,3 +290,42 @@ export {
   wholeMinutesBetween,
   assertEpochMs,
 } from './time/utcTimestamp';
+
+export { DELIVERY_LIMITS, DELIVERY_INPUT_LIMITS } from './ranges/deliveryLimits';
+export { resolveBirthWeightBounds } from './ranges/birthWeightBounds';
+export type {
+  BirthWeightBounds,
+  BirthWeightBoundsInput,
+  BirthWeightBoundIssue,
+  ResolvedBirthWeightBounds,
+} from './ranges/birthWeightBounds';
+export { parseWallMinutes, wallMinutesOfNow } from './time/wallClock';
+export { encodeWithDetails, encodeAmtsl, encodeBirthType, encodeCongenitalAnomaly } from './storage/deliveryText';
+
+export { DELIVERY_FIELDS, DELIVERY_SECTIONS, getDeliveryField, getDeliverySectionFields } from './delivery/deliveryFields';
+export { isDeliveryFieldVisible, getVisibleDeliveryFields } from './delivery/visibility';
+export { validateDelivery, placentaIntervalMinutes, isProlongedThirdStage } from './delivery/validateDelivery';
+export { buildDeliveryObs } from './delivery/buildDeliveryObs';
+export { getPostpartumStart } from './delivery/postpartumStart';
+export { readDeliveryObs } from './delivery/readDeliveryObs';
+export type { StoredDeliveryObs } from './delivery/readDeliveryObs';
+export { buildDeliverySummary } from './delivery/deliverySummary';
+export type { DeliverySummary } from './delivery/deliverySummary';
+export type { DeliveryObsDraft } from './delivery/buildDeliveryObs';
+export type { PostpartumStart } from './delivery/postpartumStart';
+export type {
+  DeliveryValidationReason,
+  DeliveryValidationError,
+  DeliveryWarning,
+  DeliveryContext,
+  DeliveryValidation,
+} from './delivery/validateDelivery';
+export type {
+  DeliveryCondition,
+  DeliveryRequirement,
+  DeliveryInputSpec,
+  DeliveryFieldDefinition,
+  DeliverySectionDefinition,
+  DeliveryAnswer,
+  DeliveryInput,
+} from './delivery/types';

@@ -4,7 +4,7 @@ import { getAlertCode } from '../alertCode';
 import { FIELD_ID, type FieldId } from '../../constants';
 import { STAGE1_AND_2_FIELDS } from '../../fields/stage1And2Fields';
 
-// A literal port of Android PartogramAlertEngine.getAlertNameUpdated (whitelabel-master b3ddd15,
+// A literal port of Android PartogramAlertEngine.getAlertNameUpdated (whitelabel-master 4a010a3, unchanged since b3ddd15;
 // lines 199-406), kept independent of the package. It matches on section and parameter NAMES,
 // exactly as Android does, which is how its "Amniotic fluid meconium" name never matches.
 function androidAlert(section: string, name: string, value: string | null): string {

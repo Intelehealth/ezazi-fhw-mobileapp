@@ -124,13 +124,26 @@ function collectRanges(
   return found;
 }
 
+/**
+ * The document's alert (a normal range: `min` / `max`, each with its inclusive flag) as the four bounds
+ * `@ezazi/clinical-rules` keeps. A value below the range alerts: `below` when `min` itself is normal (the default),
+ * `atOrBelow` when it is not. A value above it alerts: `atOrAbove` when `max` itself alerts (the default), `above`
+ * when it is normal.
+ */
+export function alertBounds(alert: NonNullable<PublishedConfig['screens']['stage1']['fields'][number]['alert']>): Partial<Record<AlertBound, number>> {
+  const bounds: Partial<Record<AlertBound, number>> = {};
+  if (alert.min !== undefined) bounds[alert.minInclusive === false ? 'atOrBelow' : 'below'] = alert.min;
+  if (alert.max !== undefined) bounds[alert.maxInclusive === true ? 'above' : 'atOrAbove'] = alert.max;
+  return bounds;
+}
+
 /** Every alert threshold a stage screen sends that differs from the code layers. */
 function collectAlerts(document: PublishedConfig, stage: MonitoringStage, profile: RangeProfileId): Map<AlertThresholdId, Sent<AlertOverrideInput>> {
   const current = getAlertThresholds(profile);
   const found = new Map<AlertThresholdId, Sent<AlertOverrideInput>>();
   for (const field of document.screens[stage].fields) {
     if (!field.alert || !hasPackageAlert(field.key)) continue;
-    const sent = field.alert as Partial<Record<AlertBound, number>>;
+    const sent = alertBounds(field.alert);
     const threshold = current[field.key] as Partial<Record<AlertBound, number>>;
     const differs = ALERT_BOUNDS.some((bound) => sent[bound] !== undefined && sent[bound] !== threshold[bound]);
     if (differs) found.set(field.key, { path: `${stage}.${field.key}`, value: sent });

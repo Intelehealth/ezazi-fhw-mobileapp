@@ -38,10 +38,12 @@ export function dropInvalidLabelKeys(value: Json, path: string, issues: ConfigIs
  * `hiddenIsNotMandatory`, so a field kept shown keeps its mandatory flag.
  */
 function keepNotHideableShown(document: PublishedConfig, issues: ConfigIssue[]): void {
-  for (const section of document.screens.registration.sections) {
-    if (section.isEnabled) continue;
-    section.isEnabled = true;
-    issues.push({ kind: 'normalised', path: `registration.${section.key}`, reason: 'notHideable' });
+  for (const screen of ['registration', 'visitDetails'] as const) {
+    for (const section of document.screens[screen].sections) {
+      if (section.isEnabled) continue;
+      section.isEnabled = true;
+      issues.push({ kind: 'normalised', path: `${screen}.${section.key}`, reason: 'notHideable' });
+    }
   }
   for (const { path, field } of listFields(document)) {
     if (field.isEnabled || !isFormScreen(path.slice(0, path.indexOf('.'))) || isHideable(path)) continue;
