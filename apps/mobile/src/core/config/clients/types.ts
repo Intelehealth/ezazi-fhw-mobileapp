@@ -33,6 +33,12 @@ export type ServerUrls = SharedServerUrls & {
    * in these files.
    */
   serverUrl: string;
+  /**
+   * The socket and user-settings server on port 3004: the device's push token is saved there (N6), and the
+   * Home plan's socket uses it. The legacy builds it as `{serverUrl}:3004` (klivekit `Constants.java`), so
+   * every tier is this tier's serverUrl on port 3004. Production is as UNVERIFIED as every other production URL.
+   */
+  socketUrl: string;
 };
 
 /**

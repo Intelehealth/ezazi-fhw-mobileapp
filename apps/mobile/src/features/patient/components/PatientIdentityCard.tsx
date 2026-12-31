@@ -2,7 +2,7 @@ import React from 'react';
 import { Image, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { colors, dimens, radii } from '@/core/config/theme';
 import { AppIcon } from '@/core/ui/icons';
-import { Text } from '@/core/ui/Text';
+import { Text, useShrinkToFit } from '@/core/ui/Text';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
 import { initialsOf } from '@/core/utils/initials';
 import { NO_VALUE } from './SummaryField';
@@ -56,6 +56,7 @@ export const PatientIdentityCard: React.FC<PatientIdentityCardProps> = ({
   containerStyle,
 }) => {
   const { fs, isTablet, scale } = useResponsive();
+  const shrink = useShrinkToFit();
 
   const avatar = isTablet ? scale(dimens.successAvatar.tablet) : dimens.successAvatar.phone;
 
@@ -98,7 +99,12 @@ export const PatientIdentityCard: React.FC<PatientIdentityCardProps> = ({
               resizeMode="cover"
             />
           ) : showInitials ? (
-            <Text style={[styles.initials, { fontSize: fs('successPatientName') }]}>
+            // Wide pairs ("WW") shrink to one line: the circle clips, so a wrap would lose a line.
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit={shrink}
+              style={[styles.initials, { fontSize: fs('successPatientName') }]}
+            >
               {initials}
             </Text>
           ) : (

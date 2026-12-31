@@ -136,7 +136,7 @@ const palette = {
   buttonDisabledFigma: '#C5C2D0', // Figma Component 1 / "disbaled" button fill
   buttonSecondaryBorderFigma: '#D5D7DA', // Figma Component 1 / "secondary button" stroke
   buttonSecondaryTextFigma: '#414651', // Figma "Gray/700" — secondary button label
-  appBarBorder: '#F3F4F4', // BrandAppBar bottom hairline (Privacy Notice design)
+  appBarBorder: '#E9EAEB', // BrandAppBar bottom border, Figma 653:2700 (Gray/200)
 
   // ── Patient registration ───────────────────────────────────────────────────
   // Figma "Backend Developer file" → Add patient flow, 1:23095, measured
@@ -220,6 +220,9 @@ const palette = {
   // Success tone (Figma "Successful" modal): mint badge, green check-circle, as the password-reset dialog drew them.
   dialogSuccessBg: '#CDFFE6',
   dialogSuccessIcon: '#00A254',
+  // Info tone (End Shift modals 172:4650 / 172:4750): lavender badge, purple refresh icon.
+  dialogInfoBgFigma: '#F0ECFF',
+  dialogInfoIconFigma: '#3721C2',
 
   // ── Capture controls, Figma Observation flow tabs (251:556), 2026-10-28 ──
   // Read off Kaveri's frame screenshots (rate limit). Alert has no frame yet: provisional, the
@@ -235,6 +238,36 @@ const palette = {
   controlErrorText: '#FB0077',
   tabUnselectedText: '#9B97AA',
   tabIndicator: '#460092',
+
+  // ── Home Screen ────────────────────────────────────────────────────────────
+  // Figma 1:23472 (Home) and 1:23792 (menu card), 2026-12-24. SVG exports in
+  // `.notes/home-screen-assets/`.
+  statCareBg: '#F2F0FE', // "Patients in care" card tint
+  statPendingBg: '#FDF3EC', // "Outcome Pending" card tint
+  statPendingAccent: '#C0642F', // its icon and chevron
+  statCompletedBg: '#EEF7F2', // "Completed Visit" card tint
+  statCompletedIcon: '#1E7A55', // its icon (its chevron is #2E1E91, the primary colour)
+  alertTintFigma: '#FEF0F4', // the "due" observations banner, and the menu's End Shift row
+  observationsEmptyBg: '#F7F6FB', // the "No observations scheduled" banner (grey-lilac)
+  addPatientIconBg: '#4F46B8', // circle behind the Add patient icon
+  addPatientArrowBg: '#25186F', // circle behind the Add patient arrow
+  menuIconTint: '#F0ECFF', // menu card circle behind Reset app and Logout (Figma 1:23792)
+  menuIconFigma: '#323B47', // their icons (Figma 1:23792)
+  textGray900Figma: '#181D27', // Gray/900 — menu row title (Figma 1:23792)
+  textGray600Figma: '#535862', // menu row description (Figma 1:23792)
+  bottomBarBorderFigma: '#E5E5E580', // the bar's 1px outline, #E5E5E5 at 50% (Figma 1:23472)
+  bottomBarFabIconFigma: '#E3E3E3', // the plus inside the raised (+) button (Figma 1:23472)
+  ringDueTrack: '#FD89AB', // patient card ring, "due" track (Figma 1:23472)
+  ringSoonTrack: '#FFEBBF', // patient card ring, "soon" track (Figma 1:23472)
+  ringSoonArc: '#FDC648', // patient card ring, "soon" arc (Figma 1:23472)
+  ringSoonNumber: '#FBAF00', // patient card ring, "soon" number (Figma 1:23472)
+  observationPillBg: '#EBE6FF', // patient card "DUE NOW" pill (Figma 1:23472)
+
+  // ── End Shift ──────────────────────────────────────────────────────────────
+  // Figma 172:4964 (the End Shift patient list).
+  shiftTextFigma: '#19163C', // "N active patients" and the patient name
+  shiftCardBorderFigma: '#E6E1F2', // patient card outline, and the line over Continue
+  checkboxBorderFigma: '#B2AACB', // the empty checkbox outline
 } as const;
 
 export const colors = {
@@ -305,6 +338,59 @@ export const colors = {
   patientListMeta: palette.registrationSuffix, // #615D75 — "ID-123 · 28 yrs · Bed 4"
   patientListDue: palette.registrationSubtitle, // #7B7690 — "Due at 2:30 PM"
   patientListAvatarBg: palette.successSectionHeaderBg, // #EFEDF9 — list initials circle
+
+  // Home Screen — Figma 1:23472 (Home) and 1:23792 (menu card). The Add patient banner's
+  // gradient is `ctaGradientStart` → `ctaGradientEnd`, left to right, so it has no name of its own.
+  statCareBg: palette.statCareBg, // card tint; its icon and chevron are `primary`
+  statPendingBg: palette.statPendingBg, // card tint
+  statPendingAccent: palette.statPendingAccent, // its icon and chevron
+  statCompletedBg: palette.statCompletedBg, // card tint; its chevron is `primary`
+  statCompletedIcon: palette.statCompletedIcon, // its icon
+  observationsDueBg: palette.alertTintFigma, // the "due" banner
+  observationsDueAccent: palette.alertFigma, // its bell, title, "View alerts" and chevron
+  observationsEmptyBg: palette.observationsEmptyBg, // the "nothing scheduled" banner
+  observationsEmptyText: palette.secondaryTextFigma, // its bell and title
+  homeMutedText: palette.darkGray, // stat labels and the "N Patients" lines
+  homeGreeting: palette.primaryTextDarkFigma, // "Good afternoon, Payal" (Figma #171334)
+  addPatientIconBg: palette.addPatientIconBg, // circle behind the user-plus icon
+  addPatientArrowBg: palette.addPatientArrowBg, // circle behind the arrow
+  menuDangerRowBg: palette.alertTintFigma, // menu End Shift row tint
+  menuDangerAccent: palette.alertFigma, // menu End Shift icon and title
+  menuIconBg: palette.menuIconTint, // circle behind a menu icon
+  menuIcon: palette.menuIconFigma, // the icon inside it
+  menuTitle: palette.textGray900Figma, // menu row title
+  menuDescription: palette.textGray600Figma, // menu row description
+  bottomBarBorder: palette.bottomBarBorderFigma, // the bottom bar's outline
+  bottomBarActive: palette.primaryTextFigma, // icon and label of the screen you are on
+  bottomBarInactive: palette.hintGray, // icon and label of the other items
+  bottomBarFabIcon: palette.bottomBarFabIconFigma, // the plus in the (+) button
+  homeSectionTitle: palette.registrationSubtitle, // "PATIENTS (in care)" (#7B7690)
+  patientCardName: palette.primaryTextDarkFigma, // card name and "Observation due" (#171334)
+  ringDueTrack: palette.ringDueTrack, // ring track, "due"
+  ringDueArc: palette.alertFigma, // ring arc and number, "due" (#D4154A)
+  ringSoonTrack: palette.ringSoonTrack, // ring track, "soon"
+  ringSoonArc: palette.ringSoonArc, // ring arc, "soon"
+  ringSoonNumber: palette.ringSoonNumber, // ring number, "soon"
+  observationPillBg: palette.observationPillBg, // "DUE NOW" pill
+  observationTime: palette.secondaryTextFigma, // "IN 15 MIN" (#4A4665)
+
+  // BrandAppBar — Figma 653:2700.
+  appBarText: palette.primaryTextDarkFigma, // "Last Refreshed" lines and the menu glyph
+  appBarSync: palette.stepperGreen, // the green sync icon
+
+  // End Shift — Figma 172:4964. The back arrow, the stage line, the chip text and
+  // the ticked checkbox are `primary`; the back button outline is `borderFigma`.
+  shiftTitle: palette.primaryTextDarkFigma, // "End Shift" (#171334)
+  shiftSubtitle: palette.secondaryTextFigma, // the line under the title (#4A4665)
+  shiftText: palette.shiftTextFigma, // count line, names, modal headings (#19163C)
+  shiftPatientId: palette.textGray600Figma, // IDs and the nurse's role (#535862)
+  shiftChipBg: palette.successSectionHeaderBg, // chip, nurse card fill and transfer bar track (#EFEDF9)
+  shiftCardBorder: palette.shiftCardBorderFigma, // patient card outline and the line over Continue
+  checkboxBorder: palette.checkboxBorderFigma, // the empty checkbox outline
+
+  // ConfirmDialog info tone — End Shift modals 172:4650 / 172:4750.
+  dialogInfoBg: palette.dialogInfoBgFigma, // the badge (#F0ECFF)
+  dialogInfoIcon: palette.dialogInfoIconFigma, // the refresh icon (#3721C2)
 } as const;
 
 // ── dimens.xml equivalent — structural sizes shared across screens ───────────
@@ -378,7 +464,6 @@ export const dimens = {
   dialogNoteIcon: 16, // the info icon in a dialog note, phone
 
   // Shared core/ui and sign-in sizes. Where a component has a tablet size, it is set in place through scale().
-  statusBarFallback: 24, // BrandAppBar, ScreenHeader, ForgotPasswordHeader: status bar height when Android reports none
   inputHPad: 14, // AppTextField row and the phone-number box: inner horizontal padding
   inputSlotGap: 10, // AppTextField: gap after the left icon
   fieldIcon: 20, // the icon in a sign-in field: person, lock, location pin, chevron
@@ -401,8 +486,13 @@ export const dimens = {
   appBarHeight: 52,
   appBarLogoHeight: 24,
   appBarTextLineHeight: 14, // "Last Refreshed" lines
-  appBarMenuIcon: 22,
+  appBarMenuButton: 30, // the 40 × 40 Figma box
+  appBarMenuButtonRadius: 6, // its corners, Figma 8
+  appBarSyncIcon: 26, // Figma 35
+  appBarSyncGap: 12, // text to sync icon, Figma 16
+  appBarMenuGap: 10, // sync icon to menu button, Figma 14.5
   appBarHPad: 20,
+  appBarHPadTablet: 30, // tablet, before scale() (Figma 40); MenuCard uses it too
   // ScreenHeader, phone
   screenHeaderButton: 42, // back button
   screenHeaderIcon: 18, // arrow in the back button
@@ -472,6 +562,131 @@ export const dimens = {
   splashTaglineTop: 12, // tagline under the wordmark
   splashDividerLine: 32, // each line beside the heart
   splashHeartIcon: 12, // heart between the divider lines, phone and tablet
+
+  // ── Home Screen ── Figma 1:23472, 800dp, same ÷1.3333 rule. SVG exports in .notes/home-screen-assets/.
+  homeSectionGap: { phone: 16, tablet: 18 }, // search box, stat row, banners, cards (Figma 24)
+  homeScreenPadX: { phone: 24, tablet: 30 }, // screen edge to the content, left and right (Figma 40)
+  homeGreetingTop: { phone: 26, tablet: 30 }, // app bar to the greeting box (Figma 44 - 4)
+  homeGreetingGap: { phone: 26, tablet: 30 }, // greeting box to the search box (Figma 44 - 4)
+  homePatientsTop: { phone: 27, tablet: 30 }, // observations banner to the "PATIENTS (in care)" header (Figma 40)
+  homeSearchHeight: { phone: 60, tablet: 60 }, // search box height (Figma 80)
+  homeSearchRadius: { phone: 12, tablet: 12 }, // search box corners (Figma 16)
+  homeSearchIcon: { phone: 18, tablet: 18 }, // magnifier (Figma 24)
+  homeSearchPadX: { phone: 14, tablet: 14.5 }, // search box left edge to the magnifier (Figma 19.4)
+  homeSearchIconGap: { phone: 9, tablet: 9.5 }, // magnifier to the placeholder text (Figma 12.6)
+  statCardHeight: { phone: 126, tablet: 126 }, // stat card height (Figma 168)
+  statCardGap: { phone: 8, tablet: 18 }, // gap between the three stat cards (Figma 24)
+  statCardRadius: { phone: 6, tablet: 6 }, // stat card corners (Figma 8)
+  homeCardInset: { phone: 13, tablet: 13.5 }, // card edge to its icon circle (Figma 18)
+  homeIconCircle: { phone: 38, tablet: 38 }, // white icon circle, cards and banners (Figma 51)
+  statCardIcon: { phone: 24, tablet: 25 }, // stat card icon (Figma 33)
+  statCardPadding: { phone: 8, tablet: 13.5 }, // Figma 18; less on a phone so the label fits
+  statCardChevron: { phone: 12, tablet: 15 }, // stat card chevron (Figma 20)
+  statCardChevronGap: { phone: 4, tablet: 9.5 }, // label column to chevron
+  homeChevron: { phone: 15, tablet: 15 }, // View all, View alerts and menu row chevrons (Figma 20)
+  addPatientBannerHeight: { phone: 60, tablet: 60 }, // Add patient banner height (Figma 80)
+  addPatientBannerRadius: { phone: 12, tablet: 12 }, // its corners (Figma 16)
+  addPatientBannerPadX: { phone: 30, tablet: 30 }, // its left and right padding (Figma 40)
+  addPatientIconCircle: { phone: 36, tablet: 36 }, // circle behind the user-plus icon (Figma 48)
+  addPatientIcon: { phone: 18, tablet: 19 }, // user-plus icon (Figma 25.1)
+  addPatientIconGap: { phone: 9, tablet: 9.5 }, // icon circle to "Add patient" (Figma 12.7)
+  addPatientArrowCircle: { phone: 31, tablet: 31.5 }, // circle behind the arrow (Figma 42)
+  addPatientArrowIcon: { phone: 18, tablet: 18 }, // arrow-right icon (Figma 24)
+  observationsBannerHeight: { phone: 71, tablet: 71 }, // both observations banners (Figma 95)
+  observationsBannerRadius: { phone: 6, tablet: 6 }, // their corners (Figma 8)
+  observationsBannerIcon: { phone: 25, tablet: 25 }, // bell on both banners (Figma 33.5)
+  homeIconTextGap: { phone: 12, tablet: 12.5 }, // icon circle to title, both banners (Figma 17)
+  patientCardHeight: { phone: 95, tablet: 95 }, // Home patient card, smallest (Figma 126.3)
+  patientCardRadius: { phone: 15, tablet: 15 }, // its corners (Figma 20)
+  // Tighter on phone so the row fits: these three phone values are smaller than tablet.
+  patientCardPadX: { phone: 8, tablet: 15.5 }, // card edge to the initials box (Figma 20.7)
+  homeAvatarRadius: { phone: 10, tablet: 12 }, // initials box corners (Figma 16)
+  patientCardAvatarGap: { phone: 8, tablet: 13 }, // initials box to the name (Figma 17.6)
+  patientCardAvatar: { phone: 32, tablet: 39 }, // initials box (Figma 52)
+  patientCardTextGap: { phone: 0, tablet: 3 }, // between name, details and stage (Figma 8, less 3)
+  patientCardObsGap: { phone: 4, tablet: 6 }, // "Observation due" to the pill (Figma 8)
+  patientCardPillHeight: { phone: 20, tablet: 20 }, // pill, and its slot shared with the time (Figma 27)
+  patientCardPillPadX: { phone: 7, tablet: 8 }, // pill left and right padding (Figma 10.7)
+  patientCardRing: { phone: 32, tablet: 43.5 }, // ring outer diameter (Figma 58)
+  patientCardRingStroke: { phone: 3, tablet: 3.3 }, // ring thickness (Figma 4.4)
+  patientCardRingGap: { phone: 8, tablet: 21 }, // right block to the ring (Figma 28)
+  patientCardChevronGap: { phone: 6, tablet: 21 }, // ring to the chevron (Figma 28)
+  patientCardColumnGap: { phone: 8, tablet: 9 }, // smallest gap, text column to the right block
+  patientCardChevron: { phone: 12, tablet: 15 }, // card chevron (Figma 20)
+  homeViewAllGap: { phone: 3, tablet: 3 }, // "View all" to its chevron (Figma 4)
+  bottomBarHeight: { phone: 82, tablet: 82.5 }, // bar height; corners are half of it (Figma 110)
+  bottomBarInset: { phone: 12, tablet: 12 }, // screen edge to the bar, left and right (Figma 16)
+  bottomBarIcon: { phone: 30, tablet: 30 }, // the four item icons (Figma 40)
+  bottomBarLabelGap: { phone: 4, tablet: 4.5 }, // icon to label (Figma 6)
+  bottomBarIndicatorWidth: { phone: 49, tablet: 48.75 }, // line under the active item (Figma 65, round ends included)
+  bottomBarIndicatorHeight: { phone: 3, tablet: 3.5 }, // its thickness (Figma 5)
+  bottomBarIndicatorGap: { phone: 6, tablet: 6 }, // label to line (Figma 8)
+  bottomBarFab: { phone: 64, tablet: 64 }, // raised round (+) button (Figma 85)
+  bottomBarFabBorder: { phone: 5, tablet: 5 }, // its white ring (Figma 6.5)
+  bottomBarFabIcon: { phone: 29, tablet: 29 }, // its plus icon (Figma 39)
+  bottomBarFabRise: { phone: 11, tablet: 11.5 }, // (+) centre, below the bar's top edge (Figma 15)
+  bottomBarPadTop: { phone: 12, tablet: 12.5 }, // bar's top edge to the item icons (Figma 16.5)
+  bottomBarPadX: { phone: 8, tablet: 8 }, // bar's left and right padding (Figma 10.5)
+  bottomBarLabelLineHeight: { phone: 16, tablet: 17 }, // item label (Figma 22.5)
+  menuCardGap: { phone: 29, tablet: 29 }, // app bar's bottom edge to the menu card (Figma 39)
+  menuCardWidth: { phone: 320, tablet: 420 }, // menu card width (Figma 560)
+  menuCardRadius: { phone: 12, tablet: 12 }, // its corners (Figma 16)
+  menuRowHeight: { phone: 105, tablet: 105 }, // one menu row (Figma 140)
+  menuRowPadX: { phone: 18, tablet: 18 }, // card edge to icon, chevron to card edge (Figma 24)
+  menuIconCircle: { phone: 42, tablet: 42 }, // tinted circle behind a menu icon (Figma 56)
+  menuRowIcon: { phone: 22, tablet: 22.5 }, // refresh, login and power in the menu (Figma 30)
+  menuIconTextGap: { phone: 13, tablet: 13.5 }, // icon circle to title (Figma 17.8)
+  menuRowTitleLineHeight: { phone: 16, tablet: 18 }, // menu row title (Figma 24, 100%)
+  menuRowDescriptionLineHeight: { phone: 17, tablet: 19.5 }, // menu row description (Figma 26)
+  homeGreetingLineHeight: { phone: 32, tablet: 36 }, // greeting line, 1.2x (Figma 40, 100%)
+  statCardLabelLineHeight: { phone: 15, tablet: 18.5 }, // stat card label (Figma 24.8, 124%)
+  statCardNumberLineHeight: { phone: 27, tablet: 27 }, // stat card number (Figma 36, 150%)
+  addPatientLabelLineHeight: { phone: 24, tablet: 27 }, // "Add patient" (Figma 36, 150%)
+  observationsTitleLineHeight: { phone: 21, tablet: 22.5 }, // observations banner title (Figma 30, 150%)
+  observationsLineLineHeight: { phone: 17, tablet: 18.5 }, // "N Patients" and "View alerts" (Figma 24.8, 124%)
+  // At least 1.2x (Lato's own height), not Figma's 100%: Android cuts the tails of g, j, p, q, y.
+  homeSearchPlaceholderLineHeight: { phone: 16, tablet: 17 }, // search box hint
+  homeSectionTitleLineHeight: { phone: 15, tablet: 15 }, // "PATIENTS (in care)"
+  patientCardNameLineHeight: { phone: 16, tablet: 18 }, // card name
+  patientCardMetaLineHeight: { phone: 13.5, tablet: 14.5 }, // "ID · Age" and "Bed No"
+  patientCardStageLineHeight: { phone: 14, tablet: 15 }, // "Stage 1"
+
+  // ── End Shift ── Figma 172:4964, 800dp, same ÷1.3333 rule.
+  shiftPadX: { phone: 24, tablet: 30 }, // screen edge to the content, left and right (Figma 40)
+  shiftHeaderTop: { phone: 24, tablet: 27 }, // status bar to the header column (Figma 36)
+  shiftHeaderGap: { phone: 12, tablet: 13.5 }, // back button to the title column (Figma 18)
+  shiftBackBorder: { phone: 1, tablet: 1.2 }, // back button outline (Figma 1.6)
+  shiftTitleGap: { phone: 6, tablet: 6 }, // title to the line under it (Figma 8)
+  shiftSyncGap: { phone: 12, tablet: 48.75 }, // title column to the sync icon (Figma 65)
+  shiftSearchTop: { phone: 27, tablet: 30 }, // header to the search box (Figma 40)
+  shiftRowGap: { phone: 11, tablet: 12 }, // gap between search, count row and each card (Figma 16)
+  shiftChipPadX: { phone: 10, tablet: 12 }, // "N selected" chip left and right padding (Figma 16)
+  shiftChipPadY: { phone: 4, tablet: 6 }, // its top and bottom padding (Figma 8)
+  shiftChipRadius: { phone: 11, tablet: 13.5 }, // its corners (Figma 18)
+  shiftCardRadius: { phone: 12, tablet: 15 }, // patient card corners (Figma 20)
+  shiftCardBorder: { phone: 1, tablet: 1.125 }, // patient card outline (Figma 1.5)
+  shiftCardPadX: { phone: 12, tablet: 15 }, // patient card left and right padding (Figma 20)
+  shiftCardPadY: { phone: 12, tablet: 14.25 }, // patient card top and bottom padding (Figma 19)
+  shiftAvatar: { phone: 38, tablet: 43.5 }, // initials box (Figma 58)
+  shiftAvatarRadius: { phone: 10, tablet: 12 }, // initials box corners (Figma 16)
+  shiftAvatarGap: { phone: 10, tablet: 13.5 }, // initials box to the text column (Figma 18)
+  shiftTextGap: { phone: 3, tablet: 3 }, // name, ID and stage, between each (Figma 4)
+  shiftCheckboxGap: { phone: 10, tablet: 14.25 }, // text column to the checkbox (Figma 19)
+  shiftCheckbox: { phone: 24, tablet: 27 }, // checkbox, outer size (Figma 36)
+  shiftCheckboxBorder: { phone: 1.5, tablet: 1.5 }, // empty checkbox outline (Figma 2)
+  shiftCheckboxRadius: { phone: 6, tablet: 6 }, // empty checkbox corners (Figma 8)
+  shiftBarLine: { phone: 1, tablet: 1.5 }, // line across the top of the Continue bar (Figma 2)
+  shiftBarPadY: { phone: 16, tablet: 21 }, // space above and below Continue (Figma 28)
+  shiftCountLineHeight: { phone: 18, tablet: 22.5 }, // "N active patients" (Figma 30)
+  shiftChipLineHeight: { phone: 16, tablet: 19.5 }, // "N selected" (Figma 26)
+  shiftNameLineHeight: { phone: 19, tablet: 23.25 }, // patient name (Figma 31)
+  shiftIdLineHeight: { phone: 17, tablet: 19.5 }, // patient ID (Figma 26)
+  shiftStageLineHeight: { phone: 15, tablet: 17.25 }, // "Stage 1" (Figma 23)
+  // End Shift modals — Figma 172:4650 (Confirm) and 172:4750 (Transferring), same ÷1.3333 rule.
+  handoverHeadingGap: { phone: 6, tablet: 7.5 }, // heading to the nurse card (Figma 10)
+  handoverSectionGap: { phone: 16, tablet: 18 }, // nurse card to heading, heading to first card (Figma 24)
+  transferBarHeight: { phone: 8, tablet: 9 }, // the transfer progress bar's track (Figma 12)
+  handoverNurseRadius: { phone: 10, tablet: 12 }, // the Confirm Handover nurse card's corners (Figma 16)
 } as const;
 
 export const spacing = {
@@ -546,6 +761,45 @@ export const fontSizes = {
   patientListInitials: { phone: 15, tablet: 16 }, // avatar letters (Figma 21.3)
   compactButton: { phone: 14, tablet: 14 }, // AppButton size 'compact' ("Record Now")
 
+  // Menu card rows — Figma 1:23792; both are Figma 24.
+  menuRowTitle: { phone: 16, tablet: 18 }, // Reset app / Logout / End Shift
+  menuRowDescription: { phone: 16, tablet: 18 }, // the line under each title
+
+  // Bottom bar item label — Figma 1:23472, Lato SemiBold 18.
+  bottomBarLabel: { phone: 13, tablet: 13.5 },
+
+  // Home top section — Figma 1:23472. There is no phone frame, so the phone
+  // values are our own: 26 keeps the greeting on one line at 360dp wide.
+  homeGreeting: { phone: 26, tablet: 30 }, // "Good afternoon, Payal" (Figma 40)
+  homeSearchPlaceholder: { phone: 13, tablet: 13.5 }, // search box hint (Figma 18)
+  statCardLabel: { phone: 12, tablet: 15 }, // stat card label, DM Sans (Figma 20)
+  statCardNumber: { phone: 18, tablet: 18 }, // stat card number (Figma 24)
+
+  // Home banners — Figma 1:23472 and 183:3129. No phone frame, so the phone
+  // values are our own.
+  addPatientLabel: { phone: 16, tablet: 18 }, // "Add patient", DM Sans Medium (Figma 24)
+  observationsTitle: { phone: 14, tablet: 15 }, // banner title, Lato (Figma 20)
+  observationsLine: { phone: 14, tablet: 15 }, // "N Patients" and "View alerts", DM Sans (Figma 20)
+
+  // Home patients section — Figma 1:23472. Lines whose letters hang below the baseline get
+  // a line height in dimens; the rest use their font size (100%).
+  homeSectionTitle: { phone: 12, tablet: 12 }, // "PATIENTS (in care)" (Figma 16)
+  homeViewAll: { phone: 11.5, tablet: 11.5 }, // "View all" (Figma 15)
+  patientCardName: { phone: 13, tablet: 15 }, // card name (Figma 20)
+  patientCardMeta: { phone: 10.5, tablet: 11.5 }, // "ID · Age" and "Bed No" (Figma 15)
+  patientCardStage: { phone: 11, tablet: 12 }, // "Stage 1" (Figma 16)
+  patientCardObsTitle: { phone: 12, tablet: 15 }, // "Observation due" (Figma 20)
+  patientCardTag: { phone: 10, tablet: 10.5 }, // "DUE NOW" pill and "IN 15 MIN" (Figma 14)
+  patientCardRingNumber: { phone: 13, tablet: 15 }, // number in the ring (Figma 20)
+
+  // End Shift — Figma 172:4964. No phone frame, so the phone values are our own:
+  // at 360dp, "99 active patients" (111) and "99 selected" (61) fit in 312.
+  shiftCount: { phone: 14, tablet: 17.25 }, // "N active patients", Lato Bold (Figma 23)
+  shiftChip: { phone: 12, tablet: 15 }, // "N selected", Lato Bold (Figma 20)
+  shiftPatientName: { phone: 15, tablet: 18 }, // patient name, Lato Bold (Figma 24)
+  shiftPatientId: { phone: 13, tablet: 15 }, // patient ID, Lato Regular (Figma 20)
+  shiftPatientStage: { phone: 12, tablet: 13.5 }, // "Stage 1", Lato Bold (Figma 18)
+
   // CardCaptureScreen title (Figma 251:581); tablet follows the frame via fromFigma
   captureKicker: { phone: 10, tablet: 13 }, // "SCHEDULED OBSERVATION · STAGE 1"
   captureTitle: { phone: 18, tablet: 24 }, // "Observation 9:30 AM"
@@ -582,6 +836,14 @@ export const letterSpacing = {
   timelineChip: 1.1, // COMPLETED / MISSED / DUE NOW / UPCOMING (Figma 1:2272)
   button: 0.5, // AppButton label
   splashTagline: 1.2, // SplashScreen tagline
+  menuRowTitle: -0.5, // menu card row title (Figma -0.68)
+  bottomBarLabel: 0.27, // bottom bar item label (Figma 0.36)
+  homeGreeting: -0.5, // Home greeting line (Figma -0.68)
+  homeSectionTitle: 1.5, // "PATIENTS" (Figma 2.08)
+  homeSectionNote: 0.75, // "(in care)" (Figma 1)
+  patientCardTag: 0.8, // "DUE NOW" and "IN 15 MIN" (Figma 1.1)
+  patientCardRingNumber: 0.8, // number in the ring (Figma 1.1)
+  shiftTitle: -0.68, // End Shift title, kept at the Figma value
 } as const;
 
 export const typography = {

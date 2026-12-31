@@ -1,142 +1,161 @@
-import React, { useEffect, useState } from 'react';
-import { View, StyleSheet } from 'react-native';
-import { useTranslation } from 'react-i18next';
+import React, { useCallback, useEffect, useState } from 'react';
+import { BackHandler, ScrollView, View, StyleSheet } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/navigation/types';
 import { useAuthStore } from '@/core/session/auth.store';
 import { useDbBootstrapStore } from '@/core/session/dbBootstrap.store';
-import { useCardWakeLog } from '@/core/services/monitor';
-import { AppButton } from '@/core/ui/AppButton';
-import { Text } from '@/core/ui/Text';
-import { colors, radii, spacing, typography } from '@/core/config/theme';
-import { useHomeStore } from '../stores/home.store';
-import { LogoutDialog } from '../components/LogoutDialog';
+import { BottomBar, useBottomBarSpace } from '@/core/ui/BottomBar';
+import { useResponsive } from '@/core/ui/hooks/useResponsive';
+import { colors, dimens } from '@/core/config/theme';
+import { HomeGreeting } from '../components/HomeGreeting';
+import { HomeSearchButton } from '../components/HomeSearchButton';
+import { StatCardRow } from '../components/StatCardRow';
+import { AddPatientBanner } from '../components/AddPatientBanner';
+import { ObservationsBanner } from '../components/ObservationsBanner';
+import { HomePatientsSection } from '../components/HomePatientsSection';
+import { ExitAppDialog } from '../components/ExitAppDialog';
+import { HOME_TEST_IDS } from '../testIds';
+import { usePartOfDay } from '../stores/partOfDay';
+import { useHomePatients } from '../stores/useHomePatients';
 
-/**
- * Placeholder Home until the Home sprint. Its mount effect is the database
- * bootstrap trigger (ARCHITECTURE_RULES §6), which also starts the first
- * download; the bootstrap store stops a remount starting it twice.
- */
+// What the stat cards count waits on the labour module (plan C12, D1). Until then each one
+// shows the app's mark for "no value", as SummaryField and the app bar's time do.
+const NO_COUNT = '—';
+
 type Props = NativeStackScreenProps<RootStackParamList, 'Home'>;
 
+/**
+ * The Home screen (Figma 1:23472). Its mount effect is the database bootstrap trigger
+ * (ARCHITECTURE_RULES §6), which also starts the first download; the bootstrap store
+ * stops a remount starting it twice.
+ */
 export const HomeScreen: React.FC<Props> = ({ navigation }) => {
-  const { t } = useTranslation();
-  const logout = useAuthStore((s) => s.logout);
-  // Dev builds only (PR #17 review): internal alarm lines in English are not for nurses.
-  const showWakeLog = __DEV__;
-  const wakeLog = useCardWakeLog(showWakeLog);
+  const { isTablet, scale } = useResponsive();
+  const pick = (token: { phone: number; tablet: number }): number =>
+    isTablet ? scale(token.tablet) : token.phone;
+  const bottomBarSpace = useBottomBarSpace();
 
   const providerUuid = useAuthStore((s) => s.userUuid);
+  const userName = useAuthStore((s) => s.userName);
+  const partOfDay = usePartOfDay();
+  // Most urgent first. Null until the first read, which waits for the database: no
+  // patients section until then, so it does not flash in and out.
+  const patients = useHomePatients() ?? [];
   const initialiseDb = useDbBootstrapStore((s) => s.initialise);
-  const phase = useDbBootstrapStore((s) => s.phase);
-  // The legacy's first-sync dialog keeps logout out of reach (HomeActivity.java:605-613).
-  const firstSyncRunning = phase === 'preparing' || phase === 'hydrating';
-  const syncNow = useHomeStore((s) => s.syncNow);
-  const [askingLogout, setAskingLogout] = useState(false);
-  const devVisitUuid = useDbBootstrapStore((s) => s.devVisitUuid);
-  const startDevVisit = useDbBootstrapStore((s) => s.startDevVisit);
-
-  const openLiveDevVisit = async () => {
-    const visitUuid = await startDevVisit();
-    if (visitUuid) navigation.navigate('Timeline', { visitUuid });
-  };
+  const [askingExit, setAskingExit] = useState(false);
 
   useEffect(() => {
     void initialiseDb(providerUuid);
   }, [initialiseDb, providerUuid]);
 
+  // Home is the stack's root, so `navigate` pushes one screen. Never `popTo` from Home: it
+  // would replace Home, whose mount effect is the database bootstrap.
+  const goToSearch = () => {
+    if (!navigation.isFocused()) return; // while a screen opens, a tap would stack another
+    navigation.navigate('SearchPatient', { tab: 'OngoingVisits' });
+  };
+
+  // The legacy goes Add Patient → Privacy Notice → registration. Consent is SKIPPED for now
+  // (settled 2026-11-23); the screen and route stay, so restoring it changes this destination.
+  const goToAddPatient = () => {
+    if (!navigation.isFocused()) return; // never a second registration step in the stack
+    navigation.navigate('AddPatientPersonal');
+  };
+
+  // Only while Home is focused: a second quick tap, once Timeline is on top, would hand
+  // the open Timeline the other visit (navigate to the focused route's own name reuses it).
+  const openTimeline = (visitUuid: string) => {
+    if (!navigation.isFocused()) return;
+    navigation.navigate('Timeline', { visitUuid });
+  };
+
+  // Back asks first, as the legacy (HomeActivity.java:813-818). Focus-gated: the screens above
+  // Home stay mounted. Listeners run newest first, so this runs before React Navigation's own.
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        setAskingExit(true);
+        return true; // handled: the app stays open until Yes
+      });
+      return () => sub.remove();
+    }, []),
+  );
+
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>{t('home.title')}</Text>
-      <Text style={styles.note}>{t('home.note')}</Text>
-      {/* Temporary dev indicator for the card-alarm device runs: the last wake-ups and how late each was. */}
-      {showWakeLog && (
-        <View style={styles.monitorBadge}>
-          {wakeLog.length === 0 ? (
-            <Text style={styles.monitorText}>Card alarm: no wake-up yet</Text>
-          ) : (
-            wakeLog.map((line) => (
-              <Text key={line} style={styles.monitorText}>
-                {line}
-              </Text>
-            ))
-          )}
+      <ScrollView
+        testID={HOME_TEST_IDS.screen.scroll}
+        contentContainerStyle={{
+          paddingHorizontal: pick(dimens.homeScreenPadX),
+          paddingTop: pick(dimens.homeGreetingTop),
+          // The bar floats over the content: room for it, its (+) and the safe area, then a gap.
+          paddingBottom: bottomBarSpace + pick(dimens.homeSectionGap),
+        }}
+      >
+        <View testID={HOME_TEST_IDS.screen.greetingBlock}>
+          {/* No stored name: empty, as the legacy (its getChwname defaults to ''). */}
+          <HomeGreeting name={userName ?? ''} partOfDay={partOfDay} />
         </View>
-      )}
-      <View style={styles.btn}>
-        <AppButton
-          label={t('home.logout')}
-          onPress={() => setAskingLogout(true)}
-          variant="destructive"
-          disabled={firstSyncRunning}
-        />
-      </View>
-
-      <View style={styles.btn}>
-        <AppButton label={t('home.sync')} onPress={syncNow} variant="outline" />
-      </View>
-
-      {/* TEMPORARY entry to Search Patient. The bottom nav bar replaces it. */}
-      <AppButton
-        label={t('home.searchPatients')}
-        onPress={() => navigation.navigate('SearchPatient')}
-        variant="outline"
-        style={styles.pinToBottom}
-      />
-
-      {/* Development builds with EXPO_PUBLIC_DEV_SEED only: the fake patient's timeline, and the
-          live test visit (its first card as Android writes it; the card engine runs it from there). */}
-      {devVisitUuid && (
-        <>
-          <View style={styles.btn}>
-            <AppButton
-              label={t('home.devTimeline')}
-              onPress={() => navigation.navigate('Timeline', { visitUuid: devVisitUuid })}
-              variant="secondary"
+        <View
+          testID={HOME_TEST_IDS.screen.searchBlock}
+          style={{ marginTop: pick(dimens.homeGreetingGap) }}
+        >
+          <HomeSearchButton onPress={goToSearch} />
+        </View>
+        <View
+          testID={HOME_TEST_IDS.screen.statsBlock}
+          style={{ marginTop: pick(dimens.homeSectionGap) }}
+        >
+          <StatCardRow
+            patientsInCare={NO_COUNT}
+            outcomePending={NO_COUNT}
+            completedVisits={NO_COUNT}
+          />
+        </View>
+        <View
+          testID={HOME_TEST_IDS.screen.addPatientBlock}
+          style={{ marginTop: pick(dimens.homeSectionGap) }}
+        >
+          <AddPatientBanner onPress={goToAddPatient} />
+        </View>
+        <View
+          testID={HOME_TEST_IDS.screen.observationsBlock}
+          style={{ marginTop: pick(dimens.homeSectionGap) }}
+        >
+          {/* Nothing is due until the labour module gives Home a ready read (plan D6). */}
+          <ObservationsBanner dueCount={0} patientCount={0} />
+        </View>
+        {patients.length > 0 && (
+          <View
+            testID={HOME_TEST_IDS.screen.patientsBlock}
+            style={{ marginTop: pick(dimens.homePatientsTop) }}
+          >
+            <HomePatientsSection
+              patients={patients}
+              onViewAll={goToSearch}
+              onPatientPress={openTimeline}
             />
           </View>
-          <View style={styles.btn}>
-            <AppButton label={t('home.devStartVisit')} onPress={() => void openLiveDevVisit()} variant="secondary" />
-          </View>
-        </>
-      )}
+        )}
+      </ScrollView>
 
-      {/* The legacy flow is Add Patient → Privacy Notice consent →
-          registration. The consent step is SKIPPED for now (settled
-          2026-11-23): that screen is getting consent work of its own,
-          being built elsewhere, so registration is entered straight from
-          here. The screen and its route stay in place - restoring the step
-          is this one destination changing back. */}
-      <AppButton
-        label={t('home.addPatient')}
-        onPress={() => navigation.navigate('AddPatientPersonal')}
-        style={styles.btn}
-      />
+      {/* After the ScrollView, never inside it: the bar is pinned to this full-screen View,
+          and as the later sibling Android draws it over the cards and their shadows. */}
+      <BottomBar active="home" onPatients={goToSearch} onAddPatient={goToAddPatient} />
 
-      <LogoutDialog
-        visible={askingLogout}
+      <ExitAppDialog
+        visible={askingExit}
         onConfirm={() => {
-          setAskingLogout(false); // closed first, so Yes cannot run twice
-          void logout();
+          setAskingExit(false); // closed first, so it is gone when the app returns
+          BackHandler.exitApp(); // to the background, as the legacy moveTaskToBack(true)
         }}
-        onDismiss={() => setAskingLogout(false)}
+        onDismiss={() => setAskingExit(false)}
       />
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: spacing.lg, backgroundColor: colors.bg },
-  title: { ...typography.h2, color: colors.textPrimary, marginBottom: spacing.md },
-  note: { ...typography.body, color: colors.textSecondary, marginBottom: spacing.lg },
-  monitorBadge: {
-    backgroundColor: colors.inputBg,
-    borderRadius: radii.md,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-    marginBottom: spacing.lg,
-  },
-  monitorText: { ...typography.caption, color: colors.textSecondary },
-  btn: { marginTop: spacing.md },
-  pinToBottom: { marginTop: 'auto' }, // the bottom pair starts here
+  container: { flex: 1, backgroundColor: colors.white },
 });

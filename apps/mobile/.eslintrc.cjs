@@ -123,12 +123,27 @@ const NO_GLOBAL_FETCH_UNDER_SYNC = {
     'No global fetch under core/sync — the sync module orchestrates, it does not call the network. Endpoints belong in core/api/sync.api.ts (SYNC_PLAN Part 0.3).',
 };
 
-// ARCHITECTURE_RULES §11. Composed into every no-restricted-syntax entry below: a second
-// 'no-restricted-syntax' key in `rules` silently replaced this rule (fixed 2026-10-14).
+// ARCHITECTURE_RULES §11. Composed into every no-restricted-syntax entry below, except the one for
+// notifications/events.ts, which holds the app's one registration: a second 'no-restricted-syntax' key in `rules`
+// silently replaced this rule (fixed 2026-10-14). The call, a bracket call, destructuring and an alias are all refused
+// (2026-12-31). One object, because the events.ts entry removes it by identity.
 const ONE_BACKGROUND_EVENT = {
-  selector: "CallExpression[callee.property.name='onBackgroundEvent']",
+  selector:
+    "CallExpression[callee.property.name='onBackgroundEvent'], CallExpression[callee.property.value='onBackgroundEvent'], ObjectPattern > Property[key.name='onBackgroundEvent'], VariableDeclarator > MemberExpression.init[property.name='onBackgroundEvent']",
   message:
-    'onBackgroundEvent may only be registered once, in index.js — a second registration replaces the first and silently kills the other alarm chains. Add an `else if` branch for your trigger id there (ARCHITECTURE_RULES §11).',
+    'onBackgroundEvent may only be registered once, in src/core/services/notifications/events.ts — a second registration replaces the first. Add a branch there (ARCHITECTURE_RULES §11).',
+};
+
+// NOTIFICATIONS plan, decision 8 (added 2026-12-31). The import ban below (@typescript-eslint/no-restricted-imports)
+// sees only import and export statements, and no-var-requires is off, so require() and import() of notify-kit got
+// past it, written with quotes or backticks, and so did an inline type import (import('react-native-notify-kit').X).
+// This refuses all of them everywhere: the module itself uses plain imports. Composed into every
+// no-restricted-syntax entry below, the events.ts one included.
+const NOTIFY_KIT_PLAIN_IMPORT_ONLY = {
+  selector:
+    "CallExpression[callee.name='require'][arguments.0.value=/^react-native-notify-kit/], CallExpression[callee.name='require'][arguments.0.quasis.0.value.cooked=/^react-native-notify-kit/], ImportExpression[source.value=/^react-native-notify-kit/], ImportExpression[source.quasis.0.value.cooked=/^react-native-notify-kit/], TSImportType[argument.literal.value=/^react-native-notify-kit/]",
+  message:
+    'Only src/core/services/notifications may use react-native-notify-kit, and only with a plain import. Call the function that module exports for your notification (its README).',
 };
 
 // ── LABOUR_CONVENTIONS rules (added 2026-11-24) ──
@@ -193,7 +208,7 @@ const ONE_NURSE_UUID_SOURCE = {
     "Read the nurse's uuid through readWriterIdentity() from core/session/writerIdentity - the keystore is the one source (ARCHITECTURE_RULES section 6). tbl_user_credentials.creator_uuid_cred is written at login and read by nothing.",
 };
 
-const SRC_SYNTAX = [ONE_BACKGROUND_EVENT, ...DB_RULES, NO_RAW_UUID, ...ONE_CARD_WRITER, ...ONE_SOS_WRITER, ...CONFIG_SYNTAX, ONE_NURSE_UUID_SOURCE];
+const SRC_SYNTAX = [ONE_BACKGROUND_EVENT, NOTIFY_KIT_PLAIN_IMPORT_ONLY, ...DB_RULES, NO_RAW_UUID, ...ONE_CARD_WRITER, ...ONE_SOS_WRITER, ...CONFIG_SYNTAX, ONE_NURSE_UUID_SOURCE];
 
 /** @type {import("eslint").Linter.Config} */
 // Rejected dependencies; composed into the no-restricted-imports rule and its date-utils override.
@@ -279,12 +294,27 @@ module.exports = {
       { paths: [NO_DIRECT_API_CLIENT], patterns: [...REJECTED_DEPENDENCIES, ...PACKAGE_ROOT_ONLY] },
     ],
 
+    // ── notify-kit: only src/core/services/notifications may import it (NOTIFICATIONS plan, decision 8) ──
+    // On its own rule id (the @typescript-eslint copy of no-restricted-imports): the overrides below that set
+    // no-restricted-imports replace those lists for their files, and can never drop this one. Types included.
+    '@typescript-eslint/no-restricted-imports': [
+      'error',
+      {
+        patterns: [
+          {
+            group: ['react-native-notify-kit', 'react-native-notify-kit/*'],
+            message:
+              'Only src/core/services/notifications may import react-native-notify-kit. Call the function that module exports for your notification.',
+          },
+        ],
+      },
+    ],
+
     // ── Background services: one onBackgroundEvent, app-wide (ARCHITECTURE_RULES §11) ──
-    // notify-kit keeps only ONE onBackgroundEvent handler per app — registering
-    // a second silently replaces the first, which kills the other service's
-    // self-rescheduling alarm chain with no error. The single handler lives in
-    // index.js (outside src/, so this rule never fires on it); a new service
-    // adds a branch there instead of registering its own.
+    // notify-kit keeps only ONE onBackgroundEvent handler per app — registering a second silently
+    // replaces the first. The single handler is registerNotificationEvents() in
+    // src/core/services/notifications/events.ts (index.js calls it); the override for that one file
+    // drops ONE_BACKGROUND_EVENT. A new need adds a branch there instead of registering its own.
 
     // ── Architecture boundaries (ARCHITECTURE_RULES §4 · MOBILE_STACK §3) ──
     // This rule is the enforcement that lets the docs stop describing which
@@ -396,7 +426,7 @@ module.exports = {
     ],
     // ── core/db invariants (DB_CONVENTIONS — D16a) ──
     // Defined at the top of this file and composed per-override below.
-    'no-restricted-syntax': ['error', ONE_BACKGROUND_EVENT, ...DB_RULES],
+    'no-restricted-syntax': ['error', ONE_BACKGROUND_EVENT, NOTIFY_KIT_PLAIN_IMPORT_ONLY, ...DB_RULES],
   },
   overrides: [
     {
@@ -442,6 +472,7 @@ module.exports = {
         'no-restricted-syntax': [
           'error',
           ONE_BACKGROUND_EVENT,
+          NOTIFY_KIT_PLAIN_IMPORT_ONLY,
           NO_ZOD_UUID,
           NO_DIRECT_TRANSACTION,
           NO_RAW_UUID,
@@ -459,6 +490,7 @@ module.exports = {
         'no-restricted-syntax': [
           'error',
           ONE_BACKGROUND_EVENT,
+          NOTIFY_KIT_PLAIN_IMPORT_ONLY,
           NO_ZOD_UUID,
           NO_DB_CLOSE,
           NO_RAW_UUID,
@@ -481,17 +513,25 @@ module.exports = {
       },
     },
     {
+      // The app's one onBackgroundEvent is registered here, so this one file runs the set above without
+      // ONE_BACKGROUND_EVENT. After the src/core/services/** entry: an override REPLACES, the later one wins.
+      files: ['src/core/services/notifications/events.ts'],
+      rules: {
+        'no-restricted-syntax': ['error', ...SRC_SYNTAX.filter((rule) => rule !== ONE_BACKGROUND_EVENT), NO_NEW_DATE_NOW],
+      },
+    },
+    {
       // The one card writer.
       files: ['src/core/db/card.ts'],
       rules: {
-        'no-restricted-syntax': ['error', ONE_BACKGROUND_EVENT, ...DB_RULES, NO_RAW_UUID, ...ONE_SOS_WRITER, NO_NEW_DATE_NOW, ...CONFIG_SYNTAX, ONE_NURSE_UUID_SOURCE],
+        'no-restricted-syntax': ['error', ONE_BACKGROUND_EVENT, NOTIFY_KIT_PLAIN_IMPORT_ONLY, ...DB_RULES, NO_RAW_UUID, ...ONE_SOS_WRITER, NO_NEW_DATE_NOW, ...CONFIG_SYNTAX, ONE_NURSE_UUID_SOURCE],
       },
     },
     {
       // The one SOS writer.
       files: ['src/features/labour-care-guide/data/labourRepository.ts'],
       rules: {
-        'no-restricted-syntax': ['error', ONE_BACKGROUND_EVENT, ...DB_RULES, NO_RAW_UUID, ...ONE_CARD_WRITER, NO_NEW_DATE_NOW, ...CONFIG_SYNTAX, ONE_NURSE_UUID_SOURCE],
+        'no-restricted-syntax': ['error', ONE_BACKGROUND_EVENT, NOTIFY_KIT_PLAIN_IMPORT_ONLY, ...DB_RULES, NO_RAW_UUID, ...ONE_CARD_WRITER, NO_NEW_DATE_NOW, ...CONFIG_SYNTAX, ONE_NURSE_UUID_SOURCE],
       },
     },
     {
@@ -528,6 +568,11 @@ module.exports = {
       rules: {
         'no-restricted-imports': ['error', { patterns: [...REJECTED_DEPENDENCIES, ...PACKAGE_ROOT_ONLY] }],
       },
+    },
+    {
+      // The one folder that may import notify-kit, and its own tests.
+      files: ['src/core/services/notifications/**'],
+      rules: { '@typescript-eslint/no-restricted-imports': 'off' },
     },
   ],
   ignorePatterns: [

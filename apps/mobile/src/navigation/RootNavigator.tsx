@@ -1,11 +1,21 @@
 import React from 'react';
-import { NavigationContainer } from '@react-navigation/native';
+import { CommonActions, NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { RootStackParamList } from './types';
+import type { NotificationTap } from '@/core/services/notifications';
 import { useAuthStore } from '@/core/session/auth.store';
 import { ApiProgressOverlay } from '@/core/ui/ApiProgressOverlay';
 import { LowBatteryDialog } from '@/core/ui/LowBatteryDialog';
-import { brandAppBar, noHeader, patientAppBar, patientCaptureAppBar } from './screenOptions';
+import { ResetAppDialogsHost } from '@/core/ui/ResetAppDialogsHost';
+import {
+  brandAppBar,
+  noHeader,
+  noHeaderOnPurple,
+  ownHeader,
+  patientAppBar,
+  patientCaptureAppBar,
+} from './screenOptions';
+import { endRegistrationIfOffStack } from './registrationWatch';
 
 import { SplashScreen } from '@/features/auth/screens/SplashScreen';
 import { SetupScreen } from '@/features/auth/screens/SetupScreen';
@@ -23,8 +33,22 @@ import { SearchPatientScreen } from '@/features/search/screens/SearchPatientScre
 import { PregnancyDetailsScreen } from '@/features/pregnancy-details/screens/PregnancyDetailsScreen';
 import { CardCaptureScreen } from '@/features/labour-care-guide/screens/CardCaptureScreen';
 import { TimelineScreen } from '@/features/labour-care-guide/screens/TimelineScreen';
+import { EndShiftScreen } from '@/features/shift/screens/EndShiftScreen';
+import { TransferPatientsScreen } from '@/features/shift/screens/TransferPatientsScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
+
+/** Module level, not a hook: RootNavigator.test calls RootNavigator as a plain function. */
+export const navigationRef = createNavigationContainerRef<RootStackParamList>();
+
+/** Opens the screen a notification tap names: back to it if it is in the stack, otherwise on top. */
+export function openNotificationScreen(tap: NotificationTap): void {
+  if (!tap.opens || !navigationRef.isReady()) return;
+  const params = tap.buttonId === 'default' ? tap.params : { ...tap.params, button: tap.buttonId };
+  navigationRef.dispatch(CommonActions.navigate(tap.opens, params, { pop: true }));
+}
+
+const onNavigationReady = () => endRegistrationIfOffStack(navigationRef.getRootState());
 
 export const RootNavigator: React.FC = () => {
   const status = useAuthStore((s) => s.status);
@@ -33,7 +57,11 @@ export const RootNavigator: React.FC = () => {
 
   return (
     <>
-    <NavigationContainer>
+    <NavigationContainer
+      ref={navigationRef}
+      onStateChange={endRegistrationIfOffStack}
+      onReady={onNavigationReady}
+    >
       <Stack.Navigator
         // Default: no header. A group opts in with screenOptions={brandAppBar};
         // a single screen overrides its group with options={…}.
@@ -43,7 +71,9 @@ export const RootNavigator: React.FC = () => {
         // in-stack navigation between them still works either way.
         initialRouteName={needsAuthStack ? (status === 'needsSetup' ? 'Setup' : 'Login') : undefined}
       >
-        {status === 'unknown' && <Stack.Screen name="Splash" component={SplashScreen} />}
+        {status === 'unknown' && (
+          <Stack.Screen name="Splash" component={SplashScreen} options={noHeaderOnPurple} />
+        )}
 
         {/* initialRouteName is read on the first mount only, while the status is still
             'unknown'. When Splash goes, the stack opens its FIRST registered screen, so
@@ -111,6 +141,10 @@ export const RootNavigator: React.FC = () => {
             <Stack.Screen name="SearchPatient" component={SearchPatientScreen} />
             {/* Pregnancy Details, opened by Start Visit. In the group, so it gets the app bar. */}
             <Stack.Screen name="PregnancyDetails" component={PregnancyDetailsScreen} />
+            {/* End Shift. It draws its own header on white, so no app bar: ownHeader overrides the group. */}
+            <Stack.Screen name="EndShift" component={EndShiftScreen} options={ownHeader} />
+            {/* Transfer Patients To, opened by End Shift's Continue. Its own header too, so ownHeader. */}
+            <Stack.Screen name="TransferPatients" component={TransferPatientsScreen} options={ownHeader} />
             <Stack.Screen name="Timeline" component={TimelineScreen} options={patientAppBar} />
             <Stack.Screen name="CardCapture" component={CardCaptureScreen} options={patientCaptureAppBar} />
           </Stack.Group>
@@ -119,6 +153,7 @@ export const RootNavigator: React.FC = () => {
     </NavigationContainer>
     <ApiProgressOverlay />
     <LowBatteryDialog />
+    <ResetAppDialogsHost />
     </>
   );
 };

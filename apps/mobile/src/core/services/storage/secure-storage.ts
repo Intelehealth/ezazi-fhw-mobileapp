@@ -20,6 +20,8 @@ const SESSION_KEYS = {
   userUuid: 'auth.user_uuid',
   // The auth user's uuid: the obs creator, as Android's SessionManager.getCreatorID.
   creatorUuid: 'auth.creator_uuid',
+  // The logged-in user's display name, for the greeting.
+  userName: 'auth.user_name',
 } as const;
 
 /**

@@ -2,6 +2,7 @@ import '@/core/i18n';
 import { Text } from 'react-native';
 import { act, render, screen, fireEvent, waitFor } from '@testing-library/react-native';
 import { usePreventRemove } from '@react-navigation/native';
+import { discardCapturedPhoto } from '@/core/services/photo';
 import { useRegistrationDraftStore } from '../../stores/registrationDraft.store';
 import { RegistrationStepLayout } from '../RegistrationStepLayout';
 import type { RegistrationStep } from '../RegistrationStepper';
@@ -46,11 +47,12 @@ beforeEach(() => {
   // the next and a create test fails on test order.
   //
   // Every test starts WITH a draft: the guard stands down when the store is
-  // empty, so without a uuid here no test would see it armed.
+  // empty (except while a discard runs), so the tests need a uuid to see it armed.
   useRegistrationDraftStore.setState({
     mode: 'create',
     editOrigin: null,
     patientUuid: PATIENT_UUID,
+    isSaving: false,
   });
 });
 
@@ -103,6 +105,17 @@ describe('RegistrationStepLayout', () => {
 
     fireEvent.press(screen.getByRole('button', { name: 'Close' }));
     fireEvent.press(screen.getByRole('button', { name: 'No' }));
+
+    expect(screen.queryByText('Close patient registration?')).toBeNull();
+  });
+
+  it('puts the dialog away as soon as Yes is pressed', () => {
+    // Hold the discard open, so it cannot finish after the test ends.
+    (discardCapturedPhoto as jest.Mock).mockReturnValueOnce(new Promise<void>(() => {}));
+    renderLayout();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Yes' }));
 
     expect(screen.queryByText('Close patient registration?')).toBeNull();
   });
@@ -216,6 +229,119 @@ describe('RegistrationStepLayout', () => {
       // removes step 1 as well — and step 1's guard, if still armed, opened
       // its own copy of the dialog on the way out. Focus is what tells them
       // apart: only the screen on show guards the gesture.
+      expect(armedWith()).toBe(false);
+    });
+
+    it.each([
+      ['step 1 in create', 'create', 'personal', 'Close patient registration?'],
+      ['the open step in an edit', 'edit', 'address', 'Close without saving?'],
+    ] as const)('asks first when Back is pressed on %s', (_name, mode, step, question) => {
+      useRegistrationDraftStore.setState({
+        mode,
+        editOrigin: mode === 'edit' ? 'PatientRegistered' : null,
+      });
+      renderLayout(step);
+
+      const onBack = guard.mock.calls.at(-1)?.[1];
+      act(() => onBack?.({ data: { action: { type: 'GO_BACK' } } } as never));
+
+      expect(screen.getByText(question)).toBeTruthy();
+    });
+  });
+
+  describe('during a save or a discard', () => {
+    it('the X does nothing while a save is running', () => {
+      useRegistrationDraftStore.setState({ isSaving: true });
+      renderLayout();
+
+      fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+
+      expect(screen.queryByText('Close patient registration?')).toBeNull();
+    });
+
+    it('Back does nothing while a save is running', () => {
+      useRegistrationDraftStore.setState({
+        isSaving: true,
+        mode: 'edit',
+        editOrigin: 'PatientRegistered',
+        patientUuid: PATIENT_UUID,
+      });
+      renderLayout('personal');
+
+      const onBack = guard.mock.calls.at(-1)?.[1];
+      act(() => onBack?.({ data: { action: { type: 'GO_BACK' } } } as never));
+
+      // An edit asks with the edit wording, so that is the text that must not show.
+      expect(screen.queryByText('Close without saving?')).toBeNull();
+    });
+
+    it('Back does nothing once Yes was pressed', () => {
+      (discardCapturedPhoto as jest.Mock).mockReturnValueOnce(new Promise<void>(() => {}));
+      renderLayout('personal');
+      fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+      fireEvent.press(screen.getByRole('button', { name: 'Yes' }));
+
+      // The discard has emptied the store, so only the discard's own flag can hold the dialog back.
+      const onBack = guard.mock.calls.at(-1)?.[1];
+      act(() => onBack?.({ data: { action: { type: 'GO_BACK' } } } as never));
+
+      expect(screen.queryByText('Close patient registration?')).toBeNull();
+    });
+
+    it('a second Yes does nothing while the discard runs', async () => {
+      useRegistrationDraftStore.setState({
+        mode: 'edit',
+        editOrigin: 'PatientRegistered',
+        patientUuid: PATIENT_UUID,
+      });
+      // A real delete is slower than a second run; hold it open so the second run finishes first.
+      let finishTheDelete: () => void = () => {};
+      (discardCapturedPhoto as jest.Mock).mockReturnValueOnce(
+        new Promise<void>((resolve) => {
+          finishTheDelete = resolve;
+        }),
+      );
+      renderLayout('personal');
+      fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+      const yes = screen.getByRole('button', { name: 'Yes' });
+
+      // One act, so both taps land before the screen redraws: only the ref can stop the second.
+      act(() => {
+        fireEvent.press(yes);
+        fireEvent.press(yes);
+      });
+      await act(async () => {});
+      await act(async () => {
+        finishTheDelete();
+      });
+
+      // A second run would read the cleared store and send the edit to Home.
+      await waitFor(() =>
+        expect(mockPopTo).toHaveBeenCalledWith('PatientRegistered', { patientUuid: PATIENT_UUID }),
+      );
+      expect(mockPopTo).not.toHaveBeenCalledWith('Home');
+    });
+
+    it('holds Back on step 2 once Yes was pressed', () => {
+      (discardCapturedPhoto as jest.Mock).mockReturnValueOnce(new Promise<void>(() => {}));
+      renderLayout('address');
+
+      expect(armedWith()).toBe(false);
+
+      fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+      fireEvent.press(screen.getByRole('button', { name: 'Yes' }));
+
+      expect(armedWith()).toBe(true);
+    });
+
+    // Once the discard ends the layout leaves; a guard still armed would block its own popTo.
+    it('stands the guard down once the discard has finished', async () => {
+      renderLayout('address');
+
+      fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+      fireEvent.press(screen.getByRole('button', { name: 'Yes' }));
+
+      await waitFor(() => expect(mockPopTo).toHaveBeenCalledWith('Home'));
       expect(armedWith()).toBe(false);
     });
   });

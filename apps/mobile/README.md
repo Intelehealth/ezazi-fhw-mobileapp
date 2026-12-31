@@ -29,6 +29,8 @@ eLCG mobile app for the FHW (Frontline Health Worker / Nurse). Built with **Reac
 nvm use                 # node 20
 npm install
 cp .env.example .env    # then edit (EXPO_PUBLIC_AUTH_GATEWAY_URL etc.)
+# copy google-services.json (the legacy Android app's app/google-services.json) into this folder:
+# Firebase push needs it, prebuild fails without it, and it is gitignored (never commit it)
 npm start               # opens Expo Dev Tools
 # or
 npm run android
@@ -64,12 +66,13 @@ src/
 │   ├── useCases/        #   local writes: child row + its parent's dirty flag, one transaction
 │   └── utils/           #   logger, calendar, base64, permissions, toast
 ├── features/            # one folder per feature; may import core/*, @ezazi/*, itself
-│   ├── auth/            #   screens/ components/ data/  (Sprint 42)
-│   ├── home/            #   screens/
+│   ├── auth/            #   screens/ components/ domain/ data/ stores/  (Sprint 42)
+│   ├── home/            #   screens/ components/ domain/ data/ stores/
 │   ├── patient/         #   registration, profile, Start Visit
 │   ├── search/          #   patient search
 │   ├── labour-care-guide/ # labour care guide
-│   └── pregnancy-details/ # admission form, opened by Start Visit
+│   ├── pregnancy-details/ # admission form, opened by Start Visit
+│   └── shift/           #   End Shift: pick patients, pick a nurse, the handover dialogs
 ├── navigation/          # RootNavigator — the only layer that may import a screen
 └── types/               # ambient declarations only (process.d.ts)
 ```

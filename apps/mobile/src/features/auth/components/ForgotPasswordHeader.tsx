@@ -2,11 +2,11 @@ import React, { useRef, useState } from 'react';
 import {
   Image,
   Platform,
-  StatusBar,
   StyleSheet,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { AppIcon } from '@/core/ui/icons';
 import { Text } from '@/core/ui/Text';
@@ -60,10 +60,10 @@ export const ForgotPasswordHeader: React.FC<ForgotPasswordHeaderProps> = ({
   const titleRowRef = useRef<View>(null);
   const [titleRowWindowY, setTitleRowWindowY] = useState<number | null>(null);
 
-  // Phone only: push below the status bar to avoid overlap (mirrors the old WaveHeader).
-  const statusBarH = !isTablet && Platform.OS === 'android'
-    ? (StatusBar.currentHeight ?? dimens.statusBarFallback)
-    : 0;
+  // Phone only: push below the status bar to avoid overlap (mirrors the old WaveHeader). The
+  // safe-area top, not StatusBar.currentHeight, which is 0 when read before Android measures the bars.
+  const insets = useSafeAreaInsets();
+  const statusBarH = !isTablet && Platform.OS === 'android' ? insets.top : 0;
 
   const logoH = isTablet ? scale(44) : dimens.authLogoHeight;
   const logoW = logoH * LOGO_ASPECT;

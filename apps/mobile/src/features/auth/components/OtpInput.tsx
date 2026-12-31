@@ -7,7 +7,7 @@ import {
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { colors, dimens, fontSizes, spacing } from '@/core/config/theme';
-import { Text } from '@/core/ui/Text';
+import { MAX_TEXT_SCALE, Text } from '@/core/ui/Text';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
 
 /**
@@ -56,6 +56,7 @@ export const OtpInput: React.FC<OtpInputProps> = ({
     >
       {/* Hidden input — positioned off-screen so it can still receive focus */}
       <TextInput
+        maxFontSizeMultiplier={MAX_TEXT_SCALE}
         ref={inputRef}
         style={styles.hidden}
         value={value}

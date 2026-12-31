@@ -205,3 +205,7 @@ CLAUDE.md
 # Gradle's own build cache inside the local native modules. Binary lock and
 # hash files, rewritten by every build, and never useful to anyone else.
 modules/*/android/.gradle/
+
+# Firebase config (push): copied by hand from the legacy app and never committed, like the legacy.
+# The Firebase plugin copies it into android/app at prebuild.
+google-services.json

@@ -1,9 +1,26 @@
 import '@/core/i18n';
-import { Image } from 'react-native';
+import { Image, useWindowDimensions } from 'react-native';
 import { render, screen } from '@testing-library/react-native';
 import { AppIcon } from '@/core/ui/icons';
 import { PatientIdentityCard } from '../PatientIdentityCard';
 import { NO_VALUE } from '../SummaryField';
+
+// The real window by default (jest's: 750 wide, font scale 2); a test may set the normal font size.
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => {
+  const actual = jest.requireActual('react-native/Libraries/Utilities/useWindowDimensions');
+  return { __esModule: true, default: jest.fn(actual.default) };
+});
+
+const windowMock = useWindowDimensions as unknown as jest.Mock;
+const realWindow = windowMock.getMockImplementation();
+
+afterEach(() => {
+  windowMock.mockImplementation(realWindow);
+});
+
+/** Jest's own window (750 wide) at the phone's normal font size. */
+const setNormalFontSize = () =>
+  windowMock.mockReturnValue({ width: 750, height: 1334, scale: 2, fontScale: 1 });
 
 const NAME = 'Shravani Manish Lande';
 const PHOTO = 'file:///patient-photos/abc.jpg';
@@ -128,6 +145,23 @@ describe('PatientIdentityCard', () => {
       // One code point, two UTF-16 units. `part[0]` would give the high
       // surrogate on its own and this would read a replacement box instead.
       expect(screen.getByText('𐌀P')).toBeTruthy();
+    });
+
+    // A wide pair at a large font size is wider than the tablet circle, which clips.
+    it('keeps the initials on one line and lets them shrink to fit', () => {
+      render(<PatientIdentityCard name="Wanda Wills" patientId="N/A" photoPath={null} />);
+
+      const letters = screen.getByText('WW');
+
+      expect(letters.props.numberOfLines).toBe(1);
+      expect(letters.props.adjustsFontSizeToFit).toBe(true);
+    });
+
+    it('keeps the initials at full size at the normal font size', () => {
+      setNormalFontSize();
+      render(<PatientIdentityCard name="Wanda Wills" patientId="N/A" photoPath={null} />);
+
+      expect(screen.getByText('WW').props.adjustsFontSizeToFit).toBe(false);
     });
 
     /**

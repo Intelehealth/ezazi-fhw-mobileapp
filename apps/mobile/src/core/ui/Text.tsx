@@ -1,6 +1,15 @@
 import React from 'react';
-import { Text as RNText, StyleSheet } from 'react-native';
+import { Text as RNText, StyleSheet, useWindowDimensions } from 'react-native';
 import type { TextProps } from 'react-native';
+
+/** The most the phone's font-size setting may grow a font size, app-wide. */
+export const MAX_TEXT_SCALE = 1.3;
+
+/**
+ * True when the phone's font size is above normal. React Native's shrink-to-fit rounds each
+ * size step down, so it can draw text smaller even when it fits: our labels turn it on only then.
+ */
+export const useShrinkToFit = (): boolean => (useWindowDimensions()?.fontScale || 1) > 1;
 
 /**
  * App-wide Text, in Lato. Loaded faces are 400, 700 and 900 (App.tsx): 900+ is
@@ -18,8 +27,13 @@ export const Text: React.FC<TextProps> = ({ style, ...props }) => {
   const flat = StyleSheet.flatten(style);
   const fontFamily = latoFace(flat?.fontWeight);
 
+  // Android caps only the font size: above 1.3, line height and letter spacing still grow
+  // (accepted). allowFontScaling={false} gets no cap; a caller's own cap wins, as on inputs.
+  const cap: Partial<TextProps> =
+    props.allowFontScaling === false ? {} : { maxFontSizeMultiplier: MAX_TEXT_SCALE };
+
   // A caller's own fontFamily wins. Otherwise the weight is carried by the font
   // file alone — Android falls back to Roboto if fontWeight is also set.
-  if (flat?.fontFamily) return <RNText {...props} style={style} />;
-  return <RNText {...props} style={[style, { fontFamily, fontWeight: 'normal' }]} />;
+  if (flat?.fontFamily) return <RNText {...cap} {...props} style={style} />;
+  return <RNText {...cap} {...props} style={[style, { fontFamily, fontWeight: 'normal' }]} />;
 };

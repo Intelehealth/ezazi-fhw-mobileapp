@@ -15,7 +15,7 @@ import { pullData, pushData } from '@/core/api/sync.api';
 import { deleteArchive, downloadPullArchive } from '@/core/api/syncArchive.api';
 import { createTestDb, type TestDb } from '@/core/db/__tests__/helpers/testDb';
 import { APP_STATE_ID } from '@/core/db/init';
-import { appStateRepo } from '@/core/db/repositories';
+import { appStateRepo, imageRepo } from '@/core/db/repositories';
 import { PULL_EPOCH } from '@/core/db/repositories/appState';
 import { appState, patient, patientAttribute } from '@/core/db/schema';
 import { SYNC_CLEAN, SYNC_DIRTY, VOIDED_NO } from '@/core/db/syncFlags';
@@ -29,6 +29,7 @@ import { pullAllPages } from '../pullAllPages';
 import { readPullArchive } from '../readPullArchive';
 import { withRetry } from '../retry';
 import {
+  hasPendingPush,
   initialSync,
   periodicSync,
   pushBeforeReset,
@@ -646,6 +647,26 @@ describe('syncUtils', () => {
       expect(walkPages).not.toHaveBeenCalled();
     });
 
+    it('tells its caller once the rows are through, before the photos', async () => {
+      const onRowsSent = jest.fn(() => expect(pushPhotos).not.toHaveBeenCalled());
+
+      const result = await pushBeforeReset(onRowsSent);
+
+      expect(result).toBe(true);
+      expect(onRowsSent).toHaveBeenCalledTimes(1);
+      expect(pushPhotos).toHaveBeenCalledTimes(1);
+    });
+
+    it('never tells its caller when the push call failed', async () => {
+      insertDirtyPatient(PATIENT_UUID);
+      sendPush.mockResolvedValue(failure(new ServerError()));
+      const onRowsSent = jest.fn();
+
+      await pushBeforeReset(onRowsSent);
+
+      expect(onRowsSent).not.toHaveBeenCalled();
+    });
+
     it('stops before the photos when the push call got no reply', async () => {
       insertDirtyPatient(PATIENT_UUID);
       sendPush.mockResolvedValue(failure(new NetworkError()));
@@ -749,6 +770,44 @@ describe('syncUtils', () => {
       await Promise.all([held, reset, queued]);
 
       expect(sendPush).toHaveBeenCalledTimes(3);
+    });
+  });
+
+  describe('hasPendingPush', () => {
+    it('says no when no row and no photo waits', async () => {
+      await expect(hasPendingPush()).resolves.toBe(false);
+      expect(sendPush).not.toHaveBeenCalled();
+    });
+
+    it('says yes when a patient waits to be sent', async () => {
+      mockDb
+        .insert(patient)
+        .values({
+          uuid: PATIENT_UUID,
+          first_name: 'Asha',
+          last_name: 'Patil',
+          voided: VOIDED_NO,
+          sync: SYNC_DIRTY,
+        })
+        .run();
+
+      await expect(hasPendingPush()).resolves.toBe(true);
+    });
+
+    it('says yes when only a profile photo waits', async () => {
+      imageRepo.upsertProfileImage(
+        { patientUuid: PATIENT_UUID, imagePath: 'file:///p.jpg' },
+        mockDb,
+      );
+
+      await expect(hasPendingPush()).resolves.toBe(true);
+    });
+
+    // Then the push runs, fails and says so: Sync Failed, never No Pending Data.
+    it('says yes when the location uuid is missing', async () => {
+      readLocation.mockResolvedValue(null);
+
+      await expect(hasPendingPush()).resolves.toBe(true);
     });
   });
 });

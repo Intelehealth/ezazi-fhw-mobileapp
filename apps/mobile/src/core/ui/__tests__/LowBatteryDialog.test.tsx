@@ -8,12 +8,6 @@ import { logger } from '@/core/utils/logger';
 
 import { LowBatteryDialog } from '../LowBatteryDialog';
 
-jest.mock('react-native-notify-kit', () => ({
-  __esModule: true,
-  default: { onForegroundEvent: jest.fn(() => jest.fn()) },
-  EventType: { DELIVERED: 3 },
-}));
-
 jest.mock('@/core/services/batteryGuard/batteryGuard', () => ({
   startBatteryGuard: jest.fn().mockResolvedValue(undefined),
   stopBatteryGuard: jest.fn().mockResolvedValue(undefined),

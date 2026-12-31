@@ -257,33 +257,106 @@
   "appBar": {
     "lastRefreshed": "Last Refreshed",
     "a11y": {
-      "menu": "Open menu"
+      "menu": "Open menu",
+      "sync": "Sync now"
     }
   },
   "home": {
-    "title": "Home",
-    "note": "Logged in. Active cases will appear here.",
-    "logout": "Log-out",
-    "addPatient": "Add Patient",
-    "searchPatients": "Search Patients",
-    "sync": "Refresh",
-    "logoutConfirm": "Are you sure you want to Logout?",
+    "logoutTitle": "Logout of eZazi?",
+    "logoutMessage": "You will need to sign in again to continue. Patient records and saved drafts stay on this device.",
+    "logoutGoBack": "Go Back",
+    "logoutButton": "Logout",
     "yes": "Yes",
-    "devTimeline": "Open test patient timeline (dev)",
-    "devStartVisit": "Start live test patient visit (dev)"
+    "exitConfirm": "Are you sure you want to EXIT?",
+    "greetingMorning": "Good morning, {{name}}",
+    "greetingAfternoon": "Good afternoon, {{name}}",
+    "greetingEvening": "Good evening, {{name}}",
+    "searchPlaceholder": "Search patient by name or patient ID",
+    "statPatientsInCare": "Patients in care",
+    "statOutcomePending": "Outcome Pending",
+    "statCompletedVisit": "Completed Visit",
+    "addPatientBanner": "Add patient",
+    "observationsDue_one": "{{count}} Observation due now",
+    "observationsDue_other": "{{count}} Observations due now",
+    "patientsCount_one": "{{count}} Patient",
+    "patientsCount_other": "{{count}} Patients",
+    "viewAlerts": "View alerts",
+    "noObservations": "No observations scheduled",
+    "patientsSectionTitle": "PATIENTS",
+    "patientsSectionNote": "(in care)",
+    "viewAll": "View all",
+    "patientIdAge": "{{id}} · Age\u00a0:\u00a0{{age}}",
+    "patientAge": "Age : {{age}}",
+    "bedNumber": "Bed No : {{bed}}",
+    "stage": "Stage {{stage}}",
+    "observationDue": "Observation due",
+    "dueNow": "DUE NOW",
+    "dueInMinutes": "IN {{minutes}} MIN"
   },
   "resetApp": {
     "menuItem": "Reset app",
-    "networkErrorTitle": "Network Error",
-    "networkError": "You are not connected to the internet. Please try again later.",
-    "syncing": "Syncing App..",
-    "syncFailedTitle": "Error",
-    "syncFailed": "Sync Failed! Please try again later.",
-    "confirm": "Are you sure you want to reset app?",
-    "yes": "Yes",
-    "ok": "OK",
-    "resetting": "Resetting App",
-    "done": "App Reset is done!"
+    "askTitle": "Reset App?",
+    "askMessage": "All pending data will be synced before you exit the application. Please ensure you have an active internet connection.",
+    "askNote": "Note : Patient records and app data will be deleted from this phone.",
+    "goBack": "Go Back",
+    "syncAndExit": "Sync & Exit",
+    "syncingTitle": "Syncing Your Data",
+    "syncingMessage": "Please wait while we sync your pending data.",
+    "syncingNote": "Keep eZazi open until syncing finishes.",
+    "syncedTitle": "Data Synced Successfully",
+    "syncedMessage": "All your pending data has been synced. You can now safely exit the application.",
+    "exitApp": "Exit App",
+    "failedTitle": "Sync Failed",
+    "failedMessage": "Some data could not be synced. Check your internet connection and try again.",
+    "failedNote": "Pending data is kept on this device. The app has not exited.",
+    "retrySync": "Retry Sync",
+    "nothingTitle": "No Pending Data",
+    "nothingMessage": "All your data is already synced. Would you like to exit the application?"
+  },
+  "menu": {
+    "resetAppDescription": "clear local data and restart the app",
+    "logoutTitle": "Logout",
+    "logoutDescription": "Sign out from your account",
+    "endShiftTitle": "End Shift",
+    "endShiftDescription": "Complete your current shift",
+    "endShiftOfflineTitle": "Internet connection lost!",
+    "endShiftOfflineMessage": "You can access patient records, but adding or updating information is not possible until you are back online.",
+    "endShiftOfflineOk": "Ok"
+  },
+  "bottomBar": {
+    "home": "Home",
+    "patients": "Patients",
+    "alerts": "Alerts",
+    "profile": "Profile",
+    "a11y": {
+      "addPatient": "Add patient"
+    }
+  },
+  "endShift": {
+    "title": "End Shift",
+    "subtitle": "Select the active patients you want to hand over to another Health Worker before ending your shift.",
+    "activePatients_one": "{{count}} active patient",
+    "activePatients_other": "{{count}} active patients",
+    "selected_one": "{{count}} selected",
+    "selected_other": "{{count}} selected",
+    "stage": "Stage {{stage}}",
+    "transferTitle": "Transfer Patients To",
+    "transferSubtitle": "Select the Health Worker who will take responsibility for the selected patients.",
+    "confirmTitle": "Confirm Patient Handover",
+    "confirmMessage": "Please review the selected patients and receiving Health Worker before confirming the handover.",
+    "receivingHeading": "Receiving Health Worker",
+    "patientsHeading": "Patients to be Transferred",
+    "goBack": "Go Back",
+    "confirmHandover": "Confirm Handover",
+    "transferringTitle": "Transferring Patients",
+    "transferringMessage": "Please wait while the selected patients are transferred.",
+    "successTitle": "Handover Successful",
+    "successMessage": "Selected patients have been successfully transferred to {{name}}.",
+    "logout": "Logout",
+    "a11y": {
+      "searchPatients": "Search patients",
+      "searchHealthWorkers": "Search health workers"
+    }
   },
   "biometric": {
     "prompt": "Authenticate to unlock eZAZI"
@@ -676,6 +749,18 @@
     "channelName": "New observation cards",
     "title": "Alert!",
     "body": "Time to collect the History data!"
+  },
+  "notifications": {
+    "serverMessage": {
+      "channelName": "Messages"
+    },
+    "patientsShifted": {
+      "channelName": "Patients shifted to you",
+      "titleOne": "New patient shifted to you",
+      "titleMany": "New patients shifted to you",
+      "bodyOne": "{{nurse}} has shifted a patient to you",
+      "bodyMany": "{{nurse}} has shifted some patients to you"
+    }
   },
   "dialog": {
     "a11y": {

@@ -104,6 +104,7 @@ beforeEach(() => {
     editOrigin: null,
     startedAt: null,
     isSaving: false,
+    endAfterSave: false,
   });
 });
 
@@ -204,6 +205,16 @@ describe('startEditing', () => {
       address: ADDRESS,
       startedAt: null,
     });
+  });
+
+  // A flag left on would end the first failed edit save while the edit screen is still open.
+  it('opens the edit with endAfterSave off', () => {
+    useRegistrationDraftStore.setState({ endAfterSave: true });
+    loadDraft.mockReturnValue({ personal: PERSONAL, address: ADDRESS });
+
+    store().startEditing(EXISTING_PATIENT, 'PatientRegistered');
+
+    expect(store().endAfterSave).toBe(false);
   });
 
   it('returns false and touches nothing when there is no such patient', () => {
@@ -338,6 +349,94 @@ describe('discardRegistration', () => {
   });
 });
 
+describe('discardRegistration, clear first', () => {
+  it('clears the draft before the photo deletes finish', async () => {
+    store().startRegistration({ mode: 'create' });
+
+    const ending = store().discardRegistration();
+
+    expect(store().patientUuid).toBeNull();
+    await ending;
+    expect(discardCapture).toHaveBeenCalledWith(FIRST_UUID);
+    expect(deletePhoto).toHaveBeenCalledWith(FIRST_UUID);
+  });
+
+  it('a registration started at once keeps its new uuid', async () => {
+    store().startRegistration({ mode: 'create' });
+    const ending = store().discardRegistration();
+    mintedUuid.mockReturnValue(SECOND_UUID);
+
+    store().startRegistration({ mode: 'create' });
+    await ending;
+
+    expect(store().patientUuid).toBe(SECOND_UUID);
+    // The old clean-up named only the old uuid, never the new one.
+    expect(discardCapture.mock.calls).toEqual([[FIRST_UUID]]);
+    expect(deletePhoto.mock.calls).toEqual([[FIRST_UUID]]);
+  });
+});
+
+describe('endIfScreensGone', () => {
+  it('does nothing when no draft is held', () => {
+    store().endIfScreensGone();
+
+    expect(discardCapture).not.toHaveBeenCalled();
+    expect(deletePhoto).not.toHaveBeenCalled();
+    expect(store().endAfterSave).toBe(false);
+  });
+
+  it('ends a new-patient draft and deletes its files', async () => {
+    store().startRegistration({ mode: 'create' });
+
+    store().endIfScreensGone();
+
+    expect(store().patientUuid).toBeNull();
+    await waitFor(() => expect(deletePhoto).toHaveBeenCalledWith(FIRST_UUID));
+    expect(discardCapture).toHaveBeenCalledWith(FIRST_UUID);
+  });
+
+  it('ends an edit draft and never deletes the saved photo', async () => {
+    loadDraft.mockReturnValue({ personal: PERSONAL, address: ADDRESS });
+    store().startEditing(EXISTING_PATIENT, 'PatientProfile');
+
+    store().endIfScreensGone();
+
+    expect(store().mode).toBe('create');
+    expect(store().patientUuid).toBeNull();
+    await waitFor(() => expect(discardCapture).toHaveBeenCalledWith(EXISTING_PATIENT));
+    expect(deletePhoto).not.toHaveBeenCalled();
+  });
+
+  it('ends a leftover half with no uuid', () => {
+    useRegistrationDraftStore.setState({ personal: PERSONAL });
+
+    store().endIfScreensGone();
+
+    expect(store().personal).toBeNull();
+  });
+
+  it('ends a leftover address half with no uuid', () => {
+    useRegistrationDraftStore.setState({ address: ADDRESS });
+
+    store().endIfScreensGone();
+
+    expect(store().address).toBeNull();
+  });
+
+  it('opens the next Add patient as a new patient after an edit was left behind', () => {
+    loadDraft.mockReturnValue({ personal: PERSONAL, address: ADDRESS });
+    store().startEditing(EXISTING_PATIENT, 'PatientProfile');
+
+    store().endIfScreensGone();
+    mintedUuid.mockReturnValue(SECOND_UUID);
+    store().startRegistration({ mode: 'create' });
+
+    expect(store().mode).toBe('create');
+    expect(store().patientUuid).toBe(SECOND_UUID);
+    expect(store().personal).toBeNull();
+  });
+});
+
 describe('the session ending', () => {
   it('clears the draft when the session ends', async () => {
     useAuthStore.setState({ status: 'authenticated' });
@@ -345,8 +444,8 @@ describe('the session ending', () => {
 
     useAuthStore.setState({ status: 'needsLogin' });
 
-    // The discard runs unawaited and takes several hops, so wait for it. A
-    // single await can resolve before it does.
+    // The discard clears the draft before its first await, so this passes on the
+    // first check. Only the photo deletes after the clear run unawaited.
     await waitFor(() => expect(store().patientUuid).toBeNull());
   });
 
@@ -360,6 +459,35 @@ describe('the session ending', () => {
     // here at once.
     expect(discardCapture).not.toHaveBeenCalled();
     expect(store().patientUuid).toBe(FIRST_UUID);
+  });
+
+  it('waits for a running save before it ends the draft', async () => {
+    useAuthStore.setState({ status: 'authenticated' });
+    let finishTheWrite: () => void = () => {};
+    save.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        finishTheWrite = resolve;
+      }),
+    );
+    // Set here: the beforeEach that sets these belongs to the submitRegistration describe.
+    isCaptured.mockReturnValue(true);
+    commit.mockResolvedValue(SAVED_PHOTO);
+    sync.mockResolvedValue(undefined);
+    store().startRegistration({ mode: 'create' });
+    store().setPersonal(PERSONAL);
+    store().setAddress(ADDRESS);
+
+    const saving = store().submitRegistration();
+    useAuthStore.setState({ status: 'needsLogin' });
+
+    expect(store().patientUuid).toBe(FIRST_UUID);
+    expect(deletePhoto).not.toHaveBeenCalled();
+
+    finishTheWrite();
+    await saving;
+
+    expect(store().patientUuid).toBeNull();
+    expect(deletePhoto).not.toHaveBeenCalled();
   });
 });
 
@@ -485,6 +613,16 @@ describe('submitRegistration', () => {
     await store().submitRegistration();
 
     expect(store().editOrigin).toBeNull();
+  });
+
+  // Left in edit, the next Add patient would keep the cleared edit and refuse to save.
+  it('puts the draft back in create mode after an edit saves', async () => {
+    loadDraft.mockReturnValue({ personal: PERSONAL, address: ADDRESS });
+    store().startEditing(EXISTING_PATIENT, 'PatientRegistered');
+
+    await store().submitRegistration();
+
+    expect(store().mode).toBe('create');
   });
 
   it('returns the uuid even though the draft no longer holds it', async () => {
@@ -677,5 +815,48 @@ describe('submitRegistration', () => {
     const result = await store().submitRegistration();
 
     expect(result).toEqual({ ok: true, patientUuid: FIRST_UUID });
+  });
+
+  it('keeps the draft while a save runs, then clears it when the save succeeds', async () => {
+    let finishTheWrite: () => void = () => {};
+    save.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        finishTheWrite = resolve;
+      }),
+    );
+    readyToSave();
+
+    const saving = store().submitRegistration();
+    store().endIfScreensGone();
+
+    expect(store().patientUuid).toBe(FIRST_UUID);
+    expect(store().endAfterSave).toBe(true);
+    expect(deletePhoto).not.toHaveBeenCalled();
+
+    finishTheWrite();
+
+    await expect(saving).resolves.toEqual({ ok: true, patientUuid: FIRST_UUID });
+    expect(store().patientUuid).toBeNull();
+    expect(store().endAfterSave).toBe(false);
+    // The saved patient's photo stays.
+    expect(deletePhoto).not.toHaveBeenCalled();
+  });
+
+  it('discards the draft when a save fails after its screens left', async () => {
+    let failTheWrite: (e: Error) => void = () => {};
+    save.mockReturnValueOnce(
+      new Promise<void>((_, reject) => {
+        failTheWrite = reject;
+      }),
+    );
+    readyToSave();
+
+    const saving = store().submitRegistration();
+    store().endIfScreensGone();
+    failTheWrite(new Error('disk'));
+
+    await expect(saving).resolves.toEqual({ ok: false, reason: 'failed' });
+    await waitFor(() => expect(store().patientUuid).toBeNull());
+    expect(discardCapture).toHaveBeenCalledWith(FIRST_UUID);
   });
 });

@@ -32,7 +32,7 @@ from Recents, locked, or untouched for hours. The card rules themselves are in `
 
 | File | Role |
 |---|---|
-| `index.ts` | `useMonitorService(enabled)`: start on login, stop on logout only (not on unmount), scan on return to the app; `useCardWakeLog()` for the Home debug badge. |
+| `index.ts` | `useMonitorService(enabled)`: start on login, stop on logout only (not on unmount), scan on return to the app; `useCardWakeLog()` (it fed the Home debug badge; Home stopped showing it on 2026-12-25, Home Screen U10, so nothing calls it now). |
 | `cardScheduler.ts` | `scanAndRearm(reason, dueAt)`: scan, rescans, arm the alarm clock and the watchdog; one call at a time; wake log line. |
 | `cardScanTask.ts` | The `CardScan` task: wait to the due second, scan and re-arm; the battery alarm runs `handleBatteryWake`. |
 | `cardAlarmNative.ts` | Typed wrapper of the native module (null where it is not built in). |
@@ -127,7 +127,7 @@ Recorded from the code comments written at the time. Devices: an emulator and a 
 |---|---|---|
 | `MONITOR_TICK_INTERVAL_MS` | 5 s | Foreground freshness only — choose with the UI. |
 | `MONITOR_TRIGGER_INTERVAL_MINUTES` | 1 min, self-rescheduling `TimestampTrigger` | **1 min, kept** (decided 2026-10-23): Android scans every minute because each visit is at its own point in its schedule, and pre-sync is due one minute before a card. |
-| Debug badge on `HomeScreen` | Shown | Remove (or `__DEV__` only). |
+| Debug badge on `HomeScreen` | Removed from Home (2026-12-25, Home Screen U10) | Removed. |
 | `logger.debug` per tick | On | Already a no-op when `APP_ENV=production`. |
 
 <!-- Superseded 2026-10-23: production trigger cadence was "15/30 min (Stage 2/1). These clear

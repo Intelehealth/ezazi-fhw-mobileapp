@@ -21,6 +21,8 @@ export const env = {
   PORTAL_URL: servers.portalUrl,
   WEBRTC_URL: servers.webrtcUrl,
   CONFIG_URL: servers.configUrl,
+  /** The :3004 socket and user-settings server (the push token) — see ServerUrls.socketUrl. */
+  SOCKET_URL: servers.socketUrl,
 
   APP_ENV,
 

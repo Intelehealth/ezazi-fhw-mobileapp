@@ -44,6 +44,7 @@ describe('client profiles: every field, exactly', () => {
           webrtcUrl: 'http://localhost:3003',
           configUrl: 'https://erevamp.intelehealth.org:3004',
           serverUrl: 'https://erevamp.intelehealth.org',
+          socketUrl: 'https://erevamp.intelehealth.org:3004',
         },
         preview: {
           authGatewayUrl: 'https://staging-auth.ezazi.example.org',
@@ -51,6 +52,7 @@ describe('client profiles: every field, exactly', () => {
           webrtcUrl: 'https://staging-webrtc.ezazi.example.org',
           configUrl: 'https://staging-config.ezazi.example.org',
           serverUrl: 'https://erevamp.intelehealth.org',
+          socketUrl: 'https://erevamp.intelehealth.org:3004',
         },
         production: {
           authGatewayUrl: 'https://auth.ezazi.example.org',
@@ -58,6 +60,7 @@ describe('client profiles: every field, exactly', () => {
           webrtcUrl: 'https://webrtc.ezazi.example.org',
           configUrl: 'https://config.ezazi.example.org',
           serverUrl: 'https://ezazi.intelehealth.org',
+          socketUrl: 'https://ezazi.intelehealth.org:3004',
         },
       },
       branding: { showPoweredByLogo: true },
@@ -90,6 +93,7 @@ describe('client profiles: every field, exactly', () => {
           webrtcUrl: 'http://localhost:3003',
           configUrl: 'https://erevamp.intelehealth.org:3004',
           serverUrl: 'https://erevamp.intelehealth.org',
+          socketUrl: 'https://erevamp.intelehealth.org:3004',
         },
         preview: {
           authGatewayUrl: 'https://erevamp.intelehealth.org:3030',
@@ -97,6 +101,7 @@ describe('client profiles: every field, exactly', () => {
           webrtcUrl: 'https://staging-webrtc.nepal.example.org',
           configUrl: 'https://staging-config.nepal.example.org',
           serverUrl: 'https://erevamp.intelehealth.org',
+          socketUrl: 'https://erevamp.intelehealth.org:3004',
         },
         production: {
           authGatewayUrl: 'https://auth.nepal.example.org',
@@ -104,6 +109,7 @@ describe('client profiles: every field, exactly', () => {
           webrtcUrl: 'https://webrtc.nepal.example.org',
           configUrl: 'https://config.nepal.example.org',
           serverUrl: 'https://nepalezazi.intelehealth.org',
+          socketUrl: 'https://nepalezazi.intelehealth.org:3004',
         },
       },
       branding: { showPoweredByLogo: false },

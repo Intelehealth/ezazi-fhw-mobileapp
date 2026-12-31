@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { colors, dimens, spacing } from '@/core/config/theme';
-import { Text } from '@/core/ui/Text';
+import { MAX_TEXT_SCALE, Text } from '@/core/ui/Text';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
 import type { ProviderSummary } from '../stores/useFacilityDoctors';
 import { AltArrowDownIcon } from './icons/AltArrowDownIcon';
@@ -99,6 +99,7 @@ export const PregnancyDetailsDoctorField: React.FC<PregnancyDetailsDoctorFieldPr
             <MagnifierIcon size={iconSize} color={colors.primaryTextFigma} />
           </View>
           <TextInput
+            maxFontSizeMultiplier={MAX_TEXT_SCALE}
             ref={inputRef}
             style={[styles.input, { fontSize: fs('input') }]}
             value={open ? query : selectedName}

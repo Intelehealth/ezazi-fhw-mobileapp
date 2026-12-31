@@ -27,7 +27,7 @@ Here the two halves are named and separate:
 ```
 domain/        personalInfoForm.schema.ts   addressInfoForm.schema.ts
                addressMaster.ts  +  state_district_tehsil.json
-stores/        registrationDraft.store.ts   { mode, patientUuid, editOrigin, startedAt, personal, address, isSaving }
+stores/        registrationDraft.store.ts   { mode, patientUuid, editOrigin, startedAt, personal, address, isSaving, endAfterSave }
                useRegisteredPatient.ts      the detail screens' live read
                openVisit.ts                 Start Visit's open-visit read: at the tap, and on focus for its label
 data/          registration.repository.ts   the mapper — the ONE place a field becomes a column
@@ -76,9 +76,9 @@ a second patient.
   onCreate and onResume).
 - **Any push.** A saved patient sits `SYNC_DIRTY` until a sync sends it. The
   push lives in `core/sync`. `submitRegistration` starts a sync after a save and
-  does not wait for it; Refresh on Home starts one too. Logout starts one in
-  the background, and Reset app pushes first and waits, but nothing calls the
-  Reset app store yet — see ARCHITECTURE_RULES §10. (Built 2026-12-15: step
+  does not wait for it; the app bar's sync icon starts one too. Logout starts one in
+  the background, and Reset app (the app bar menu's row) pushes first and waits
+  — see ARCHITECTURE_RULES §10. (Built 2026-12-15: step
   TRIG-7, commit `6c0d7b1`. Until then this said the sync module had no
   transport and no orchestrator, so nothing sends it.) (Logout and Reset app
   built 2026-12-15: steps TRIG-8 to TRIG-10. Until then this said they do not

@@ -8,7 +8,7 @@ import {
   ViewStyle,
 } from 'react-native';
 import { colors, dimens } from '@/core/config/theme';
-import { Text } from '@/core/ui/Text';
+import { MAX_TEXT_SCALE, Text } from '@/core/ui/Text';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
 import { FieldLabel } from './FieldLabel';
 
@@ -75,6 +75,7 @@ export const RegistrationTextField = forwardRef<TextInput, RegistrationTextField
         >
           {leftSlot != null && <View style={styles.leftSlot}>{leftSlot}</View>}
           <TextInput
+            maxFontSizeMultiplier={MAX_TEXT_SCALE}
             ref={ref}
             editable={disabled ? false : editable}
             style={[styles.input, { fontSize: fs('input') }, isReadOnly && styles.inputReadOnly]}

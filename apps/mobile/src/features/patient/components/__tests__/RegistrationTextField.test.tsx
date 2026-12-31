@@ -76,4 +76,10 @@ describe('RegistrationTextField', () => {
     expect(field.props.editable).toBe(false);
     expect(field.props.value).toBe('Female');
   });
+
+  it('caps how far the phone font size can grow the typed text', () => {
+    render(<RegistrationTextField label="First Name" value={''} onChangeText={() => {}} />);
+
+    expect(screen.getByLabelText('First Name').props.maxFontSizeMultiplier).toBe(1.3);
+  });
 });

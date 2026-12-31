@@ -4,7 +4,7 @@ import { logApiError } from '@/core/api/errors/logApiError';
 import { pullData, pushData } from '@/core/api/sync.api';
 import { deleteArchive, downloadPullArchive } from '@/core/api/syncArchive.api';
 import { getDb } from '@/core/db';
-import { appStateRepo } from '@/core/db/repositories';
+import { appStateRepo, imageRepo } from '@/core/db/repositories';
 import type { DbHandle } from '@/core/db/tx';
 import { secureStorage } from '@/core/services/storage/secure-storage';
 import { logger } from '@/core/utils/logger';
@@ -46,24 +46,43 @@ export function syncBackground(): void {
 /**
  * Reset app: rows, then photos, no pull. Waits for any running or waiting sync,
  * then runs alone. True when the push and every photo upload went through.
+ * `onRowsSent` runs once the rows are through, before the photos (the progress bar).
  */
-export async function pushBeforeReset(): Promise<boolean> {
+export async function pushBeforeReset(onRowsSent?: () => void): Promise<boolean> {
   while (running !== null || waiting !== null) await (waiting ?? running);
-  running = sendForReset().finally(() => {
+  running = sendForReset(onRowsSent).finally(() => {
     running = null;
   });
   return running;
 }
 
-async function sendForReset(): Promise<boolean> {
+async function sendForReset(onRowsSent?: () => void): Promise<boolean> {
   try {
     const db = getDb();
     const pushed = await push(db);
     if (pushed === 'failed' || pushed === 'unreached') return false;
+    onRowsSent?.();
     return await patientProfileImagesPush(db);
   } catch (error) {
     logStop('reset push', error);
     return false;
+  }
+}
+
+/**
+ * Reset app: is any row or profile photo waiting to be sent? A local read, no call.
+ * True when it cannot tell, so the push runs and reports its own failure.
+ */
+export async function hasPendingPush(): Promise<boolean> {
+  try {
+    const locationUuid = await secureStorage.get('locationUuid');
+    if (!locationUuid) return true;
+    const db = getDb();
+    if (!isEmpty(buildPushData(locationUuid, db))) return true;
+    return imageRepo.findDirtyProfileImages(db).length > 0;
+  } catch (error) {
+    logStop('pending check', error);
+    return true;
   }
 }
 

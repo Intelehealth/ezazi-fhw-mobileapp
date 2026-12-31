@@ -3,27 +3,42 @@ import { Modal, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Text } from './Text';
 import { AppButton } from './AppButton';
-import { AppIcon, CheckCircleIcon, DangerTriangleIcon } from './icons';
+import { AppIcon, CheckCircleIcon, DangerTriangleIcon, type IconName } from './icons';
 import { colors, dimens, radii, spacing } from '@/core/config/theme';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
 
-/** `danger`: red triangle (Capture SOS); `warning`: orange circle (Save & Exit); `success`: green check-circle. */
-export type ConfirmDialogTone = 'danger' | 'warning' | 'success';
+/**
+ * `danger`: red triangle (Capture SOS); `warning`: orange circle (Save & Exit); `success`: green check-circle;
+ * `info`: purple refresh icon on a lavender badge (End Shift handover and transfer, Reset app); `error`: red
+ * alert circle on the danger badge (Reset app's Sync Failed, Figma 172:4876).
+ */
+export type ConfirmDialogTone = 'danger' | 'warning' | 'success' | 'info' | 'error';
 
 interface ConfirmDialogProps {
   visible: boolean;
   tone: ConfirmDialogTone;
+  /** Draws this icon on the tone's badge in place of the tone's own (Logout's arrow, Figma). */
+  icon?: IconName;
   title: string;
   message: string;
   /** Content under the message, e.g. a list (UI_CONVENTIONS §5). */
   children?: React.ReactNode;
   /** Optional highlighted line under the message (Figma's purple info banner). */
   note?: string;
-  /** Without a cancel label and handler the dialog has one button and no ✕ (a blocking gate). */
+  /**
+   * Without a cancel label and handler there is no Cancel button: one button, or none. The ✕ shows whenever
+   * onClose is given (it defaults to onCancel) and hideClose is not set.
+   */
   cancelLabel?: string;
-  confirmLabel: string;
+  /**
+   * The buttons row is drawn only when both confirmLabel and onConfirm are given. Leave out both for a step
+   * the person waits out: no buttons; with no onClose either, there is no ✕ and Back does nothing.
+   */
+  confirmLabel?: string;
   onCancel?: () => void;
-  onConfirm: () => void;
+  onConfirm?: () => void;
+  /** Draws Confirm greyed out, and a tap on it does nothing. */
+  confirmDisabled?: boolean;
   /** The ✕ and the device Back button; defaults to onCancel. */
   onClose?: () => void;
   /** A gate: no ✕; the device Back button still calls onClose. */
@@ -39,6 +54,8 @@ const TONE = {
   danger: { bg: colors.dialogDangerBg, icon: colors.timelineSos },
   warning: { bg: colors.dialogWarningBg, icon: colors.dialogWarningIcon },
   success: { bg: colors.dialogSuccessBg, icon: colors.dialogSuccessIcon },
+  info: { bg: colors.dialogInfoBg, icon: colors.dialogInfoIcon },
+  error: { bg: colors.dialogDangerBg, icon: colors.timelineSos },
 } as const;
 
 // Figma's rings around the badge: diameter as a multiple of the badge's, and colour.
@@ -51,12 +68,14 @@ const RINGS = [
 
 /**
  * Every app dialog (Figma "Modal", UI_CONVENTIONS §5) on React Native `Modal`: tone badge with its rings, ✕,
- * title, message, optional content and note, then Cancel and the gradient Confirm side by side, or Confirm alone.
+ * title, message, optional content and note, then Cancel and the gradient Confirm side by side, or Confirm alone,
+ * or no buttons at all for a step the person waits out (no confirmLabel / onConfirm).
  * Dialogs Figma does not draw (low battery, permissions) use it too, so every dialog looks the same.
  */
 export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   visible,
   tone,
+  icon,
   title,
   message,
   children,
@@ -65,6 +84,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   confirmLabel,
   onCancel,
   onConfirm,
+  confirmDisabled = false,
   onClose = onCancel,
   hideClose = false,
   cancelAccessibilityLabel,
@@ -77,6 +97,10 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   const badge = isTablet ? scale(44) : dimens.confirmDialogBadge;
   const padding = isTablet ? scale(dimens.confirmDialogPadding) : dimens.confirmDialogPadding;
   const iconSize = Math.round(badge * 0.5);
+  const closeSize = isTablet ? scale(22) : dimens.dialogCloseIcon;
+  // A 48 dp touch area around the ✕. It must stay inside the card's padding: the card clips, and a tap
+  // outside a clipping box is lost.
+  const closeSlop = Math.max(0, (48 - closeSize) / 2);
 
   return (
     <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose ?? noop}>
@@ -94,19 +118,27 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
 
           <View style={styles.topRow}>
             <View style={[styles.badge, { width: badge, height: badge, borderRadius: badge / 2, backgroundColor: look.bg }]}>
-              {tone === 'danger' && <DangerTriangleIcon size={iconSize} color={look.icon} />}
-              {tone === 'warning' && <AppIcon name="dangerCircle" size={iconSize} color={look.icon} />}
-              {tone === 'success' && <CheckCircleIcon size={iconSize} color={look.icon} />}
+              {icon ? (
+                <AppIcon name={icon} size={iconSize} color={look.icon} />
+              ) : (
+                <>
+                  {tone === 'danger' && <DangerTriangleIcon size={iconSize} color={look.icon} />}
+                  {tone === 'warning' && <AppIcon name="dangerCircle" size={iconSize} color={look.icon} />}
+                  {tone === 'success' && <CheckCircleIcon size={iconSize} color={look.icon} />}
+                  {tone === 'info' && <AppIcon name="refresh" size={iconSize} color={look.icon} />}
+                  {tone === 'error' && <AppIcon name="dangerCircle" size={iconSize} color={look.icon} />}
+                </>
+              )}
             </View>
             {onClose && !hideClose && (
               <TouchableOpacity
                 onPress={onClose}
                 accessibilityRole="button"
                 accessibilityLabel={t('dialog.a11y.close')}
-                hitSlop={12}
+                hitSlop={closeSlop}
                 testID={testID && `${testID}-close`}
               >
-                <AppIcon name="close" size={isTablet ? scale(22) : dimens.dialogCloseIcon} color={colors.dialogCloseIcon} />
+                <AppIcon name="close" size={closeSize} color={colors.dialogCloseIcon} />
               </TouchableOpacity>
             )}
           </View>
@@ -122,30 +154,33 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             </View>
           )}
 
-          <View style={styles.actions}>
-            {cancelLabel && onCancel && (
+          {confirmLabel && onConfirm && (
+            <View style={styles.actions}>
+              {cancelLabel && onCancel && (
+                <View style={styles.flex1}>
+                  <AppButton
+                    label={cancelLabel}
+                    onPress={onCancel}
+                    variant="secondary"
+                    size="compact"
+                    accessibilityLabel={cancelAccessibilityLabel}
+                    testID={testID && `${testID}-cancel`}
+                  />
+                </View>
+              )}
               <View style={styles.flex1}>
                 <AppButton
-                  label={cancelLabel}
-                  onPress={onCancel}
-                  variant="secondary"
+                  label={confirmLabel}
+                  onPress={onConfirm}
+                  disabled={confirmDisabled}
                   size="compact"
-                  accessibilityLabel={cancelAccessibilityLabel}
-                  testID={testID && `${testID}-cancel`}
+                  gradient
+                  accessibilityLabel={confirmAccessibilityLabel}
+                  testID={testID && `${testID}-confirm`}
                 />
               </View>
-            )}
-            <View style={styles.flex1}>
-              <AppButton
-                label={confirmLabel}
-                onPress={onConfirm}
-                size="compact"
-                gradient
-                accessibilityLabel={confirmAccessibilityLabel}
-                testID={testID && `${testID}-confirm`}
-              />
             </View>
-          </View>
+          )}
         </View>
       </View>
     </Modal>

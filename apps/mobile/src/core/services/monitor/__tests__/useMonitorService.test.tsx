@@ -1,16 +1,13 @@
 import '@/core/i18n';
 import { act, renderHook } from '@testing-library/react-native';
 import { AppState, type AppStateStatus } from 'react-native';
-import notifee from 'react-native-notify-kit';
+import { cancelOldScheduledAlarms } from '@/core/services/notifications';
 
 import { useMonitorService } from '../index';
 import { cardAlarm } from '../cardAlarmNative';
 import { scanAndRearm } from '../cardScheduler';
 
-jest.mock('react-native-notify-kit', () => ({
-  __esModule: true,
-  default: { cancelTriggerNotifications: jest.fn().mockResolvedValue(undefined) },
-}));
+jest.mock('@/core/services/notifications', () => ({ cancelOldScheduledAlarms: jest.fn().mockResolvedValue(undefined) }));
 jest.mock('../cardAlarmNative', () => ({
   cardAlarm: { start: jest.fn(), stop: jest.fn(), setTexts: jest.fn(), setCheckFailedTexts: jest.fn(), readWakeLog: jest.fn(() => []) },
 }));
@@ -51,7 +48,7 @@ describe('useMonitorService', () => {
       'Labour cards are not being created',
       'Open eZAZI to continue monitoring, and keep "Alarms & reminders" allowed for eZAZI.',
     );
-    expect(notifee.cancelTriggerNotifications).toHaveBeenCalledWith(['labour-monitor-trigger', 'battery-guard-trigger']);
+    expect(cancelOldScheduledAlarms).toHaveBeenCalledWith(['labour-monitor-trigger', 'battery-guard-trigger']);
     expect(scanAndRearm).toHaveBeenCalledWith('login');
   });
 

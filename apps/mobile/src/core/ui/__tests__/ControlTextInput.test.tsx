@@ -21,6 +21,11 @@ describe('ControlTextInput', () => {
     expect(screen.getByLabelText('Remark').props.editable).toBe(false);
   });
 
+  it('caps how far the phone font size can grow the typed text', () => {
+    render(<ControlTextInput label="Remark" value="" onChangeText={jest.fn()} />);
+    expect(screen.getByLabelText('Remark').props.maxFontSizeMultiplier).toBe(1.3);
+  });
+
   it('is outlined in red on error, and in the Figma border otherwise', () => {
     const { rerender } = render(<ControlTextInput label="Remark" value="" onChangeText={jest.fn()} error />);
     expect(JSON.stringify(screen.toJSON())).toContain(colors.controlErrorBorder);

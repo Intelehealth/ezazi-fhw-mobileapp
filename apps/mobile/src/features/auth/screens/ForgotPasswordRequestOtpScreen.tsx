@@ -16,7 +16,7 @@ import { ApiErrorBanner } from '@/core/ui/ApiErrorBanner';
 import { AppButton } from '@/core/ui/AppButton';
 import { FormScreenLayout } from '@/core/ui/FormScreenLayout';
 import { AppIcon } from '@/core/ui/icons';
-import { Text } from '@/core/ui/Text';
+import { MAX_TEXT_SCALE, Text } from '@/core/ui/Text';
 import { commonStyles } from '@/core/ui/commonStyles';
 import { clientConfig } from '@/core/config/clients';
 import { isPhoneNumber, usePhoneRule } from '@/core/config/published';
@@ -160,6 +160,7 @@ export const ForgotPasswordRequestOtpScreen: React.FC<Props> = ({ navigation, ro
               name="phoneNumber"
               render={({ field: { value, onChange } }) => (
                 <TextInput
+                  maxFontSizeMultiplier={MAX_TEXT_SCALE}
                   style={[styles.phoneInput, { fontSize: fs('input') }]}
                   placeholder={t('forgotPassword.request.phonePlaceholder')}
                   testID={AUTH_TEST_IDS.forgotRequest.phone}

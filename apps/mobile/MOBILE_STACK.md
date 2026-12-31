@@ -2,7 +2,7 @@
 
 > **Read this when:** adding or moving a file, creating a new feature, or deciding where code belongs. **Do not read it to answer "may X import Y" — that is enforced by eslint; run `npm run lint`.** Always-loaded summary: [`CLAUDE.md`](CLAUDE.md).
 >
-> Companion to [`ARCHITECTURE_RULES.md`](ARCHITECTURE_RULES.md) (stack + versions) and the monorepo overview [`../../ARCHITECTURE.md`](../../ARCHITECTURE.md). Defines **how `apps/mobile` is organized** and **why**. Pattern is **LOCKED**. (The sync engine is **ours to hand-roll** — the single-seam rule is locked. The module was deleted on 2026-12-02 and is being rebuilt at `core/sync`: the pull writer, the push builder, the push-reply writer, the transport and the sync cycle are back. The app syncs on the first download, on Refresh and after a registration saves; logout starts a sync in the background, and Reset app pushes first and waits (nothing calls its store yet) — §7. *Built 2026-12-13 (commits `6a11c68`, `ef53640`, `fe94b9d`) and 2026-12-15 (steps TRIG-3 to TRIG-7, commit `6c0d7b1`; logout and Reset app: steps TRIG-8 to TRIG-10). Until 2026-12-15 this said there is no transport and no orchestrator, so nothing syncs yet, and then that logout and Reset app do not sync yet.*)
+> Companion to [`ARCHITECTURE_RULES.md`](ARCHITECTURE_RULES.md) (stack + versions) and the monorepo overview [`../../ARCHITECTURE.md`](../../ARCHITECTURE.md). Defines **how `apps/mobile` is organized** and **why**. Pattern is **LOCKED**. (The sync engine is **ours to hand-roll** — the single-seam rule is locked. The module was deleted on 2026-12-02 and is being rebuilt at `core/sync`: the pull writer, the push builder, the push-reply writer, the transport and the sync cycle are back. The app syncs on the first download, on the app bar's sync icon (every screen with the bar; Home's Refresh button until 2026-12-27), on the sync icon in the End Shift and Transfer Patients To headers (since 2026-12-28) and after a registration saves; logout starts a sync in the background, and Reset app pushes first and waits (the app bar menu's Reset app row starts it since 2026-12-27) — §7. *Built 2026-12-13 (commits `6a11c68`, `ef53640`, `fe94b9d`) and 2026-12-15 (steps TRIG-3 to TRIG-7, commit `6c0d7b1`; logout and Reset app: steps TRIG-8 to TRIG-10). Until 2026-12-15 this said there is no transport and no orchestrator, so nothing syncs yet, and then that logout and Reset app do not sync yet.*)
 >
 > **Current state:** `apps/mobile/src` **is** feature-modular — the layout below is live, not aspirational (restructure Phases 0–4, 2026-09-10; see [`RESTRUCTURE_PLAN.md`](RESTRUCTURE_PLAN.md)). Import boundaries are enforced by eslint (§6), so `npm run lint` is the source of truth for "may X import Y".
 
@@ -15,7 +15,7 @@
 
 ## 2. Folder structure (in the monorepo)
 
-> This is the **live** layout. Built today: `auth/`, `home/`, `patient/`, `search/`, `labour-care-guide/`, `pregnancy-details/`. The rest (`visit/`, `postpartum/`, `prescription/`, `teleconsult/`) are still to be built — they follow the same shape (§9).
+> This is the **live** layout. Built today: `auth/`, `home/`, `patient/`, `search/`, `labour-care-guide/`, `pregnancy-details/`, `shift/` (End Shift, 2026-12-25). The rest (`visit/`, `postpartum/`, `prescription/`, `teleconsult/`) are still to be built — they follow the same shape (§9).
 
 ```
 ezazi-monorepo/
@@ -39,10 +39,12 @@ ezazi-monorepo/
 │           │   │   └── seeds/        #   dev-only fake patients (EXPO_PUBLIC_DEV_SEED); never pushed
 │           │   ├── sync/             #   the SINGLE sync engine (owns EMR-Middleware pull/push); moved out of db/ 2026-12-02, being rebuilt (§7)
 │           │   ├── services/         #   long-lived singletons via hooks:
-│           │   │   ├── photo/        #   camera + gallery capture (livekit/ · socket/ · fcm/ · firebase/ are not built — §7)
+│           │   │   ├── photo/        #   camera + gallery capture (livekit/ · socket/ · firebase/ are not built — §7)
 │           │   │   ├── monitor/      #   labour monitor: card alarms (modules/card-alarm) + scan task (ARCHITECTURE_RULES §11)
-│           │   │   ├── cardGeneration/ # minute card scan + new-card alert, run by the monitor (ARCHITECTURE_RULES §11)
-│           │   │   ├── batteryGuard/ #   low-battery dialog + notifications (ARCHITECTURE_RULES §11)
+│           │   │   ├── cardGeneration/ # minute card scan, run by the monitor; its new-card alert is in notifications/ (ARCHITECTURE_RULES §11)
+│           │   │   ├── batteryGuard/ #   low-battery dialog + when to warn; the warning itself is in notifications/ (ARCHITECTURE_RULES §11)
+│           │   │   ├── notifications/ # THE one place in JS that fires a notification: every type, one function each (its README)
+│           │   │   ├── fcm/          #   push (Firebase Cloud Messaging): token upload + incoming pushes, shown through notifications/
 │           │   │   ├── files/        #   chunk reader for big files, e.g. the first-sync zip (added 2026-12-13)
 │           │   │   └── storage/      #   secure-store (JWT) + async-storage wrappers
 │           │   ├── ui/               #   RN design-system primitives (AppButton, …) + screen shells (§3.1)
@@ -59,8 +61,8 @@ ezazi-monorepo/
 │           │   ├── auth/
 │           │   │   ├── screens/ components/ data/   ( + stores/ domain/ as needed )
 │           │   ├── home/             #   post-login landing (legacy HomeActivity)
-│           │   ├── patient/ · search/ · visit/ · labour-care-guide/ · pregnancy-details/ · postpartum/ · prescription/ · teleconsult/
-│           ├── navigation/           # auth-gated root navigator + the two header presets (no per-feature navigators yet)
+│           │   ├── patient/ · search/ · visit/ · labour-care-guide/ · pregnancy-details/ · shift/ · postpartum/ · prescription/ · teleconsult/
+│           ├── navigation/           # auth-gated root navigator + the five header presets (no per-feature navigators yet)
 │           └── types/                # ambient declarations only (process.d.ts)
 ```
 
@@ -98,6 +100,8 @@ they do not become ad-hoc calls mid-move. Tracked in [`RESTRUCTURE_PLAN.md`](RES
 |---|---|---|
 | labour monitor | `core/services/monitor/` | Long-lived and app-wide: started from `App.tsx` once authenticated, and re-invoked by the OS via `index.js`. Belongs to no single feature — `features/labour-care-guide` will *read* its results, not own it. |
 | low-battery alert | `core/services/batteryGuard/` | Same lifecycle as the monitor. Its dialog (`core/ui/LowBatteryDialog`) is rendered once, from `RootNavigator`, so it can appear over any screen. |
+| notifications (2026-12-30) | `core/services/notifications/` | The only place in the app's JavaScript that fires, updates or clears a notification: every JavaScript notification type lives there, one function each (Kaveri's two Kotlin notices stay in `modules/card-alarm`: the module README, section 1), and eslint refuses `react-native-notify-kit` everywhere else in `src/` and `App.tsx` (`index.js` and `plugins/` are not linted). `useNotifications` (from `App.tsx`) takes the screen-opening function from navigation, because core may not import navigation, and waits for login and the database, so a tap never opens a screen before its tables exist. |
+| push (2026-12-30) | `core/services/fcm/` | Firebase Cloud Messaging: the device-token upload and incoming pushes, shown through `notifications/`. `fcmNative.ts` is the only file that imports Firebase; the background handler is set in `index.js`. |
 
 **Added 2026-10-26 — icons (Kaveri, Stage 1 observation work):**
 
@@ -140,12 +144,13 @@ package (ARCHITECTURE.md, commit 3083a9e), so web and mobile use one copy. Origi
 
 Android shares a toolbar by having activities extend `BaseActivity`. In React Navigation the standard equivalent is the **navigator's `header` option**: set once on a navigator or group, every screen in it gets the app bar, and a screen that doesn't want it opts out with one line. Screens never render the app bar themselves.
 
-**Header presets** — `src/navigation/screenOptions.tsx` (the only four; the labour pair added 2026-10-27):
+**Header presets** — `src/navigation/screenOptions.tsx` (the only five; the labour pair added 2026-10-27, `ownHeader` 2026-12-25):
 
 | Preset | Gives |
 |---|---|
-| `brandAppBar` | `core/ui/BrandAppBar` (Ezazi logo · "Last Refreshed" · hamburger menu) |
+| `brandAppBar` | `core/ui/BrandAppBar` (Ezazi logo · "Last Refreshed" · green sync icon · menu button; Figma `653:2700`) |
 | `noHeader` | no header — the root navigator's default |
+| `ownHeader` | no header, for a screen that draws its own header on white (End Shift and Transfer Patients To) |
 | `patientAppBar` | labour `PatientAppBar` for the route's `visitUuid`: patient line, View LCG / Postpartum Report, close (Timeline) |
 | `patientCaptureAppBar` | the same bar with back first instead of close (card capture) |
 
@@ -166,8 +171,11 @@ Android shares a toolbar by having activities extend `BaseActivity`. In React Na
 Rules:
 
 - **The app bar is mounted by the navigator only.** Never import `BrandAppBar` in a screen, and never build a screen-local top bar, logo row or "Last Refreshed" label.
+- **Every preset sets `statusBarStyle`** (2026-12-25, Home Screen U11 audit; Splash and `App.tsx` 2026-12-29). In react-native-screens 4.26 (Android), once any screen sets a status bar style, every later screen change applies one, and a screen that sets none gets white icons — white on the white app bar. Dark icons (`'dark'`) on a light top, white (`'light'`) on a dark one: only `noHeaderOnPurple` (Splash) is `'light'`. These presets are the only status bar setting: `App.tsx` mounts no `StatusBar`. Its old `style="auto"` followed the phone's dark mode (the app has no `expo-system-ui`, so `userInterfaceStyle: 'light'` does nothing on Android) and turned the icons white on white. A new preset must set it too (`navigation/__tests__/screenOptions.test.tsx` checks every preset).
 - **Defaults live on the group, exceptions on the screen.** A group's `screenOptions` is whatever most of its screens need; a screen that differs sets `options={brandAppBar}` / `options={noHeader}` where it is registered. A header that must toggle at runtime (e.g. full-screen mode) uses `navigation.setOptions({ headerShown })`.
-- **"Last Refreshed" shows the pull cursor.** `BrandAppBar` reads `tbl_app_state.last_successful_pull_time` with `useLiveQuery`, and only once `dbBootstrap.store` says the database is `ready`; before that, and before login, it shows a dash. The value is the server's `pullexecutedtime` from the last pull that landed (Arpan, 2026-12-11), shown as `DD MMM YYYY HH:mm`, and a dash while the cursor is still at the epoch. There is no `syncStatus.store` and no phone-clock time. The menu will call `navigation.openDrawer()` once the drawer navigator exists — put the `header` option on that drawer navigator then.
+- **"Last Refreshed" shows the pull cursor.** `BrandAppBar` reads `tbl_app_state.last_successful_pull_time` with `useLiveQuery`, and only once `dbBootstrap.store` says the database is `ready`; before that it shows a dash; before login the bar draws nothing (see the next rule). The value is the server's `pullexecutedtime` from the last pull that landed (Arpan, 2026-12-11), shown as `DD MMM YYYY HH:mm`, and a dash while the cursor is still at the epoch. There is no `syncStatus.store` and no phone-clock time.
+- **The bar is drawn only while someone is logged in** (Arpan, 2026-12-24). `BrandAppBar` reads the session's login status itself; logged out (the pre-login PrivacyNotice route), it draws only a see-through view as tall as the status bar, so the screen stays below the status bar and nothing on the bar can run before login.
+- **The sync icon and the menu button work the same on every screen with the bar** (Arpan, 2026-12-24). The bar takes no props and wires both taps itself, from inside `core`, never from a screen or the navigator: sync runs the manual sync (`syncNow()` in `core/session/manualSync.ts`, off while the first sync runs), and the menu opens a card under the bar (Reset app, Logout, End Shift), not a drawer. *The design is built (2026-12-24); both taps work since the Home plan's C2 (2026-12-27), and the card's rows since C3 (2026-12-27): Logout asks first, Reset app starts the Reset app store (its dialogs are mounted once, in `RootNavigator`), and End Shift first checks the internet (`core/session/endShiftEntry.ts`), then opens even when the nurse holds no visit, with an empty list (Arpan, 2026-12-29; until then it toasted and asked to log out, as the legacy). Until 2026-12-27 this said each icon took an optional tap prop and the handlers were not wired yet. Until 2026-12-24 this said the menu would call `navigation.openDrawer()` once a drawer navigator exists.*
 - **App-bar changes go in `core/ui/BrandAppBar` only**, so every screen picks them up at once.
 
 **Screen body shells** (`core/ui/`, body only — no app bar inside):
@@ -229,7 +237,8 @@ Enforcing it immediately surfaced a real violation: `HomeScreen` imported `featu
 | 🔧 **Port with structural rewrite** | **Auth screens** and existing screens — keep flows/logic, rebuild to **RHF+zod**. *"Reuse" ≠ copy verbatim.* ✅ The feature-modular structure itself is **done** (restructure Phases 0–4, 2026-09-10). |
 | ✅ **Replaced (done)** | `apps/mobile/src/db` — WatermelonDB → **expo-sqlite + Drizzle** (15-table schema ported, migrations generated; landed with the SDK 57 migration) |
 | ✅ **DB layer (done)** | 12 repositories behind `core/db/repositories/index.ts`, `relations()` for `with:` queries, FK + dirty-flag (`sync`) indexes, and the test suite — 22 specs under `core/db/__tests__/`. Migrations run through `migrate()` inside `ensureSchema()`, **not** `useMigrations` in `App.tsx`. Verified on device 2026-10-12. |
-| 🔴 **Removed, being rebuilt** | `core/sync` — the sync module was deleted on 2026-12-02 and is being rebuilt at that path (it used to be `core/db/sync`). It runs on the first download, on Refresh and after a registration saves; logout starts one in the background, and Reset app pushes first and waits — nothing calls the Reset app store yet, the menu is parked (`.notes/SYNC_BUILD_PLAN.md` Q30). *(Built 2026-12-15: steps TRIG-3 to TRIG-7, commit `6c0d7b1`. Until then this said "Nothing of it is running.")* *(Logout and Reset app built 2026-12-15: steps TRIG-8 to TRIG-10. Until then this said they do not sync yet.)* The plan is `.notes/SYNC_PLAN.md`; read it before building any part of sync. **Still to build:** `core/services` LiveKit, RNFirebase, socket.io (the background-task half — `monitor/`, `batteryGuard/` — is done). |
+| 🔴 **Removed, being rebuilt** | `core/sync` — the sync module was deleted on 2026-12-02 and is being rebuilt at that path (it used to be `core/db/sync`). It runs on the first download, on the app bar's sync icon (every screen with the bar; Home's Refresh button until 2026-12-27), on the sync icon in the End Shift and Transfer Patients To headers (since 2026-12-28) and after a registration saves; logout starts one in the background, and Reset app pushes first and waits — the menu's Reset app row (`core/ui/MenuCard.tsx`, on every screen with the app bar) calls the Reset app store since the Home plan's C3 (2026-12-27), and its dialogs (`core/ui/ResetAppDialogs.tsx`) are mounted once, in `RootNavigator`, through `core/ui/ResetAppDialogsHost.tsx`. *(Until 2026-12-27 this said nothing calls the Reset app store yet.)* *(Until 2026-12-26 this said the menu is parked, `.notes/SYNC_BUILD_PLAN.md` Q30.)* *(Built 2026-12-15: steps TRIG-3 to TRIG-7, commit `6c0d7b1`. Until then this said "Nothing of it is running.")* *(Logout and Reset app built 2026-12-15: steps TRIG-8 to TRIG-10. Until then this said they do not sync yet.)* The plan is `.notes/SYNC_PLAN.md`; read it before building any part of sync. **Still to build:** `core/services` LiveKit, socket.io and the rest of RNFirebase (only `app` + `messaging` are installed, for push) (the background-task half — `monitor/`, `batteryGuard/` — is done, and so is push: `notifications/`, `fcm/`, 2026-12-30). *(Until 2026-12-30 this listed all of RNFirebase as still to build.)* |
+| ✅ **Notifications + push (done 2026-12-30)** | `core/services/notifications` — the only place in JS that fires a notification (every JS type lives there; Kaveri's two Kotlin notices stay in `modules/card-alarm`; eslint keeps notify-kit inside it) — and `core/services/fcm` (Firebase push: the token upload and incoming pushes). See their READMEs. |
 
 <!-- Superseded 2026-10-15 (Kaveri): adds `@ezazi/clinical-rules`, the new shared clinical rules package (commit 3083a9e), so mobile and web use one copy of the rules. Original text kept for reference:
 | ✅ **Already extracted (shared)** | `@ezazi/api-client`, `@ezazi/config`, `@ezazi/types` — consume, don't duplicate |
@@ -265,8 +274,8 @@ Enforcing it immediately surfaced a real violation: `HomeScreen` imported `featu
 5. Build screens; **RHF+zod** for forms; subscribe to live queries / Zustand.
 6. Register screens in the feature's navigator; wire into the root navigator.
 -->
-5. Build screens inside the right body shell (§3.1); **RHF+zod** for forms; subscribe to live queries / Zustand.
-6. Register screens in `src/navigation/RootNavigator.tsx` — inside the authenticated `Stack.Group` if they need a session. (There are no per-feature navigators yet; add one only when a feature needs its own nested stack.) App bar: inherit the group's header preset, or override with `options={brandAppBar | noHeader}` (§3.1). App bar: inherit the group's header preset, or override with `options={brandAppBar | noHeader | patientAppBar | patientCaptureAppBar}` (§3.1).
+5. Build screens inside the right body shell (§3.1), or in a root View of their own that pads its own edges (UI_CONVENTIONS §13); **RHF+zod** for forms; subscribe to live queries / Zustand.
+6. Register screens in `src/navigation/RootNavigator.tsx` — inside the authenticated `Stack.Group` if they need a session. (There are no per-feature navigators yet; add one only when a feature needs its own nested stack.) App bar: inherit the group's header preset, or override with `options={brandAppBar | noHeader | ownHeader | patientAppBar | patientCaptureAppBar}` (§3.1).
 7. Tests: repository, critical live query, sync reconciliation.
 8. Respect boundaries: import only `core/*`, `@ezazi/*`, and this feature.
 9. In `apps/mobile`: `npx tsc --noEmit && npx eslint "src/**/*.{ts,tsx}" App.tsx && npx jest`, then `npx expo-doctor`. Do not use the root `turbo run typecheck lint test` as the gate — it is red for `apps/web` reasons mobile must not fix.
@@ -275,7 +284,10 @@ Enforcing it immediately surfaced a real violation: `HomeScreen` imported `featu
 
 1. Create `src/core/services/<name>/` with `constants.ts`, the service logic, an `index.ts` exposing `use<Name>(enabled)`, `__tests__/`, and a `README.md`.
 2. Call `use<Name>(authStatus === 'authenticated')` in `App.tsx`, next to `useMonitorService` / `useBatteryGuard`. The hook's cleanup must stop everything (logout).
+<!-- 2026-12-30 notifications plan: notify-kit triggers are gone and every notification lives in core/services/notifications.
 3. If it uses an alarm trigger: add a branch for its trigger id to the single `onBackgroundEvent` in `index.js` — never register a second one (eslint blocks it) — and subscribe with `onForegroundEvent` in the hook as well.
+-->
+3. If it shows a notification: add its type to `core/services/notifications` and call that type's function (that module's README, last section). Never use `react-native-notify-kit` anywhere else (eslint blocks it in `src/` and `App.tsx`; `index.js` and `plugins/` are not linted), and never register a second `onBackgroundEvent`: the one is `registerNotificationEvents()` in `core/services/notifications/events.ts` (eslint blocks a second in `src/` and `App.tsx`; `index.js` is not linted).
 4. Read ARCHITECTURE_RULES §11 first — every rule there was learned on a device.
 
 ---

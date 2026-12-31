@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
 import { colors, dimens, spacing } from '@/core/config/theme';
+import { MAX_TEXT_SCALE } from '@/core/ui/Text';
 
 import { controlLook } from './controlLook';
 import { useControlSizes } from './hooks/useControlSizes';
@@ -33,6 +34,7 @@ export const ControlTextInput: React.FC<ControlTextInputProps> = ({ label, error
       ]}
     >
       <TextInput
+        maxFontSizeMultiplier={MAX_TEXT_SCALE}
         accessibilityLabel={label}
         editable={!disabled && !readOnly}
         onFocus={() => {

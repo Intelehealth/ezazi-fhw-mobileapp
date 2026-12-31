@@ -1,7 +1,8 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { FlatList, Keyboard, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import type { RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { RootStackParamList } from '@/navigation/types';
@@ -17,6 +18,7 @@ import { SearchPatientTabs } from '../components/SearchPatientTabs';
 import { useSearchPatientLists } from '../stores/useSearchPatientLists';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'SearchPatient'>;
+type Route = RouteProp<RootStackParamList, 'SearchPatient'>;
 
 /** One pager page per tab, in the order the tabs row draws them. */
 const PAGES: readonly SearchPatientTab[] = ['OngoingVisits', 'AllPatients'];
@@ -35,7 +37,9 @@ export const SearchPatientScreen: React.FC = () => {
   const listBottomPadding =
     (isTablet ? scale(dimens.patientListGap.tablet) : dimens.patientListGap.phone) + bottomInset;
 
-  const [tab, setTab] = useState<SearchPatientTab>('OngoingVisits');
+  // The tab the caller asked for (Home asks for Ongoing Visits); with none, Ongoing Visits.
+  const startTab = useRoute<Route>().params?.tab ?? 'OngoingVisits';
+  const [tab, setTab] = useState<SearchPatientTab>(startTab);
 
   // Both lists come live from one hook. While loading, both pages are blank, so
   // empty, no-match and loading look the same for now (TODO file).

@@ -66,6 +66,12 @@ describe('PregnancyDetailsTextField', () => {
     expect(screen.getByText('Please enter the total birth count')).toBeTruthy();
   });
 
+  it('caps how far the phone font size can grow the typed text', () => {
+    render(<PregnancyDetailsTextField label="Hospital ID" value="" onChangeText={onChangeText} />);
+
+    expect(screen.getByLabelText('Hospital ID').props.maxFontSizeMultiplier).toBe(1.3);
+  });
+
   describe('error outline', () => {
     const boxesWithBorder = (borderColor: string) =>
       screen

@@ -10,7 +10,7 @@ import {
 import { colors, dimens, letterSpacing, spacing } from '@/core/config/theme';
 import { useResponsive } from '@/core/ui/hooks/useResponsive';
 import { AppIcon } from './icons';
-import { Text } from './Text';
+import { Text, useShrinkToFit } from './Text';
 
 /**
  * THE app button — the RN equivalent of Android's Theme.EZazi.Button styles.
@@ -76,6 +76,7 @@ export const AppButton: React.FC<AppButtonProps> = ({
 }) => {
   const gradientId = `cta-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const { isTablet, fs, cornerRadius, scale, fromFigma } = useResponsive();
+  const shrink = useShrinkToFit();
   const compact = size === 'compact';
   // Flat per phone/tablet, NOT run through scale() — a touch target doesn't
   // need to grow with screen width the way text/icons do, and doing so blew
@@ -116,8 +117,12 @@ export const AppButton: React.FC<AppButtonProps> = ({
           <Rect width="100%" height="100%" fill={`url(#${gradientId})`} />
         </Svg>
       )}
+      {/* At most two lines at full size; shrunk (above normal font size) when it needs a third or overflows. */}
       <Text
         style={[styles.label, { color: labelColor, fontSize: labelSize }]}
+        numberOfLines={2}
+        adjustsFontSizeToFit={shrink}
+        minimumFontScale={0.75}
       >
         {label}
       </Text>
@@ -188,9 +193,12 @@ const styles = StyleSheet.create({
     borderWidth: 0,
   },
 
+  // flexShrink lets a long label wrap beside the chevron instead of pushing it out of the button.
   label: {
+    flexShrink: 1,
     fontWeight: '700',
     letterSpacing: letterSpacing.button,
+    textAlign: 'center',
   },
 
   arrowWrap: {

@@ -132,4 +132,12 @@ describe('ForgotPasswordRequestOtpScreen', () => {
 
     expect(mockGoBack).toHaveBeenCalledTimes(1);
   });
+
+  it('caps how far the phone font size can grow the typed number', () => {
+    renderScreen();
+
+    expect(screen.getByPlaceholderText('Enter Mobile Number').props.maxFontSizeMultiplier).toBe(
+      1.3,
+    );
+  });
 });

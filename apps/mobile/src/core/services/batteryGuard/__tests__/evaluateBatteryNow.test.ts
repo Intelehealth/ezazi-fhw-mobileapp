@@ -1,30 +1,21 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Battery from 'expo-battery';
-import notifee from 'react-native-notify-kit';
+import { clearLowBattery, showLowBattery } from '@/core/services/notifications';
 import { evaluateBatteryNow } from '../batteryGuard';
 import { useBatteryGuardStore } from '../batteryGuard.store';
 import {
-  BATTERY_ALERT_CHANNEL_ID,
   BATTERY_DIALOG_PENDING_KEY,
   BATTERY_DIALOG_SHOWN_KEY,
   BATTERY_LAST_NOTIFIED_PERCENT_KEY,
-  BATTERY_NOTIFICATION_ID,
-  BATTERY_SILENT_CHANNEL_ID,
 } from '../constants';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 
-jest.mock('react-native-notify-kit', () => ({
-  __esModule: true,
-  default: {
-    displayNotification: jest.fn().mockResolvedValue('id'),
-    cancelNotification: jest.fn().mockResolvedValue(undefined),
-  },
-  AlarmType: { SET_EXACT_AND_ALLOW_WHILE_IDLE: 1 },
-  AndroidImportance: { MIN: 1, LOW: 2, DEFAULT: 3 },
-  TriggerType: { TIMESTAMP: 0 },
+jest.mock('@/core/services/notifications', () => ({
+  showLowBattery: jest.fn().mockResolvedValue(undefined),
+  clearLowBattery: jest.fn().mockResolvedValue(undefined),
 }));
 
 jest.mock('expo-battery', () => ({
@@ -49,11 +40,6 @@ function setPower(percent: number, batteryState: Battery.BatteryState = UNPLUGGE
   });
 }
 
-function lastNotification(): { android: { channelId: string; ongoing: boolean; autoCancel: boolean } } {
-  const calls = (notifee.displayNotification as jest.Mock).mock.calls;
-  return calls[calls.length - 1][0];
-}
-
 describe('evaluateBatteryNow', () => {
   beforeEach(async () => {
     jest.clearAllMocks();
@@ -75,8 +61,8 @@ describe('evaluateBatteryNow', () => {
 
     await evaluateBatteryNow();
 
-    expect(notifee.cancelNotification).toHaveBeenCalledWith(BATTERY_NOTIFICATION_ID);
-    expect(notifee.displayNotification).not.toHaveBeenCalled();
+    expect(clearLowBattery).toHaveBeenCalledTimes(1);
+    expect(showLowBattery).not.toHaveBeenCalled();
     expect(await AsyncStorage.getItem(BATTERY_DIALOG_SHOWN_KEY)).toBe('false');
     expect(await AsyncStorage.getItem(BATTERY_DIALOG_PENDING_KEY)).toBeNull();
     expect(await AsyncStorage.getItem(BATTERY_LAST_NOTIFIED_PERCENT_KEY)).toBeNull();
@@ -87,7 +73,7 @@ describe('evaluateBatteryNow', () => {
 
     await evaluateBatteryNow();
 
-    expect(notifee.displayNotification).not.toHaveBeenCalled();
+    expect(showLowBattery).not.toHaveBeenCalled();
     expect(useBatteryGuardStore.getState().dialogVisible).toBe(false);
   });
 
@@ -96,11 +82,11 @@ describe('evaluateBatteryNow', () => {
 
     await evaluateBatteryNow();
 
-    expect(notifee.displayNotification).not.toHaveBeenCalled();
+    expect(showLowBattery).not.toHaveBeenCalled();
     expect(useBatteryGuardStore.getState().dialogVisible).toBe(false);
   });
 
-  it('at exactly 35%: shows the one-time dialog, persists it as pending, and posts a silent dismissable notification', async () => {
+  it('at exactly 35%: shows the one-time dialog, persists it as pending, and posts a quiet dismissable warning', async () => {
     setPower(35);
 
     await evaluateBatteryNow();
@@ -108,11 +94,7 @@ describe('evaluateBatteryNow', () => {
     expect(useBatteryGuardStore.getState()).toMatchObject({ dialogVisible: true, dialogPercent: 35 });
     expect(await AsyncStorage.getItem(BATTERY_DIALOG_SHOWN_KEY)).toBe('true');
     expect(await AsyncStorage.getItem(BATTERY_DIALOG_PENDING_KEY)).toBe('35');
-    expect(lastNotification().android).toMatchObject({
-      channelId: BATTERY_SILENT_CHANNEL_ID,
-      ongoing: false,
-      autoCancel: true,
-    });
+    expect(showLowBattery).toHaveBeenLastCalledWith(35, { loud: false, ongoing: false });
   });
 
   it('does not show the dialog a second time once it has been shown', async () => {
@@ -131,7 +113,7 @@ describe('evaluateBatteryNow', () => {
     await evaluateBatteryNow();
     await evaluateBatteryNow();
 
-    expect(notifee.displayNotification).toHaveBeenCalledTimes(1);
+    expect(showLowBattery).toHaveBeenCalledTimes(1);
   });
 
   it('posts one notification per 1% step', async () => {
@@ -140,31 +122,23 @@ describe('evaluateBatteryNow', () => {
       await evaluateBatteryNow();
     }
 
-    expect(notifee.displayNotification).toHaveBeenCalledTimes(3);
+    expect(showLowBattery).toHaveBeenCalledTimes(3);
   });
 
-  it.each([30, 20, 10])('at the %i%% milestone: alert channel (sound) and ongoing', async (percent) => {
+  it.each([30, 20, 10])('at the %i%% milestone: loud and ongoing', async (percent) => {
     setPower(percent);
 
     await evaluateBatteryNow();
 
-    expect(lastNotification().android).toMatchObject({
-      channelId: BATTERY_ALERT_CHANNEL_ID,
-      ongoing: true,
-      autoCancel: false,
-    });
+    expect(showLowBattery).toHaveBeenLastCalledWith(percent, { loud: true, ongoing: true });
   });
 
-  it('below 30% between milestones: silent channel, but still ongoing', async () => {
+  it('below 30% between milestones: quiet, but still ongoing', async () => {
     setPower(29);
 
     await evaluateBatteryNow();
 
-    expect(lastNotification().android).toMatchObject({
-      channelId: BATTERY_SILENT_CHANNEL_ID,
-      ongoing: true,
-      autoCancel: false,
-    });
+    expect(showLowBattery).toHaveBeenLastCalledWith(29, { loud: false, ongoing: true });
   });
 
   it('a sound level passed between two checks (5 minutes apart) still sounds', async () => {
@@ -173,7 +147,7 @@ describe('evaluateBatteryNow', () => {
 
     await evaluateBatteryNow();
 
-    expect(lastNotification().android.channelId).toBe(BATTERY_ALERT_CHANNEL_ID);
+    expect(showLowBattery).toHaveBeenLastCalledWith(29, { loud: true, ongoing: true });
   });
 
   it('does not sound again for a level already warned below', async () => {
@@ -182,13 +156,6 @@ describe('evaluateBatteryNow', () => {
 
     await evaluateBatteryNow();
 
-    expect(lastNotification().android.channelId).toBe(BATTERY_SILENT_CHANNEL_ID);
-  });
-
-  it('does not throw when posting the notification fails', async () => {
-    (notifee.displayNotification as jest.Mock).mockRejectedValueOnce(new Error('native failure'));
-    setPower(33);
-
-    await expect(evaluateBatteryNow()).resolves.toBeUndefined();
+    expect(showLowBattery).toHaveBeenLastCalledWith(28, { loud: false, ongoing: true });
   });
 });

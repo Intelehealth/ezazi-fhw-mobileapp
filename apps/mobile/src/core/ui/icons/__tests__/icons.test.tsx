@@ -1,5 +1,6 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react-native';
+import { Path } from 'react-native-svg';
 import type { ReactTestRendererJSON } from 'react-test-renderer';
 
 import { iconPaths, type IconName } from '../iconPaths';
@@ -19,6 +20,16 @@ const fills = (): unknown[] => {
   const found: unknown[] = [];
   const walk = (node: ReactTestRendererJSON) => {
     if (node.type === 'RNSVGPath') found.push(node.props.fill);
+    for (const child of node.children ?? []) if (typeof child !== 'string') walk(child);
+  };
+  walk(svg());
+  return found;
+};
+// Every <Path>'s own props, for the stroke entries.
+const paths = (): Record<string, unknown>[] => {
+  const found: Record<string, unknown>[] = [];
+  const walk = (node: ReactTestRendererJSON) => {
+    if (node.type === 'RNSVGPath') found.push(node.props as Record<string, unknown>);
     for (const child of node.children ?? []) if (typeof child !== 'string') walk(child);
   };
   walk(svg());
@@ -62,5 +73,34 @@ describe('icons', () => {
 
     render(<AppIcon name="close" color="#2E1E91" size={16} />);
     expect(svg().props).toMatchObject({ width: 16, height: 16 });
+  });
+
+  it('AppIcon draws a stroke entry with the colour on the stroke and no fill', () => {
+    render(<AppIcon name="arrowRight" color="#FFFFFF" />);
+
+    const drawn = paths();
+    expect(drawn).toHaveLength(1);
+    // react-native-svg turns a colour into { type: 0, payload: <argb> }; white is 0xFFFFFFFF.
+    expect(drawn[0].stroke).toEqual({ type: 0, payload: 0xffffffff });
+    expect(drawn[0].strokeWidth).toBe(iconPaths.arrowRight.strokeWidth);
+    expect(drawn[0].fill).toBeNull();
+  });
+
+  // Read off the <Path> element itself: react-native-svg turns these names into numbers on the host.
+  it('AppIcon passes a fill entry\'s fillRule to its Path', () => {
+    expect(iconPaths.locationPin.fillRule).toBe('evenodd');
+
+    render(<AppIcon name="locationPin" color="#2E1E91" />);
+
+    expect(screen.UNSAFE_getByType(Path).props.fillRule).toBe('evenodd');
+  });
+
+  it('AppIcon draws a stroke entry with round ends and joins and no fill', () => {
+    render(<AppIcon name="menu" color="#2E1E91" />);
+
+    const path = screen.UNSAFE_getByType(Path).props;
+    expect(path.strokeLinecap).toBe('round');
+    expect(path.strokeLinejoin).toBe('round');
+    expect(path.fill).toBe('none');
   });
 });

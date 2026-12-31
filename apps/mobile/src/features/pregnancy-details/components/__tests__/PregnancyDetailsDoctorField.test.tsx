@@ -250,4 +250,10 @@ describe('PregnancyDetailsDoctorField', () => {
 
     expect(screen.getByRole('button', { name: 'Not Applicable' })).toBeTruthy();
   });
+
+  it('caps how far the phone font size can grow the typed text', () => {
+    renderField();
+
+    expect(searchBox().props.maxFontSizeMultiplier).toBe(1.3);
+  });
 });
