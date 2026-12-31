@@ -29,13 +29,14 @@ function posted(): Record<string, unknown> {
 beforeEach(() => jest.clearAllMocks());
 
 describe('showPatientsShifted', () => {
-  it('creates the "Patients shifted to you" channel: high importance, the phone sound', async () => {
+  it('creates the "Patients shifted to you" channel: high importance, the phone sound, no vibration (as the legacy)', async () => {
     await showPatientsShifted('Sunita', 1);
 
     expect(notifee.createChannel).toHaveBeenCalledWith({
       id: 'patients-shifted-v1',
       importance: 4,
       sound: 'default',
+      vibration: false,
       name: 't:notifications.patientsShifted.channelName',
     });
   });
@@ -53,7 +54,7 @@ describe('showPatientsShifted', () => {
   });
 
   it('two or more patients: the plural texts', async () => {
-    await showPatientsShifted('Sunita', 3);
+    await showPatientsShifted('Sunita', 2);
 
     expect(posted()).toMatchObject({
       title: 't:notifications.patientsShifted.titleMany',

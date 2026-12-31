@@ -87,14 +87,18 @@ describe('useNotifications', () => {
 
   it('opens a tap or a button press made while the app is open, and nothing else', () => {
     renderHook(() => useNotifications(true, onTap));
-    const detail = { notification: { data: { kind: 'testKind', shownAt: '1' } }, pressAction: { id: 'default' } };
+    // A different detail per event, so the test sees which events were passed on, not only how many.
+    const press = { notification: { data: { kind: 'testKind', shownAt: '1' } }, pressAction: { id: 'default' } };
+    const button = { notification: { data: { kind: 'testKind', shownAt: '2' } }, pressAction: { id: 'snooze' } };
+    const delivered = { notification: { data: { kind: 'testKind', shownAt: '3' } } };
 
-    foregroundListener()({ type: EventType.PRESS, detail });
-    foregroundListener()({ type: EventType.ACTION_PRESS, detail });
-    foregroundListener()({ type: EventType.DELIVERED, detail });
+    foregroundListener()({ type: EventType.PRESS, detail: press });
+    foregroundListener()({ type: EventType.ACTION_PRESS, detail: button });
+    foregroundListener()({ type: EventType.DELIVERED, detail: delivered });
 
     expect(openTapOnce).toHaveBeenCalledTimes(2);
-    expect(openTapOnce).toHaveBeenCalledWith(detail, onTap);
+    expect(openTapOnce).toHaveBeenNthCalledWith(1, press, onTap);
+    expect(openTapOnce).toHaveBeenNthCalledWith(2, button, onTap);
   });
 
   it('reads the saved tap again each time the app comes back to the front', () => {

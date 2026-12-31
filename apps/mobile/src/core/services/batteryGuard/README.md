@@ -18,7 +18,7 @@ Thresholds are inclusive (`constants.ts`). Applies only while **unplugged**; plu
 |---|---|---|
 | > 35% | — | — |
 | ≤ 35% | Once per discharge (`LowBatteryDialog`) | Silent, dismissable, one per 1% step |
-| ≤ 30% | — | `ongoing` (cannot be swiped away) |
+| ≤ 30% | — | `ongoing` (Clear all keeps it; from Android 14 a swipe removes it until the next 1% step) |
 | exactly 30 / 20 / 10% | — | Plays a sound (alert channel) |
 
 ## Files

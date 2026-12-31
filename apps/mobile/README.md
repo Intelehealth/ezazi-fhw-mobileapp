@@ -29,6 +29,8 @@ eLCG mobile app for the FHW (Frontline Health Worker / Nurse). Built with **Reac
 nvm use                 # node 20
 npm install
 cp .env.example .env    # then edit (EXPO_PUBLIC_AUTH_GATEWAY_URL etc.)
+# copy google-services.json (the legacy Android app's app/google-services.json) into this folder:
+# Firebase push needs it, prebuild fails without it, and it is gitignored (never commit it)
 npm start               # opens Expo Dev Tools
 # or
 npm run android

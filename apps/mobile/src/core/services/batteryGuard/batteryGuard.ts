@@ -163,7 +163,7 @@ export async function stopBatteryGuard(): Promise<void> {
   } catch (error) {
     logger.error('[batteryGuard] cancelling the check alarm failed', error);
   }
-  // The low-battery alert is `ongoing` (can't be swiped away) — without this
+  // The low-battery alert is `ongoing` (Clear all can't remove it) — without this
   // it stays stuck at its last percentage after logout.
   await clearAlertState();
   logger.debug('[batteryGuard] stopped');

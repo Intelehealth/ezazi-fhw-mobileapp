@@ -4,9 +4,10 @@ The only place in the app's JavaScript that fires, updates or clears a notificat
 JavaScript shows lives here, one file per type, and the module exports one plain function per type (what stays
 outside is in section 1). The rest of the app calls those functions; it never calls the notification library itself.
 
-The library is `react-native-notify-kit` (a Notifee fork, Android only, New Architecture only). An eslint rule
-(`@typescript-eslint/no-restricted-imports`) refuses it anywhere outside this folder, `import type` included.
-Built 2026-12-30.
+The library is `react-native-notify-kit` (a Notifee fork, Android only, New Architecture only). eslint refuses it
+outside this folder, in `src/` and `App.tsx`: `@typescript-eslint/no-restricted-imports` catches `import` and `export`
+(`import type` included), and a `no-restricted-syntax` entry catches `require()` and `import()`. `index.js` and
+`plugins/` are not linted: keep notify-kit out of them by hand. Built 2026-12-30.
 
 ## 1. What stays outside
 
@@ -23,9 +24,9 @@ HIGH = sound and a banner on screen. DEFAULT = sound, no banner. LOW = silent. M
 | Type | Function | Channel id · name | Importance · sound | Id | Swipe · tap | Status |
 |---|---|---|---|---|---|---|
 | New-card alert: "Alert!" / "Time to collect the History data!" | `showNewCardAlert()` | `labour-new-card-v1` · New observation cards | HIGH · `al_1` | `labour-new-card` | swipe · opens the app where it was | built (Kaveri's settings, kept on purpose) |
-| Low battery: "Low Battery" / "Battery is at N%…" | `showLowBattery(percent, { loud, ongoing })`, `clearLowBattery()` | quiet `battery-warning` · Battery warnings; loud `battery-warning-alert` · Battery warnings (urgent) | quiet LOW · none; loud DEFAULT · phone sound and vibration | `battery-warning` | stays on screen at 30% or below · opens the app | built (`core/services/batteryGuard` decides when, and how loud) |
-| Server message: the push's own title and body | `showServerMessage(title, body)` | `server-messages-v1` · Messages | DEFAULT · phone sound | `server-message` | swipe · Home | built |
-| Patients shifted to you | `showPatientsShifted(nurseName, count)` | `patients-shifted-v1` · Patients shifted to you | HIGH · phone sound | `patients-shifted` | swipe · Home, and a full sync | built |
+| Low battery: "Low Battery" / "Battery is at N%…" | `showLowBattery(percent, { loud, ongoing })`, `clearLowBattery()` | quiet `battery-warning` · Battery warnings; loud `battery-warning-alert` · Battery warnings (urgent) | quiet LOW · none; loud DEFAULT · phone sound and vibration | `battery-warning` | ongoing at 30% or below (Clear all keeps it; from Android 14 a swipe removes it until the percentage changes) · opens the app | built (`core/services/batteryGuard` decides when, and how loud) |
+| Server message: the push's own title and body | `showServerMessage(title, body)` | `server-messages-v1` · Messages | DEFAULT · phone sound, no vibration | `server-message` | swipe · Home | built |
+| Patients shifted to you | `showPatientsShifted(nurseName, count)` | `patients-shifted-v1` · Patients shifted to you | HIGH · phone sound, no vibration | `patients-shifted` | swipe · Home, and a full sync | built |
 | Checking labour cards | none (Kotlin) | `labour-card-check` · Labour card check | MIN · silent | 7301 | while the scan runs · nothing | native, stays outside |
 | Labour cards are not being created | none (Kotlin) | `labour-card-check-failed` · Labour card check stopped | HIGH · channel default | 7302 | swipe · opens the app | native, stays outside |
 | Chat message (legacy) | none yet | — | legacy: HIGH, phone sound | — | legacy: that patient's chat | waits for the chat screen |
@@ -153,11 +154,15 @@ A new icon or sound file needs a config plugin (`plugins/withAlertSound.js` copi
 - Only tests inside `notifications/__tests__/` mock `react-native-notify-kit`, and they check the exact arguments of
   `createChannel` and `displayNotification`. Never use notify-kit's own `jest-mock`: its `getInitialNotification`
   returns a test notification by default.
+- Those tests mock i18n as `t:key`. `__tests__/texts.test.ts` reads `en.json` itself and checks the exact English of
+  every key the types use.
 
 ## 13. Rules
 
-- Never import `react-native-notify-kit` outside this folder (eslint refuses it).
-- One `onBackgroundEvent` in the whole app: `events.ts` (eslint allows only that file).
+- Never use `react-native-notify-kit` outside this folder. eslint refuses it in `src/` and `App.tsx`; `index.js` and
+  `plugins/` are not linted.
+- One `onBackgroundEvent` in the whole app: `events.ts`. eslint refuses it in every other file in `src/` and
+  `App.tsx`; `index.js` is not linted, so never add one there.
 - `kind`, `shownAt`, `opens` and `button` are reserved data keys: never use them as `params`.
 - `params` are strings only.
 - Never set a notify-kit field to `undefined`: its validator throws. Leave the key out.
@@ -209,7 +214,7 @@ A new icon or sound file needs a config plugin (`plugins/withAlertSound.js` copi
    }
    ```
 
-2. Put its texts in `src/core/i18n/locales/en.json`.
+2. Put its texts in `src/core/i18n/locales/en.json`, and add them to `__tests__/texts.test.ts`.
 3. Export the function from `index.ts` (and a kind-name constant if code reads its taps), and add the names to the
    exact list in `__tests__/useNotifications.test.tsx`.
 4. Test it like `__tests__/newCardAlert.test.ts`: mock notify-kit and check the `createChannel` and

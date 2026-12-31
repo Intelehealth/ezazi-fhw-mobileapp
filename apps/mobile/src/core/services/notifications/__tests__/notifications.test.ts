@@ -69,14 +69,15 @@ describe('showNotification', () => {
   });
 
   it('lays the template, the channel sound, the kind and the call over each other, in that order', async () => {
-    const kind: NotificationKind = { ...KIND, android: { color: '#111111', showTimestamp: false } };
+    // The kind sets its own sound, so the test shows the kind is laid over the channel sound.
+    const kind: NotificationKind = { ...KIND, android: { color: '#111111', showTimestamp: false, sound: 'kind-sound' } };
 
     await showNotification(kind, { title: 'A title', body: 'A body', android: { color: '#222222' } });
 
     expect(posted().android).toEqual({
       smallIcon: 'ic_notification',
       showTimestamp: false,
-      sound: 'default',
+      sound: 'kind-sound',
       color: '#222222',
       channelId: 'test-v1',
     });

@@ -14,6 +14,7 @@ const SERVER_MESSAGE: NotificationKind = {
     nameKey: 'notifications.serverMessage.channelName',
     importance: AndroidImportance.DEFAULT,
     sound: 'default',
+    vibration: false, // as the legacy's push channels; Android fixes it when the channel is first made
   },
 };
 

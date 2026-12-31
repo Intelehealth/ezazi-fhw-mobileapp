@@ -15,6 +15,7 @@ const PATIENTS_SHIFTED: NotificationKind = {
     nameKey: 'notifications.patientsShifted.channelName',
     importance: AndroidImportance.HIGH,
     sound: 'default',
+    vibration: false, // as the legacy's push channels; Android fixes it when the channel is first made
   },
 };
 

@@ -122,11 +122,12 @@ describe('handleRemoteMessage', () => {
     expect(syncForeground).not.toHaveBeenCalled();
   });
 
-  it('never throws: a failure is logged', async () => {
+  it('never throws: a failure is logged, and the shift notice was posted before the database step', async () => {
     (ensureSchema as jest.Mock).mockRejectedValueOnce(new Error('disk full'));
 
     await expect(handleRemoteMessage({ data: shiftData }, { appOpen: true })).resolves.toBeUndefined();
     expect(logger.error).toHaveBeenCalledWith('[fcm] could not handle a push', expect.any(Error));
+    expect(showPatientsShifted).toHaveBeenCalledWith('Sunita', 2);
   });
 });
 

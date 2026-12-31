@@ -19,13 +19,14 @@ jest.mock('@/core/utils/logger', () => ({
 beforeEach(() => jest.clearAllMocks());
 
 describe('showServerMessage', () => {
-  it('creates the "Messages" channel: default importance, the phone sound, the translated name', async () => {
+  it('creates the "Messages" channel: default importance, the phone sound, no vibration (as the legacy), the translated name', async () => {
     await showServerMessage('Ward update', 'Shift starts at 8');
 
     expect(notifee.createChannel).toHaveBeenCalledWith({
       id: 'server-messages-v1',
       importance: 3,
       sound: 'default',
+      vibration: false,
       name: 't:notifications.serverMessage.channelName',
     });
   });

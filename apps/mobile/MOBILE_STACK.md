@@ -100,7 +100,7 @@ they do not become ad-hoc calls mid-move. Tracked in [`RESTRUCTURE_PLAN.md`](RES
 |---|---|---|
 | labour monitor | `core/services/monitor/` | Long-lived and app-wide: started from `App.tsx` once authenticated, and re-invoked by the OS via `index.js`. Belongs to no single feature — `features/labour-care-guide` will *read* its results, not own it. |
 | low-battery alert | `core/services/batteryGuard/` | Same lifecycle as the monitor. Its dialog (`core/ui/LowBatteryDialog`) is rendered once, from `RootNavigator`, so it can appear over any screen. |
-| notifications (2026-12-30) | `core/services/notifications/` | The only place that fires, updates or clears a notification: every notification type lives there, one function each, and eslint refuses `react-native-notify-kit` anywhere else. `useNotifications` (from `App.tsx`) takes the screen-opening function from navigation, because core may not import navigation, and waits for login and the database, so a tap never opens a screen before its tables exist. |
+| notifications (2026-12-30) | `core/services/notifications/` | The only place that fires, updates or clears a notification: every notification type lives there, one function each, and eslint refuses `react-native-notify-kit` everywhere else in `src/` and `App.tsx` (`index.js` and `plugins/` are not linted). `useNotifications` (from `App.tsx`) takes the screen-opening function from navigation, because core may not import navigation, and waits for login and the database, so a tap never opens a screen before its tables exist. |
 | push (2026-12-30) | `core/services/fcm/` | Firebase Cloud Messaging: the device-token upload and incoming pushes, shown through `notifications/`. `fcmNative.ts` is the only file that imports Firebase; the background handler is set in `index.js`. |
 
 **Added 2026-10-26 — icons (Kaveri, Stage 1 observation work):**
@@ -287,7 +287,7 @@ Enforcing it immediately surfaced a real violation: `HomeScreen` imported `featu
 <!-- 2026-12-30 notifications plan: notify-kit triggers are gone and every notification lives in core/services/notifications.
 3. If it uses an alarm trigger: add a branch for its trigger id to the single `onBackgroundEvent` in `index.js` — never register a second one (eslint blocks it) — and subscribe with `onForegroundEvent` in the hook as well.
 -->
-3. If it shows a notification: add its type to `core/services/notifications` and call that type's function (that module's README, last section). Never import `react-native-notify-kit` anywhere else (eslint blocks it), and never register a second `onBackgroundEvent`: the one is `registerNotificationEvents()` in `core/services/notifications/events.ts` (eslint blocks a second).
+3. If it shows a notification: add its type to `core/services/notifications` and call that type's function (that module's README, last section). Never use `react-native-notify-kit` anywhere else (eslint blocks it in `src/` and `App.tsx`; `index.js` and `plugins/` are not linted), and never register a second `onBackgroundEvent`: the one is `registerNotificationEvents()` in `core/services/notifications/events.ts` (eslint blocks a second in `src/` and `App.tsx`; `index.js` is not linted).
 4. Read ARCHITECTURE_RULES §11 first — every rule there was learned on a device.
 
 ---

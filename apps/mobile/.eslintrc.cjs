@@ -131,6 +131,17 @@ const ONE_BACKGROUND_EVENT = {
     'onBackgroundEvent may only be registered once, in src/core/services/notifications/events.ts — a second registration replaces the first. Add a branch there (ARCHITECTURE_RULES §11).',
 };
 
+// NOTIFICATIONS plan, decision 8 (added 2026-12-31). The import ban below (@typescript-eslint/no-restricted-imports)
+// sees only import and export statements, and no-var-requires is off, so require() and import() of notify-kit got
+// past it. This refuses both everywhere: the module itself uses a plain import. Composed into every
+// no-restricted-syntax entry below, like ONE_BACKGROUND_EVENT.
+const NOTIFY_KIT_PLAIN_IMPORT_ONLY = {
+  selector:
+    "CallExpression[callee.name='require'][arguments.0.value=/^react-native-notify-kit/], ImportExpression[source.value=/^react-native-notify-kit/]",
+  message:
+    'Only src/core/services/notifications may use react-native-notify-kit, and only with a plain import. Call the function that module exports for your notification (its README).',
+};
+
 // ── LABOUR_CONVENTIONS rules (added 2026-11-24) ──
 // On a rule id nothing above uses (`no-restricted-properties`), so it can never replace the rules above. An override
 // still REPLACES its own rule id: each override lists the full set. The one-writer rules and `new Date()` need
@@ -193,7 +204,7 @@ const ONE_NURSE_UUID_SOURCE = {
     "Read the nurse's uuid through readWriterIdentity() from core/session/writerIdentity - the keystore is the one source (ARCHITECTURE_RULES section 6). tbl_user_credentials.creator_uuid_cred is written at login and read by nothing.",
 };
 
-const SRC_SYNTAX = [ONE_BACKGROUND_EVENT, ...DB_RULES, NO_RAW_UUID, ...ONE_CARD_WRITER, ...ONE_SOS_WRITER, ...CONFIG_SYNTAX, ONE_NURSE_UUID_SOURCE];
+const SRC_SYNTAX = [ONE_BACKGROUND_EVENT, NOTIFY_KIT_PLAIN_IMPORT_ONLY, ...DB_RULES, NO_RAW_UUID, ...ONE_CARD_WRITER, ...ONE_SOS_WRITER, ...CONFIG_SYNTAX, ONE_NURSE_UUID_SOURCE];
 
 /** @type {import("eslint").Linter.Config} */
 // Rejected dependencies; composed into the no-restricted-imports rule and its date-utils override.
@@ -411,7 +422,7 @@ module.exports = {
     ],
     // ── core/db invariants (DB_CONVENTIONS — D16a) ──
     // Defined at the top of this file and composed per-override below.
-    'no-restricted-syntax': ['error', ONE_BACKGROUND_EVENT, ...DB_RULES],
+    'no-restricted-syntax': ['error', ONE_BACKGROUND_EVENT, NOTIFY_KIT_PLAIN_IMPORT_ONLY, ...DB_RULES],
   },
   overrides: [
     {
@@ -457,6 +468,7 @@ module.exports = {
         'no-restricted-syntax': [
           'error',
           ONE_BACKGROUND_EVENT,
+          NOTIFY_KIT_PLAIN_IMPORT_ONLY,
           NO_ZOD_UUID,
           NO_DIRECT_TRANSACTION,
           NO_RAW_UUID,
@@ -474,6 +486,7 @@ module.exports = {
         'no-restricted-syntax': [
           'error',
           ONE_BACKGROUND_EVENT,
+          NOTIFY_KIT_PLAIN_IMPORT_ONLY,
           NO_ZOD_UUID,
           NO_DB_CLOSE,
           NO_RAW_UUID,
@@ -507,14 +520,14 @@ module.exports = {
       // The one card writer.
       files: ['src/core/db/card.ts'],
       rules: {
-        'no-restricted-syntax': ['error', ONE_BACKGROUND_EVENT, ...DB_RULES, NO_RAW_UUID, ...ONE_SOS_WRITER, NO_NEW_DATE_NOW, ...CONFIG_SYNTAX, ONE_NURSE_UUID_SOURCE],
+        'no-restricted-syntax': ['error', ONE_BACKGROUND_EVENT, NOTIFY_KIT_PLAIN_IMPORT_ONLY, ...DB_RULES, NO_RAW_UUID, ...ONE_SOS_WRITER, NO_NEW_DATE_NOW, ...CONFIG_SYNTAX, ONE_NURSE_UUID_SOURCE],
       },
     },
     {
       // The one SOS writer.
       files: ['src/features/labour-care-guide/data/labourRepository.ts'],
       rules: {
-        'no-restricted-syntax': ['error', ONE_BACKGROUND_EVENT, ...DB_RULES, NO_RAW_UUID, ...ONE_CARD_WRITER, NO_NEW_DATE_NOW, ...CONFIG_SYNTAX, ONE_NURSE_UUID_SOURCE],
+        'no-restricted-syntax': ['error', ONE_BACKGROUND_EVENT, NOTIFY_KIT_PLAIN_IMPORT_ONLY, ...DB_RULES, NO_RAW_UUID, ...ONE_CARD_WRITER, NO_NEW_DATE_NOW, ...CONFIG_SYNTAX, ONE_NURSE_UUID_SOURCE],
       },
     },
     {

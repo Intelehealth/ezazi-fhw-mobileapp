@@ -51,6 +51,36 @@ test('only src/core/services/notifications imports react-native-notify-kit, type
   }
 });
 
+test('require() and import() of react-native-notify-kit are refused in every no-restricted-syntax list, the module too', async () => {
+  const required = "const notifee = require('react-native-notify-kit');\nexport { notifee };\n";
+  const dynamic = "export const load = () => import('react-native-notify-kit');\n";
+  const subpath = "const mock = require('react-native-notify-kit/jest-mock');\nexport { mock };\n";
+  // At least one file for each no-restricted-syntax list in .eslintrc.cjs: an override replaces the list, so each must carry it.
+  const files = [
+    OUTSIDE_LABOUR, // src/** (SRC_SYNTAX)
+    CARD_SCAN, // src/core/services/** (SRC_SYNTAX + NO_NEW_DATE_NOW)
+    NOTIFICATION_EVENTS, // events.ts (SRC_SYNTAX without ONE_BACKGROUND_EVENT)
+    'src/core/services/notifications/notifications.ts', // the module itself: a plain import only
+    'src/core/api/config.api.ts', // SRC_SYNTAX without ONE_CONFIG_CALLER
+    'src/core/db/repositories/encounter.ts', // SRC_SYNTAX + NO_GETDB_IN_REPOSITORIES
+    'src/core/db/schema/app.ts', // SRC_SYNTAX without ONE_NURSE_UUID_SOURCE
+    'src/core/sync/syncUtils.ts', // SRC_SYNTAX + NO_GLOBAL_FETCH_UNDER_SYNC
+    CARD_WRITER, // its own list
+    LABOUR_REPOSITORY, // its own list
+    'src/core/db/teardown.ts', // its own list
+    'src/core/db/tx.ts', // its own list
+    LABOUR_TEST, // tests: the top-level list
+    'App.tsx', // the top-level list
+  ];
+  for (const code of [required, dynamic, subpath]) {
+    for (const file of files) {
+      assert.ok((await parsedRuleIds(code, file)).includes(SYNTAX), `${file}: ${code}`);
+    }
+  }
+  // An asset require is not this rule's business.
+  assert.ok(!(await parsedRuleIds("const img = require('./img.png');\nexport { img };\n", OUTSIDE_LABOUR)).includes(SYNTAX));
+});
+
 test('onBackgroundEvent is refused everywhere in src except the one listener in notifications/events.ts', async () => {
   const code =
     'declare const notifee: { onBackgroundEvent(listener: () => Promise<void>): void };\n' +

@@ -26,7 +26,10 @@ const BATTERY_LOUD: NotificationKind = {
   },
 };
 
-/** The low-battery warning; batteryGuard decides when. Loud plays a sound; ongoing cannot be swiped away. */
+/**
+ * The low-battery warning; batteryGuard decides when. Loud plays a sound. Ongoing: Clear all and the lock screen keep
+ * it; from Android 14 a swipe still removes it (batteryGuard posts it again when the percentage changes).
+ */
 export async function showLowBattery(
   percent: number,
   { loud, ongoing }: { loud: boolean; ongoing: boolean },
