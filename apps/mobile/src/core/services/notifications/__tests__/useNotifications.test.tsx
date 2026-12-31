@@ -91,10 +91,12 @@ describe('useNotifications', () => {
     const press = { notification: { data: { kind: 'testKind', shownAt: '1' } }, pressAction: { id: 'default' } };
     const button = { notification: { data: { kind: 'testKind', shownAt: '2' } }, pressAction: { id: 'snooze' } };
     const delivered = { notification: { data: { kind: 'testKind', shownAt: '3' } } };
+    const dismissed = { notification: { data: { kind: 'testKind', shownAt: '4' } } };
 
     foregroundListener()({ type: EventType.PRESS, detail: press });
     foregroundListener()({ type: EventType.ACTION_PRESS, detail: button });
     foregroundListener()({ type: EventType.DELIVERED, detail: delivered });
+    foregroundListener()({ type: EventType.DISMISSED, detail: dismissed });
 
     expect(openTapOnce).toHaveBeenCalledTimes(2);
     expect(openTapOnce).toHaveBeenNthCalledWith(1, press, onTap);
@@ -108,6 +110,7 @@ describe('useNotifications', () => {
     backToFront();
 
     expect(openSavedTap).toHaveBeenCalledTimes(2);
+    expect(openSavedTap).toHaveBeenLastCalledWith(onTap);
   });
 
   it('clears every notification and stops listening at logout', async () => {
@@ -122,6 +125,30 @@ describe('useNotifications', () => {
     expect(clearAllNotifications).toHaveBeenCalledTimes(1);
     expect(stopEvents).toHaveBeenCalledTimes(1);
     expect(stopForeground).toHaveBeenCalledTimes(1);
+  });
+
+  it('clears at every logout and never when it turns on (logout, login, logout in one app run)', async () => {
+    const { rerender } = renderHook(({ enabled }: { enabled: boolean }) => useNotifications(enabled, onTap), {
+      initialProps: { enabled: false },
+    });
+
+    await act(async () => {
+      rerender({ enabled: true });
+    });
+    expect(clearAllNotifications).not.toHaveBeenCalled();
+
+    await act(async () => {
+      rerender({ enabled: false });
+    });
+    expect(clearAllNotifications).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      rerender({ enabled: true });
+    });
+    await act(async () => {
+      rerender({ enabled: false });
+    });
+    expect(clearAllNotifications).toHaveBeenCalledTimes(2);
   });
 
   it('stops listening but keeps the notifications when it unmounts while logged in', async () => {

@@ -5,7 +5,8 @@ import { onAppForeground } from '@/core/utils/permissions';
 
 import { clearAllNotifications, openSavedTap, openTapOnce, type NotificationTap } from './notifications';
 
-// Public: the hook, the tap type, and one function per notification type. The engine stays private.
+// Public: the hook, the tap type, one function per notification type, the three exact-alarm helpers,
+// registerNotificationEvents and the two kind names. The engine stays private.
 export type { NotificationTap } from './notifications';
 export { showNewCardAlert } from './newCardAlert';
 export { clearLowBattery, showLowBattery } from './lowBattery';

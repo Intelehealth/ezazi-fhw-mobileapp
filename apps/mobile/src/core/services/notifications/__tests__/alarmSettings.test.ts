@@ -18,7 +18,7 @@ const alarm = (value: number) =>
 beforeEach(() => jest.clearAllMocks());
 
 describe('isExactAlarmAllowed', () => {
-  it('treats only DISABLED as not allowed (NOT_SUPPORTED is an Android without the setting)', async () => {
+  it('treats only DISABLED as not allowed (Android below 12 reports ENABLED)', async () => {
     alarm(0);
     expect(await isExactAlarmAllowed()).toBe(false);
     alarm(1);
@@ -41,10 +41,10 @@ describe('openExactAlarmSettings', () => {
     expect(notifee.openAlarmPermissionSettings).toHaveBeenCalledTimes(1);
   });
 
-  it('passes a failed open on to the caller', async () => {
-    (notifee.openAlarmPermissionSettings as jest.Mock).mockRejectedValueOnce(new Error('no activity'));
+  it('passes a bridge failure on to the caller', async () => {
+    (notifee.openAlarmPermissionSettings as jest.Mock).mockRejectedValueOnce(new Error('no module'));
 
-    await expect(openExactAlarmSettings()).rejects.toThrow('no activity');
+    await expect(openExactAlarmSettings()).rejects.toThrow('no module');
   });
 });
 

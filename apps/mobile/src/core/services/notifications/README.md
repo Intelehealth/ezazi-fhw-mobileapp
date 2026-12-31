@@ -4,9 +4,10 @@ The only place in the app's JavaScript that fires, updates or clears a notificat
 JavaScript shows lives here, one file per type, and the module exports one plain function per type (what stays
 outside is in section 1). The rest of the app calls those functions; it never calls the notification library itself.
 
-The library is `react-native-notify-kit` (a Notifee fork, Android only, New Architecture only). eslint refuses it
+The library is `react-native-notify-kit` (a Notifee fork, New Architecture only; it supports Android and iOS, and this app uses only Android). eslint refuses it
 outside this folder, in `src/` and `App.tsx`: `@typescript-eslint/no-restricted-imports` catches `import` and `export`
-(`import type` included), and a `no-restricted-syntax` entry catches `require()` and `import()`. `index.js` and
+(`import type` included), and a `no-restricted-syntax` entry catches `require()` and `import()` (with quotes or
+backticks) and inline type imports (`import('react-native-notify-kit').X`). `index.js` and
 `plugins/` are not linted: keep notify-kit out of them by hand. Built 2026-12-30.
 
 ## 1. What stays outside
@@ -21,14 +22,14 @@ outside this folder, in `src/` and `App.tsx`: `@typescript-eslint/no-restricted-
 
 HIGH = sound and a banner on screen. DEFAULT = sound, no banner. LOW = silent. MIN = silent and folded away.
 
-| Type | Function | Channel id · name | Importance · sound | Id | Swipe · tap | Status |
+| Type | Function | Channel id · name | Importance · sound · vibration | Id | Swipe · tap | Status |
 |---|---|---|---|---|---|---|
-| New-card alert: "Alert!" / "Time to collect the History data!" | `showNewCardAlert()` | `labour-new-card-v1` · New observation cards | HIGH · `al_1` | `labour-new-card` | swipe · opens the app where it was | built (Kaveri's settings, kept on purpose) |
-| Low battery: "Low Battery" / "Battery is at N%…" | `showLowBattery(percent, { loud, ongoing })`, `clearLowBattery()` | quiet `battery-warning` · Battery warnings; loud `battery-warning-alert` · Battery warnings (urgent) | quiet LOW · none; loud DEFAULT · phone sound and vibration | `battery-warning` | ongoing at 30% or below (Clear all keeps it; from Android 14 a swipe removes it until the percentage changes) · opens the app | built (`core/services/batteryGuard` decides when, and how loud) |
-| Server message: the push's own title and body | `showServerMessage(title, body)` | `server-messages-v1` · Messages | DEFAULT · phone sound, no vibration | `server-message` | swipe · Home | built |
-| Patients shifted to you | `showPatientsShifted(nurseName, count)` | `patients-shifted-v1` · Patients shifted to you | HIGH · phone sound, no vibration | `patients-shifted` | swipe · Home, and a full sync | built |
-| Checking labour cards | none (Kotlin) | `labour-card-check` · Labour card check | MIN · silent | 7301 | while the scan runs · nothing | native, stays outside |
-| Labour cards are not being created | none (Kotlin) | `labour-card-check-failed` · Labour card check stopped | HIGH · channel default | 7302 | swipe · opens the app | native, stays outside |
+| New-card alert: "Alert!" / "Time to collect the History data!" | `showNewCardAlert()` | `labour-new-card-v1` · New observation cards | HIGH · `al_1` · yes (notify-kit's default) | `labour-new-card` | swipe · opens the app where it was | built (Kaveri's settings, kept on purpose) |
+| Low battery: "Low Battery" / "Battery is at N%…" | `showLowBattery(percent, { loud, ongoing })`, `clearLowBattery()` | quiet `battery-warning` · Battery warnings; loud `battery-warning-alert` · Battery warnings (urgent) | quiet LOW · none · none; loud DEFAULT · phone sound · yes | `battery-warning` | ongoing at 30% or below (Clear all keeps it; from Android 14 a swipe removes it until the percentage changes) · opens the app | built (`core/services/batteryGuard` decides when, and how loud) |
+| Server message: the Firebase message's own title and body, in full when pulled open | `showServerMessage(title, body)` | `server-messages-v1` · Messages | DEFAULT · phone sound · no | `server-message` | swipe · Home | built |
+| Patients shifted to you | `showPatientsShifted(nurseName, count)` | `patients-shifted-v1` · Patients shifted to you | HIGH · phone sound · no | `patients-shifted` | swipe · Home, and a full sync | built |
+| Checking labour cards | none (Kotlin) | `labour-card-check` · Labour card check | MIN · silent · none | 7301 | while the scan runs · nothing | native, stays outside |
+| Labour cards are not being created | none (Kotlin) | `labour-card-check-failed` · Labour card check stopped | HIGH · channel default · none | 7302 | swipe · opens the app | native, stays outside |
 | Chat message (legacy) | none yet | — | legacy: HIGH, phone sound | — | legacy: that patient's chat | waits for the chat screen |
 | Incoming video call (legacy) | none yet | — | legacy: HIGH, full screen, 45 s | — | legacy: the call screen | waits for the call screen |
 | Sync running (legacy) | none yet | — | legacy: LOW, silent, ongoing | — | nothing | waits on the background sync choice |
@@ -60,19 +61,21 @@ The module also exports:
 - `useNotifications(enabled, onTap)` — `App.tsx` only (section 5).
 - `registerNotificationEvents()` — `index.js` only: the app's one notify-kit background listener.
 - `isExactAlarmAllowed()`, `openExactAlarmSettings()`, `cancelOldScheduledAlarms(ids)` — the "Alarms & reminders"
-  check, its settings page, and cancelling old scheduled notifications (the monitor uses them). These three pass a
-  failure on to the caller.
+  check, its settings page, and cancelling old scheduled notifications (the monitor uses them). `isExactAlarmAllowed`
+  and `cancelOldScheduledAlarms` pass a failure on to the caller. `openExactAlarmSettings` resolves even when the page
+  did not open (notify-kit only logs that), so a caller waits for the app to come back, with a timeout, as
+  `monitor/monitorAccess.ts` does.
 - `SERVER_MESSAGE_KIND`, `PATIENTS_SHIFTED_KIND` and `type NotificationTap` — for code that reads taps.
 
 ## 4. Files
 
 | File | Holds |
 |---|---|
-| `notifications.ts` | The private engine: the types, `TRAY_TEMPLATE`, `showNotification`, `cancelNotification`, the tap reading (`openTapOnce`, `openSavedTap`) and `clearAllNotifications`. Only files in this folder import it. |
+| `notifications.ts` | The private engine: the types, `TRAY_TEMPLATE`, `asText`, `showNotification`, `cancelNotification`, the tap reading (`openTapOnce`, `openSavedTap`) and `clearAllNotifications`. Only files in this folder import it. |
 | `newCardAlert.ts`, `lowBattery.ts`, `serverMessage.ts`, `patientsShifted.ts` | One notification type each: its channel, its id, its texts and its function. |
 | `alarmSettings.ts` | The exact-alarm check, its settings page, and cancelling old scheduled notifications. |
 | `events.ts` | `registerNotificationEvents()`: the app's one `onBackgroundEvent`. It does nothing; taps are read once the app is open. |
-| `index.ts` | `useNotifications` and the public exports. Nothing else leaves the folder: `__tests__/useNotifications.test.tsx` checks the exact list. |
+| `index.ts` | `useNotifications` and the public exports. `__tests__/useNotifications.test.tsx` checks this exact export list. It cannot see a direct import of another file in this folder (tsc and eslint allow one), so code outside imports only from `@/core/services/notifications`. |
 
 ## 5. Taps
 
@@ -80,8 +83,10 @@ The module also exports:
   `showNotification`, beside the title and body (they are not fields of `NotificationKind`). Both travel inside the
   notification.
 - `useNotifications(enabled, onTap)` in `App.tsx` reads taps three ways: with the app open (notify-kit's
-  foreground event), when the app comes back to the front, and when a tap started the app. Each tap is handed over
-  once. An old copy that notify-kit reads back from the launch intent (it has no press action) is ignored.
+  foreground event), when the app comes back to the front, and when a tap started the app. Each shown notification,
+  and each of its buttons, is handed over once per app run: a notification that stays after a tap (`autoCancel: false`)
+  opens its screen on the first tap only. An old copy that notify-kit reads back from the launch intent (it has no
+  press action) is ignored.
 - `enabled` is "logged in and the database ready", so a tap never opens a screen before its tables exist.
 - `App.tsx` passes one module-level `onNotificationTap`: `handleFcmTap` (a patients-shifted tap runs a full sync)
   and then `openNotificationScreen`, in `src/navigation/RootNavigator.tsx`. Core may not import navigation, so the
@@ -111,6 +116,10 @@ Push lives next door, in `core/services/fcm` (read its README). It shows both pu
 
 - A channel is created right before each post, from the type's settings, with its name translated each time.
 - No `sound` makes a silent channel. Use `'default'` for the phone's own sound, or a file in `res/raw` (`al_1`).
+- If that file is not in `res/raw` (no prebuild yet, or a wrong name), notify-kit gives no error and the channel gets
+  the phone's own sound, which Android then keeps for that channel id. So add the file to `plugins/withAlertSound.js`,
+  run the prebuild and install the fresh build before the new channel is first used. If it already happened, give the
+  channel a new id or uninstall the app.
 - Android fixes a channel's sound, importance and vibration the first time it sees it. To change any of them, give
   the channel a new id (`-v2`); never change them under the old id. The name can change.
 
@@ -163,18 +172,23 @@ A new icon or sound file needs a config plugin (`plugins/withAlertSound.js` copi
   `plugins/` are not linted.
 - One `onBackgroundEvent` in the whole app: `events.ts`. eslint refuses it in every other file in `src/` and
   `App.tsx`; `index.js` is not linted, so never add one there.
+- Outside this folder, import only from `@/core/services/notifications`, never from a file inside it. No check
+  enforces this.
 - `kind`, `shownAt`, `opens` and `button` are reserved data keys: never use them as `params`.
 - `params` are strings only.
 - Never set a notify-kit field to `undefined`: its validator throws. Leave the key out.
+- Title and body show as plain text: the engine escapes `&`, `<` and `>` (`asText`), because notify-kit reads them as
+  HTML.
+- A long-text style (`BIGTEXT`) is read as HTML too: escape its text with `asText`, as `serverMessage.ts` does.
 - Translate the texts in the function, at call time, never at import time.
 - No clinical values in a notification's text: it shows on the lock screen.
-- Never reuse a channel id with a new sound or importance (section 9).
+- Never reuse a channel id with a new sound, importance or vibration (section 9).
 
 ## 14. The legacy app
 
 - Ported: the new-card alert, the server message and "patients shifted to you". The low-battery warning is new
   (Kaveri's).
-- Waiting for their screens: chat message, incoming video call, sync running.
+- Waiting for their screens: chat message, incoming video call. Waiting on the background sync choice: sync running.
 - Dead in the legacy, not ported: sync progress, success and failure; prescription downloaded; image upload; visit
   uploaded or ended; the 5- and 15-minute timeline reminders.
 - Legacy bugs not copied: one shared channel made HIGH in one place and DEFAULT in another; chat and shift sharing
@@ -224,8 +238,10 @@ A new icon or sound file needs a config plugin (`plugins/withAlertSound.js` copi
 
 What a type can set, in its `android` (or a call's `android`, which wins): any notify-kit `NotificationAndroid` field
 except `channelId`. The common ones: `smallIcon`, `color`, `largeIcon`, a `style` (`BIGTEXT`, `BIGPICTURE`, `INBOX`,
-`MESSAGING` — nothing else), `actions` (buttons; each button's `pressAction` needs `launchActivity: 'default'` to open
-the app), `ongoing`, `autoCancel`, `progress`, `onlyAlertOnce`, and `pressAction: null` (not tappable). Others, such as
+`MESSAGING` — nothing else), `actions` (buttons; every button's `pressAction` must set `launchActivity: 'default'`: a
+button that acts without opening the app is not supported, because notify-kit saves its press and the next
+`openSavedTap` opens it as a tap), `ongoing`, `autoCancel` (a notification that stays after a tap opens its screen on
+the first tap only, section 5), `progress`, `onlyAlertOnce`, and `pressAction: null` (not tappable). Others, such as
 `fullScreenAction`, `timeoutAfter` and `category`, are in notify-kit's `NotificationAndroid` type. Sound, importance and vibration belong to the channel. To change the look of
 every type at once, change `TRAY_TEMPLATE`. A custom layout (Android `RemoteViews`) or a call-style notification needs
 a native module under `modules/`: notify-kit cannot do either from JavaScript.

@@ -1,6 +1,6 @@
-import { AndroidImportance } from 'react-native-notify-kit';
+import { AndroidImportance, AndroidStyle } from 'react-native-notify-kit';
 
-import { showNotification, type NotificationKind } from './notifications';
+import { asText, showNotification, type AndroidOptions, type NotificationKind } from './notifications';
 
 /** The kind's name, for code that reads taps (fcm/). */
 export const SERVER_MESSAGE_KIND = 'serverMessage';
@@ -18,7 +18,9 @@ const SERVER_MESSAGE: NotificationKind = {
   },
 };
 
-/** A message the server pushed, with its own title and body. A tap opens Home. */
+/** A message the server sent, with its own title and body; the whole text shows when pulled open. A tap opens Home. */
 export async function showServerMessage(title: string, body: string): Promise<void> {
-  await showNotification(SERVER_MESSAGE, { title, body, opens: 'Home' });
+  // Long text (BIGTEXT), so a long message is not cut to one line. notify-kit refuses an empty text, and reads it as HTML.
+  const android: AndroidOptions = body ? { style: { type: AndroidStyle.BIGTEXT, text: asText(body) } } : {};
+  await showNotification(SERVER_MESSAGE, { title, body, opens: 'Home', android });
 }

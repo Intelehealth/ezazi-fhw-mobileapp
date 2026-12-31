@@ -8,11 +8,14 @@ import notifee, { AndroidNotificationSetting } from 'react-native-notify-kit';
  */
 export async function isExactAlarmAllowed(): Promise<boolean> {
   const settings = await notifee.getNotificationSettings();
-  // NOT_SUPPORTED: an Android version without the setting, where exact alarms are always allowed.
+  // Below Android 12 there is no such setting and notify-kit reports ENABLED: only DISABLED means no.
   return settings.android.alarm !== AndroidNotificationSetting.DISABLED;
 }
 
-/** Opens eZAZI's "Alarms & reminders" settings page. A failure reaches the caller. */
+/**
+ * Opens eZAZI's "Alarms & reminders" settings page. notify-kit resolves even when the page did not open (it only logs
+ * that, and does nothing below Android 12): a caller waits for the app to come back, with a timeout.
+ */
 export async function openExactAlarmSettings(): Promise<void> {
   await notifee.openAlarmPermissionSettings();
 }

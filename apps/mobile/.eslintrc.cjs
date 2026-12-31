@@ -123,21 +123,25 @@ const NO_GLOBAL_FETCH_UNDER_SYNC = {
     'No global fetch under core/sync — the sync module orchestrates, it does not call the network. Endpoints belong in core/api/sync.api.ts (SYNC_PLAN Part 0.3).',
 };
 
-// ARCHITECTURE_RULES §11. Composed into every no-restricted-syntax entry below: a second
-// 'no-restricted-syntax' key in `rules` silently replaced this rule (fixed 2026-10-14).
+// ARCHITECTURE_RULES §11. Composed into every no-restricted-syntax entry below, except the one for
+// notifications/events.ts, which holds the app's one registration: a second 'no-restricted-syntax' key in `rules`
+// silently replaced this rule (fixed 2026-10-14). The call, a bracket call, destructuring and an alias are all refused
+// (2026-12-31). One object, because the events.ts entry removes it by identity.
 const ONE_BACKGROUND_EVENT = {
-  selector: "CallExpression[callee.property.name='onBackgroundEvent']",
+  selector:
+    "CallExpression[callee.property.name='onBackgroundEvent'], CallExpression[callee.property.value='onBackgroundEvent'], ObjectPattern > Property[key.name='onBackgroundEvent'], VariableDeclarator > MemberExpression.init[property.name='onBackgroundEvent']",
   message:
     'onBackgroundEvent may only be registered once, in src/core/services/notifications/events.ts — a second registration replaces the first. Add a branch there (ARCHITECTURE_RULES §11).',
 };
 
 // NOTIFICATIONS plan, decision 8 (added 2026-12-31). The import ban below (@typescript-eslint/no-restricted-imports)
 // sees only import and export statements, and no-var-requires is off, so require() and import() of notify-kit got
-// past it. This refuses both everywhere: the module itself uses a plain import. Composed into every
-// no-restricted-syntax entry below, like ONE_BACKGROUND_EVENT.
+// past it, written with quotes or backticks, and so did an inline type import (import('react-native-notify-kit').X).
+// This refuses all of them everywhere: the module itself uses plain imports. Composed into every
+// no-restricted-syntax entry below, the events.ts one included.
 const NOTIFY_KIT_PLAIN_IMPORT_ONLY = {
   selector:
-    "CallExpression[callee.name='require'][arguments.0.value=/^react-native-notify-kit/], ImportExpression[source.value=/^react-native-notify-kit/]",
+    "CallExpression[callee.name='require'][arguments.0.value=/^react-native-notify-kit/], CallExpression[callee.name='require'][arguments.0.quasis.0.value.cooked=/^react-native-notify-kit/], ImportExpression[source.value=/^react-native-notify-kit/], ImportExpression[source.quasis.0.value.cooked=/^react-native-notify-kit/], TSImportType[argument.literal.value=/^react-native-notify-kit/]",
   message:
     'Only src/core/services/notifications may use react-native-notify-kit, and only with a plain import. Call the function that module exports for your notification (its README).',
 };

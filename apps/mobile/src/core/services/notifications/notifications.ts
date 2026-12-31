@@ -31,6 +31,14 @@ export interface NotificationContent {
 /** The tray look every kind starts from: the white status-bar icon, and the time shown. */
 export const TRAY_TEMPLATE: AndroidOptions = { smallIcon: 'ic_notification', showTimestamp: true };
 
+/**
+ * notify-kit reads a title, a body and a BIGTEXT text as HTML (TextUtils.fromHtml), so `<Ward 3>` would vanish and
+ * `&amp;` would show as `&`. Escaped, the text shows as given.
+ */
+export function asText(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
 /** Creates the kind's channel, then posts the notification. Logs a failure, never throws. */
 export async function showNotification(kind: NotificationKind, content: NotificationContent): Promise<void> {
   const { nameKey, ...channel } = kind.channel;
@@ -40,8 +48,8 @@ export async function showNotification(kind: NotificationKind, content: Notifica
     // notify-kit throws on a key that holds undefined, so optional keys are added only when set.
     await notifee.displayNotification({
       ...(kind.id ? { id: kind.id } : {}),
-      title,
-      body,
+      title: asText(title),
+      body: asText(body),
       data: { ...params, kind: kind.name, shownAt: String(nowMs()), ...(opens ? { opens } : {}) },
       android: {
         ...TRAY_TEMPLATE,
@@ -77,7 +85,10 @@ export interface NotificationTap {
 const RESERVED_KEYS = ['kind', 'shownAt', 'opens', 'button'];
 const openedTaps = new Set<string>();
 
-/** Hands a tap to onTap once. Ignores a notification this layer did not post. */
+/**
+ * Hands each shown notification (and each of its buttons) to onTap once per app run. Ignores a notification this
+ * layer did not post.
+ */
 export function openTapOnce(
   found: Pick<EventDetail, 'notification' | 'pressAction'> | null,
   onTap: (tap: NotificationTap) => void,

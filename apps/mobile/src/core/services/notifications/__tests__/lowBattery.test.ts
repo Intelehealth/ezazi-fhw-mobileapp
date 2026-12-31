@@ -76,6 +76,23 @@ describe('showLowBattery', () => {
     });
   });
 
+  it('quiet but ongoing (below 30% between the sound levels): the silent channel, and Clear all keeps it', async () => {
+    await showLowBattery(29, { loud: false, ongoing: true });
+
+    expect(notifee.createChannel).toHaveBeenCalledWith({
+      id: 'battery-warning',
+      importance: 2,
+      name: 't:batteryGuard.channel.silent',
+    });
+    expect(posted().android).toEqual({
+      smallIcon: 'ic_notification',
+      showTimestamp: true,
+      ongoing: true,
+      autoCancel: false,
+      channelId: 'battery-warning',
+    });
+  });
+
   it('never throws: a failed post is logged', async () => {
     (notifee.displayNotification as jest.Mock).mockRejectedValueOnce(new Error('no permission'));
 

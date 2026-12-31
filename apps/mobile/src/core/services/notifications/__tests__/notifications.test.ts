@@ -112,6 +112,48 @@ describe('showNotification', () => {
     await expect(showNotification(KIND, { title: 'A title', body: 'A body' })).resolves.toBeUndefined();
     expect(logger.error).toHaveBeenCalledWith('[notifications] could not show', 'testKind', expect.any(Error));
   });
+
+  it('waits for the channel before it posts', async () => {
+    let made: (id: string) => void = () => undefined;
+    (notifee.createChannel as jest.Mock).mockReturnValueOnce(
+      new Promise<string>((resolve) => {
+        made = resolve;
+      }),
+    );
+
+    const shown = showNotification(KIND, { title: 'A title', body: 'A body' });
+    await Promise.resolve();
+    expect(notifee.displayNotification).not.toHaveBeenCalled();
+
+    made('id');
+    await shown;
+    expect(notifee.displayNotification).toHaveBeenCalledTimes(1);
+  });
+
+  it('logs a channel notify-kit refuses at once, posts nothing and does not throw', async () => {
+    (notifee.createChannel as jest.Mock).mockImplementationOnce(() => {
+      throw new Error('bad channel');
+    });
+
+    await expect(showNotification(KIND, { title: 'A title', body: 'A body' })).resolves.toBeUndefined();
+    expect(logger.error).toHaveBeenCalledWith('[notifications] could not show', 'testKind', expect.any(Error));
+    expect(notifee.displayNotification).not.toHaveBeenCalled();
+  });
+
+  it('logs a post notify-kit refuses at once and does not throw', async () => {
+    (notifee.displayNotification as jest.Mock).mockImplementationOnce(() => {
+      throw new Error('bad field');
+    });
+
+    await expect(showNotification(KIND, { title: 'A title', body: 'A body' })).resolves.toBeUndefined();
+    expect(logger.error).toHaveBeenCalledWith('[notifications] could not show', 'testKind', expect.any(Error));
+  });
+
+  it('posts the title and body as plain text: notify-kit reads them as HTML, so & < > are escaped', async () => {
+    await showNotification(KIND, { title: 'a <b> & c', body: 'Report to <Ward 3> & wait' });
+
+    expect(posted()).toMatchObject({ title: 'a &lt;b&gt; &amp; c', body: 'Report to &lt;Ward 3&gt; &amp; wait' });
+  });
 });
 
 describe('cancelNotification', () => {
@@ -200,6 +242,17 @@ describe('openSavedTap', () => {
     await openSavedTap(onTap);
 
     expect(onTap).toHaveBeenCalledWith(expect.objectContaining({ kind: 'testKind', shownAt: '5' }));
+  });
+
+  it('does not open again the saved copy of a tap the foreground event already opened', async () => {
+    const tap = { notification: { data: { kind: 'testKind', shownAt: '7' } }, pressAction: { id: 'default' } };
+    (notifee.getInitialNotification as jest.Mock).mockResolvedValueOnce(tap);
+    const onTap = jest.fn();
+
+    openTapOnce(tap, onTap);
+    await openSavedTap(onTap);
+
+    expect(onTap).toHaveBeenCalledTimes(1);
   });
 
   it('ignores a saved copy with no press action (an old tap read back from the launch intent)', async () => {
